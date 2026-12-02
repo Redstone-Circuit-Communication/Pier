@@ -200,7 +200,7 @@ With [lip](https://lip.futrime.com):
 lip install github.com/Maskviva/Pier
 ```
 
-Or unpack the release archive into `plugins/pier/`.
+Or unpack the release archive into `mods/Pier/`.
 
 Pier needs LeviLamina 26.51.7 on BDS 1.26.51.
 [LegacyMoney](https://github.com/LiteLDev/LegacyMoney) is optional: it is delay-loaded, so

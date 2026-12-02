@@ -121,8 +121,8 @@ jobs:
           name: pier-client-${{ github.sha }}-windows-x64
           path: client
 
-      # The archive keeps the mod directory as its top level, because tooth.json places
-      # `Pier/` into `plugins/Pier/` and LeviLamina refuses a mod whose folder name is not
+      # The archive keeps the mod directory as its top level, because lip.toml places
+      # `Pier/` into `mods/Pier/` and LeviLamina refuses a mod whose folder name is not
       # its manifest name: ModRegistrar.cpp compares the two as std::string, so the
       # difference between `Pier` and `pier` is a refusal with the mod never loading.
       #
@@ -149,7 +149,7 @@ jobs:
 
             mkdir "$t.pkg"
             mv "$(dirname "$m")" "$t.pkg/$name"
-            # Inside the mod directory and not beside it: `src` in tooth.json is that
+            # Inside the mod directory and not beside it: `src` in lip.toml is that
             # directory, so anything left at the archive root is never installed.
             cp LICENSE README.md "$t.pkg/$name/"
             rm -rf "$t"

@@ -78,7 +78,7 @@ comptime {
 zig build
 ```
 
-`zig-out/bin/hello_pier_zig.dll` 就是模组。把它和 `manifest.json` 放进 `plugins/hello-pier-zig/`，再启动服务器。
+`zig-out/bin/hello_pier_zig.dll` 就是模组。把它和 `manifest.json` 放进 `mods/hello-pier-zig/`，再启动服务器。
 日志会显示模组加载、启用，一秒后出现任务打印的那一行。`/hellozig` 在游戏里和控制台都能用。
 
 如果模组没有加载，[排错](../guide/troubleshooting.md)列出了各条日志的含义。

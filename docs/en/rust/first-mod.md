@@ -83,7 +83,7 @@ Create `manifest.json` at the root of the project:
 
 Three things must line up:
 
-- `name` is the name of the mod's folder under the server's `plugins/`;
+- `name` is the name of the mod's folder under the server's `mods/`;
 - `entry` is the name of the file cargo builds. cargo turns the hyphens of the package name
   into underscores, so `my-mod` builds `my_mod.dll`;
 - `type` is `pier`, which is what makes Pier take it over.
@@ -94,11 +94,11 @@ Three things must line up:
 cargo build --release
 ```
 
-Then make a `my-mod` folder under the server's `plugins/` and put
+Then make a `my-mod` folder under the server's `mods/` and put
 `target/release/my_mod.dll` and `manifest.json` in it:
 
 ```
-plugins/
+mods/
   Pier/
   my-mod/
     my_mod.dll

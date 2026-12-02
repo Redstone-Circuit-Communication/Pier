@@ -56,7 +56,7 @@ working. Treating those two as one leads to guessing between them.
 
 ## 3. Final acceptance (move LegacyMoney away and start)
 
-1. Move the whole `plugins/LegacyMoney/` directory elsewhere
+1. Move the whole `mods/LegacyMoney/` directory elsewhere
 2. Start BDS
 
 Expected: pier loads normally and the startup log carries a line saying that no usable

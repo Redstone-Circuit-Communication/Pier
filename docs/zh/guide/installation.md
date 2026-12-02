@@ -27,9 +27,9 @@ lip install github.com/Maskviva/Pier
 ### 手动安装
 
 1. 从 [发布页](https://github.com/Maskviva/Pier/releases) 下载 `pier-server-windows-x64.zip`；
-2. 解压到服务器的 `plugins/` 文件夹。
+2. 解压到服务器的 `mods/` 文件夹。
 
-压缩包里只有一个 `Pier` 文件夹，解压完你会得到 `plugins/Pier/`，里面有 `manifest.json`、`Pier.dll` 和 `lang/`。
+压缩包里只有一个 `Pier` 文件夹，解压完你会得到 `mods/Pier/`，里面有 `manifest.json`、`Pier.dll` 和 `lang/`。
 
 !!! warning "文件夹名必须是 Pier，大写的 P"
 
@@ -58,10 +58,10 @@ lip install github.com/Maskviva/Pier
 
 ## 第三步：装一个模组
 
-Pier 模组和 Pier 本身一样，是 `plugins/` 下的一个文件夹，里面放着模组的 DLL 和 `manifest.json`：
+Pier 模组和 Pier 本身一样，是 `mods/` 下的一个文件夹，里面放着模组的 DLL 和 `manifest.json`：
 
 ```
-plugins/
+mods/
   Pier/
   my-mod/
     my_mod.dll
@@ -91,7 +91,7 @@ Pier 给服务器加了一条 `/pier` 命令：
 
 ## 日志用什么语言
 
-Pier 的日志支持多种语言，翻译文件放在 `plugins/Pier/lang/`。发行包里自带 `en_US.lang` 和 `zh_CN.lang`，中英文服务器什么都不用改。
+Pier 的日志支持多种语言，翻译文件放在 `mods/Pier/lang/`。发行包里自带 `en_US.lang` 和 `zh_CN.lang`，中英文服务器什么都不用改。
 
 !!! warning "安装时请整个文件夹一起复制"
 

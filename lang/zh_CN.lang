@@ -4,7 +4,7 @@
 # `{}` 是宿主按位置填进来的占位符：一行的占位符个数和 en_US.lang 里那一行不一样时，
 # 这一句会打印成 `[bad translation]`；顺序查不出来，所以调换位置会让参数落错槽。
 #
-# 宿主读 `plugins/Pier/lang/<语言码>.lang`，读哪一份由 `config.json` 决定：
+# 宿主读 `mods/Pier/lang/<语言码>.lang`，读哪一份由 `config.json` 决定：
 # `"language": "auto"` 跟引擎报出来的语言走，写别的值就直接指定这个文件，
 # zh_CN 和 zh-CN 两种写法都认。
 #

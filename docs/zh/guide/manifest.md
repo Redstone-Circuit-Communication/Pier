@@ -1,9 +1,9 @@
 # manifest
 
-每个 Pier 模组都是 `plugins/` 下的一个目录，里面放着动态库和 `manifest.json`：
+每个 Pier 模组都是 `mods/` 下的一个目录，里面放着动态库和 `manifest.json`：
 
 ```
-plugins/
+mods/
   my-mod/
     my_mod.dll
     manifest.json

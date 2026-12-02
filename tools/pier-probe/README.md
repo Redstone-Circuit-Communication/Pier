@@ -45,7 +45,7 @@ without it xmake finds the Pier project above this directory and builds Pier ins
 
 ## Install
 
-Copy `pier_probe.dll` and `manifest.json` into `plugins/pier-probe/` on the server. Pier
+Copy `pier_probe.dll` and `manifest.json` into `mods/pier-probe/` on the server. Pier
 itself has to be installed and enabled; this mod is a consumer of it.
 
 ## Read the output

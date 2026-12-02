@@ -1,6 +1,6 @@
 # ⚙️ 配置
 
-Pier 的设置都在 `plugins/Pier/config.json` 里。第一次启动时，如果这个文件不存在，Pier 会写一份默认的；之后它**只读不写**，你改过的内容会一直保留。
+Pier 的设置都在 `mods/Pier/config.json` 里。第一次启动时，如果这个文件不存在，Pier 会写一份默认的；之后它**只读不写**，你改过的内容会一直保留。
 
 默认的文件长这样：
 
@@ -34,7 +34,7 @@ Pier 的设置都在 `plugins/Pier/config.json` 里。第一次启动时，如�
 
 ## 日志语言 `language` {#language}
 
-决定 Pier 的日志用哪种语言。翻译文件放在 `plugins/Pier/lang/` 里，随发行包一起发。
+决定 Pier 的日志用哪种语言。翻译文件放在 `mods/Pier/lang/` 里，随发行包一起发。
 
 - `"auto"`：跟着游戏的语言走。服务器只用一种语言的话，用这个就行。
 - 写一个语言码，就固定用那一种，比如 `"zh_CN"`。`zh_CN` 和 `zh-CN` 两种写法都认。
@@ -44,7 +44,7 @@ Pier 的设置都在 `plugins/Pier/config.json` 里。第一次启动时，如�
 启动时有一行会说明用的是哪种语言，以及是谁决定的：
 
 ```
-[host] 语言 zh_CN（config.json 里指定的）：29 个键，来自 plugins/Pier/lang
+[host] 语言 zh_CN（config.json 里指定的）：29 个键，来自 mods/Pier/lang
 ```
 
 如果你指定的语言码没有对应的文件，还会多出一行 WARN。这时上面那行的键数看起来一切正常，因为每一句都由内置的英文顶上了，那行 WARN 就是用来提醒你这件事的。

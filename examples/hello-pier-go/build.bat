@@ -22,4 +22,4 @@ set CGO_ENABLED=1
 go build -buildmode=c-shared -trimpath -ldflags "-s -w" -o hello_pier_go.dll .
 if errorlevel 1 exit /b 1
 
-echo Built hello_pier_go.dll. Copy it and manifest.json into plugins\hello-pier-go\
+echo Built hello_pier_go.dll. Copy it and manifest.json into mods\hello-pier-go\

@@ -208,7 +208,7 @@ levilamina::register_mod!(MyMod);
 lip install github.com/Maskviva/Pier
 ```
 
-或者把发布压缩包解压到 `plugins/pier/`。
+或者把发布压缩包解压到 `mods/Pier/`。
 
 Pier 需要 BDS 1.26.51 上的 LeviLamina 26.51.7。
 [LegacyMoney](https://github.com/LiteLDev/LegacyMoney) 是可选的：它走延迟加载，

@@ -1,10 +1,10 @@
 # The manifest
 
-Every Pier mod is a directory under `plugins/` holding a dynamic library and a
+Every Pier mod is a directory under `mods/` holding a dynamic library and a
 `manifest.json`:
 
 ```
-plugins/
+mods/
   my-mod/
     my_mod.dll
     manifest.json

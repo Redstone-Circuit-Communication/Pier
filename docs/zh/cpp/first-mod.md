@@ -96,7 +96,7 @@ target("my-mod")
 ## 安装
 
 ```
-plugins/my-mod/
+mods/my-mod/
   manifest.json
   my_mod.dll
 ```
@@ -116,7 +116,7 @@ plugins/my-mod/
 这是最常见的第一个失败。
 
 **日志里什么都没有** —— 核对 manifest.json 的 `entry` 和 DLL 名字，
-并确认文件在 `plugins/<名字>/` 目录里而不是散在 `plugins/` 下。
+并确认文件在 `mods/<名字>/` 目录里而不是散在 `mods/` 下。
 
 **能加载，但某个槽位什么都不做** —— 那个槽位可能是缺失而不是坏了。
 拿 `tools/pier-probe` 对着同一个宿主跑一遍：它会把每个槽位报成存在、NULL 或超出

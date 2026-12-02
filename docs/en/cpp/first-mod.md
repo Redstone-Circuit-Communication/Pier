@@ -184,7 +184,7 @@ target("my-mod")
 ## Install it
 
 ```
-plugins/my-mod/
+mods/my-mod/
   manifest.json
   my_mod.dll
 ```
@@ -205,7 +205,7 @@ Then in game, `/hello`.
 `PIER_MAIN_EXPORT` in front of the definition. This is the most common first failure.
 
 **Nothing in the log at all** — check `entry` in manifest.json against the DLL name, and
-check that the file is in `plugins/<name>/` rather than loose in `plugins/`.
+check that the file is in `mods/<name>/` rather than loose in `mods/`.
 
 **Loads, then a slot does nothing** — the slot may be absent rather than broken. Run
 `tools/pier-probe` against the same host: it reports every slot as present, NULL, or past

@@ -9,7 +9,7 @@ hide:
 
 # <span class="pier-accent">LeviLamina</span> mods in the language you like
 
-<p class="pier-tagline">Rust, Go, Zig or C++. Install Pier, write a dynamic library, drop it into plugins/, and the server loads it; mods of different languages call each other.</p>
+<p class="pier-tagline">Rust, Go, Zig or C++. Install Pier, write a dynamic library, drop it into mods/, and the server loads it; mods of different languages call each other.</p>
 
 [:material-rocket-launch: Get started](guide/installation.md){ .md-button .md-button--primary }
 [:material-book-open-variant: API](api/index.md){ .md-button }

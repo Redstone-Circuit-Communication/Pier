@@ -83,7 +83,7 @@ zig build
 ```
 
 `zig-out/bin/hello_pier_zig.dll` is the mod. Put it with `manifest.json` in
-`plugins/hello-pier-zig/` and start the server. The log shows the mod loading and enabling,
+`mods/hello-pier-zig/` and start the server. The log shows the mod loading and enabling,
 and one second later the line from the task. `/hellozig` answers in game and from the
 console.
 

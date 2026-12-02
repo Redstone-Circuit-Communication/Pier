@@ -31,5 +31,5 @@ if errorlevel 1 (
 
 echo.
 echo built hello_pier_cpp.dll
-echo copy it next to manifest.json into plugins\hello-pier-cpp\ on the server
+echo copy it next to manifest.json into mods\hello-pier-cpp\ on the server
 endlocal

@@ -103,7 +103,7 @@ go build -buildmode=c-shared -trimpath -o hello_pier_go.dll .
 }
 ```
 
-Put both files in `plugins/hello-pier-go/` and start the server. The log shows the mod
+Put both files in `mods/hello-pier-go/` and start the server. The log shows the mod
 loading and enabling, and one second later the line from the task. `/hellogo` answers in
 game and from the console.
 

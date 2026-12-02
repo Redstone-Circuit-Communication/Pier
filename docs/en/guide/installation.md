@@ -30,9 +30,9 @@ lip install github.com/Maskviva/Pier
 
 1. Download `pier-server-windows-x64.zip` from the
    [releases page](https://github.com/Maskviva/Pier/releases);
-2. Unpack it into the server's `plugins/` folder.
+2. Unpack it into the server's `mods/` folder.
 
-The archive holds one `Pier` folder, so you end up with `plugins/Pier/`, holding
+The archive holds one `Pier` folder, so you end up with `mods/Pier/`, holding
 `manifest.json`, `Pier.dll` and `lang/`.
 
 !!! warning "The folder must be named Pier, with a capital P"
@@ -63,11 +63,11 @@ It lists the mods Pier loaded. With no mod installed yet, it is empty.
 
 ## Step three: install a mod
 
-A Pier mod is, like Pier itself, a folder under `plugins/`, holding the mod's DLL and its
+A Pier mod is, like Pier itself, a folder under `mods/`, holding the mod's DLL and its
 `manifest.json`:
 
 ```
-plugins/
+mods/
   Pier/
   my-mod/
     my_mod.dll
@@ -98,7 +98,7 @@ Pier gives the server a `/pier` command:
 
 ## The language of the log
 
-Pier's log speaks several languages; the translations are in `plugins/Pier/lang/`. The release
+Pier's log speaks several languages; the translations are in `mods/Pier/lang/`. The release
 ships `en_US.lang` and `zh_CN.lang`, so English and Chinese servers need nothing.
 
 !!! warning "Copy the whole folder when installing"

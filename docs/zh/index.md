@@ -9,7 +9,7 @@ hide:
 
 # 用你喜欢的语言写 <span class="pier-accent">LeviLamina</span> 模组
 
-<p class="pier-tagline">Rust、Go、Zig、C++ 都可以。装上 Pier，写一个动态库，放进 plugins/，服务器就会加载它；不同语言写的模组之间还能互相调用。</p>
+<p class="pier-tagline">Rust、Go、Zig、C++ 都可以。装上 Pier，写一个动态库，放进 mods/，服务器就会加载它；不同语言写的模组之间还能互相调用。</p>
 
 [:material-rocket-launch: 快速开始](guide/installation.md){ .md-button .md-button--primary }
 [:material-book-open-variant: 接口文档](api/index.md){ .md-button }

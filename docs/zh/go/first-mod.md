@@ -99,7 +99,7 @@ go build -buildmode=c-shared -trimpath -o hello_pier_go.dll .
 }
 ```
 
-把这两个文件放进 `plugins/hello-pier-go/` 再启动服务器。日志会显示模组加载、启用，一秒后出现任务打印的那一行。
+把这两个文件放进 `mods/hello-pier-go/` 再启动服务器。日志会显示模组加载、启用，一秒后出现任务打印的那一行。
 `/hellogo` 在游戏里和控制台都能用。
 
 如果模组没有加载，[排错](../guide/troubleshooting.md)列出了各条日志的含义。

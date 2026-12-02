@@ -1,6 +1,6 @@
 # ⚙️ Configuring
 
-Pier's settings live in `plugins/Pier/config.json`. On the first start, when the file does
+Pier's settings live in `mods/Pier/config.json`. On the first start, when the file does
 not exist, Pier writes a default one; after that it **only reads it**, so what you change
 stays.
 
@@ -38,7 +38,7 @@ its default. To change it, add it to the file yourself.
 
 ## Log language `language` {#language}
 
-Which language Pier's log is in. The translations are in `plugins/Pier/lang/`, shipped with
+Which language Pier's log is in. The translations are in `mods/Pier/lang/`, shipped with
 the release.
 
 - `"auto"`: follow the game's language. For a server with one language, this is the one.
@@ -50,7 +50,7 @@ line's key when English has none either. A half-translated file works.
 One line at startup says which language is in use and what chose it:
 
 ```
-[host] language zh_CN (named in config.json): 29 key(s) from plugins/Pier/lang
+[host] language zh_CN (named in config.json): 29 key(s) from mods/Pier/lang
 ```
 
 When the code you set has no file, a WARN line follows. The key count above still looks

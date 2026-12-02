@@ -37,5 +37,5 @@ if errorlevel 1 (
 
 echo.
 echo built pier_probe.dll
-echo copy it next to manifest.json into plugins\pier-probe\ on the server
+echo copy it next to manifest.json into mods\pier-probe\ on the server
 endlocal

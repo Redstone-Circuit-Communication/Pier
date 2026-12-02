@@ -78,7 +78,7 @@ levilamina::register_mod!(MyMod);
 
 有三处要对得上：
 
-- `name` 要和服务器 `plugins/` 下放模组的文件夹同名；
+- `name` 要和服务器 `mods/` 下放模组的文件夹同名；
 - `entry` 要和 cargo 编出来的文件同名。cargo 会把包名里的连字符换成下划线，所以 `my-mod` 编出来是 `my_mod.dll`；
 - `type` 必须是 `pier`，Pier 才会接管它。
 
@@ -88,10 +88,10 @@ levilamina::register_mod!(MyMod);
 cargo build --release
 ```
 
-编译好以后，在服务器的 `plugins/` 下建一个 `my-mod` 文件夹，把 `target/release/my_mod.dll` 和 `manifest.json` 放进去：
+编译好以后，在服务器的 `mods/` 下建一个 `my-mod` 文件夹，把 `target/release/my_mod.dll` 和 `manifest.json` 放进去：
 
 ```
-plugins/
+mods/
   Pier/
   my-mod/
     my_mod.dll
