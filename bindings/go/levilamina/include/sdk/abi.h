@@ -3018,6 +3018,18 @@ typedef struct PierApi
      *  that is not ready. A custom dimension not built yet is built by this call, the same as
      *  a block read from it would build it. */
     bool (*world_get_num)(int32_t dim, int32_t prop, double* out);
+
+    /*  Host information. Thread-safe. */
+
+    /** Returns the mods root directory path, such as "C:\BDS\mods" on Windows.
+     *  This is the directory where LeviLamina loads mods from (ll::mod::getModsRoot()).
+     *  Returns false for a null sink. */
+    bool (*get_mods_root)(void* ctx, PierStrSink sink);
+
+    /** Enumerates all currently loaded pier mods. For each mod, calls sink with SNBT
+     *  containing {name:"mod_name",version:"1.0.0",dir:"C:/BDS/mods/mod_name"}.
+     *  Returns false for a null sink. */
+    bool (*list_loaded_mods)(void* ctx, PierStrSink sink);
 } PierApi;
 
 /**

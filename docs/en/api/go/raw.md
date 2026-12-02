@@ -382,6 +382,32 @@ Milliseconds spent inside `Level::tick` per tick, averaged over the last `window
 - Return type: `(float64, error)`
 - Slots: [`get_mspt`](../cpp/server.md#get_mspt)
 
+### `Raw.GetModsRoot` {#Raw.GetModsRoot}
+
+```go
+func (RawAPI) GetModsRoot() ([]string, bool, error)
+```
+
+GetModsRoot calls the `get_mods_root` slot.
+
+Returns the mods root directory path, such as "C:\\BDS\\mods" on Windows. This is the directory where LeviLamina loads mods from (`ll::mod::getModsRoot()`). Returns false for a null sink.
+
+- Return type: `([]string, bool, error)`
+- Slots: [`get_mods_root`](../cpp/server.md#get_mods_root)
+
+### `Raw.ListLoadedMods` {#Raw.ListLoadedMods}
+
+```go
+func (RawAPI) ListLoadedMods() ([]string, bool, error)
+```
+
+ListLoadedMods calls the `list_loaded_mods` slot.
+
+Enumerates all currently loaded pier mods. For each mod, calls sink with SNBT containing {name:"`mod_name`",version:"1.0.0",dir:"C:/BDS/mods/`mod_name`"}. Returns false for a null sink.
+
+- Return type: `([]string, bool, error)`
+- Slots: [`list_loaded_mods`](../cpp/server.md#list_loaded_mods)
+
 ## World {#raw-world}
 
 ### `Raw.SpawnParticle` {#Raw.SpawnParticle}

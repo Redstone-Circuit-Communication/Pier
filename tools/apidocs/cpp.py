@@ -44,7 +44,7 @@ SLOT_RULES = [
     (r"subscribe_event|unsubscribe_event|list_events", "events"),
     (r"execute_command|register_command\w*|update_command_soft_enum", "commands"),
     (r"get_current_tick|get_tick_delta_time|get_player_count|get_sim_paused|get_tps|get_mspt"
-     r"|tick_\w+|profile_\w+|server_info_str|sys_\w+", "server"),
+     r"|tick_\w+|profile_\w+|server_info_str|sys_\w+|get_mods_root|list_loaded_mods", "server"),
     (r"get_block|set_block|get_extra_block|set_extra_block|get_time|set_time|set_weather"
      r"|spawn_particle\w*|scan_region\w*|get_difficulty|set_difficulty|get_seed|game_rule_\w+"
      r"|level_\w+|villages|structures_near|explode", "world"),

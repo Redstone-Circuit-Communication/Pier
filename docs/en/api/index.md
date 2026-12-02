@@ -5,11 +5,11 @@ Pier's API is listed binding by binding.
 | Binding | Brought in with | Functions and methods | Types | Constants |
 |---|---|---|---|---|
 | [Rust](rust/index.md) | `use levilamina::...` | 987 | 122 | 117 |
-| [Go](go/index.md) | `import "github.com/Maskviva/pier/bindings/go/levilamina"` | 899 | 82 | 495 |
+| [Go](go/index.md) | `import "github.com/Maskviva/pier/bindings/go/levilamina"` | 901 | 82 | 495 |
 | [Zig](zig/index.md) | `@import("levilamina")` | 831 | 112 | 24 |
-| [C++](cpp/index.md) | `#include "sdk/abi.h"` | 227 | 42 | 501 |
+| [C++](cpp/index.md) | `#include "sdk/abi.h"` | 229 | 42 | 501 |
 
-The C++ count is the 221 slots of abi.h plus 6 macros.
+The C++ count is the 223 slots of abi.h plus 6 macros.
 
 ## Reading an entry
 

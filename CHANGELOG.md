@@ -8,6 +8,26 @@ BDS 1.26.20. The ABI carries its own version, currently v2, which moves far more
 
 ## [Unreleased]
 
+## [26.60.1-Pre]
+
+Targets BDS 1.26.60 and LeviLamina 26.60.7 for the 26.60.1-Pre release. The Pier ABI remains v2.
+
+### Added
+
+- **New host information APIs.** `get_mods_root` returns the mods directory path (such as "C:\BDS\mods"), and `list_loaded_mods` enumerates all currently loaded Pier mods with their name, version, and directory. These allow mods to dynamically discover their installation paths instead of hardcoding "plugins/" or "mods/".
+- **A shared C++ formatting profile and build helper.** .clang-format defines the repository style, and uild.bat generates compile_commands.json and runs the server build with clang-cl.
+
+### Changed
+
+- **The C++ packages now target LeviLamina 26.60.7.** The build also updates LegacyMoney to 0.23.0, Bedrock data to v26.60.6-server.19, and prelink to 0.8.8.
+- **Installation and release packaging use mods/Pier/.** The lip manifest and release workflow now package the manifest-named directory for both server and client installs.
+- **Client option writes can no longer check whether an option is locked.** The client target does not export Option::canModify; the setter passes the value to Option::load and callers should read the option back to verify the result.
+
+### Fixed
+
+- **Client builds no longer link against unavailable engine methods.** Unsupported GuiData text actions (setTitle, setSubtitle, showTipMessage, showPopupNotice and displayDevConsoleMessage) now return false on the client target; chat and action-bar messages remain available.
+- **Client actor behavior events report as unsupported.** PIER_AACT_EXECUTE_EVENT returns false on the client target, where Actor::executeEvent is unavailable.
+
 ## [26.51.4]
 
 Built for BDS 1.26.51 and LeviLamina 26.51.7. `PIER_ABI_VERSION` stays at 2 and no slot moved;

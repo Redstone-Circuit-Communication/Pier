@@ -6371,3 +6371,25 @@ sarg 为消息，可在换行后附加副标题。当前客户端目标未导出
 > sarg: text. GuiData::displayDevConsoleMessage is not exported by the client target.
 
 sarg 为文本。当前客户端目标未导出 GuiData::displayDevConsoleMessage，因此该动作返回 false。
+
+## b6a05e0d36
+
+> Returns the mods root directory path, such as "C:\BDS\mods" on Windows.
+> This is the directory where LeviLamina loads mods from (ll::mod::getModsRoot()).
+> Returns false for a null sink.
+
+返回模组根目录路径，如 Windows 上的 "C:\BDS\mods"。这是 LeviLamina 加载模组的目录（ll::mod::getModsRoot()）。回调为空时返回 false。
+
+## 267b8a8b69
+
+> Enumerates all currently loaded pier mods. For each mod, calls sink with SNBT
+> containing {name:"mod_name",version:"1.0.0",dir:"C:/BDS/mods/mod_name"}.
+> Returns false for a null sink.
+
+枚举当前所有已加载的 Pier 子模组。对每个模组调用回调，传入 SNBT 格式的信息：{name:"mod_name",version:"1.0.0",dir:"C:/BDS/mods/mod_name"}。回调为空时返回 false。
+
+## 5f2c95c594
+
+> Host information. Thread-safe.
+
+宿主信息。线程安全。

@@ -1,6 +1,6 @@
 # Zig 接口
 
-包名 `.pier`，导出模块 `levilamina`。`levilamina.slot("名字")` 能取到 abi.h 的全部 221 个槽位，每个槽位的参数和返回值见 [C++ 接口](../cpp/index.md)；下面各页列的是建立在 `slot` 之上的函数和方法。
+包名 `.pier`，导出模块 `levilamina`。`levilamina.slot("名字")` 能取到 abi.h 的全部 223 个槽位，每个槽位的参数和返回值见 [C++ 接口](../cpp/index.md)；下面各页列的是建立在 `slot` 之上的函数和方法。
 
 `props_gen.zig` 和 `nbt.zig` 分别以 `levilamina.props`、`levilamina.nbt` 公开；其中 `Player`、`Entity`、`BlockAt`、`Item` 和 `SelKind` 在根上也有同名的再导出。
 

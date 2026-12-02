@@ -2324,3 +2324,35 @@ func (RawAPI) WorldGetNum(dim int32, prop int32) (float64, bool, error) {
 	r := C.piergo_call_world_get_num(api, C.int32_t(dim), C.int32_t(prop), &o0)
 	return float64(o0), bool(r), nil
 }
+
+// GetModsRoot calls the get_mods_root slot.
+//
+// Returns the mods root directory path, such as "C:\BDS\mods" on Windows.
+// This is the directory where LeviLamina loads mods from (ll::mod::getModsRoot()).
+// Returns false for a null sink.
+func (RawAPI) GetModsRoot() ([]string, bool, error) {
+	if api == nil || !bool(C.piergo_has_get_mods_root(api)) {
+		return nil, false, notProvided("get_mods_root")
+	}
+	col := &collector{}
+	h := cgo.NewHandle(col)
+	defer h.Delete()
+	r := C.piergo_call_get_mods_root(api, handle(uintptr(h)), C.piergo_str_sink())
+	return col.items, bool(r), nil
+}
+
+// ListLoadedMods calls the list_loaded_mods slot.
+//
+// Enumerates all currently loaded pier mods. For each mod, calls sink with SNBT
+// containing {name:"mod_name",version:"1.0.0",dir:"C:/BDS/mods/mod_name"}.
+// Returns false for a null sink.
+func (RawAPI) ListLoadedMods() ([]string, bool, error) {
+	if api == nil || !bool(C.piergo_has_list_loaded_mods(api)) {
+		return nil, false, notProvided("list_loaded_mods")
+	}
+	col := &collector{}
+	h := cgo.NewHandle(col)
+	defer h.Delete()
+	r := C.piergo_call_list_loaded_mods(api, handle(uintptr(h)), C.piergo_str_sink())
+	return col.items, bool(r), nil
+}

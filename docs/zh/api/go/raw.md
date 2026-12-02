@@ -384,6 +384,32 @@ func (RawAPI) GetMspt(windowSeconds int32) (float64, error)
 - 返回值类型：`(float64, error)`
 - 对应槽位：[`get_mspt`](../cpp/server.md#get_mspt)
 
+### `Raw.GetModsRoot` {#Raw.GetModsRoot}
+
+```go
+func (RawAPI) GetModsRoot() ([]string, bool, error)
+```
+
+调用 `get_mods_root` 槽位。
+
+返回模组根目录路径，如 Windows 上的 "C:\BDS\mods"。这是 LeviLamina 加载模组的目录（ll::mod::getModsRoot()）。回调为空时返回 false。
+
+- 返回值类型：`([]string, bool, error)`
+- 对应槽位：[`get_mods_root`](../cpp/server.md#get_mods_root)
+
+### `Raw.ListLoadedMods` {#Raw.ListLoadedMods}
+
+```go
+func (RawAPI) ListLoadedMods() ([]string, bool, error)
+```
+
+调用 `list_loaded_mods` 槽位。
+
+枚举当前所有已加载的 Pier 子模组。对每个模组调用回调，传入 SNBT 格式的信息：{name:"mod_name",version:"1.0.0",dir:"C:/BDS/mods/mod_name"}。回调为空时返回 false。
+
+- 返回值类型：`([]string, bool, error)`
+- 对应槽位：[`list_loaded_mods`](../cpp/server.md#list_loaded_mods)
+
 ## 世界 {#raw-world}
 
 ### `Raw.SpawnParticle` {#Raw.SpawnParticle}

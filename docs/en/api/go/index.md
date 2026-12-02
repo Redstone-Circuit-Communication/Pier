@@ -28,4 +28,4 @@ Module `github.com/Maskviva/pier/bindings/go`, package `levilamina`. The pages a
 | [Cross-mod](crossmod.md) | 26 | 11 | 4 |
 | [Registries](registry.md) | 1 | 0 | 0 |
 | [SNBT](nbt.md) | 14 | 2 | 12 |
-| [Raw](raw.md) | 191 | 1 | 0 |
+| [Raw](raw.md) | 193 | 1 | 0 |

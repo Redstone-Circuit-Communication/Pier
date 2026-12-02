@@ -8,6 +8,8 @@
 
     **Appended: tick statistics**
 
+    **Host information. Thread-safe.**
+
 ## Slots {#slots}
 
 ### `get_current_tick` {#get_current_tick}
@@ -341,6 +343,42 @@ Milliseconds spent inside `Level::tick` per tick, averaged over the last `window
     - Rust: [`Server::mspt`](../rust/server.md#Server.mspt), [`Server::mspt_over`](../rust/server.md#Server.mspt_over)
     - Go: [`Mspt`](../go/server.md#Mspt), [`Raw.GetMspt`](../go/raw.md#Raw.GetMspt)
     - Zig: [`server.mspt`](../zig/server.md#server.mspt), [`server.msptOver`](../zig/server.md#server.msptOver)
+
+### `get_mods_root` {#get_mods_root}
+
+```c
+bool (*get_mods_root)(void* ctx, PierStrSink sink);
+```
+
+Returns the mods root directory path, such as "C:\\BDS\\mods" on Windows. This is the directory where LeviLamina loads mods from (`ll::mod::getModsRoot()`). Returns false for a null sink.
+
+- Call: `api->get_mods_root(ctx, sink)`
+- Parameters:
+    - ctx : `void*`
+    - sink : `PierStrSink`
+- Return type: `bool`
+- Section of abi.h: Host information. Thread-safe.
+- Position in the table: slot 221, counting from 0
+- Callers in each binding:
+    - Go: [`Raw.GetModsRoot`](../go/raw.md#Raw.GetModsRoot)
+
+### `list_loaded_mods` {#list_loaded_mods}
+
+```c
+bool (*list_loaded_mods)(void* ctx, PierStrSink sink);
+```
+
+Enumerates all currently loaded pier mods. For each mod, calls sink with SNBT containing {name:"`mod_name`",version:"1.0.0",dir:"C:/BDS/mods/`mod_name`"}. Returns false for a null sink.
+
+- Call: `api->list_loaded_mods(ctx, sink)`
+- Parameters:
+    - ctx : `void*`
+    - sink : `PierStrSink`
+- Return type: `bool`
+- Section of abi.h: Host information. Thread-safe.
+- Position in the table: slot 222, counting from 0
+- Callers in each binding:
+    - Go: [`Raw.ListLoadedMods`](../go/raw.md#Raw.ListLoadedMods)
 
 ## `PierSysInfoProp` {#PierSysInfoProp}
 

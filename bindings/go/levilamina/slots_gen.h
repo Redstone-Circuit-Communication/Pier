@@ -2217,4 +2217,24 @@ static inline bool piergo_call_world_get_num(const PierApi* api, int32_t a0, int
     return api->world_get_num(a0, a1, a2);
 }
 
+static inline bool piergo_has_get_mods_root(const PierApi* api)
+{
+    return api != NULL && api->struct_size >= offsetof(PierApi, get_mods_root) + sizeof(api->get_mods_root)
+        && api->get_mods_root != NULL;
+}
+static inline bool piergo_call_get_mods_root(const PierApi* api, void* a0, PierStrSink a1)
+{
+    return api->get_mods_root(a0, a1);
+}
+
+static inline bool piergo_has_list_loaded_mods(const PierApi* api)
+{
+    return api != NULL && api->struct_size >= offsetof(PierApi, list_loaded_mods) + sizeof(api->list_loaded_mods)
+        && api->list_loaded_mods != NULL;
+}
+static inline bool piergo_call_list_loaded_mods(const PierApi* api, void* a0, PierStrSink a1)
+{
+    return api->list_loaded_mods(a0, a1);
+}
+
 #endif /* PIERGO_SLOTS_GEN_H */

@@ -496,6 +496,8 @@ pub struct PierApi {
     pub client_option_get: Option<unsafe extern "C" fn(PierStr, *mut c_void, PierStrSink) -> bool>,
     pub client_option_set: Option<unsafe extern "C" fn(PierStr, PierStr) -> bool>,
     pub world_get_num: Option<unsafe extern "C" fn(i32, i32, *mut f64) -> bool>,
+     pub get_mods_root: Option<unsafe extern "C" fn(*mut c_void, PierStrSink) -> bool>,
+    pub list_loaded_mods: Option<unsafe extern "C" fn(*mut c_void, PierStrSink) -> bool>,
 }
 
 impl PierApi {

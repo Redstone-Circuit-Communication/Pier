@@ -8,6 +8,8 @@
 
     **追加：刻的统计（`Appended: tick statistics`）**
 
+    **宿主信息。线程安全。（`Host information. Thread-safe.`）**
+
 ## 槽位 {#slots}
 
 ### `get_current_tick` {#get_current_tick}
@@ -354,6 +356,42 @@ double (*get_mspt)(int32_t window_seconds);
     - Rust：[`Server::mspt`](../rust/server.md#Server.mspt)、[`Server::mspt_over`](../rust/server.md#Server.mspt_over)
     - Go：[`Mspt`](../go/server.md#Mspt)、[`Raw.GetMspt`](../go/raw.md#Raw.GetMspt)
     - Zig：[`server.mspt`](../zig/server.md#server.mspt)、[`server.msptOver`](../zig/server.md#server.msptOver)
+
+### `get_mods_root` {#get_mods_root}
+
+```c
+bool (*get_mods_root)(void* ctx, PierStrSink sink);
+```
+
+返回模组根目录路径，如 Windows 上的 "C:\BDS\mods"。这是 LeviLamina 加载模组的目录（ll::mod::getModsRoot()）。回调为空时返回 false。
+
+- 调用形式：`api->get_mods_root(ctx, sink)`
+- 参数：
+    - ctx : `void*`
+    - sink : `PierStrSink`
+- 返回值类型：`bool`
+- 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
+- 表内序号：第 221 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Raw.GetModsRoot`](../go/raw.md#Raw.GetModsRoot)
+
+### `list_loaded_mods` {#list_loaded_mods}
+
+```c
+bool (*list_loaded_mods)(void* ctx, PierStrSink sink);
+```
+
+枚举当前所有已加载的 Pier 子模组。对每个模组调用回调，传入 SNBT 格式的信息：{name:"mod_name",version:"1.0.0",dir:"C:/BDS/mods/mod_name"}。回调为空时返回 false。
+
+- 调用形式：`api->list_loaded_mods(ctx, sink)`
+- 参数：
+    - ctx : `void*`
+    - sink : `PierStrSink`
+- 返回值类型：`bool`
+- 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
+- 表内序号：第 222 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Raw.ListLoadedMods`](../go/raw.md#Raw.ListLoadedMods)
 
 ## `PierSysInfoProp` {#PierSysInfoProp}
 

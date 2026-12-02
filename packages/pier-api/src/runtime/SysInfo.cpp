@@ -3,6 +3,9 @@
 #include <string>
 #include <process.h>
 
+#include "ll/api/mod/Mod.h"
+#include "pier/host/mod_host.h"
+
 #include "ll/api/utils/SystemUtils.h"
 
 #include "sdk/abi.h"
@@ -77,12 +80,44 @@ bool api_sys_is_wine()
     PIER_API_GUARD_END
 }
 
+
+bool api_get_mods_root(void* ctx, PierStrSink sink)
+{
+    PIER_API_GUARD_BEGIN
+    if (!sink) return false;
+    auto root = ll::mod::getModsRoot();
+    sink(ctx, ps(ll::string_utils::u8str2str(root.u8string())));
+    return true;
+    PIER_API_GUARD_END
+}
+
+bool api_list_loaded_mods(void* ctx, PierStrSink sink)
+{
+    PIER_API_GUARD_BEGIN
+    if (!sink) return false;
+    auto* mgr = pier::ModHost::instance();
+    if (!mgr) return false;
+
+    auto mods = mgr->hostedMods();
+    for (auto const& mod : mods)
+    {
+        auto modDir = ll::mod::getModsRoot() / ll::string_utils::sv2u8sv(mod->getName());
+        std::string snbt = "{name:\"" + mod->getName() +
+                          "\",version:\"" + mod->getManifest().version.to_string() +
+                          "\",dir:\"" + ll::string_utils::u8str2str(modDir.u8string()) + "\"}";
+        sink(ctx, ps(snbt));
+    }
+    return true;
+    PIER_API_GUARD_END
+}
 void fill(PierApi& api)
 {
     api.sys_info_str = &api_sys_info_str;
     api.sys_get_env = &api_sys_get_env;
     api.sys_set_env = &api_sys_set_env;
     api.sys_is_wine = &api_sys_is_wine;
+    api.get_mods_root = &api_get_mods_root;
+    api.list_loaded_mods = &api_list_loaded_mods;
 }
 
 spi::SlotPackReg reg{{"sys-info", &fill}};
