@@ -1001,7 +1001,7 @@ abi.h names each argument; an unused one is ignored.
 func ClientSetTitle(sarg string, a, b, c float64) error
 ```
 
-ClientSetTitle runs `PIER_CACT_SET_TITLE`: sarg: text. `GuiData::setTitle`
+ClientSetTitle runs `PIER_CACT_SET_TITLE`: sarg: text. `GuiData::setTitle` is not exported by the client target.
 
 abi.h names each argument; an unused one is ignored.
 
@@ -1019,7 +1019,7 @@ abi.h names each argument; an unused one is ignored.
 func ClientSetSubtitle(sarg string, a, b, c float64) error
 ```
 
-ClientSetSubtitle runs `PIER_CACT_SET_SUBTITLE`: sarg: text. `GuiData::setSubtitle`
+ClientSetSubtitle runs `PIER_CACT_SET_SUBTITLE`: sarg: text. `GuiData::setSubtitle` is not exported by the client target.
 
 abi.h names each argument; an unused one is ignored.
 
@@ -1055,7 +1055,7 @@ abi.h names each argument; an unused one is ignored.
 func ClientShowTip(sarg string, a, b, c float64) error
 ```
 
-ClientShowTip runs `PIER_CACT_SHOW_TIP`: sarg: text. `GuiData::showTipMessage`
+ClientShowTip runs `PIER_CACT_SHOW_TIP`: sarg: text. `GuiData::showTipMessage` is not exported by the client target.
 
 abi.h names each argument; an unused one is ignored.
 
@@ -1163,7 +1163,7 @@ abi.h names each argument; an unused one is ignored.
 func ClientShowPopup(sarg string, a, b, c float64) error
 ```
 
-ClientShowPopup runs `PIER_CACT_SHOW_POPUP`: sarg: message, or message and subtitle split at the first newline. `GuiData::showPopupNotice`
+ClientShowPopup runs `PIER_CACT_SHOW_POPUP`: sarg: message, optionally followed by subtitle after a newline. `GuiData::showPopupNotice` is not exported by the client target.
 
 abi.h names each argument; an unused one is ignored.
 
@@ -1181,7 +1181,7 @@ abi.h names each argument; an unused one is ignored.
 func ClientShowDevConsoleMessage(sarg string, a, b, c float64) error
 ```
 
-ClientShowDevConsoleMessage runs `PIER_CACT_SHOW_DEV_CONSOLE_MESSAGE`: sarg: text. `GuiData::displayDevConsoleMessage`
+ClientShowDevConsoleMessage runs `PIER_CACT_SHOW_DEV_CONSOLE_MESSAGE`: sarg: text. `GuiData::displayDevConsoleMessage` is not exported by the client target.
 
 abi.h names each argument; an unused one is ignored.
 
@@ -1570,17 +1570,17 @@ IsZero reports whether the handle names nothing.
 | Name | Value | Description |
 |---|---|---|
 | <span id="CActShowMessage"></span>`CActShowMessage` | `0` | CActShowMessage is `PIER_CACT_SHOW_MESSAGE`: sarg: text. `GuiData::displayClientMessage` |
-| <span id="CActSetTitle"></span>`CActSetTitle` | `1` | CActSetTitle is `PIER_CACT_SET_TITLE`: sarg: text. `GuiData::setTitle` |
-| <span id="CActSetSubtitle"></span>`CActSetSubtitle` | `2` | CActSetSubtitle is `PIER_CACT_SET_SUBTITLE`: sarg: text. `GuiData::setSubtitle` |
+| <span id="CActSetTitle"></span>`CActSetTitle` | `1` | CActSetTitle is `PIER_CACT_SET_TITLE`: sarg: text. `GuiData::setTitle` is not exported by the client target. |
+| <span id="CActSetSubtitle"></span>`CActSetSubtitle` | `2` | CActSetSubtitle is `PIER_CACT_SET_SUBTITLE`: sarg: text. `GuiData::setSubtitle` is not exported by the client target. |
 | <span id="CActSetActionBar"></span>`CActSetActionBar` | `3` | CActSetActionBar is `PIER_CACT_SET_ACTION_BAR`: sarg: text. `GuiData::setActionBarMessage` |
-| <span id="CActShowTip"></span>`CActShowTip` | `4` | CActShowTip is `PIER_CACT_SHOW_TIP`: sarg: text. `GuiData::showTipMessage` |
+| <span id="CActShowTip"></span>`CActShowTip` | `4` | CActShowTip is `PIER_CACT_SHOW_TIP`: sarg: text. `GuiData::showTipMessage` is not exported by the client target. |
 | <span id="CActPlayUiSound"></span>`CActPlayUiSound` | `5` | CActPlayUiSound is `PIER_CACT_PLAY_UI_SOUND`: sarg: sound name, a: volume, b: pitch. `IClientInstance::playUI` |
 | <span id="CActGrabMouse"></span>`CActGrabMouse` | `6` | CActGrabMouse is `PIER_CACT_GRAB_MOUSE`: `IClientInstance::grabMouse` |
 | <span id="CActReleaseMouse"></span>`CActReleaseMouse` | `7` | CActReleaseMouse is `PIER_CACT_RELEASE_MOUSE`: `IClientInstance::releaseMouse` |
 | <span id="CActSetInputDisabled"></span>`CActSetInputDisabled` | `8` | CActSetInputDisabled is `PIER_CACT_SET_INPUT_DISABLED`: a: non-zero disables game input. `IClientInstance::setDisableInput` |
 | <span id="CActLeaveLevel"></span>`CActLeaveLevel` | `9` | CActLeaveLevel is `PIER_CACT_LEAVE_LEVEL`: `IClientInstance::requestLeaveGame`(true, false): leaves the world for the menus, asynchronously |
-| <span id="CActShowPopup"></span>`CActShowPopup` | `10` | CActShowPopup is `PIER_CACT_SHOW_POPUP`: sarg: message, or message and subtitle split at the first newline. `GuiData::showPopupNotice` |
-| <span id="CActShowDevConsoleMessage"></span>`CActShowDevConsoleMessage` | `11` | CActShowDevConsoleMessage is `PIER_CACT_SHOW_DEV_CONSOLE_MESSAGE`: sarg: text. `GuiData::displayDevConsoleMessage` |
+| <span id="CActShowPopup"></span>`CActShowPopup` | `10` | CActShowPopup is `PIER_CACT_SHOW_POPUP`: sarg: message, optionally followed by subtitle after a newline. `GuiData::showPopupNotice` is not exported by the client target. |
+| <span id="CActShowDevConsoleMessage"></span>`CActShowDevConsoleMessage` | `11` | CActShowDevConsoleMessage is `PIER_CACT_SHOW_DEV_CONSOLE_MESSAGE`: sarg: text. `GuiData::displayDevConsoleMessage` is not exported by the client target. |
 | <span id="CActSetSuspendInput"></span>`CActSetSuspendInput` | `12` | CActSetSuspendInput is `PIER_CACT_SET_SUSPEND_INPUT`: a: non-zero suspends input. `IClientInstance::setSuspendInput` |
 | <span id="CActSetSuspendDirectionalInput"></span>`CActSetSuspendDirectionalInput` | `13` | CActSetSuspendDirectionalInput is `PIER_CACT_SET_SUSPEND_DIRECTIONAL_INPUT`: a: non-zero suspends movement input. `IClientInstance::setSuspendDirectionalInput` |
 | <span id="CActSetGameInputEnabled"></span>`CActSetGameInputEnabled` | `14` | CActSetGameInputEnabled is `PIER_CACT_SET_GAME_INPUT_ENABLED`: a: non-zero enables. `IClientInstance::setInGameInputEnabled` |

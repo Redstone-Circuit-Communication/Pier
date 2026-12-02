@@ -2453,7 +2453,7 @@ func (RawAPI) ClientOptionSet(key string, value string) (bool, error)
 
 ClientOptionSet calls the `client_option_set` slot.
 
-Writes the option that stores `key`, passing `value` to `Option::load`, the parser options.txt is read with. Returns false for an unknown key, an option the engine marks as not modifiable now, or a client that has no instance yet. The engine keeps what it can parse and reports nothing, so a caller that needs to know reads the key back. The host does not write options.txt itself.
+Writes the option that stores `key`, passing `value` to `Option::load`, the parser options.txt is read with. Returns false for an unknown key or a client that has no instance yet. `Option::canModify` has no client export, so the setter cannot check whether an option is locked. The engine keeps what it can parse and reports nothing, so a caller that needs to know reads the key back. The host does not write options.txt.
 
 - Parameters:
     - key : `string`

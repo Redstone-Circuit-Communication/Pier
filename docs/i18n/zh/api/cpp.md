@@ -2248,29 +2248,11 @@ IClientInstance::getTopScreenName
 
 sarg：文本。GuiData::displayClientMessage
 
-## 2a111c5d27
-
-> sarg: text. GuiData::setTitle
-
-sarg：文本。GuiData::setTitle
-
-## c0bebe6f6e
-
-> sarg: text. GuiData::setSubtitle
-
-sarg：文本。GuiData::setSubtitle
-
 ## 0bde63d220
 
 > sarg: text. GuiData::setActionBarMessage
 
 sarg：文本。GuiData::setActionBarMessage
-
-## 07dd98209f
-
-> sarg: text. GuiData::showTipMessage
-
-sarg：文本。GuiData::showTipMessage
 
 ## 884340bffa
 
@@ -2301,18 +2283,6 @@ a：非零时禁用游戏输入。IClientInstance::setDisableInput
 > IClientInstance::requestLeaveGame(true, false): leaves the world for the menus, asynchronously
 
 IClientInstance::requestLeaveGame(true, false)：离开世界回到菜单，异步完成
-
-## 2fcabc9d25
-
-> sarg: message, or message and subtitle split at the first newline. GuiData::showPopupNotice
-
-sarg：消息，或者在第一个换行处分开的消息和副标题。`GuiData::showPopupNotice`
-
-## fd0c939d2f
-
-> sarg: text. GuiData::displayDevConsoleMessage
-
-sarg：文本。`GuiData::displayDevConsoleMessage`
 
 ## a84fd30eda
 
@@ -3072,16 +3042,6 @@ KvDb：线程安全（内部有互斥锁）。路径限定在模组自己的数�
 > yet.
 
 按 options.txt 里的键通过 `sink` 读取一个选项，sink 只调用一次。键未知、sink 为空、或者客户端还没有实例时返回 false，sink 不会被调用。
-
-## f4adfe5783
-
-> Writes the option that stores `key`, passing `value` to Option::load, the parser
-> options.txt is read with. Returns false for an unknown key, an option the engine
-> marks as not modifiable now, or a client that has no instance yet. The engine keeps
-> what it can parse and reports nothing, so a caller that needs to know reads the key
-> back. The host does not write options.txt itself.
-
-写入保存着 `key` 的那个选项，把 `value` 交给 Option::load，也就是读取 options.txt 时用的解析器。键未知、引擎标记该选项此刻不可修改、或者客户端还没有实例时返回 false。引擎保留它能解析的部分，不报告任何结果，所以需要确认的调用方要把这个键读回来。宿主自己不会写 options.txt。
 
 ## 7834bf4d7a
 
@@ -6375,3 +6335,39 @@ UTF-8 字符串视图。它是一个显式的 {指针, 长度} 结构体，没�
 > Actor sink (list_actors).
 
 实体回调（`list_actors`）。
+
+## d191c2718b
+
+> Writes the option that stores key, passing value to Option::load, the parser
+> options.txt is read with. Returns false for an unknown key or a client that has no
+> instance yet. Option::canModify has no client export, so the setter cannot check
+> whether an option is locked. The engine keeps what it can parse and reports nothing,
+> so a caller that needs to know reads the key back. The host does not write options.txt.
+
+写入保存着 key 的选项，把 value 交给 Option::load，也就是读取 options.txt 时使用的解析器。键不存在或客户端尚未初始化时返回 false。当前客户端目标未导出 Option::canModify，因此无法检查选项是否被锁定。引擎会保留能解析的内容但不报告结果；需要确认时请再读取该键。宿主不会自行写入 options.txt。
+## ce0e500882
+
+> sarg: text. GuiData::setTitle is not exported by the client target.
+
+sarg 为文本。当前客户端目标未导出 GuiData::setTitle，因此该动作返回 false。
+## c01cb76c72
+
+> sarg: text. GuiData::setSubtitle is not exported by the client target.
+
+sarg 为文本。当前客户端目标未导出 GuiData::setSubtitle，因此该动作返回 false。
+## e8442fbe42
+
+> sarg: text. GuiData::showTipMessage is not exported by the client target.
+
+sarg 为文本。当前客户端目标未导出 GuiData::showTipMessage，因此该动作返回 false。
+## e465aec1b2
+
+> sarg: message, optionally followed by subtitle after a newline.
+> GuiData::showPopupNotice is not exported by the client target.
+
+sarg 为消息，可在换行后附加副标题。当前客户端目标未导出 GuiData::showPopupNotice，因此该动作返回 false。
+## 89a5b914e2
+
+> sarg: text. GuiData::displayDevConsoleMessage is not exported by the client target.
+
+sarg 为文本。当前客户端目标未导出 GuiData::displayDevConsoleMessage，因此该动作返回 false。

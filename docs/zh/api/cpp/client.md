@@ -279,7 +279,7 @@ bool (*client_option_get)(PierStr key, void* ctx, PierStrSink sink);
 bool (*client_option_set)(PierStr key, PierStr value);
 ```
 
-写入保存着 `key` 的那个选项，把 `value` 交给 Option::load，也就是读取 options.txt 时用的解析器。键未知、引擎标记该选项此刻不可修改、或者客户端还没有实例时返回 false。引擎保留它能解析的部分，不报告任何结果，所以需要确认的调用方要把这个键读回来。宿主自己不会写 options.txt。
+写入保存着 key 的选项，把 value 交给 Option::load，也就是读取 options.txt 时使用的解析器。键不存在或客户端尚未初始化时返回 false。当前客户端目标未导出 Option::canModify，因此无法检查选项是否被锁定。引擎会保留能解析的内容但不报告结果；需要确认时请再读取该键。宿主不会自行写入 options.txt。
 
 - 调用形式：`api->client_option_set(key, value)`
 - 参数：
@@ -429,17 +429,17 @@ client_action 的动作。参数为 (sarg, a, b, c)，用不到的参数会被�
 | 名称 | 值 | 说明 |
 |---|---|---|
 | <span id="PIER_CACT_SHOW_MESSAGE"></span>`PIER_CACT_SHOW_MESSAGE` | `0` | sarg：文本。GuiData::displayClientMessage |
-| <span id="PIER_CACT_SET_TITLE"></span>`PIER_CACT_SET_TITLE` | `1` | sarg：文本。GuiData::setTitle |
-| <span id="PIER_CACT_SET_SUBTITLE"></span>`PIER_CACT_SET_SUBTITLE` | `2` | sarg：文本。GuiData::setSubtitle |
+| <span id="PIER_CACT_SET_TITLE"></span>`PIER_CACT_SET_TITLE` | `1` | sarg 为文本。当前客户端目标未导出 GuiData::setTitle，因此该动作返回 false。 |
+| <span id="PIER_CACT_SET_SUBTITLE"></span>`PIER_CACT_SET_SUBTITLE` | `2` | sarg 为文本。当前客户端目标未导出 GuiData::setSubtitle，因此该动作返回 false。 |
 | <span id="PIER_CACT_SET_ACTION_BAR"></span>`PIER_CACT_SET_ACTION_BAR` | `3` | sarg：文本。GuiData::setActionBarMessage |
-| <span id="PIER_CACT_SHOW_TIP"></span>`PIER_CACT_SHOW_TIP` | `4` | sarg：文本。GuiData::showTipMessage |
+| <span id="PIER_CACT_SHOW_TIP"></span>`PIER_CACT_SHOW_TIP` | `4` | sarg 为文本。当前客户端目标未导出 GuiData::showTipMessage，因此该动作返回 false。 |
 | <span id="PIER_CACT_PLAY_UI_SOUND"></span>`PIER_CACT_PLAY_UI_SOUND` | `5` | sarg：音效名，a：音量，b：音调。IClientInstance::playUI |
 | <span id="PIER_CACT_GRAB_MOUSE"></span>`PIER_CACT_GRAB_MOUSE` | `6` | IClientInstance::grabMouse |
 | <span id="PIER_CACT_RELEASE_MOUSE"></span>`PIER_CACT_RELEASE_MOUSE` | `7` | IClientInstance::releaseMouse |
 | <span id="PIER_CACT_SET_INPUT_DISABLED"></span>`PIER_CACT_SET_INPUT_DISABLED` | `8` | a：非零时禁用游戏输入。IClientInstance::setDisableInput |
 | <span id="PIER_CACT_LEAVE_LEVEL"></span>`PIER_CACT_LEAVE_LEVEL` | `9` | IClientInstance::requestLeaveGame(true, false)：离开世界回到菜单，异步完成 |
-| <span id="PIER_CACT_SHOW_POPUP"></span>`PIER_CACT_SHOW_POPUP` | `10` | sarg：消息，或者在第一个换行处分开的消息和副标题。`GuiData::showPopupNotice` |
-| <span id="PIER_CACT_SHOW_DEV_CONSOLE_MESSAGE"></span>`PIER_CACT_SHOW_DEV_CONSOLE_MESSAGE` | `11` | sarg：文本。`GuiData::displayDevConsoleMessage` |
+| <span id="PIER_CACT_SHOW_POPUP"></span>`PIER_CACT_SHOW_POPUP` | `10` | sarg 为消息，可在换行后附加副标题。当前客户端目标未导出 GuiData::showPopupNotice，因此该动作返回 false。 |
+| <span id="PIER_CACT_SHOW_DEV_CONSOLE_MESSAGE"></span>`PIER_CACT_SHOW_DEV_CONSOLE_MESSAGE` | `11` | sarg 为文本。当前客户端目标未导出 GuiData::displayDevConsoleMessage，因此该动作返回 false。 |
 | <span id="PIER_CACT_SET_SUSPEND_INPUT"></span>`PIER_CACT_SET_SUSPEND_INPUT` | `12` | a：非零时暂停输入。`IClientInstance::setSuspendInput` |
 | <span id="PIER_CACT_SET_SUSPEND_DIRECTIONAL_INPUT"></span>`PIER_CACT_SET_SUSPEND_DIRECTIONAL_INPUT` | `13` | a：非零时暂停移动输入。`IClientInstance::setSuspendDirectionalInput` |
 | <span id="PIER_CACT_SET_GAME_INPUT_ENABLED"></span>`PIER_CACT_SET_GAME_INPUT_ENABLED` | `14` | a：非零时启用。`IClientInstance::setInGameInputEnabled` |

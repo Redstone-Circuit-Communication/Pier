@@ -279,7 +279,7 @@ Reads one option by its options.txt key through `sink`, called once. Returns fal
 bool (*client_option_set)(PierStr key, PierStr value);
 ```
 
-Writes the option that stores `key`, passing `value` to `Option::load`, the parser options.txt is read with. Returns false for an unknown key, an option the engine marks as not modifiable now, or a client that has no instance yet. The engine keeps what it can parse and reports nothing, so a caller that needs to know reads the key back. The host does not write options.txt itself.
+Writes the option that stores `key`, passing `value` to `Option::load`, the parser options.txt is read with. Returns false for an unknown key or a client that has no instance yet. `Option::canModify` has no client export, so the setter cannot check whether an option is locked. The engine keeps what it can parse and reports nothing, so a caller that needs to know reads the key back. The host does not write options.txt.
 
 - Call: `api->client_option_set(key, value)`
 - Parameters:
@@ -425,17 +425,17 @@ Callback for key press/release events. Runs on the client thread. user   — poi
 | Name | Value | Description |
 |---|---|---|
 | <span id="PIER_CACT_SHOW_MESSAGE"></span>`PIER_CACT_SHOW_MESSAGE` | `0` | sarg: text. `GuiData::displayClientMessage` |
-| <span id="PIER_CACT_SET_TITLE"></span>`PIER_CACT_SET_TITLE` | `1` | sarg: text. `GuiData::setTitle` |
-| <span id="PIER_CACT_SET_SUBTITLE"></span>`PIER_CACT_SET_SUBTITLE` | `2` | sarg: text. `GuiData::setSubtitle` |
+| <span id="PIER_CACT_SET_TITLE"></span>`PIER_CACT_SET_TITLE` | `1` | sarg: text. `GuiData::setTitle` is not exported by the client target. |
+| <span id="PIER_CACT_SET_SUBTITLE"></span>`PIER_CACT_SET_SUBTITLE` | `2` | sarg: text. `GuiData::setSubtitle` is not exported by the client target. |
 | <span id="PIER_CACT_SET_ACTION_BAR"></span>`PIER_CACT_SET_ACTION_BAR` | `3` | sarg: text. `GuiData::setActionBarMessage` |
-| <span id="PIER_CACT_SHOW_TIP"></span>`PIER_CACT_SHOW_TIP` | `4` | sarg: text. `GuiData::showTipMessage` |
+| <span id="PIER_CACT_SHOW_TIP"></span>`PIER_CACT_SHOW_TIP` | `4` | sarg: text. `GuiData::showTipMessage` is not exported by the client target. |
 | <span id="PIER_CACT_PLAY_UI_SOUND"></span>`PIER_CACT_PLAY_UI_SOUND` | `5` | sarg: sound name, a: volume, b: pitch. `IClientInstance::playUI` |
 | <span id="PIER_CACT_GRAB_MOUSE"></span>`PIER_CACT_GRAB_MOUSE` | `6` | `IClientInstance::grabMouse` |
 | <span id="PIER_CACT_RELEASE_MOUSE"></span>`PIER_CACT_RELEASE_MOUSE` | `7` | `IClientInstance::releaseMouse` |
 | <span id="PIER_CACT_SET_INPUT_DISABLED"></span>`PIER_CACT_SET_INPUT_DISABLED` | `8` | a: non-zero disables game input. `IClientInstance::setDisableInput` |
 | <span id="PIER_CACT_LEAVE_LEVEL"></span>`PIER_CACT_LEAVE_LEVEL` | `9` | `IClientInstance::requestLeaveGame`(true, false): leaves the world for the menus, asynchronously |
-| <span id="PIER_CACT_SHOW_POPUP"></span>`PIER_CACT_SHOW_POPUP` | `10` | sarg: message, or message and subtitle split at the first newline. `GuiData::showPopupNotice` |
-| <span id="PIER_CACT_SHOW_DEV_CONSOLE_MESSAGE"></span>`PIER_CACT_SHOW_DEV_CONSOLE_MESSAGE` | `11` | sarg: text. `GuiData::displayDevConsoleMessage` |
+| <span id="PIER_CACT_SHOW_POPUP"></span>`PIER_CACT_SHOW_POPUP` | `10` | sarg: message, optionally followed by subtitle after a newline. `GuiData::showPopupNotice` is not exported by the client target. |
+| <span id="PIER_CACT_SHOW_DEV_CONSOLE_MESSAGE"></span>`PIER_CACT_SHOW_DEV_CONSOLE_MESSAGE` | `11` | sarg: text. `GuiData::displayDevConsoleMessage` is not exported by the client target. |
 | <span id="PIER_CACT_SET_SUSPEND_INPUT"></span>`PIER_CACT_SET_SUSPEND_INPUT` | `12` | a: non-zero suspends input. `IClientInstance::setSuspendInput` |
 | <span id="PIER_CACT_SET_SUSPEND_DIRECTIONAL_INPUT"></span>`PIER_CACT_SET_SUSPEND_DIRECTIONAL_INPUT` | `13` | a: non-zero suspends movement input. `IClientInstance::setSuspendDirectionalInput` |
 | <span id="PIER_CACT_SET_GAME_INPUT_ENABLED"></span>`PIER_CACT_SET_GAME_INPUT_ENABLED` | `14` | a: non-zero enables. `IClientInstance::setInGameInputEnabled` |

@@ -1001,7 +1001,7 @@ func ClientShowMessage(sarg string, a, b, c float64) error
 func ClientSetTitle(sarg string, a, b, c float64) error
 ```
 
-执行 `PIER_CACT_SET_TITLE`：sarg：文本。GuiData::setTitle
+执行 `PIER_CACT_SET_TITLE`：sarg 为文本。当前客户端目标未导出 GuiData::setTitle，因此该动作返回 false。
 
 每个参数的含义见 abi.h；用不到的参数会被忽略。
 
@@ -1019,7 +1019,7 @@ func ClientSetTitle(sarg string, a, b, c float64) error
 func ClientSetSubtitle(sarg string, a, b, c float64) error
 ```
 
-执行 `PIER_CACT_SET_SUBTITLE`：sarg：文本。GuiData::setSubtitle
+执行 `PIER_CACT_SET_SUBTITLE`：sarg 为文本。当前客户端目标未导出 GuiData::setSubtitle，因此该动作返回 false。
 
 每个参数的含义见 abi.h；用不到的参数会被忽略。
 
@@ -1055,7 +1055,7 @@ func ClientSetActionBar(sarg string, a, b, c float64) error
 func ClientShowTip(sarg string, a, b, c float64) error
 ```
 
-执行 `PIER_CACT_SHOW_TIP`：sarg：文本。GuiData::showTipMessage
+执行 `PIER_CACT_SHOW_TIP`：sarg 为文本。当前客户端目标未导出 GuiData::showTipMessage，因此该动作返回 false。
 
 每个参数的含义见 abi.h；用不到的参数会被忽略。
 
@@ -1163,7 +1163,7 @@ func ClientLeaveLevel(sarg string, a, b, c float64) error
 func ClientShowPopup(sarg string, a, b, c float64) error
 ```
 
-执行 `PIER_CACT_SHOW_POPUP`：sarg：消息，或者在第一个换行处分开的消息和副标题。`GuiData::showPopupNotice`
+执行 `PIER_CACT_SHOW_POPUP`：sarg 为消息，可在换行后附加副标题。当前客户端目标未导出 GuiData::showPopupNotice，因此该动作返回 false。
 
 每个参数的含义见 abi.h；用不到的参数会被忽略。
 
@@ -1181,7 +1181,7 @@ func ClientShowPopup(sarg string, a, b, c float64) error
 func ClientShowDevConsoleMessage(sarg string, a, b, c float64) error
 ```
 
-执行 `PIER_CACT_SHOW_DEV_CONSOLE_MESSAGE`：sarg：文本。`GuiData::displayDevConsoleMessage`
+执行 `PIER_CACT_SHOW_DEV_CONSOLE_MESSAGE`：sarg 为文本。当前客户端目标未导出 GuiData::displayDevConsoleMessage，因此该动作返回 false。
 
 每个参数的含义见 abi.h；用不到的参数会被忽略。
 
@@ -1570,17 +1570,17 @@ func (h KeyHandle) IsZero() bool
 | 名称 | 值 | 说明 |
 |---|---|---|
 | <span id="CActShowMessage"></span>`CActShowMessage` | `0` | 即 `PIER_CACT_SHOW_MESSAGE`：sarg：文本。GuiData::displayClientMessage |
-| <span id="CActSetTitle"></span>`CActSetTitle` | `1` | 即 `PIER_CACT_SET_TITLE`：sarg：文本。GuiData::setTitle |
-| <span id="CActSetSubtitle"></span>`CActSetSubtitle` | `2` | 即 `PIER_CACT_SET_SUBTITLE`：sarg：文本。GuiData::setSubtitle |
+| <span id="CActSetTitle"></span>`CActSetTitle` | `1` | 即 `PIER_CACT_SET_TITLE`：sarg 为文本。当前客户端目标未导出 GuiData::setTitle，因此该动作返回 false。 |
+| <span id="CActSetSubtitle"></span>`CActSetSubtitle` | `2` | 即 `PIER_CACT_SET_SUBTITLE`：sarg 为文本。当前客户端目标未导出 GuiData::setSubtitle，因此该动作返回 false。 |
 | <span id="CActSetActionBar"></span>`CActSetActionBar` | `3` | 即 `PIER_CACT_SET_ACTION_BAR`：sarg：文本。GuiData::setActionBarMessage |
-| <span id="CActShowTip"></span>`CActShowTip` | `4` | 即 `PIER_CACT_SHOW_TIP`：sarg：文本。GuiData::showTipMessage |
+| <span id="CActShowTip"></span>`CActShowTip` | `4` | 即 `PIER_CACT_SHOW_TIP`：sarg 为文本。当前客户端目标未导出 GuiData::showTipMessage，因此该动作返回 false。 |
 | <span id="CActPlayUiSound"></span>`CActPlayUiSound` | `5` | 即 `PIER_CACT_PLAY_UI_SOUND`：sarg：音效名，a：音量，b：音调。IClientInstance::playUI |
 | <span id="CActGrabMouse"></span>`CActGrabMouse` | `6` | 即 `PIER_CACT_GRAB_MOUSE`：IClientInstance::grabMouse |
 | <span id="CActReleaseMouse"></span>`CActReleaseMouse` | `7` | 即 `PIER_CACT_RELEASE_MOUSE`：IClientInstance::releaseMouse |
 | <span id="CActSetInputDisabled"></span>`CActSetInputDisabled` | `8` | 即 `PIER_CACT_SET_INPUT_DISABLED`：a：非零时禁用游戏输入。IClientInstance::setDisableInput |
 | <span id="CActLeaveLevel"></span>`CActLeaveLevel` | `9` | 即 `PIER_CACT_LEAVE_LEVEL`：IClientInstance::requestLeaveGame(true, false)：离开世界回到菜单，异步完成 |
-| <span id="CActShowPopup"></span>`CActShowPopup` | `10` | 即 `PIER_CACT_SHOW_POPUP`：sarg：消息，或者在第一个换行处分开的消息和副标题。`GuiData::showPopupNotice` |
-| <span id="CActShowDevConsoleMessage"></span>`CActShowDevConsoleMessage` | `11` | 即 `PIER_CACT_SHOW_DEV_CONSOLE_MESSAGE`：sarg：文本。`GuiData::displayDevConsoleMessage` |
+| <span id="CActShowPopup"></span>`CActShowPopup` | `10` | 即 `PIER_CACT_SHOW_POPUP`：sarg 为消息，可在换行后附加副标题。当前客户端目标未导出 GuiData::showPopupNotice，因此该动作返回 false。 |
+| <span id="CActShowDevConsoleMessage"></span>`CActShowDevConsoleMessage` | `11` | 即 `PIER_CACT_SHOW_DEV_CONSOLE_MESSAGE`：sarg 为文本。当前客户端目标未导出 GuiData::displayDevConsoleMessage，因此该动作返回 false。 |
 | <span id="CActSetSuspendInput"></span>`CActSetSuspendInput` | `12` | 即 `PIER_CACT_SET_SUSPEND_INPUT`：a：非零时暂停输入。`IClientInstance::setSuspendInput` |
 | <span id="CActSetSuspendDirectionalInput"></span>`CActSetSuspendDirectionalInput` | `13` | 即 `PIER_CACT_SET_SUSPEND_DIRECTIONAL_INPUT`：a：非零时暂停移动输入。`IClientInstance::setSuspendDirectionalInput` |
 | <span id="CActSetGameInputEnabled"></span>`CActSetGameInputEnabled` | `14` | 即 `PIER_CACT_SET_GAME_INPUT_ENABLED`：a：非零时启用。`IClientInstance::setInGameInputEnabled` |
