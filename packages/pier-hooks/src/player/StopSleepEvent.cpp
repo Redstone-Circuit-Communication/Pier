@@ -20,41 +20,35 @@
 
 namespace pier::hooks
 {
-    namespace
-    {
-        HookEventDef& stopSleepDef(); // Forward declaration
+namespace
+{
+HookEventDef& stopSleepDef(); // Forward declaration
 
-        LL_TYPE_INSTANCE_HOOK(
-            PlayerStopSleepHook,
-            ll::memory::HookPriority::Normal,
-            Player,
-            &Player::$stopSleepInBed,
-            void,
-            bool forcefulWakeUp,
-            bool updateLevelList)
-        {
-            auto& def = stopSleepDef();
-            if (!def.live()) return origin(forcefulWakeUp, updateLevelList);
+LL_TYPE_INSTANCE_HOOK(PlayerStopSleepHook, ll::memory::HookPriority::Normal, Player, &Player::$stopSleepInBed, void,
+                      bool forcefulWakeUp, bool updateLevelList)
+{
+    auto& def = stopSleepDef();
+    if (!def.live())
+        return origin(forcefulWakeUp, updateLevelList);
 
-            auto const& pos = this->getPosition();
-            std::string const snbt = "{\"eventId\":\"PlayerStopSleepEvent\""
-                ",\"x\":" + snbtNum(static_cast<int>(pos.x))
-                + ",\"y\":" + snbtNum(static_cast<int>(pos.y))
-                + ",\"z\":" + snbtNum(static_cast<int>(pos.z))
-                + ",\"dim\":" + snbtNum(static_cast<int>(this->getDimensionId()))
-                + ",\"forceful\":" + (forcefulWakeUp ? "1" : "0")
-                + ",\"updateLevelList\":" + (updateLevelList ? "1" : "0")
-                + "," + playerRefSnbt(*this) + "}";
+    auto const& pos = this->getPosition();
+    std::string const snbt = "{\"eventId\":\"PlayerStopSleepEvent\""
+                             ",\"x\":" +
+                             snbtNum(static_cast<int>(pos.x)) + ",\"y\":" + snbtNum(static_cast<int>(pos.y)) +
+                             ",\"z\":" + snbtNum(static_cast<int>(pos.z)) +
+                             ",\"dim\":" + snbtNum(static_cast<int>(this->getDimensionId())) +
+                             ",\"forceful\":" + (forcefulWakeUp ? "1" : "0") +
+                             ",\"updateLevelList\":" + (updateLevelList ? "1" : "0") + "," + playerRefSnbt(*this) + "}";
 
-            dispatchHookEvent(def, snbt);
-            origin(forcefulWakeUp, updateLevelList);
-        }
+    dispatchHookEvent(def, snbt);
+    origin(forcefulWakeUp, updateLevelList);
+}
 
-        HookEventDef gDef{"PlayerStopSleepEvent", [] { return PlayerStopSleepHook::hook() == 0; }};
-        HookEventDef& stopSleepDef() { return gDef; }
+HookEventDef gDef{"PlayerStopSleepEvent", [] { return PlayerStopSleepHook::hook() == 0; }};
+HookEventDef& stopSleepDef() { return gDef; }
 
-        HookEventRegistrar gReg{gDef};
-    } // namespace
+HookEventRegistrar gReg{gDef};
+} // namespace
 } // namespace pier::hooks
 
 #endif // !PIER_BUILD_CLIENT

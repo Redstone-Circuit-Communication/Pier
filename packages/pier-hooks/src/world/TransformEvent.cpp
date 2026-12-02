@@ -35,114 +35,100 @@
 
 namespace pier::hooks
 {
-    namespace
+namespace
+{
+HookEventDef& transformDef(); // Forward declaration
+
+/** The transformation the engine has begun and not yet added to the world. */
+struct Pending
+{
+    bool valid = false;
+    ::EntityId id{};
+    int64_t fromId = 0;
+    std::string fromType;
+};
+
+thread_local Pending tlPending;
+
+LL_TYPE_INSTANCE_HOOK(TransformCreateHook, ll::memory::HookPriority::Normal, ActorFactory,
+                      &ActorFactory::createTransformedActor, ::OwnerPtr<::EntityContext>,
+                      ::ActorDefinitionIdentifier const& identifier, ::Actor* from)
+{
+    auto context = origin(identifier, from);
+    if (transformDef().live() && from != nullptr)
     {
-        HookEventDef& transformDef(); // Forward declaration
-
-        /** The transformation the engine has begun and not yet added to the world. */
-        struct Pending
+        try
         {
-            bool valid = false;
-            ::EntityId id{};
-            int64_t fromId = 0;
-            std::string fromType;
-        };
-
-        thread_local Pending tlPending;
-
-        LL_TYPE_INSTANCE_HOOK(
-            TransformCreateHook,
-            ll::memory::HookPriority::Normal,
-            ActorFactory,
-            &ActorFactory::createTransformedActor,
-            ::OwnerPtr<::EntityContext>,
-            ::ActorDefinitionIdentifier const& identifier,
-            ::Actor* from)
-        {
-            auto context = origin(identifier, from);
-            if (transformDef().live() && from != nullptr)
-            {
-                try
-                {
-                    tlPending.id = context->mEntity;
-                    tlPending.fromId = from->getOrCreateUniqueID().rawID;
-                    tlPending.fromType = from->getTypeName();
-                    tlPending.valid = true;
-                }
-                catch (...)
-                {
-                    tlPending.valid = false;
-                }
-            }
-            return context;
+            tlPending.id = context->mEntity;
+            tlPending.fromId = from->getOrCreateUniqueID().rawID;
+            tlPending.fromType = from->getTypeName();
+            tlPending.valid = true;
         }
-
-        LL_TYPE_INSTANCE_HOOK(
-            TransformAddHook,
-            ll::memory::HookPriority::Normal,
-            Level,
-            &Level::$addEntity,
-            ::Actor*,
-            ::BlockSource& region,
-            ::OwnerPtr<::EntityContext> entity)
+        catch (...)
         {
-            if (!tlPending.valid) return origin(region, std::move(entity));
-
-            bool const matches = entity->mEntity == tlPending.id;
-            ::Actor* added = origin(region, std::move(entity));
-            if (matches && added != nullptr)
-            {
-                tlPending.valid = false;
-                auto& def = transformDef();
-                if (def.live())
-                {
-                    std::string toType;
-                    int64_t toId = 0;
-                    bool readFailed = false;
-                    try
-                    {
-                        toType = added->getTypeName();
-                        toId = added->getOrCreateUniqueID().rawID;
-                    }
-                    catch (...)
-                    {
-                        toType.clear();
-                        readFailed = true;
-                    }
-                    auto const& at = added->getPosition();
-                    std::string const snbt = "{\"eventId\":\"ActorTransformEvent\""
-                        ",\"x\":" + snbtNum(static_cast<int>(at.x))
-                        + ",\"y\":" + snbtNum(static_cast<int>(at.y))
-                        + ",\"z\":" + snbtNum(static_cast<int>(at.z))
-                        + ",\"dim\":" + snbtNum(static_cast<int>(region.getDimensionId()))
-                        + ",\"from\":\"" + snbtEscape(tlPending.fromType) + "\""
-                        + ",\"fromId\":" + snbtNum(tlPending.fromId) + "L"
-                        + ",\"to\":\"" + snbtEscape(toType) + "\""
-                        + ",\"toId\":" + snbtNum(toId) + "L"
-                        + (readFailed ? ",\"partial\":1" : "") + "}";
-                    dispatchHookEvent(def, snbt);
-                }
-            }
-            return added;
+            tlPending.valid = false;
         }
+    }
+    return context;
+}
 
-        HookEventDef gDef{
-            "ActorTransformEvent",
-            []
+LL_TYPE_INSTANCE_HOOK(TransformAddHook, ll::memory::HookPriority::Normal, Level, &Level::$addEntity, ::Actor*,
+                      ::BlockSource& region, ::OwnerPtr<::EntityContext> entity)
+{
+    if (!tlPending.valid)
+        return origin(region, std::move(entity));
+
+    bool const matches = entity->mEntity == tlPending.id;
+    ::Actor* added = origin(region, std::move(entity));
+    if (matches && added != nullptr)
+    {
+        tlPending.valid = false;
+        auto& def = transformDef();
+        if (def.live())
+        {
+            std::string toType;
+            int64_t toId = 0;
+            bool readFailed = false;
+            try
             {
-                int const r1 = TransformCreateHook::hook();
-                int const r2 = TransformAddHook::hook();
-                if (r1 != 0 || r2 != 0)
-                {
-                    hostLogger().error("{}", pier::trf("hooks.transform_event.1", r1, r2));
-                }
-                return r1 == 0 && r2 == 0;
+                toType = added->getTypeName();
+                toId = added->getOrCreateUniqueID().rawID;
             }
-        };
-        HookEventDef& transformDef() { return gDef; }
+            catch (...)
+            {
+                toType.clear();
+                readFailed = true;
+            }
+            auto const& at = added->getPosition();
+            std::string const snbt = "{\"eventId\":\"ActorTransformEvent\""
+                                     ",\"x\":" +
+                                     snbtNum(static_cast<int>(at.x)) + ",\"y\":" + snbtNum(static_cast<int>(at.y)) +
+                                     ",\"z\":" + snbtNum(static_cast<int>(at.z)) +
+                                     ",\"dim\":" + snbtNum(static_cast<int>(region.getDimensionId())) + ",\"from\":\"" +
+                                     snbtEscape(tlPending.fromType) + "\"" +
+                                     ",\"fromId\":" + snbtNum(tlPending.fromId) + "L" + ",\"to\":\"" +
+                                     snbtEscape(toType) + "\"" + ",\"toId\":" + snbtNum(toId) + "L" +
+                                     (readFailed ? ",\"partial\":1" : "") + "}";
+            dispatchHookEvent(def, snbt);
+        }
+    }
+    return added;
+}
 
-        HookEventRegistrar gReg{gDef};
-    } // namespace
+HookEventDef gDef{"ActorTransformEvent", []
+                  {
+                      int const r1 = TransformCreateHook::hook();
+                      int const r2 = TransformAddHook::hook();
+                      if (r1 != 0 || r2 != 0)
+                      {
+                          hostLogger().error("{}", pier::trf("hooks.transform_event.1", r1, r2));
+                      }
+                      return r1 == 0 && r2 == 0;
+                  }};
+HookEventDef& transformDef() { return gDef; }
+
+HookEventRegistrar gReg{gDef};
+} // namespace
 } // namespace pier::hooks
 
 #endif // !PIER_BUILD_CLIENT

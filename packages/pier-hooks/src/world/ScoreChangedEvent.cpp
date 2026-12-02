@@ -42,90 +42,84 @@
 
 namespace pier::hooks
 {
-    namespace
+namespace
+{
+HookEventDef& scoreDef(); // Forward declaration
+
+LL_TYPE_INSTANCE_HOOK(ScoreChangedHook, ll::memory::HookPriority::Normal, ServerScoreboard,
+                      &ServerScoreboard::$onScoreChanged, void, ::ScoreboardId const& id, ::Objective const& obj)
+{
+    auto& def = scoreDef();
+    if (!def.live())
+        return origin(id, obj);
+
+    std::string kind;
+    std::string name;
+    int64_t entityId = 0;
+    std::string playerPart;
+    int score = 0;
+    std::string objective;
+    std::string displayName;
+    bool readFailed = false;
+    try
     {
-        HookEventDef& scoreDef(); // Forward declaration
-
-        LL_TYPE_INSTANCE_HOOK(
-            ScoreChangedHook,
-            ll::memory::HookPriority::Normal,
-            ServerScoreboard,
-            &ServerScoreboard::$onScoreChanged,
-            void,
-            ::ScoreboardId const& id,
-            ::Objective const& obj)
+        auto* identity = id.mIdentityDef;
+        if (identity != nullptr)
         {
-            auto& def = scoreDef();
-            if (!def.live()) return origin(id, obj);
-
-            std::string kind;
-            std::string name;
-            int64_t entityId = 0;
-            std::string playerPart;
-            int score = 0;
-            std::string objective;
-            std::string displayName;
-            bool readFailed = false;
-            try
+            switch (identity->mIdentityType)
             {
-                auto* identity = id.mIdentityDef;
-                if (identity != nullptr)
+            case ::IdentityDefinition::Type::Player:
+            {
+                kind = "player";
+                entityId = identity->mPlayerId->mActorUniqueId;
+                if (auto level = ll::service::getLevel())
                 {
-                    switch (identity->mIdentityType)
+                    if (::Player* online = level->getPlayer(::ActorUniqueID{entityId}))
                     {
-                    case ::IdentityDefinition::Type::Player:
-                    {
-                        kind = "player";
-                        entityId = identity->mPlayerId->mActorUniqueId;
-                        if (auto level = ll::service::getLevel())
-                        {
-                            if (::Player* online = level->getPlayer(::ActorUniqueID{entityId}))
-                            {
-                                playerPart = "," + playerRefSnbt(*online);
-                            }
-                        }
-                        break;
-                    }
-                    case ::IdentityDefinition::Type::Entity:
-                        kind = "entity";
-                        entityId = identity->mEntityId->rawID;
-                        break;
-                    case ::IdentityDefinition::Type::FakePlayer:
-                        kind = "fake";
-                        name = identity->mPlayerName.get();
-                        break;
-                    default:
-                        break;
+                        playerPart = "," + playerRefSnbt(*online);
                     }
                 }
-                score = obj.getPlayerScore(id).mValue;
-                objective = obj.mName.get();
-                displayName = obj.mDisplayName.get();
+                break;
             }
-            catch (...)
-            {
-                readFailed = true;
+            case ::IdentityDefinition::Type::Entity:
+                kind = "entity";
+                entityId = identity->mEntityId->rawID;
+                break;
+            case ::IdentityDefinition::Type::FakePlayer:
+                kind = "fake";
+                name = identity->mPlayerName.get();
+                break;
+            default:
+                break;
             }
-            if (kind.empty()) return origin(id, obj);
-
-            std::string const snbt = "{\"eventId\":\"ScoreChangedEvent\""
-                ",\"objective\":\"" + snbtEscape(objective) + "\""
-                + ",\"displayName\":\"" + snbtEscape(displayName) + "\""
-                + ",\"score\":" + snbtNum(score)
-                + ",\"kind\":\"" + kind + "\""
-                + ",\"name\":\"" + snbtEscape(name) + "\""
-                + ",\"entityId\":" + snbtNum(entityId) + "L"
-                + (readFailed ? ",\"partial\":1" : "") + playerPart + "}";
-
-            dispatchHookEvent(def, snbt);
-            origin(id, obj);
         }
+        score = obj.getPlayerScore(id).mValue;
+        objective = obj.mName.get();
+        displayName = obj.mDisplayName.get();
+    }
+    catch (...)
+    {
+        readFailed = true;
+    }
+    if (kind.empty())
+        return origin(id, obj);
 
-        HookEventDef gDef{"ScoreChangedEvent", [] { return ScoreChangedHook::hook() == 0; }};
-        HookEventDef& scoreDef() { return gDef; }
+    std::string const snbt = "{\"eventId\":\"ScoreChangedEvent\""
+                             ",\"objective\":\"" +
+                             snbtEscape(objective) + "\"" + ",\"displayName\":\"" + snbtEscape(displayName) + "\"" +
+                             ",\"score\":" + snbtNum(score) + ",\"kind\":\"" + kind + "\"" + ",\"name\":\"" +
+                             snbtEscape(name) + "\"" + ",\"entityId\":" + snbtNum(entityId) + "L" +
+                             (readFailed ? ",\"partial\":1" : "") + playerPart + "}";
 
-        HookEventRegistrar gReg{gDef};
-    } // namespace
+    dispatchHookEvent(def, snbt);
+    origin(id, obj);
+}
+
+HookEventDef gDef{"ScoreChangedEvent", [] { return ScoreChangedHook::hook() == 0; }};
+HookEventDef& scoreDef() { return gDef; }
+
+HookEventRegistrar gReg{gDef};
+} // namespace
 } // namespace pier::hooks
 
 #endif // !PIER_BUILD_CLIENT

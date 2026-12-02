@@ -28,62 +28,54 @@
 
 namespace pier::hooks
 {
-    namespace
+namespace
+{
+HookEventDef& blockInteractedDef(); // Forward declaration
+
+LL_TYPE_INSTANCE_HOOK(BlockUseHook, ll::memory::HookPriority::Normal, Block, &Block::use, bool, ::Player& player,
+                      ::BlockPos const& pos, uchar face, ::HandSlot handSlot, ::std::optional<::Vec3> hit)
+{
+    auto& def = blockInteractedDef();
+    if (!def.live())
+        return origin(player, pos, face, handSlot, hit);
+
+    bool interactive = false;
+    std::string name;
+    try
     {
-        HookEventDef& blockInteractedDef(); // Forward declaration
+        interactive = this->mBlockType->isInteractiveBlock() || this->mBlockType->isCraftingBlock();
+        if (interactive)
+            name = this->getTypeName();
+    }
+    catch (...)
+    {
+        // A block that cannot be read is asked about by an empty name, which is
+        // the direction a protection fails in.
+        interactive = true;
+        name.clear();
+    }
+    if (!interactive)
+        return origin(player, pos, face, handSlot, hit);
 
-        LL_TYPE_INSTANCE_HOOK(
-            BlockUseHook,
-            ll::memory::HookPriority::Normal,
-            Block,
-            &Block::use,
-            bool,
-            ::Player& player,
-            ::BlockPos const& pos,
-            uchar face,
-            ::HandSlot handSlot,
-            ::std::optional<::Vec3> hit)
-        {
-            auto& def = blockInteractedDef();
-            if (!def.live()) return origin(player, pos, face, handSlot, hit);
+    std::string const snbt = "{\"eventId\":\"BlockInteractedEvent\""
+                             ",\"x\":" +
+                             snbtNum(pos.x) + ",\"y\":" + snbtNum(pos.y) + ",\"z\":" + snbtNum(pos.z) +
+                             ",\"dim\":" + snbtNum(static_cast<int>(player.getDimensionId())) +
+                             ",\"face\":" + snbtNum(static_cast<int>(face)) + ",\"block\":\"" + snbtEscape(name) +
+                             "\"" + "," + playerRefSnbt(player) + "}";
 
-            bool interactive = false;
-            std::string name;
-            try
-            {
-                interactive = this->mBlockType->isInteractiveBlock() || this->mBlockType->isCraftingBlock();
-                if (interactive) name = this->getTypeName();
-            }
-            catch (...)
-            {
-                // A block that cannot be read is asked about by an empty name, which is
-                // the direction a protection fails in.
-                interactive = true;
-                name.clear();
-            }
-            if (!interactive) return origin(player, pos, face, handSlot, hit);
+    if (dispatchHookEventCancellable(def, snbt))
+    {
+        return false;
+    }
+    return origin(player, pos, face, handSlot, hit);
+}
 
-            std::string const snbt = "{\"eventId\":\"BlockInteractedEvent\""
-                ",\"x\":" + snbtNum(pos.x)
-                + ",\"y\":" + snbtNum(pos.y)
-                + ",\"z\":" + snbtNum(pos.z)
-                + ",\"dim\":" + snbtNum(static_cast<int>(player.getDimensionId()))
-                + ",\"face\":" + snbtNum(static_cast<int>(face))
-                + ",\"block\":\"" + snbtEscape(name) + "\""
-                + "," + playerRefSnbt(player) + "}";
+HookEventDef gDef{"BlockInteractedEvent", [] { return BlockUseHook::hook() == 0; }};
+HookEventDef& blockInteractedDef() { return gDef; }
 
-            if (dispatchHookEventCancellable(def, snbt))
-            {
-                return false;
-            }
-            return origin(player, pos, face, handSlot, hit);
-        }
-
-        HookEventDef gDef{"BlockInteractedEvent", [] { return BlockUseHook::hook() == 0; }};
-        HookEventDef& blockInteractedDef() { return gDef; }
-
-        HookEventRegistrar gReg{gDef};
-    } // namespace
+HookEventRegistrar gReg{gDef};
+} // namespace
 } // namespace pier::hooks
 
 #endif // !PIER_BUILD_CLIENT

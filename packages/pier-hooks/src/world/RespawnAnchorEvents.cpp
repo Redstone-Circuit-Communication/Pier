@@ -33,95 +33,86 @@
 
 namespace pier::hooks
 {
-    namespace
+namespace
+{
+HookEventDef& explodeDef(); // Forward declarations
+HookEventDef& useDef();
+
+constexpr int kNetherDimension = 1;
+
+LL_TYPE_INSTANCE_HOOK(RespawnAnchorUseHook, ll::memory::HookPriority::Normal, RespawnAnchorBlock,
+                      &RespawnAnchorBlock::use, void, ::BlockEvents::BlockPlayerInteractEvent& eventData)
+{
+    if (!explodeDef().live() && !useDef().live())
     {
-        HookEventDef& explodeDef(); // Forward declarations
-        HookEventDef& useDef();
+        return origin(eventData);
+    }
+    ::Player& player = eventData.mPlayer;
+    auto const& pos = eventData.mPos.get();
+    int charge = 0;
+    bool charging = false;
+    bool readFailed = false;
+    try
+    {
+        ::Block const& block = player.getDimensionBlockSource().getBlock(pos);
+        charge = block.getState<int>(::VanillaStates::RespawnAnchorCharge().mID).value_or(0);
+        int const full = static_cast<int>(::VanillaStates::RespawnAnchorCharge().mVariationCount) - 1;
+        charging = player.getSelectedItem().getTypeName() == "minecraft:glowstone" && charge < full;
+    }
+    catch (...)
+    {
+        readFailed = true;
+    }
+    if (readFailed || charge <= 0 || charging)
+    {
+        return origin(eventData);
+    }
+    int const dim = static_cast<int>(player.getDimensionId());
+    bool const explodes = dim != kNetherDimension;
+    auto& def = explodes ? explodeDef() : useDef();
+    if (!def.live())
+    {
+        return origin(eventData);
+    }
+    std::string const snbt =
+        std::string{"{\"eventId\":\""} + (explodes ? "RespawnAnchorExplodeEvent" : "PlayerUseRespawnAnchorEvent") +
+        "\"" + ",\"x\":" + snbtNum(pos.x) + ",\"y\":" + snbtNum(pos.y) + ",\"z\":" + snbtNum(pos.z) +
+        ",\"dim\":" + snbtNum(dim) + ",\"charge\":" + snbtNum(charge) + "," + playerRefSnbt(player) + "}";
 
-        constexpr int kNetherDimension = 1;
+    if (dispatchHookEventCancellable(def, snbt))
+    {
+        return;
+    }
+    origin(eventData);
+}
 
-        LL_TYPE_INSTANCE_HOOK(
-            RespawnAnchorUseHook,
-            ll::memory::HookPriority::Normal,
-            RespawnAnchorBlock,
-            &RespawnAnchorBlock::use,
-            void,
-            ::BlockEvents::BlockPlayerInteractEvent& eventData)
+/**
+ * Installs the one detour both events share, once. A second `hook()` call is a second
+ * registration, so both events call this and the later subscription reuses the result.
+ */
+bool installRespawnAnchorHook()
+{
+    static bool const ok = []
+    {
+        int const r = RespawnAnchorUseHook::hook();
+        if (r != 0)
         {
-            if (!explodeDef().live() && !useDef().live())
-            {
-                return origin(eventData);
-            }
-            ::Player& player = eventData.mPlayer;
-            auto const& pos = eventData.mPos.get();
-            int charge = 0;
-            bool charging = false;
-            bool readFailed = false;
-            try
-            {
-                ::Block const& block = player.getDimensionBlockSource().getBlock(pos);
-                charge = block.getState<int>(::VanillaStates::RespawnAnchorCharge().mID).value_or(0);
-                int const full = static_cast<int>(::VanillaStates::RespawnAnchorCharge().mVariationCount) - 1;
-                charging = player.getSelectedItem().getTypeName() == "minecraft:glowstone" && charge < full;
-            }
-            catch (...)
-            {
-                readFailed = true;
-            }
-            if (readFailed || charge <= 0 || charging)
-            {
-                return origin(eventData);
-            }
-            int const dim = static_cast<int>(player.getDimensionId());
-            bool const explodes = dim != kNetherDimension;
-            auto& def = explodes ? explodeDef() : useDef();
-            if (!def.live())
-            {
-                return origin(eventData);
-            }
-            std::string const snbt = std::string{"{\"eventId\":\""}
-                + (explodes ? "RespawnAnchorExplodeEvent" : "PlayerUseRespawnAnchorEvent") + "\""
-                + ",\"x\":" + snbtNum(pos.x)
-                + ",\"y\":" + snbtNum(pos.y)
-                + ",\"z\":" + snbtNum(pos.z)
-                + ",\"dim\":" + snbtNum(dim)
-                + ",\"charge\":" + snbtNum(charge)
-                + "," + playerRefSnbt(player) + "}";
-
-            if (dispatchHookEventCancellable(def, snbt))
-            {
-                return;
-            }
-            origin(eventData);
+            hostLogger().error("{}", pier::trf("hooks.respawn_anchor_events.1", r));
         }
+        return r == 0;
+    }();
+    return ok;
+}
 
-        /**
-         * Installs the one detour both events share, once. A second `hook()` call is a second
-         * registration, so both events call this and the later subscription reuses the result.
-         */
-        bool installRespawnAnchorHook()
-        {
-            static bool const ok = []
-            {
-                int const r = RespawnAnchorUseHook::hook();
-                if (r != 0)
-                {
-                    hostLogger().error("{}", pier::trf("hooks.respawn_anchor_events.1", r));
-                }
-                return r == 0;
-            }();
-            return ok;
-        }
+HookEventDef gExplodeDef{"RespawnAnchorExplodeEvent", [] { return installRespawnAnchorHook(); }};
+HookEventDef& explodeDef() { return gExplodeDef; }
 
-        HookEventDef gExplodeDef{"RespawnAnchorExplodeEvent", [] { return installRespawnAnchorHook(); }};
-        HookEventDef& explodeDef() { return gExplodeDef; }
+HookEventDef gUseDef{"PlayerUseRespawnAnchorEvent", [] { return installRespawnAnchorHook(); }};
+HookEventDef& useDef() { return gUseDef; }
 
-        HookEventDef gUseDef{"PlayerUseRespawnAnchorEvent", [] { return installRespawnAnchorHook(); }};
-        HookEventDef& useDef() { return gUseDef; }
-
-        HookEventRegistrar gExplodeReg{gExplodeDef};
-        HookEventRegistrar gUseReg{gUseDef};
-    } // namespace
+HookEventRegistrar gExplodeReg{gExplodeDef};
+HookEventRegistrar gUseReg{gUseDef};
+} // namespace
 } // namespace pier::hooks
 
 #endif // !PIER_BUILD_CLIENT

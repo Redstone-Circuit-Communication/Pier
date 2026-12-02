@@ -25,63 +25,55 @@
 
 namespace pier::hooks
 {
-    namespace
+namespace
+{
+HookEventDef& armorDef(); // Forward declaration
+
+LL_TYPE_INSTANCE_HOOK(ActorSetArmorHook, ll::memory::HookPriority::Normal, Actor, &Actor::$setArmor, void,
+                      ::SharedTypes::Legacy::ArmorSlot slot, ::ItemStack const& item)
+{
+    auto& def = armorDef();
+    if (!def.live() || !this->isPlayer())
+        return origin(slot, item);
+
+    std::string name;
+    int count = 0;
+    bool readFailed = false;
+    try
     {
-        HookEventDef& armorDef(); // Forward declaration
-
-        LL_TYPE_INSTANCE_HOOK(
-            ActorSetArmorHook,
-            ll::memory::HookPriority::Normal,
-            Actor,
-            &Actor::$setArmor,
-            void,
-            ::SharedTypes::Legacy::ArmorSlot slot,
-            ::ItemStack const& item)
+        if (!item.isNull())
         {
-            auto& def = armorDef();
-            if (!def.live() || !this->isPlayer()) return origin(slot, item);
-
-            std::string name;
-            int count = 0;
-            bool readFailed = false;
-            try
-            {
-                if (!item.isNull())
-                {
-                    name = item.getTypeName();
-                    count = item.mCount;
-                }
-            }
-            catch (...)
-            {
-                name.clear();
-                readFailed = true;
-            }
-            ::Player& player = static_cast<::Player&>(static_cast<::Actor&>(*this));
-            auto const& at = this->getPosition();
-            std::string const snbt = "{\"eventId\":\"PlayerSetArmorEvent\""
-                ",\"slot\":" + snbtNum(static_cast<int>(slot))
-                + ",\"item\":\"" + snbtEscape(name) + "\""
-                + ",\"count\":" + snbtNum(count)
-                + ",\"x\":" + snbtNum(static_cast<int>(at.x))
-                + ",\"y\":" + snbtNum(static_cast<int>(at.y))
-                + ",\"z\":" + snbtNum(static_cast<int>(at.z))
-                + ",\"dim\":" + snbtNum(static_cast<int>(this->getDimensionId()))
-                + (readFailed ? ",\"partial\":1" : "")
-                + "," + playerRefSnbt(player) + "}";
-
-            if (dispatchHookEventCancellable(def, snbt))
-            {
-                return;
-            }
-            origin(slot, item);
+            name = item.getTypeName();
+            count = item.mCount;
         }
+    }
+    catch (...)
+    {
+        name.clear();
+        readFailed = true;
+    }
+    ::Player& player = static_cast<::Player&>(static_cast<::Actor&>(*this));
+    auto const& at = this->getPosition();
+    std::string const snbt = "{\"eventId\":\"PlayerSetArmorEvent\""
+                             ",\"slot\":" +
+                             snbtNum(static_cast<int>(slot)) + ",\"item\":\"" + snbtEscape(name) + "\"" +
+                             ",\"count\":" + snbtNum(count) + ",\"x\":" + snbtNum(static_cast<int>(at.x)) +
+                             ",\"y\":" + snbtNum(static_cast<int>(at.y)) + ",\"z\":" + snbtNum(static_cast<int>(at.z)) +
+                             ",\"dim\":" + snbtNum(static_cast<int>(this->getDimensionId())) +
+                             (readFailed ? ",\"partial\":1" : "") + "," + playerRefSnbt(player) + "}";
 
-        HookEventDef gDef{"PlayerSetArmorEvent", [] { return ActorSetArmorHook::hook() == 0; }};
-        HookEventDef& armorDef() { return gDef; }
+    if (dispatchHookEventCancellable(def, snbt))
+    {
+        return;
+    }
+    origin(slot, item);
+}
 
-        HookEventRegistrar gReg{gDef};
-    } // namespace
+HookEventDef gDef{"PlayerSetArmorEvent", [] { return ActorSetArmorHook::hook() == 0; }};
+HookEventDef& armorDef() { return gDef; }
+
+HookEventRegistrar gReg{gDef};
+} // namespace
 } // namespace pier::hooks
 
 #endif // !PIER_BUILD_CLIENT

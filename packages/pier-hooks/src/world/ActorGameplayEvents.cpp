@@ -14,7 +14,8 @@
 #ifndef PIER_BUILD_CLIENT
 
 #if !defined(__clang__)
-#error "This file hooks EventCoordinatorPimpl::_processEvent and builds with clang-cl only: cl rejects its declaration (C2491). Configure with: xmake f --toolchain=clang-cl"
+#error                                                                                                                 \
+    "This file hooks EventCoordinatorPimpl::_processEvent and builds with clang-cl only: cl rejects its declaration (C2491). Configure with: xmake f --toolchain=clang-cl"
 #endif
 
 #include "pier/hooks/hook_events.h"
@@ -47,169 +48,157 @@
 
 namespace pier::hooks
 {
-    namespace
+namespace
+{
+HookEventDef& destroyDef(); // Forward declarations
+HookEventDef& pickupDef();
+
+int cell(float v) { return static_cast<int>(std::floor(v)); }
+
+/** The actor and its position, as the tail every payload here shares. */
+std::string actorPart(::Actor& actor)
+{
+    std::string type;
+    int64_t id = 0;
+    try
     {
-        HookEventDef& destroyDef(); // Forward declarations
-        HookEventDef& pickupDef();
+        type = actor.getTypeName();
+        id = actor.getOrCreateUniqueID().rawID;
+    }
+    catch (...)
+    {
+        type.clear();
+    }
+    return ",\"actor\":\"" + snbtEscape(type) + "\",\"actorId\":" + snbtNum(id) + "L";
+}
 
-        int cell(float v) { return static_cast<int>(std::floor(v)); }
+/** Asks about one mob changing one block. True means refuse it. */
+bool askAboutBlock(::ActorGriefingBlockEvent const& griefing)
+{
+    auto& def = destroyDef();
+    auto opt = griefing.mActorContext->tryUnwrap<::Actor>();
+    ::Actor* actor = opt ? &*opt : nullptr;
+    if (actor == nullptr)
+        return false;
 
-        /** The actor and its position, as the tail every payload here shares. */
-        std::string actorPart(::Actor& actor)
+    std::string block;
+    bool readFailed = false;
+    try
+    {
+        auto const& blockPtr = griefing.mBlock.get();
+        block = blockPtr->getTypeName();
+    }
+    catch (...)
+    {
+        block.clear();
+        readFailed = true;
+    }
+    ::Vec3 const& at = griefing.mPos.get();
+    std::string const snbt = "{\"eventId\":\"ActorDestroyBlockEvent\""
+                             ",\"x\":" +
+                             snbtNum(cell(at.x)) + ",\"y\":" + snbtNum(cell(at.y)) + ",\"z\":" + snbtNum(cell(at.z)) +
+                             ",\"dim\":" + snbtNum(static_cast<int>(actor->getDimensionId())) + actorPart(*actor) +
+                             ",\"block\":\"" + snbtEscape(block) + "\"" + (readFailed ? ",\"partial\":1" : "") + "}";
+    return dispatchHookEventCancellable(def, snbt);
+}
+
+/** Asks about one actor picking one item entity up. True means refuse it. */
+bool askAboutPickup(::ActorBeforeAcquireItemEvent const& acquire)
+{
+    auto& def = pickupDef();
+    ::Actor& actor = acquire.mActor;
+    ::Actor& item = acquire.mItem;
+    if (!item.isType(::ActorType::ItemEntity))
+        return false;
+
+    std::string itemName;
+    int64_t itemId = 0;
+    bool readFailed = false;
+    try
+    {
+        itemName = static_cast<::ItemActor&>(item).item().getTypeName();
+        itemId = item.getOrCreateUniqueID().rawID;
+    }
+    catch (...)
+    {
+        itemName.clear();
+        readFailed = true;
+    }
+    auto const& at = item.getPosition();
+    std::string const snbt =
+        "{\"eventId\":\"ActorPickupItemEvent\""
+        ",\"x\":" +
+        snbtNum(cell(at.x)) + ",\"y\":" + snbtNum(cell(at.y)) + ",\"z\":" + snbtNum(cell(at.z)) +
+        ",\"dim\":" + snbtNum(static_cast<int>(actor.getDimensionId())) + actorPart(actor) + ",\"item\":\"" +
+        snbtEscape(itemName) + "\"" + ",\"itemId\":" + snbtNum(itemId) + "L" + (readFailed ? ",\"partial\":1" : "") +
+        (actor.isPlayer() ? "," + playerRefSnbt(static_cast<::Player&>(actor)) : std::string{}) + "}";
+    return dispatchHookEventCancellable(def, snbt);
+}
+
+// _processEvent is a template that the engine instantiates once per kind of event
+// list. The parameter types below pick the instantiation that carries the events a
+// listener may answer with Cancel, which holds the griefing event.
+LL_TYPE_INSTANCE_HOOK(ActorGriefingHook, ll::memory::HookPriority::Normal, EventCoordinatorPimpl<ActorEventListener>,
+                      &EventCoordinatorPimpl<ActorEventListener>::_processEvent, ::CoordinatorResult,
+                      ::ActorGameplayHandler* handler, ::ActorGameplayEvent<::CoordinatorResult> const& event)
+{
+    if (!destroyDef().live())
+        return origin(handler, event);
+
+    bool refuse = false;
+    event.visit(
+        [&](auto&& arg)
         {
-            std::string type;
-            int64_t id = 0;
-            try
+            using Wrapped = std::decay_t<decltype(arg)>;
+            if constexpr (std::is_same_v<Wrapped, ::Details::ValueOrRef<::ActorGriefingBlockEvent const>>)
             {
-                type = actor.getTypeName();
-                id = actor.getOrCreateUniqueID().rawID;
+                refuse = askAboutBlock(arg.value());
             }
-            catch (...)
-            {
-                type.clear();
-            }
-            return ",\"actor\":\"" + snbtEscape(type) + "\",\"actorId\":" + snbtNum(id) + "L";
-        }
+        });
+    if (refuse)
+    {
+        origin(handler, event);
+        return ::CoordinatorResult::Cancel;
+    }
+    return origin(handler, event);
+}
 
-        /** Asks about one mob changing one block. True means refuse it. */
-        bool askAboutBlock(::ActorGriefingBlockEvent const& griefing)
+// The same function for the list whose events can be changed, which holds the event
+// that precedes an actor acquiring an item.
+LL_TYPE_INSTANCE_HOOK(ActorAcquireHook, ll::memory::HookPriority::Normal, EventCoordinatorPimpl<ActorEventListener>,
+                      &EventCoordinatorPimpl<ActorEventListener>::_processEvent, ::CoordinatorResult,
+                      ::ActorGameplayHandler* handler, ::MutableActorGameplayEvent<::CoordinatorResult>& event)
+{
+    if (!pickupDef().live())
+        return origin(handler, event);
+
+    bool refuse = false;
+    event.visit(
+        [&](auto&& arg)
         {
-            auto& def = destroyDef();
-            auto opt = griefing.mActorContext->tryUnwrap<::Actor>();
-            ::Actor* actor = opt ? &*opt : nullptr;
-            if (actor == nullptr) return false;
-
-            std::string block;
-            bool readFailed = false;
-            try
+            using Wrapped = std::decay_t<decltype(arg)>;
+            if constexpr (std::is_same_v<Wrapped, ::Details::ValueOrRef<::ActorBeforeAcquireItemEvent const>>)
             {
-                auto const& blockPtr = griefing.mBlock.get();
-                block = blockPtr->getTypeName();
+                refuse = askAboutPickup(arg.value());
             }
-            catch (...)
-            {
-                block.clear();
-                readFailed = true;
-            }
-            ::Vec3 const& at = griefing.mPos.get();
-            std::string const snbt = "{\"eventId\":\"ActorDestroyBlockEvent\""
-                ",\"x\":" + snbtNum(cell(at.x))
-                + ",\"y\":" + snbtNum(cell(at.y))
-                + ",\"z\":" + snbtNum(cell(at.z))
-                + ",\"dim\":" + snbtNum(static_cast<int>(actor->getDimensionId()))
-                + actorPart(*actor)
-                + ",\"block\":\"" + snbtEscape(block) + "\""
-                + (readFailed ? ",\"partial\":1" : "") + "}";
-            return dispatchHookEventCancellable(def, snbt);
-        }
+        });
+    if (refuse)
+    {
+        origin(handler, event);
+        return ::CoordinatorResult::Cancel;
+    }
+    return origin(handler, event);
+}
 
-        /** Asks about one actor picking one item entity up. True means refuse it. */
-        bool askAboutPickup(::ActorBeforeAcquireItemEvent const& acquire)
-        {
-            auto& def = pickupDef();
-            ::Actor& actor = acquire.mActor;
-            ::Actor& item = acquire.mItem;
-            if (!item.isType(::ActorType::ItemEntity)) return false;
+HookEventDef gDestroyDef{"ActorDestroyBlockEvent", [] { return ActorGriefingHook::hook() == 0; }};
+HookEventDef& destroyDef() { return gDestroyDef; }
 
-            std::string itemName;
-            int64_t itemId = 0;
-            bool readFailed = false;
-            try
-            {
-                itemName = static_cast<::ItemActor&>(item).item().getTypeName();
-                itemId = item.getOrCreateUniqueID().rawID;
-            }
-            catch (...)
-            {
-                itemName.clear();
-                readFailed = true;
-            }
-            auto const& at = item.getPosition();
-            std::string const snbt = "{\"eventId\":\"ActorPickupItemEvent\""
-                ",\"x\":" + snbtNum(cell(at.x))
-                + ",\"y\":" + snbtNum(cell(at.y))
-                + ",\"z\":" + snbtNum(cell(at.z))
-                + ",\"dim\":" + snbtNum(static_cast<int>(actor.getDimensionId()))
-                + actorPart(actor)
-                + ",\"item\":\"" + snbtEscape(itemName) + "\""
-                + ",\"itemId\":" + snbtNum(itemId) + "L"
-                + (readFailed ? ",\"partial\":1" : "")
-                + (actor.isPlayer() ? "," + playerRefSnbt(static_cast<::Player&>(actor)) : std::string{}) + "}";
-            return dispatchHookEventCancellable(def, snbt);
-        }
+HookEventDef gPickupDef{"ActorPickupItemEvent", [] { return ActorAcquireHook::hook() == 0; }};
+HookEventDef& pickupDef() { return gPickupDef; }
 
-        // _processEvent is a template that the engine instantiates once per kind of event
-        // list. The parameter types below pick the instantiation that carries the events a
-        // listener may answer with Cancel, which holds the griefing event.
-        LL_TYPE_INSTANCE_HOOK(
-            ActorGriefingHook,
-            ll::memory::HookPriority::Normal,
-            EventCoordinatorPimpl<ActorEventListener>,
-            &EventCoordinatorPimpl<ActorEventListener>::_processEvent,
-            ::CoordinatorResult,
-            ::ActorGameplayHandler* handler,
-            ::ActorGameplayEvent<::CoordinatorResult> const& event)
-        {
-            if (!destroyDef().live()) return origin(handler, event);
-
-            bool refuse = false;
-            event.visit(
-                [&](auto&& arg)
-                {
-                    using Wrapped = std::decay_t<decltype(arg)>;
-                    if constexpr (std::is_same_v<Wrapped, ::Details::ValueOrRef<::ActorGriefingBlockEvent const>>)
-                    {
-                        refuse = askAboutBlock(arg.value());
-                    }
-                });
-            if (refuse)
-            {
-                origin(handler, event);
-                return ::CoordinatorResult::Cancel;
-            }
-            return origin(handler, event);
-        }
-
-        // The same function for the list whose events can be changed, which holds the event
-        // that precedes an actor acquiring an item.
-        LL_TYPE_INSTANCE_HOOK(
-            ActorAcquireHook,
-            ll::memory::HookPriority::Normal,
-            EventCoordinatorPimpl<ActorEventListener>,
-            &EventCoordinatorPimpl<ActorEventListener>::_processEvent,
-            ::CoordinatorResult,
-            ::ActorGameplayHandler* handler,
-            ::MutableActorGameplayEvent<::CoordinatorResult>& event)
-        {
-            if (!pickupDef().live()) return origin(handler, event);
-
-            bool refuse = false;
-            event.visit(
-                [&](auto&& arg)
-                {
-                    using Wrapped = std::decay_t<decltype(arg)>;
-                    if constexpr (std::is_same_v<Wrapped, ::Details::ValueOrRef<::ActorBeforeAcquireItemEvent const>>)
-                    {
-                        refuse = askAboutPickup(arg.value());
-                    }
-                });
-            if (refuse)
-            {
-                origin(handler, event);
-                return ::CoordinatorResult::Cancel;
-            }
-            return origin(handler, event);
-        }
-
-        HookEventDef gDestroyDef{"ActorDestroyBlockEvent", [] { return ActorGriefingHook::hook() == 0; }};
-        HookEventDef& destroyDef() { return gDestroyDef; }
-
-        HookEventDef gPickupDef{"ActorPickupItemEvent", [] { return ActorAcquireHook::hook() == 0; }};
-        HookEventDef& pickupDef() { return gPickupDef; }
-
-        HookEventRegistrar gDestroyReg{gDestroyDef};
-        HookEventRegistrar gPickupReg{gPickupDef};
-    } // namespace
+HookEventRegistrar gDestroyReg{gDestroyDef};
+HookEventRegistrar gPickupReg{gPickupDef};
+} // namespace
 } // namespace pier::hooks
 
 #endif // !PIER_BUILD_CLIENT

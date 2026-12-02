@@ -25,80 +25,69 @@
 
 namespace pier::hooks
 {
-    namespace
+namespace
+{
+HookEventDef& farmDecayDef(); // Forward declaration
+
+LL_TYPE_INSTANCE_HOOK(FarmTransformOnFallHook,
+                      ll::memory::HookPriority::High, // Outside the dimension rules
+                      FarmBlock, &FarmBlock::$transformOnFall, void, ::BlockSource& region, ::BlockPos const& pos,
+                      ::Actor* actor, float fallDistance)
+{
+    auto& def = farmDecayDef();
+    if (!def.live())
+        return origin(region, pos, actor, fallDistance);
+
+    int dim = -1;
+    std::string who;
+    bool byPlayer = false;
+    // Sent as "partial":1, so byPlayer 0 is not read as an answer.
+    bool readFailed = false;
+    try
     {
-        HookEventDef& farmDecayDef(); // Forward declaration
-
-        LL_TYPE_INSTANCE_HOOK(
-            FarmTransformOnFallHook,
-            ll::memory::HookPriority::High, // Outside the dimension rules
-            FarmBlock,
-            &FarmBlock::$transformOnFall,
-            void,
-            ::BlockSource& region,
-            ::BlockPos const& pos,
-            ::Actor* actor,
-            float fallDistance)
+        dim = static_cast<int>(region.getDimensionId());
+        if (actor)
         {
-            auto& def = farmDecayDef();
-            if (!def.live()) return origin(region, pos, actor, fallDistance);
-
-            int dim = -1;
-            std::string who;
-            bool byPlayer = false;
-            // Sent as "partial":1, so byPlayer 0 is not read as an answer.
-            bool readFailed = false;
-            try
-            {
-                dim = static_cast<int>(region.getDimensionId());
-                if (actor)
-                {
-                    who = actor->getTypeName();
-                    byPlayer = actor->isPlayer();
-                }
-            }
-            catch (...)
-            {
-                who.clear();
-                readFailed = true;
-            }
-
-            std::string snbt = "{\"eventId\":\"FarmlandDecayEvent\""
-                ",\"x\":" + snbtNum(pos.x)
-                + ",\"y\":" + snbtNum(pos.y)
-                + ",\"z\":" + snbtNum(pos.z)
-                + ",\"dim\":" + snbtNum(dim)
-                + ",\"fallDistance\":" + snbtDouble(fallDistance)
-                + ",\"byPlayer\":" + (byPlayer ? "1" : "0")
-                + ",\"actor\":\"" + snbtEscape(who) + "\""
-                + (readFailed ? ",\"partial\":1" : "");
-            if (byPlayer && actor)
-            {
-                snbt += "," + playerRefSnbt(*static_cast<Player*>(actor));
-            }
-            snbt += "}";
-
-            if (dispatchHookEventCancellable(def, snbt)) return;
-            origin(region, pos, actor, fallDistance);
+            who = actor->getTypeName();
+            byPlayer = actor->isPlayer();
         }
+    }
+    catch (...)
+    {
+        who.clear();
+        readFailed = true;
+    }
 
-        HookEventDef gDef{
-            "FarmlandDecayEvent",
-            []
-            {
-                int const r = FarmTransformOnFallHook::hook();
-                if (r != 0)
-                {
-                    hostLogger().error(
-                        "{}", pier::trf("hooks.farmland_decay_event.1", r));
-                }
-                return r == 0;
-            }
-        };
-        HookEventDef& farmDecayDef() { return gDef; }
+    std::string snbt = "{\"eventId\":\"FarmlandDecayEvent\""
+                       ",\"x\":" +
+                       snbtNum(pos.x) + ",\"y\":" + snbtNum(pos.y) + ",\"z\":" + snbtNum(pos.z) +
+                       ",\"dim\":" + snbtNum(dim) + ",\"fallDistance\":" + snbtDouble(fallDistance) +
+                       ",\"byPlayer\":" + (byPlayer ? "1" : "0") + ",\"actor\":\"" + snbtEscape(who) + "\"" +
+                       (readFailed ? ",\"partial\":1" : "");
+    if (byPlayer && actor)
+    {
+        snbt += "," + playerRefSnbt(*static_cast<Player*>(actor));
+    }
+    snbt += "}";
 
-        HookEventRegistrar gReg{gDef};
-    } // namespace
+    if (dispatchHookEventCancellable(def, snbt))
+        return;
+    origin(region, pos, actor, fallDistance);
+}
+
+HookEventDef gDef{"FarmlandDecayEvent", []
+                  {
+                      int const r = FarmTransformOnFallHook::hook();
+                      if (r != 0)
+                      {
+                          hostLogger().error("{}", pier::trf("hooks.farmland_decay_event.1", r));
+                      }
+                      return r == 0;
+                  }};
+HookEventDef& farmDecayDef() { return gDef; }
+
+HookEventRegistrar gReg{gDef};
+} // namespace
 } // namespace pier::hooks
 
 #endif // !PIER_BUILD_CLIENT

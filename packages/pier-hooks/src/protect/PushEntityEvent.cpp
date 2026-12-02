@@ -30,96 +30,90 @@
 
 namespace pier::hooks
 {
-    namespace
+namespace
+{
+HookEventDef& pushDef(); // Forward declaration
+
+std::unordered_map<std::string, ThrottledDecision>& pushCache()
+{
+    static std::unordered_map<std::string, ThrottledDecision> c;
+    return c;
+}
+
+LL_STATIC_HOOK(PlayerPushEntityHook, ll::memory::HookPriority::Normal, &::PushableByEntityUtility::skipPush, bool,
+               ::Actor& owner, ::Actor& other)
+{
+    auto& def = pushDef();
+    if (!def.live())
+        return origin(owner, other);
+
+    // Either side may be the player, see the file header.
+    ::Actor* pusher = nullptr;
+    ::Actor* target = nullptr;
+    if (owner.isPlayer() && !other.isPlayer())
     {
-        HookEventDef& pushDef(); // Forward declaration
+        pusher = &owner;
+        target = &other;
+    }
+    else if (other.isPlayer() && !owner.isPlayer())
+    {
+        pusher = &other;
+        target = &owner;
+    }
+    else
+    {
+        // Neither side is a player, or both are. A mob pushing a mob is world
+        // behavior and a player pushing a player is ordinary movement.
+        return origin(owner, other);
+    }
 
-        std::unordered_map<std::string, ThrottledDecision>& pushCache()
-        {
-            static std::unordered_map<std::string, ThrottledDecision> c;
-            return c;
-        }
+    auto& p = *static_cast<Player*>(pusher);
 
-        LL_STATIC_HOOK(
-            PlayerPushEntityHook,
-            ll::memory::HookPriority::Normal,
-            &::PushableByEntityUtility::skipPush,
-            bool,
-            ::Actor& owner,
-            ::Actor& other)
-        {
-            auto& def = pushDef();
-            if (!def.live()) return origin(owner, other);
+    std::string key = p.getXuid();
+    if (key.empty())
+        key = p.getRealName(); // An offline-mode server
 
-            // Either side may be the player, see the file header.
-            ::Actor* pusher = nullptr;
-            ::Actor* target = nullptr;
-            if (owner.isPlayer() && !other.isPlayer())
-            {
-                pusher = &owner;
-                target = &other;
-            }
-            else if (other.isPlayer() && !owner.isPlayer())
-            {
-                pusher = &other;
-                target = &owner;
-            }
-            else
-            {
-                // Neither side is a player, or both are. A mob pushing a mob is world
-                // behavior and a player pushing a player is ordinary movement.
-                return origin(owner, other);
-            }
+    auto const& tpos = target->getPosition();
+    int const x = static_cast<int>(tpos.x);
+    int const y = static_cast<int>(tpos.y);
+    int const z = static_cast<int>(tpos.z);
+    int const dim = static_cast<int>(target->getDimensionId());
 
-            auto& p = *static_cast<Player*>(pusher);
+    long long const now = throttleNowMs();
+    bool cached = false;
+    if (throttleLookup(pushCache(), key, x, y, z, dim, now, cached))
+    {
+        return cached ? true : origin(owner, other);
+    }
 
-            std::string key = p.getXuid();
-            if (key.empty()) key = p.getRealName(); // An offline-mode server
+    // getTypeName throws while an actor is being destroyed. This path runs every
+    // tick and an exception crossing a detour takes the whole server down, so it
+    // is caught here.
+    std::string targetName;
+    try
+    {
+        targetName = target->getTypeName();
+    }
+    catch (...)
+    {
+        targetName.clear();
+    }
 
-            auto const& tpos = target->getPosition();
-            int const x = static_cast<int>(tpos.x);
-            int const y = static_cast<int>(tpos.y);
-            int const z = static_cast<int>(tpos.z);
-            int const dim = static_cast<int>(target->getDimensionId());
+    std::string snbt = "{\"eventId\":\"PlayerPushEntityEvent\""
+                       ",\"x\":" +
+                       snbtNum(x) + ",\"y\":" + snbtNum(y) + ",\"z\":" + snbtNum(z) + ",\"dim\":" + snbtNum(dim) +
+                       ",\"target\":\"" + snbtEscape(targetName) + "\"," + playerRefSnbt(p) + "}";
 
-            long long const now = throttleNowMs();
-            bool cached = false;
-            if (throttleLookup(pushCache(), key, x, y, z, dim, now, cached))
-            {
-                return cached ? true : origin(owner, other);
-            }
+    bool const cancelled = dispatchHookEventCancellable(def, snbt);
+    throttleStore(pushCache(), key, x, y, z, dim, now, cancelled);
 
-            // getTypeName throws while an actor is being destroyed. This path runs every
-            // tick and an exception crossing a detour takes the whole server down, so it
-            // is caught here.
-            std::string targetName;
-            try
-            {
-                targetName = target->getTypeName();
-            }
-            catch (...)
-            {
-                targetName.clear();
-            }
+    // true means skip this push, which is exactly what cancelling means.
+    return cancelled ? true : origin(owner, other);
+}
 
-            std::string snbt = "{\"eventId\":\"PlayerPushEntityEvent\""
-                ",\"x\":" + snbtNum(x)
-                + ",\"y\":" + snbtNum(y)
-                + ",\"z\":" + snbtNum(z)
-                + ",\"dim\":" + snbtNum(dim)
-                + ",\"target\":\"" + snbtEscape(targetName)
-                + "\"," + playerRefSnbt(p) + "}";
+HookEventDef gDef{"PlayerPushEntityEvent", [] { return PlayerPushEntityHook::hook() == 0; }};
+HookEventDef& pushDef() { return gDef; }
 
-            bool const cancelled = dispatchHookEventCancellable(def, snbt);
-            throttleStore(pushCache(), key, x, y, z, dim, now, cancelled);
-
-            // true means skip this push, which is exactly what cancelling means.
-            return cancelled ? true : origin(owner, other);
-        }
-
-        HookEventDef gDef{"PlayerPushEntityEvent", [] { return PlayerPushEntityHook::hook() == 0; }};
-        HookEventDef& pushDef() { return gDef; }
-
-        HookEventRegistrar gReg{gDef};
-    } // namespace
+HookEventRegistrar gReg{gDef};
+} // namespace
 } // namespace pier::hooks

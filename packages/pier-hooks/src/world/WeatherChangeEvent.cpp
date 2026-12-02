@@ -22,51 +22,40 @@
 
 namespace pier::hooks
 {
-    namespace
-    {
-        HookEventDef& weatherDef(); // Forward declaration
+namespace
+{
+HookEventDef& weatherDef(); // Forward declaration
 
-        LL_TYPE_INSTANCE_HOOK(
-            LevelUpdateWeatherHook,
-            ll::memory::HookPriority::Normal,
-            Level,
-            &Level::$updateWeather,
-            void,
-            float rainLevel,
-            int rainTime,
-            float lightningLevel,
-            int lightningTime)
-        {
-            auto& def = weatherDef();
-            if (!def.live()) return origin(rainLevel, rainTime, lightningLevel, lightningTime);
+LL_TYPE_INSTANCE_HOOK(LevelUpdateWeatherHook, ll::memory::HookPriority::Normal, Level, &Level::$updateWeather, void,
+                      float rainLevel, int rainTime, float lightningLevel, int lightningTime)
+{
+    auto& def = weatherDef();
+    if (!def.live())
+        return origin(rainLevel, rainTime, lightningLevel, lightningTime);
 
-            std::string snbt = "{\"eventId\":\"WeatherChangeEvent\""
-                ",\"rainLevel\":" + snbtDouble(rainLevel)
-                + ",\"rainTime\":" + snbtNum(rainTime)
-                + ",\"lightningLevel\":" + snbtDouble(lightningLevel)
-                + ",\"lightningTime\":" + snbtNum(lightningTime) + "}";
-            dispatchHookEvent(def, snbt); // Observation only
+    std::string snbt = "{\"eventId\":\"WeatherChangeEvent\""
+                       ",\"rainLevel\":" +
+                       snbtDouble(rainLevel) + ",\"rainTime\":" + snbtNum(rainTime) +
+                       ",\"lightningLevel\":" + snbtDouble(lightningLevel) +
+                       ",\"lightningTime\":" + snbtNum(lightningTime) + "}";
+    dispatchHookEvent(def, snbt); // Observation only
 
-            origin(rainLevel, rainTime, lightningLevel, lightningTime);
-        }
+    origin(rainLevel, rainTime, lightningLevel, lightningTime);
+}
 
-        HookEventDef gDef{
-            "WeatherChangeEvent",
-            []
-            {
-                int const r = LevelUpdateWeatherHook::hook();
-                if (r != 0)
-                {
-                    hostLogger().error(
-                        "{}", pier::trf("hooks.weather_change_event.1", r));
-                }
-                return r == 0;
-            }
-        };
-        HookEventDef& weatherDef() { return gDef; }
+HookEventDef gDef{"WeatherChangeEvent", []
+                  {
+                      int const r = LevelUpdateWeatherHook::hook();
+                      if (r != 0)
+                      {
+                          hostLogger().error("{}", pier::trf("hooks.weather_change_event.1", r));
+                      }
+                      return r == 0;
+                  }};
+HookEventDef& weatherDef() { return gDef; }
 
-        HookEventRegistrar gReg{gDef};
-    } // namespace
+HookEventRegistrar gReg{gDef};
+} // namespace
 } // namespace pier::hooks
 
 #endif // !PIER_BUILD_CLIENT

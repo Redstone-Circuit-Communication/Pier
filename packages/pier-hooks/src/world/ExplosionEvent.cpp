@@ -32,88 +32,76 @@
 
 namespace pier::hooks
 {
-    namespace
+namespace
+{
+HookEventDef& explosionDef(); // Forward declaration
+
+LL_TYPE_INSTANCE_HOOK(ExplosionExplodeHook,
+                      ll::memory::HookPriority::High, // Mod decision runs before dimension rules.
+                      Explosion, &Explosion::explode, bool, ::IRandom& random)
+{
+    auto& def = explosionDef();
+    if (!def.live())
     {
-        HookEventDef& explosionDef(); // Forward declaration
+        return origin(random);
+    }
 
-        LL_TYPE_INSTANCE_HOOK(
-            ExplosionExplodeHook,
-            ll::memory::HookPriority::High, // Outside the dimension rules: the mod decides first
-            Explosion,
-            &Explosion::explode,
-            bool,
-            ::IRandom& random)
+    int dim = -1;
+    std::string sourceType;
+    bool sourceIsPlayer = false;
+    int64_t sourceId = 0;
+    // Sent as "partial":1, so the defaults below are not read as answers.
+    bool readFailed = false;
+    try
+    {
+        ::BlockSource& region = this->mRegion;
+        dim = static_cast<int>(region.getDimensionId());
+        ::ActorUniqueID const& id = this->mSourceID.get();
+        if (!(id == ::ActorUniqueID::INVALID_ID()))
         {
-            auto& def = explosionDef();
-            if (!def.live())
+            sourceId = id.rawID;
+            if (::Actor* source = region.getLevel().fetchEntity(id, true))
             {
-                return origin(random);
+                sourceType = source->getTypeName();
+                sourceIsPlayer = source->isPlayer();
             }
-
-            int dim = -1;
-            std::string sourceType;
-            bool sourceIsPlayer = false;
-            int64_t sourceId = 0;
-            // Sent as "partial":1, so the defaults below are not read as answers.
-            bool readFailed = false;
-            try
-            {
-                ::BlockSource& region = this->mRegion;
-                dim = static_cast<int>(region.getDimensionId());
-                ::ActorUniqueID const& id = this->mSourceID.get();
-                if (!(id == ::ActorUniqueID::INVALID_ID()))
-                {
-                    sourceId = id.rawID;
-                    if (::Actor* source = region.getLevel().fetchEntity(id, true))
-                    {
-                        sourceType = source->getTypeName();
-                        sourceIsPlayer = source->isPlayer();
-                    }
-                }
-            }
-            catch (...)
-            {
-                sourceType.clear();
-                readFailed = true;
-            }
-
-            ::Vec3 const& pos = this->mPos.get();
-            std::string snbt = "{\"eventId\":\"ExplosionEvent\""
-                ",\"x\":" + snbtDouble(pos.x)
-                + ",\"y\":" + snbtDouble(pos.y)
-                + ",\"z\":" + snbtDouble(pos.z)
-                + ",\"dim\":" + snbtNum(dim)
-                + ",\"radius\":" + snbtDouble(this->mRadius)
-                + ",\"maxResistance\":" + snbtDouble(this->mMaxResistance)
-                + ",\"fire\":" + (this->mFire ? "1" : "0")
-                + ",\"breaksBlocks\":" + (this->mBreaking ? "1" : "0")
-                + ",\"underwater\":" + (this->mAllowUnderwater ? "1" : "0")
-                + ",\"sourceIsPlayer\":" + (sourceIsPlayer ? "1" : "0")
-                + ",\"sourceId\":" + snbtNum(sourceId) + "L"
-                + ",\"source\":\"" + snbtEscape(sourceType) + "\""
-                + (readFailed ? ",\"partial\":1" : "") + "}";
-
-            if (dispatchHookEventCancellable(def, snbt)) return false;
-            return origin(random);
         }
+    }
+    catch (...)
+    {
+        sourceType.clear();
+        readFailed = true;
+    }
 
-        HookEventDef gDef{
-            "ExplosionEvent",
-            []
-            {
-                int const r = ExplosionExplodeHook::hook();
-                if (r != 0)
-                {
-                    hostLogger().error(
-                        "{}", pier::trf("hooks.explosion_event.1", r));
-                }
-                return r == 0;
-            }
-        };
-        HookEventDef& explosionDef() { return gDef; }
+    ::Vec3 const& pos = this->mPos.get();
+    std::string snbt =
+        "{\"eventId\":\"ExplosionEvent\""
+        ",\"x\":" +
+        snbtDouble(pos.x) + ",\"y\":" + snbtDouble(pos.y) + ",\"z\":" + snbtDouble(pos.z) + ",\"dim\":" + snbtNum(dim) +
+        ",\"radius\":" + snbtDouble(this->mRadius) + ",\"maxResistance\":" + snbtDouble(this->mMaxResistance) +
+        ",\"fire\":" + (this->mFire ? "1" : "0") + ",\"breaksBlocks\":" + (this->mBreaking ? "1" : "0") +
+        ",\"underwater\":" + (this->mAllowUnderwater ? "1" : "0") +
+        ",\"sourceIsPlayer\":" + (sourceIsPlayer ? "1" : "0") + ",\"sourceId\":" + snbtNum(sourceId) + "L" +
+        ",\"source\":\"" + snbtEscape(sourceType) + "\"" + (readFailed ? ",\"partial\":1" : "") + "}";
 
-        HookEventRegistrar gReg{gDef};
-    } // namespace
+    if (dispatchHookEventCancellable(def, snbt))
+        return false;
+    return origin(random);
+}
+
+HookEventDef gDef{"ExplosionEvent", []
+                  {
+                      int const r = ExplosionExplodeHook::hook();
+                      if (r != 0)
+                      {
+                          hostLogger().error("{}", pier::trf("hooks.explosion_event.1", r));
+                      }
+                      return r == 0;
+                  }};
+HookEventDef& explosionDef() { return gDef; }
+
+HookEventRegistrar gReg{gDef};
+} // namespace
 } // namespace pier::hooks
 
 #endif // !PIER_BUILD_CLIENT

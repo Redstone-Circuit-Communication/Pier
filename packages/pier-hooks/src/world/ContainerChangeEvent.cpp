@@ -27,75 +27,65 @@
 
 namespace pier::hooks
 {
-    namespace
+namespace
+{
+HookEventDef& changeDef(); // Forward declaration
+
+void readStack(::ItemStack const& stack, std::string& name, int& count, bool& readFailed)
+{
+    try
     {
-        HookEventDef& changeDef(); // Forward declaration
-
-        void readStack(::ItemStack const& stack, std::string& name, int& count, bool& readFailed)
+        if (!stack.isNull())
         {
-            try
-            {
-                if (!stack.isNull())
-                {
-                    name = stack.getTypeName();
-                    count = stack.mCount;
-                }
-            }
-            catch (...)
-            {
-                name.clear();
-                count = 0;
-                readFailed = true;
-            }
+            name = stack.getTypeName();
+            count = stack.mCount;
         }
+    }
+    catch (...)
+    {
+        name.clear();
+        count = 0;
+        readFailed = true;
+    }
+}
 
-        LL_TYPE_INSTANCE_HOOK(
-            ContainerChangeHook,
-            ll::memory::HookPriority::Normal,
-            LevelContainerModel,
-            &LevelContainerModel::$_onItemChanged,
-            void,
-            int modelSlot,
-            ::ItemStack const& oldItem,
-            ::ItemStack const& newItem)
-        {
-            auto& def = changeDef();
-            if (!def.live() || *reinterpret_cast<void***>(this) != LevelContainerModel::$vftable())
-            {
-                return origin(modelSlot, oldItem, newItem);
-            }
-            if (this->mPlayer.mContainerManager)
-            {
-                std::string oldName;
-                std::string newName;
-                int oldCount = 0;
-                int newCount = 0;
-                bool readFailed = false;
-                readStack(oldItem, oldName, oldCount, readFailed);
-                readStack(newItem, newName, newCount, readFailed);
-                auto const& pos = this->mBlockPos.get();
-                std::string const snbt = "{\"eventId\":\"ContainerChangeEvent\""
-                    ",\"x\":" + snbtNum(pos.x)
-                    + ",\"y\":" + snbtNum(pos.y)
-                    + ",\"z\":" + snbtNum(pos.z)
-                    + ",\"dim\":" + snbtNum(static_cast<int>(this->mPlayer.getDimensionId()))
-                    + ",\"slot\":" + snbtNum(modelSlot + this->_getContainerOffset())
-                    + ",\"oldItem\":\"" + snbtEscape(oldName) + "\""
-                    + ",\"oldCount\":" + snbtNum(oldCount)
-                    + ",\"newItem\":\"" + snbtEscape(newName) + "\""
-                    + ",\"newCount\":" + snbtNum(newCount)
-                    + (readFailed ? ",\"partial\":1" : "")
-                    + "," + playerRefSnbt(this->mPlayer) + "}";
-                dispatchHookEvent(def, snbt);
-            }
-            origin(modelSlot, oldItem, newItem);
-        }
+LL_TYPE_INSTANCE_HOOK(ContainerChangeHook, ll::memory::HookPriority::Normal, LevelContainerModel,
+                      &LevelContainerModel::$_onItemChanged, void, int modelSlot, ::ItemStack const& oldItem,
+                      ::ItemStack const& newItem)
+{
+    auto& def = changeDef();
+    if (!def.live() || *reinterpret_cast<void***>(this) != LevelContainerModel::$vftable())
+    {
+        return origin(modelSlot, oldItem, newItem);
+    }
+    if (this->mPlayer.mContainerManager)
+    {
+        std::string oldName;
+        std::string newName;
+        int oldCount = 0;
+        int newCount = 0;
+        bool readFailed = false;
+        readStack(oldItem, oldName, oldCount, readFailed);
+        readStack(newItem, newName, newCount, readFailed);
+        auto const& pos = this->mBlockPos.get();
+        std::string const snbt = "{\"eventId\":\"ContainerChangeEvent\""
+                                 ",\"x\":" +
+                                 snbtNum(pos.x) + ",\"y\":" + snbtNum(pos.y) + ",\"z\":" + snbtNum(pos.z) +
+                                 ",\"dim\":" + snbtNum(static_cast<int>(this->mPlayer.getDimensionId())) +
+                                 ",\"slot\":" + snbtNum(modelSlot + this->_getContainerOffset()) + ",\"oldItem\":\"" +
+                                 snbtEscape(oldName) + "\"" + ",\"oldCount\":" + snbtNum(oldCount) + ",\"newItem\":\"" +
+                                 snbtEscape(newName) + "\"" + ",\"newCount\":" + snbtNum(newCount) +
+                                 (readFailed ? ",\"partial\":1" : "") + "," + playerRefSnbt(this->mPlayer) + "}";
+        dispatchHookEvent(def, snbt);
+    }
+    origin(modelSlot, oldItem, newItem);
+}
 
-        HookEventDef gDef{"ContainerChangeEvent", [] { return ContainerChangeHook::hook() == 0; }};
-        HookEventDef& changeDef() { return gDef; }
+HookEventDef gDef{"ContainerChangeEvent", [] { return ContainerChangeHook::hook() == 0; }};
+HookEventDef& changeDef() { return gDef; }
 
-        HookEventRegistrar gReg{gDef};
-    } // namespace
+HookEventRegistrar gReg{gDef};
+} // namespace
 } // namespace pier::hooks
 
 #endif // !PIER_BUILD_CLIENT

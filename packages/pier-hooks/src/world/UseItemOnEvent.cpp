@@ -31,65 +31,53 @@
 
 namespace pier::hooks
 {
-    namespace
+namespace
+{
+HookEventDef& useItemOnDef(); // Forward declaration
+
+LL_TYPE_INSTANCE_HOOK(PlayerUseItemOnHook, ll::memory::HookPriority::Normal, GameMode, &GameMode::$useItemOn,
+                      ::InteractionResult, ::ItemStack& item, ::BlockPos const& at, uchar face, ::Vec3 const& hit,
+                      ::HandSlot hand, ::Block const* targetBlock, bool isFirstEvent)
+{
+    auto& def = useItemOnDef();
+    if (!def.live())
     {
-        HookEventDef& useItemOnDef(); // Forward declaration
+        return origin(item, at, face, hit, hand, targetBlock, isFirstEvent);
+    }
 
-        LL_TYPE_INSTANCE_HOOK(
-            PlayerUseItemOnHook,
-            ll::memory::HookPriority::Normal,
-            GameMode,
-            &GameMode::$useItemOn,
-            ::InteractionResult,
-            ::ItemStack& item,
-            ::BlockPos const& at,
-            uchar face,
-            ::Vec3 const& hit,
-            ::HandSlot hand,
-            ::Block const* targetBlock,
-            bool isFirstEvent)
-        {
-            auto& def = useItemOnDef();
-            if (!def.live())
-            {
-                return origin(item, at, face, hit, hand, targetBlock, isFirstEvent);
-            }
+    // mPlayer is a TypedStorage<8, 8, Player&> and not a wrapper: TypedStorageType
+    // has collapse specializations for references and scalars, and only a class
+    // type by value stays wrapped. Writing .get() here is a compile error. The full
+    // rule table is in the file header of tools/typed-storage.py, which is the
+    // single source, and the script reads the engine headers to check each call
+    // site.
+    Player& p = this->mPlayer;
 
-            // mPlayer is a TypedStorage<8, 8, Player&> and not a wrapper: TypedStorageType
-            // has collapse specializations for references and scalars, and only a class
-            // type by value stays wrapped. Writing .get() here is a compile error. The full
-            // rule table is in the file header of tools/typed-storage.py, which is the
-            // single source, and the script reads the engine headers to check each call
-            // site.
-            Player& p = this->mPlayer;
+    std::string itemName = item.getTypeName();
 
-            std::string itemName = item.getTypeName();
+    std::string snbt = "{\"eventId\":\"PlayerUseItemOnEvent\""
+                       ",\"x\":" +
+                       snbtNum(at.x) + ",\"y\":" + snbtNum(at.y) + ",\"z\":" + snbtNum(at.z) +
+                       ",\"dim\":" + snbtNum(static_cast<int>(p.getDimensionId())) +
+                       ",\"face\":" + snbtNum(static_cast<int>(face)) +
+                       ",\"isFirstEvent\":" + (isFirstEvent ? "1" : "0") + ",\"item\":\"" + snbtEscape(itemName) +
+                       "\"," + playerRefSnbt(p) + "}";
 
-            std::string snbt = "{\"eventId\":\"PlayerUseItemOnEvent\""
-                ",\"x\":" + snbtNum(at.x)
-                + ",\"y\":" + snbtNum(at.y)
-                + ",\"z\":" + snbtNum(at.z)
-                + ",\"dim\":" + snbtNum(static_cast<int>(p.getDimensionId()))
-                + ",\"face\":" + snbtNum(static_cast<int>(face))
-                + ",\"isFirstEvent\":" + (isFirstEvent ? "1" : "0")
-                + ",\"item\":\"" + snbtEscape(itemName)
-                + "\"," + playerRefSnbt(p) + "}";
+    if (dispatchHookEventCancellable(def, snbt))
+    {
+        // Both bits cleared: the use did not happen and the client plays no swing
+        // animation.
+        ::InteractionResult refused{};
+        refused.mSuccess = false;
+        refused.mSwing = false;
+        return refused;
+    }
+    return origin(item, at, face, hit, hand, targetBlock, isFirstEvent);
+}
 
-            if (dispatchHookEventCancellable(def, snbt))
-            {
-                // Both bits cleared: the use did not happen and the client plays no swing
-                // animation.
-                ::InteractionResult refused{};
-                refused.mSuccess = false;
-                refused.mSwing = false;
-                return refused;
-            }
-            return origin(item, at, face, hit, hand, targetBlock, isFirstEvent);
-        }
+HookEventDef gDef{"PlayerUseItemOnEvent", [] { return PlayerUseItemOnHook::hook() == 0; }};
+HookEventDef& useItemOnDef() { return gDef; }
 
-        HookEventDef gDef{"PlayerUseItemOnEvent", [] { return PlayerUseItemOnHook::hook() == 0; }};
-        HookEventDef& useItemOnDef() { return gDef; }
-
-        HookEventRegistrar gReg{gDef};
-    } // namespace
+HookEventRegistrar gReg{gDef};
+} // namespace
 } // namespace pier::hooks

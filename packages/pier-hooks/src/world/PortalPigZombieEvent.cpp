@@ -28,78 +28,63 @@
 
 namespace pier::hooks
 {
-    namespace
+namespace
+{
+HookEventDef& pigZombieDef(); // Forward declaration
+
+/** The last frame measured on this thread. Left as it is after the measurement, since
+ *  the question comes after the call that measured it has returned. */
+thread_local bool tlKnown = false;
+thread_local int tlX = 0;
+thread_local int tlY = 0;
+thread_local int tlZ = 0;
+thread_local int tlAxis = 0;
+
+LL_TYPE_INSTANCE_HOOK(PortalEvaluateHook, ll::memory::HookPriority::Normal, PortalShape, &PortalShape::evaluate, void,
+                      ::BlockPos const& originalPosition, ::BlockSource const& source)
+{
+    origin(originalPosition, source);
+    tlKnown = true;
+    tlX = originalPosition.x;
+    tlY = originalPosition.y;
+    tlZ = originalPosition.z;
+    tlAxis = static_cast<int>(this->mAxis);
+}
+
+LL_TYPE_STATIC_HOOK(PigZombieSpawnHook, ll::memory::HookPriority::Normal, SpawnChecks,
+                    &SpawnChecks::canSpawnPigZombieFromPortal, bool, ::Dimension const& dimension, ::IRandom& random)
+{
+    auto& def = pigZombieDef();
+    if (!def.live() || !tlKnown)
+        return origin(dimension, random);
+
+    std::string const snbt = "{\"eventId\":\"PortalSpawnPigZombieEvent\""
+                             ",\"x\":" +
+                             snbtNum(tlX) + ",\"y\":" + snbtNum(tlY) + ",\"z\":" + snbtNum(tlZ) +
+                             ",\"dim\":" + snbtNum(static_cast<int>(dimension.getDimensionId())) +
+                             ",\"axis\":" + snbtNum(tlAxis) + "}";
+
+    if (dispatchHookEventCancellable(def, snbt))
     {
-        HookEventDef& pigZombieDef(); // Forward declaration
+        return false;
+    }
+    return origin(dimension, random);
+}
 
-        /** The last frame measured on this thread. Left as it is after the measurement, since
-         *  the question comes after the call that measured it has returned. */
-        thread_local bool tlKnown = false;
-        thread_local int tlX = 0;
-        thread_local int tlY = 0;
-        thread_local int tlZ = 0;
-        thread_local int tlAxis = 0;
+HookEventDef gDef{"PortalSpawnPigZombieEvent", []
+                  {
+                      int const r1 = PortalEvaluateHook::hook();
+                      int const r2 = PigZombieSpawnHook::hook();
+                      if (r1 != 0 || r2 != 0)
+                      {
+                          hostLogger().error("{}", pier::trf("hooks.portal_pig_zombie_event.1", r1, r2));
+                      }
+                      return r1 == 0 && r2 == 0;
+                  }};
+HookEventDef& pigZombieDef() { return gDef; }
 
-        LL_TYPE_INSTANCE_HOOK(
-            PortalEvaluateHook,
-            ll::memory::HookPriority::Normal,
-            PortalShape,
-            &PortalShape::evaluate,
-            void,
-            ::BlockPos const& originalPosition,
-            ::BlockSource const& source)
-        {
-            origin(originalPosition, source);
-            tlKnown = true;
-            tlX = originalPosition.x;
-            tlY = originalPosition.y;
-            tlZ = originalPosition.z;
-            tlAxis = static_cast<int>(this->mAxis);
-        }
-
-        LL_TYPE_STATIC_HOOK(
-            PigZombieSpawnHook,
-            ll::memory::HookPriority::Normal,
-            SpawnChecks,
-            &SpawnChecks::canSpawnPigZombieFromPortal,
-            bool,
-            ::Dimension const& dimension,
-            ::IRandom& random)
-        {
-            auto& def = pigZombieDef();
-            if (!def.live() || !tlKnown) return origin(dimension, random);
-
-            std::string const snbt = "{\"eventId\":\"PortalSpawnPigZombieEvent\""
-                ",\"x\":" + snbtNum(tlX)
-                + ",\"y\":" + snbtNum(tlY)
-                + ",\"z\":" + snbtNum(tlZ)
-                + ",\"dim\":" + snbtNum(static_cast<int>(dimension.getDimensionId()))
-                + ",\"axis\":" + snbtNum(tlAxis) + "}";
-
-            if (dispatchHookEventCancellable(def, snbt))
-            {
-                return false;
-            }
-            return origin(dimension, random);
-        }
-
-        HookEventDef gDef{
-            "PortalSpawnPigZombieEvent",
-            []
-            {
-                int const r1 = PortalEvaluateHook::hook();
-                int const r2 = PigZombieSpawnHook::hook();
-                if (r1 != 0 || r2 != 0)
-                {
-                    hostLogger().error("{}", pier::trf("hooks.portal_pig_zombie_event.1", r1, r2));
-                }
-                return r1 == 0 && r2 == 0;
-            }
-        };
-        HookEventDef& pigZombieDef() { return gDef; }
-
-        HookEventRegistrar gReg{gDef};
-    } // namespace
+HookEventRegistrar gReg{gDef};
+} // namespace
 } // namespace pier::hooks
 
 #endif // !PIER_BUILD_CLIENT

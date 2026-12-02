@@ -30,88 +30,80 @@
 
 namespace pier::hooks
 {
-    namespace
+namespace
+{
+HookEventDef& npcCommandDef(); // Forward declaration
+
+LL_TYPE_STATIC_HOOK(NpcCommandHook, ll::memory::HookPriority::Normal, NpcComponent, &NpcComponent::executeCommandAction,
+                    void, ::Actor& owner, ::Player& sourcePlayer, int actionIndex, ::std::string const& sceneName)
+{
+    auto& def = npcCommandDef();
+    if (!def.live())
+        return origin(owner, sourcePlayer, actionIndex, sceneName);
+
+    std::string command;
+    std::string npcName;
+    int64_t npcId = 0;
+    bool isCommand = false;
+    bool readFailed = false;
+    try
     {
-        HookEventDef& npcCommandDef(); // Forward declaration
-
-        LL_TYPE_STATIC_HOOK(
-            NpcCommandHook,
-            ll::memory::HookPriority::Normal,
-            NpcComponent,
-            &NpcComponent::executeCommandAction,
-            void,
-            ::Actor& owner,
-            ::Player& sourcePlayer,
-            int actionIndex,
-            ::std::string const& sceneName)
+        npcName = owner.getTypeName();
+        npcId = owner.getOrCreateUniqueID().rawID;
+        auto component = owner.getEntityContext().tryGetComponent<NpcComponent>();
+        if (component)
         {
-            auto& def = npcCommandDef();
-            if (!def.live()) return origin(owner, sourcePlayer, actionIndex, sceneName);
-
-            std::string command;
-            std::string npcName;
-            int64_t npcId = 0;
-            bool isCommand = false;
-            bool readFailed = false;
-            try
+            auto& actions = component->mActionsContainer->mActions.get();
+            if (actionIndex >= 0 && static_cast<std::size_t>(actionIndex) < actions.size())
             {
-                npcName = owner.getTypeName();
-                npcId = owner.getOrCreateUniqueID().rawID;
-                auto component = owner.getEntityContext().tryGetComponent<NpcComponent>();
-                if (component)
+                if (auto const* action = std::get_if<::npc::CommandAction>(&actions[actionIndex]))
                 {
-                    auto& actions = component->mActionsContainer->mActions.get();
-                    if (actionIndex >= 0 && static_cast<std::size_t>(actionIndex) < actions.size())
+                    isCommand = true;
+                    for (auto const& stored : action->commands.get())
                     {
-                        if (auto const* action = std::get_if<::npc::CommandAction>(&actions[actionIndex]))
-                        {
-                            isCommand = true;
-                            for (auto const& stored : action->commands.get())
-                            {
-                                if (!command.empty()) command += ";";
-                                command += stored.rawCommand.get();
-                            }
-                        }
+                        if (!command.empty())
+                            command += ";";
+                        command += stored.rawCommand.get();
                     }
                 }
-                else
-                {
-                    readFailed = true;
-                }
             }
-            catch (...)
-            {
-                command.clear();
-                readFailed = true;
-            }
-            if (!isCommand && !readFailed) return origin(owner, sourcePlayer, actionIndex, sceneName);
-
-            auto const& at = owner.getPosition();
-            std::string const snbt = "{\"eventId\":\"NpcCommandEvent\""
-                ",\"x\":" + snbtNum(static_cast<int>(at.x))
-                + ",\"y\":" + snbtNum(static_cast<int>(at.y))
-                + ",\"z\":" + snbtNum(static_cast<int>(at.z))
-                + ",\"dim\":" + snbtNum(static_cast<int>(owner.getDimensionId()))
-                + ",\"npc\":\"" + snbtEscape(npcName) + "\""
-                + ",\"npcId\":" + snbtNum(npcId) + "L"
-                + ",\"actionIndex\":" + snbtNum(actionIndex)
-                + ",\"scene\":\"" + snbtEscape(sceneName) + "\""
-                + ",\"command\":" + snbtStr(command)
-                + (readFailed ? ",\"partial\":1" : "")
-                + "," + playerRefSnbt(sourcePlayer) + "}";
-
-            if (dispatchHookEventCancellable(def, snbt))
-            {
-                return;
-            }
-            origin(owner, sourcePlayer, actionIndex, sceneName);
         }
+        else
+        {
+            readFailed = true;
+        }
+    }
+    catch (...)
+    {
+        command.clear();
+        readFailed = true;
+    }
+    if (!isCommand && !readFailed)
+        return origin(owner, sourcePlayer, actionIndex, sceneName);
 
-        HookEventDef gDef{"NpcCommandEvent", [] { return NpcCommandHook::hook() == 0; }};
-        HookEventDef& npcCommandDef() { return gDef; }
+    auto const& at = owner.getPosition();
+    std::string const snbt = "{\"eventId\":\"NpcCommandEvent\""
+                             ",\"x\":" +
+                             snbtNum(static_cast<int>(at.x)) + ",\"y\":" + snbtNum(static_cast<int>(at.y)) +
+                             ",\"z\":" + snbtNum(static_cast<int>(at.z)) +
+                             ",\"dim\":" + snbtNum(static_cast<int>(owner.getDimensionId())) + ",\"npc\":\"" +
+                             snbtEscape(npcName) + "\"" + ",\"npcId\":" + snbtNum(npcId) + "L" +
+                             ",\"actionIndex\":" + snbtNum(actionIndex) + ",\"scene\":\"" + snbtEscape(sceneName) +
+                             "\"" + ",\"command\":" + snbtStr(command) + (readFailed ? ",\"partial\":1" : "") + "," +
+                             playerRefSnbt(sourcePlayer) + "}";
 
-        HookEventRegistrar gReg{gDef};
-    } // namespace
+    if (dispatchHookEventCancellable(def, snbt))
+    {
+        return;
+    }
+    origin(owner, sourcePlayer, actionIndex, sceneName);
+}
+
+HookEventDef gDef{"NpcCommandEvent", [] { return NpcCommandHook::hook() == 0; }};
+HookEventDef& npcCommandDef() { return gDef; }
+
+HookEventRegistrar gReg{gDef};
+} // namespace
 } // namespace pier::hooks
 
 #endif // !PIER_BUILD_CLIENT

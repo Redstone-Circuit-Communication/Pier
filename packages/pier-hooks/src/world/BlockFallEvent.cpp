@@ -25,56 +25,48 @@
 
 namespace pier::hooks
 {
-    namespace
+namespace
+{
+HookEventDef& fallDef(); // Forward declaration
+
+LL_TYPE_INSTANCE_HOOK(FallingBlockStartHook, ll::memory::HookPriority::Normal, FallingBlock,
+                      &FallingBlock::$startFalling, void, ::BlockSource& region, ::BlockPos const& pos,
+                      ::Block const& oldBlock, bool creative)
+{
+    auto& def = fallDef();
+    if (!def.live())
+        return origin(region, pos, oldBlock, creative);
+
+    std::string name;
+    bool readFailed = false;
+    try
     {
-        HookEventDef& fallDef(); // Forward declaration
+        name = oldBlock.getTypeName();
+    }
+    catch (...)
+    {
+        name.clear();
+        readFailed = true;
+    }
+    std::string const snbt = "{\"eventId\":\"BlockFallEvent\""
+                             ",\"x\":" +
+                             snbtNum(pos.x) + ",\"y\":" + snbtNum(pos.y) + ",\"z\":" + snbtNum(pos.z) +
+                             ",\"dim\":" + snbtNum(static_cast<int>(region.getDimensionId())) + ",\"block\":\"" +
+                             snbtEscape(name) + "\"" + ",\"creative\":" + (creative ? "1" : "0") +
+                             (readFailed ? ",\"partial\":1" : "") + "}";
 
-        LL_TYPE_INSTANCE_HOOK(
-            FallingBlockStartHook,
-            ll::memory::HookPriority::Normal,
-            FallingBlock,
-            &FallingBlock::$startFalling,
-            void,
-            ::BlockSource& region,
-            ::BlockPos const& pos,
-            ::Block const& oldBlock,
-            bool creative)
-        {
-            auto& def = fallDef();
-            if (!def.live()) return origin(region, pos, oldBlock, creative);
+    if (dispatchHookEventCancellable(def, snbt))
+    {
+        return;
+    }
+    origin(region, pos, oldBlock, creative);
+}
 
-            std::string name;
-            bool readFailed = false;
-            try
-            {
-                name = oldBlock.getTypeName();
-            }
-            catch (...)
-            {
-                name.clear();
-                readFailed = true;
-            }
-            std::string const snbt = "{\"eventId\":\"BlockFallEvent\""
-                ",\"x\":" + snbtNum(pos.x)
-                + ",\"y\":" + snbtNum(pos.y)
-                + ",\"z\":" + snbtNum(pos.z)
-                + ",\"dim\":" + snbtNum(static_cast<int>(region.getDimensionId()))
-                + ",\"block\":\"" + snbtEscape(name) + "\""
-                + ",\"creative\":" + (creative ? "1" : "0")
-                + (readFailed ? ",\"partial\":1" : "") + "}";
+HookEventDef gDef{"BlockFallEvent", [] { return FallingBlockStartHook::hook() == 0; }};
+HookEventDef& fallDef() { return gDef; }
 
-            if (dispatchHookEventCancellable(def, snbt))
-            {
-                return;
-            }
-            origin(region, pos, oldBlock, creative);
-        }
-
-        HookEventDef gDef{"BlockFallEvent", [] { return FallingBlockStartHook::hook() == 0; }};
-        HookEventDef& fallDef() { return gDef; }
-
-        HookEventRegistrar gReg{gDef};
-    } // namespace
+HookEventRegistrar gReg{gDef};
+} // namespace
 } // namespace pier::hooks
 
 #endif // !PIER_BUILD_CLIENT

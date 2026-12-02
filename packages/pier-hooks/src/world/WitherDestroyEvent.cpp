@@ -25,50 +25,41 @@
 
 namespace pier::hooks
 {
-    namespace
+namespace
+{
+HookEventDef& witherDef(); // Forward declaration
+
+int cell(float v) { return static_cast<int>(std::floor(v)); }
+
+LL_TYPE_INSTANCE_HOOK(WitherDestroyHook, ll::memory::HookPriority::Normal, WitherBoss, &WitherBoss::_destroyBlocks,
+                      void, ::Level& level, ::AABB const& bb, ::BlockSource& region, int range,
+                      ::WitherBoss::WitherAttackType attackType)
+{
+    auto& def = witherDef();
+    if (!def.live())
+        return origin(level, bb, region, range, attackType);
+
+    auto const& at = this->getPosition();
+    std::string const snbt = "{\"eventId\":\"WitherDestroyEvent\""
+                             ",\"x\":" +
+                             snbtNum(cell(at.x)) + ",\"y\":" + snbtNum(cell(at.y)) + ",\"z\":" + snbtNum(cell(at.z)) +
+                             ",\"dim\":" + snbtNum(static_cast<int>(region.getDimensionId())) +
+                             ",\"range\":" + snbtNum(range) +
+                             ",\"attackType\":" + snbtNum(static_cast<int>(attackType)) +
+                             ",\"witherId\":" + snbtNum(static_cast<int64_t>(this->getOrCreateUniqueID().rawID)) + "L}";
+
+    if (dispatchHookEventCancellable(def, snbt))
     {
-        HookEventDef& witherDef(); // Forward declaration
+        return;
+    }
+    origin(level, bb, region, range, attackType);
+}
 
-        int cell(float v) { return static_cast<int>(std::floor(v)); }
+HookEventDef gDef{"WitherDestroyEvent", [] { return WitherDestroyHook::hook() == 0; }};
+HookEventDef& witherDef() { return gDef; }
 
-        LL_TYPE_INSTANCE_HOOK(
-            WitherDestroyHook,
-            ll::memory::HookPriority::Normal,
-            WitherBoss,
-            &WitherBoss::_destroyBlocks,
-            void,
-            ::Level& level,
-            ::AABB const& bb,
-            ::BlockSource& region,
-            int range,
-            ::WitherBoss::WitherAttackType attackType)
-        {
-            auto& def = witherDef();
-            if (!def.live()) return origin(level, bb, region, range, attackType);
-
-            auto const& at = this->getPosition();
-            std::string const snbt = "{\"eventId\":\"WitherDestroyEvent\""
-                ",\"x\":" + snbtNum(cell(at.x))
-                + ",\"y\":" + snbtNum(cell(at.y))
-                + ",\"z\":" + snbtNum(cell(at.z))
-                + ",\"dim\":" + snbtNum(static_cast<int>(region.getDimensionId()))
-                + ",\"range\":" + snbtNum(range)
-                + ",\"attackType\":" + snbtNum(static_cast<int>(attackType))
-                + ",\"witherId\":" + snbtNum(static_cast<int64_t>(this->getOrCreateUniqueID().rawID))
-                + "L}";
-
-            if (dispatchHookEventCancellable(def, snbt))
-            {
-                return;
-            }
-            origin(level, bb, region, range, attackType);
-        }
-
-        HookEventDef gDef{"WitherDestroyEvent", [] { return WitherDestroyHook::hook() == 0; }};
-        HookEventDef& witherDef() { return gDef; }
-
-        HookEventRegistrar gReg{gDef};
-    } // namespace
+HookEventRegistrar gReg{gDef};
+} // namespace
 } // namespace pier::hooks
 
 #endif // !PIER_BUILD_CLIENT

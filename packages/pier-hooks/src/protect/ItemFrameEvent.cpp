@@ -27,52 +27,43 @@
 
 namespace pier::hooks
 {
-    namespace
-    {
-        HookEventDef& itemFrameDef(); // Forward declaration
+namespace
+{
+HookEventDef& itemFrameDef(); // Forward declaration
 
-        LL_TYPE_INSTANCE_HOOK(
-            ItemFrameAttackHook,
-            ll::memory::HookPriority::Normal,
-            ItemFrameBlock,
-            &ItemFrameBlock::$attack,
-            bool,
-            ::Player* player,
-            ::BlockPos const& pos)
-        {
-            auto& def = itemFrameDef();
-            // Without a player there is no ownership to judge, as with a falling block or
-            // a piston, so it passes through unchanged.
-            if (!def.live() || player == nullptr) return origin(player, pos);
+LL_TYPE_INSTANCE_HOOK(ItemFrameAttackHook, ll::memory::HookPriority::Normal, ItemFrameBlock, &ItemFrameBlock::$attack,
+                      bool, ::Player* player, ::BlockPos const& pos)
+{
+    auto& def = itemFrameDef();
+    // Without a player there is no ownership to judge, as with a falling block or
+    // a piston, so it passes through unchanged.
+    if (!def.live() || player == nullptr)
+        return origin(player, pos);
 
-            std::string snbt = "{\"eventId\":\"PlayerAttackItemFrameEvent\""
-                ",\"x\":" + snbtNum(pos.x)
-                + ",\"y\":" + snbtNum(pos.y)
-                + ",\"z\":" + snbtNum(pos.z)
-                + ",\"dim\":" + snbtNum(static_cast<int>(player->getDimensionId()))
-                + "," + playerRefSnbt(*player) + "}";
+    std::string snbt = "{\"eventId\":\"PlayerAttackItemFrameEvent\""
+                       ",\"x\":" +
+                       snbtNum(pos.x) + ",\"y\":" + snbtNum(pos.y) + ",\"z\":" + snbtNum(pos.z) +
+                       ",\"dim\":" + snbtNum(static_cast<int>(player->getDimensionId())) + "," +
+                       playerRefSnbt(*player) + "}";
 
-            if (dispatchHookEventCancellable(def, snbt)) return false;
-            return origin(player, pos);
-        }
+    if (dispatchHookEventCancellable(def, snbt))
+        return false;
+    return origin(player, pos);
+}
 
-        HookEventDef gDef{
-            "PlayerAttackItemFrameEvent",
-            []
-            {
-                int const r = ItemFrameAttackHook::hook();
-                if (r != 0)
-                {
-                    hostLogger().error(
-                        "{}", pier::trf("hooks.item_frame_event.1", r));
-                }
-                return r == 0;
-            }
-        };
-        HookEventDef& itemFrameDef() { return gDef; }
+HookEventDef gDef{"PlayerAttackItemFrameEvent", []
+                  {
+                      int const r = ItemFrameAttackHook::hook();
+                      if (r != 0)
+                      {
+                          hostLogger().error("{}", pier::trf("hooks.item_frame_event.1", r));
+                      }
+                      return r == 0;
+                  }};
+HookEventDef& itemFrameDef() { return gDef; }
 
-        HookEventRegistrar gReg{gDef};
-    } // namespace
+HookEventRegistrar gReg{gDef};
+} // namespace
 } // namespace pier::hooks
 
 #endif // !PIER_BUILD_CLIENT

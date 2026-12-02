@@ -26,58 +26,50 @@
 
 namespace pier::hooks
 {
-    namespace
+namespace
+{
+HookEventDef& changeDef(); // Forward declaration
+
+LL_TYPE_INSTANCE_HOOK(ActorCanChangeDimensionHook, ll::memory::HookPriority::Normal, ActorDimensionTransferManager,
+                      &ActorDimensionTransferManager::canChangeDimension, bool, ::Actor const& actor,
+                      ::DimensionType toId)
+{
+    bool const allowed = origin(actor, toId);
+    auto& def = changeDef();
+    if (!allowed || !def.live() || actor.isPlayer())
+        return allowed;
+
+    std::string type;
+    int64_t id = 0;
+    bool readFailed = false;
+    try
     {
-        HookEventDef& changeDef(); // Forward declaration
+        type = const_cast<::Actor&>(actor).getTypeName();
+        id = const_cast<::Actor&>(actor).getOrCreateUniqueID().rawID;
+    }
+    catch (...)
+    {
+        type.clear();
+        readFailed = true;
+    }
+    int const from = static_cast<int>(actor.getDimensionId());
+    auto const& at = actor.getPosition();
+    std::string const snbt = "{\"eventId\":\"ActorChangeDimensionEvent\""
+                             ",\"x\":" +
+                             snbtNum(static_cast<int>(at.x)) + ",\"y\":" + snbtNum(static_cast<int>(at.y)) +
+                             ",\"z\":" + snbtNum(static_cast<int>(at.z)) + ",\"dim\":" + snbtNum(from) +
+                             ",\"from\":" + snbtNum(from) + ",\"to\":" + snbtNum(static_cast<int>(toId)) +
+                             ",\"actor\":\"" + snbtEscape(type) + "\"" + ",\"actorId\":" + snbtNum(id) + "L" +
+                             (readFailed ? ",\"partial\":1" : "") + "}";
 
-        LL_TYPE_INSTANCE_HOOK(
-            ActorCanChangeDimensionHook,
-            ll::memory::HookPriority::Normal,
-            ActorDimensionTransferManager,
-            &ActorDimensionTransferManager::canChangeDimension,
-            bool,
-            ::Actor const& actor,
-            ::DimensionType toId)
-        {
-            bool const allowed = origin(actor, toId);
-            auto& def = changeDef();
-            if (!allowed || !def.live() || actor.isPlayer()) return allowed;
+    return !dispatchHookEventCancellable(def, snbt);
+}
 
-            std::string type;
-            int64_t id = 0;
-            bool readFailed = false;
-            try
-            {
-                type = const_cast<::Actor&>(actor).getTypeName();
-                id = const_cast<::Actor&>(actor).getOrCreateUniqueID().rawID;
-            }
-            catch (...)
-            {
-                type.clear();
-                readFailed = true;
-            }
-            int const from = static_cast<int>(actor.getDimensionId());
-            auto const& at = actor.getPosition();
-            std::string const snbt = "{\"eventId\":\"ActorChangeDimensionEvent\""
-                ",\"x\":" + snbtNum(static_cast<int>(at.x))
-                + ",\"y\":" + snbtNum(static_cast<int>(at.y))
-                + ",\"z\":" + snbtNum(static_cast<int>(at.z))
-                + ",\"dim\":" + snbtNum(from)
-                + ",\"from\":" + snbtNum(from)
-                + ",\"to\":" + snbtNum(static_cast<int>(toId))
-                + ",\"actor\":\"" + snbtEscape(type) + "\""
-                + ",\"actorId\":" + snbtNum(id) + "L"
-                + (readFailed ? ",\"partial\":1" : "") + "}";
+HookEventDef gDef{"ActorChangeDimensionEvent", [] { return ActorCanChangeDimensionHook::hook() == 0; }};
+HookEventDef& changeDef() { return gDef; }
 
-            return !dispatchHookEventCancellable(def, snbt);
-        }
-
-        HookEventDef gDef{
-            "ActorChangeDimensionEvent", [] { return ActorCanChangeDimensionHook::hook() == 0; }};
-        HookEventDef& changeDef() { return gDef; }
-
-        HookEventRegistrar gReg{gDef};
-    } // namespace
+HookEventRegistrar gReg{gDef};
+} // namespace
 } // namespace pier::hooks
 
 #endif // !PIER_BUILD_CLIENT

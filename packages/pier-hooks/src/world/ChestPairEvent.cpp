@@ -25,72 +25,60 @@
 
 namespace pier::hooks
 {
-    namespace
+namespace
+{
+HookEventDef& chestPairDef(); // Forward declaration
+
+LL_TYPE_INSTANCE_HOOK(ChestTryPairHook, ll::memory::HookPriority::Normal, ChestBlockActor,
+                      &ChestBlockActor::_tryToPairWith, void, ::BlockSource& region, ::BlockPos const& position)
+{
+    auto& def = chestPairDef();
+    if (!def.live())
+        return origin(region, position);
+
+    int dim = -1;
+    int sx = 0, sy = 0, sz = 0;
+    // Sent as "partial":1, so dim -1 and 0,0,0 are not read as a place.
+    bool readFailed = false;
+    try
     {
-        HookEventDef& chestPairDef(); // Forward declaration
+        dim = static_cast<int>(region.getDimensionId());
+        auto const& self = this->mPosition.get();
+        sx = self.x;
+        sy = self.y;
+        sz = self.z;
+    }
+    catch (...)
+    {
+        // Unreadable coordinates do not block: this event hardens, it is not the
+        // last safety gate.
+        readFailed = true;
+    }
 
-        LL_TYPE_INSTANCE_HOOK(
-            ChestTryPairHook,
-            ll::memory::HookPriority::Normal,
-            ChestBlockActor,
-            &ChestBlockActor::_tryToPairWith,
-            void,
-            ::BlockSource& region,
-            ::BlockPos const& position)
-        {
-            auto& def = chestPairDef();
-            if (!def.live()) return origin(region, position);
+    std::string snbt = "{\"eventId\":\"ChestPairEvent\""
+                       ",\"x\":" +
+                       snbtNum(sx) + ",\"y\":" + snbtNum(sy) + ",\"z\":" + snbtNum(sz) + ",\"dim\":" + snbtNum(dim) +
+                       ",\"otherX\":" + snbtNum(position.x) + ",\"otherY\":" + snbtNum(position.y) +
+                       ",\"otherZ\":" + snbtNum(position.z) + (readFailed ? ",\"partial\":1" : "") + "}";
 
-            int dim = -1;
-            int sx = 0, sy = 0, sz = 0;
-            // Sent as "partial":1, so dim -1 and 0,0,0 are not read as a place.
-            bool readFailed = false;
-            try
-            {
-                dim = static_cast<int>(region.getDimensionId());
-                auto const& self = this->mPosition.get();
-                sx = self.x;
-                sy = self.y;
-                sz = self.z;
-            }
-            catch (...)
-            {
-                // Unreadable coordinates do not block: this event hardens, it is not the
-                // last safety gate.
-                readFailed = true;
-            }
+    if (dispatchHookEventCancellable(def, snbt))
+        return;
+    origin(region, position);
+}
 
-            std::string snbt = "{\"eventId\":\"ChestPairEvent\""
-                ",\"x\":" + snbtNum(sx)
-                + ",\"y\":" + snbtNum(sy)
-                + ",\"z\":" + snbtNum(sz)
-                + ",\"dim\":" + snbtNum(dim)
-                + ",\"otherX\":" + snbtNum(position.x)
-                + ",\"otherY\":" + snbtNum(position.y)
-                + ",\"otherZ\":" + snbtNum(position.z)
-                + (readFailed ? ",\"partial\":1" : "") + "}";
+HookEventDef gDef{"ChestPairEvent", []
+                  {
+                      int const r = ChestTryPairHook::hook();
+                      if (r != 0)
+                      {
+                          hostLogger().error("{}", pier::trf("hooks.chest_pair_event.1", r));
+                      }
+                      return r == 0;
+                  }};
+HookEventDef& chestPairDef() { return gDef; }
 
-            if (dispatchHookEventCancellable(def, snbt)) return;
-            origin(region, position);
-        }
-
-        HookEventDef gDef{
-            "ChestPairEvent",
-            []
-            {
-                int const r = ChestTryPairHook::hook();
-                if (r != 0)
-                {
-                    hostLogger().error(
-                        "{}", pier::trf("hooks.chest_pair_event.1", r));
-                }
-                return r == 0;
-            }
-        };
-        HookEventDef& chestPairDef() { return gDef; }
-
-        HookEventRegistrar gReg{gDef};
-    } // namespace
+HookEventRegistrar gReg{gDef};
+} // namespace
 } // namespace pier::hooks
 
 #endif // !PIER_BUILD_CLIENT

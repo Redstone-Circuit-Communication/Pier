@@ -36,98 +36,82 @@
 
 namespace pier::hooks
 {
-    namespace
+namespace
+{
+HookEventDef& closeDef(); // Forward declaration
+
+void report(::Player const& player, ::BlockPos const& pos, ::BlockSource& region)
+{
+    std::string name;
+    try
     {
-        HookEventDef& closeDef(); // Forward declaration
+        name = region.getBlock(pos).getTypeName();
+    }
+    catch (...)
+    {
+        name.clear();
+    }
+    std::string const snbt = "{\"eventId\":\"PlayerCloseContainerEvent\""
+                             ",\"x\":" +
+                             snbtNum(pos.x) + ",\"y\":" + snbtNum(pos.y) + ",\"z\":" + snbtNum(pos.z) +
+                             ",\"dim\":" + snbtNum(static_cast<int>(player.getDimensionId())) + ",\"block\":\"" +
+                             snbtEscape(name) + "\"" + "," + playerRefSnbt(player) + "}";
+    dispatchHookEvent(closeDef(), snbt);
+}
 
-        void report(::Player const& player, ::BlockPos const& pos, ::BlockSource& region)
+LL_TYPE_INSTANCE_HOOK(CloseManagerHook, ll::memory::HookPriority::Normal, ServerPlayer,
+                      &ServerPlayer::doDeleteContainerManager, void, bool forceDisconnect)
+{
+    if (closeDef().live() && mContainerManager)
+    {
+        if (auto* pos = std::get_if<::BlockPos>(&*mContainerManager->mScreenContext->mOwner); pos)
         {
-            std::string name;
-            try
+            ::BlockSource& region = this->getDimensionBlockSource();
+            if (region.getBlock(*pos).mBlockType->isContainerBlock())
             {
-                name = region.getBlock(pos).getTypeName();
+                report(*this, *pos, region);
             }
-            catch (...)
-            {
-                name.clear();
-            }
-            std::string const snbt = "{\"eventId\":\"PlayerCloseContainerEvent\""
-                ",\"x\":" + snbtNum(pos.x)
-                + ",\"y\":" + snbtNum(pos.y)
-                + ",\"z\":" + snbtNum(pos.z)
-                + ",\"dim\":" + snbtNum(static_cast<int>(player.getDimensionId()))
-                + ",\"block\":\"" + snbtEscape(name) + "\""
-                + "," + playerRefSnbt(player) + "}";
-            dispatchHookEvent(closeDef(), snbt);
         }
+    }
+    origin(forceDisconnect);
+}
 
-        LL_TYPE_INSTANCE_HOOK(
-            CloseManagerHook,
-            ll::memory::HookPriority::Normal,
-            ServerPlayer,
-            &ServerPlayer::doDeleteContainerManager,
-            void,
-            bool forceDisconnect)
-        {
-            if (closeDef().live() && mContainerManager)
+LL_TYPE_INSTANCE_HOOK(CloseByPistonHook, ll::memory::HookPriority::Normal, PistonBlockActor,
+                      &PistonBlockActor::_spawnMovingBlock, void, ::BlockSource& region, ::BlockPos const& blockPos)
+{
+    if (closeDef().live() && region.getBlock(blockPos).mBlockType->isContainerBlock())
+    {
+        region.mDimension.forEachPlayer(
+            [&](::Player const& player) -> bool
             {
-                if (auto* pos = std::get_if<::BlockPos>(&*mContainerManager->mScreenContext->mOwner); pos)
+                if (player.mContainerManager)
                 {
-                    ::BlockSource& region = this->getDimensionBlockSource();
-                    if (region.getBlock(*pos).mBlockType->isContainerBlock())
+                    auto* pos = std::get_if<::BlockPos>(&*player.mContainerManager->mScreenContext->mOwner);
+                    if (pos && *pos == blockPos)
                     {
-                        report(*this, *pos, region);
+                        report(player, *pos, region);
                     }
                 }
-            }
-            origin(forceDisconnect);
-        }
+                return true;
+            });
+    }
+    origin(region, blockPos);
+}
 
-        LL_TYPE_INSTANCE_HOOK(
-            CloseByPistonHook,
-            ll::memory::HookPriority::Normal,
-            PistonBlockActor,
-            &PistonBlockActor::_spawnMovingBlock,
-            void,
-            ::BlockSource& region,
-            ::BlockPos const& blockPos)
-        {
-            if (closeDef().live() && region.getBlock(blockPos).mBlockType->isContainerBlock())
-            {
-                region.mDimension.forEachPlayer(
-                    [&](::Player const& player) -> bool
-                    {
-                        if (player.mContainerManager)
-                        {
-                            auto* pos = std::get_if<::BlockPos>(&*player.mContainerManager->mScreenContext->mOwner);
-                            if (pos && *pos == blockPos)
-                            {
-                                report(player, *pos, region);
-                            }
-                        }
-                        return true;
-                    });
-            }
-            origin(region, blockPos);
-        }
+HookEventDef gDef{"PlayerCloseContainerEvent", []
+                  {
+                      int const r1 = CloseManagerHook::hook();
+                      int const r2 = CloseByPistonHook::hook();
+                      if (r1 != 0 || r2 != 0)
+                      {
+                          hostLogger().error("{}", pier::trf("hooks.close_container_event.1", r1, r2));
+                      }
+                      return r1 == 0 && r2 == 0;
+                  }};
+HookEventDef& closeDef() { return gDef; }
 
-        HookEventDef gDef{
-            "PlayerCloseContainerEvent",
-            []
-            {
-                int const r1 = CloseManagerHook::hook();
-                int const r2 = CloseByPistonHook::hook();
-                if (r1 != 0 || r2 != 0)
-                {
-                    hostLogger().error("{}", pier::trf("hooks.close_container_event.1", r1, r2));
-                }
-                return r1 == 0 && r2 == 0;
-            }
-        };
-        HookEventDef& closeDef() { return gDef; }
-
-        HookEventRegistrar gReg{gDef};
-    } // namespace
+HookEventRegistrar gReg{gDef};
+} // namespace
 } // namespace pier::hooks
 
 #endif // !PIER_BUILD_CLIENT

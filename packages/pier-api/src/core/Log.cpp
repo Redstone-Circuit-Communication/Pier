@@ -13,42 +13,43 @@
 
 namespace pier::api_impl
 {
-    namespace
+namespace
+{
+void api_log(PierModHandle mod, int32_t level, PierStr msg)
+{
+    PIER_API_GUARD_BEGIN
+    if (!mod)
+        return;
+    auto& logger = asMod(mod)->getLogger();
+    switch (static_cast<ll::io::LogLevel>(level))
     {
-        void api_log(PierModHandle mod, int32_t level, PierStr msg)
-        {
-            PIER_API_GUARD_BEGIN
-                if (!mod) return;
-                auto& logger = asMod(mod)->getLogger();
-                switch (static_cast<ll::io::LogLevel>(level))
-                {
-                case ll::io::LogLevel::Fatal:
-                    logger.fatal("{}", sv(msg));
-                    break;
-                case ll::io::LogLevel::Error:
-                    logger.error("{}", sv(msg));
-                    break;
-                case ll::io::LogLevel::Warn:
-                    logger.warn("{}", sv(msg));
-                    break;
-                case ll::io::LogLevel::Debug:
-                    logger.debug("{}", sv(msg));
-                    break;
-                case ll::io::LogLevel::Trace:
-                    logger.trace("{}", sv(msg));
-                    break;
-                case ll::io::LogLevel::Off:
-                    break;
-                case ll::io::LogLevel::Info:
-                default:
-                    logger.info("{}", sv(msg));
-                    break;
-                }
-            PIER_API_GUARD_END_VOID
-        }
+    case ll::io::LogLevel::Fatal:
+        logger.fatal("{}", sv(msg));
+        break;
+    case ll::io::LogLevel::Error:
+        logger.error("{}", sv(msg));
+        break;
+    case ll::io::LogLevel::Warn:
+        logger.warn("{}", sv(msg));
+        break;
+    case ll::io::LogLevel::Debug:
+        logger.debug("{}", sv(msg));
+        break;
+    case ll::io::LogLevel::Trace:
+        logger.trace("{}", sv(msg));
+        break;
+    case ll::io::LogLevel::Off:
+        break;
+    case ll::io::LogLevel::Info:
+    default:
+        logger.info("{}", sv(msg));
+        break;
+    }
+    PIER_API_GUARD_END_VOID
+}
 
-        void fill(PierApi& api) { api.log = &api_log; }
+void fill(PierApi& api) { api.log = &api_log; }
 
-        spi::SlotPackReg reg{{"log", &fill}};
-    } // namespace
+spi::SlotPackReg reg{{"log", &fill}};
+} // namespace
 } // namespace pier::api_impl

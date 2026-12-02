@@ -29,87 +29,78 @@
 
 namespace pier::hooks
 {
-    namespace
+namespace
+{
+HookEventDef& inventoryDef(); // Forward declarations
+HookEventDef& screenDef();
+
+std::string playerPart(::Player& player)
+{
+    auto const& at = player.getPosition();
+    return ",\"x\":" + snbtNum(static_cast<int>(at.x)) + ",\"y\":" + snbtNum(static_cast<int>(at.y)) +
+           ",\"z\":" + snbtNum(static_cast<int>(at.z)) +
+           ",\"dim\":" + snbtNum(static_cast<int>(player.getDimensionId()));
+}
+
+LL_TYPE_INSTANCE_HOOK(PlayerOpenInventoryHook, ll::memory::HookPriority::Normal, ServerPlayer,
+                      &ServerPlayer::$openInventory, void)
+{
+    auto& def = inventoryDef();
+    if (!def.live())
+        return origin();
+
+    std::string const snbt =
+        "{\"eventId\":\"PlayerOpenInventoryEvent\"" + playerPart(*this) + "," + playerRefSnbt(*this) + "}";
+
+    if (dispatchHookEventCancellable(def, snbt))
     {
-        HookEventDef& inventoryDef(); // Forward declarations
-        HookEventDef& screenDef();
+        return;
+    }
+    origin();
+}
 
-        std::string playerPart(::Player& player)
-        {
-            auto const& at = player.getPosition();
-            return ",\"x\":" + snbtNum(static_cast<int>(at.x))
-                + ",\"y\":" + snbtNum(static_cast<int>(at.y))
-                + ",\"z\":" + snbtNum(static_cast<int>(at.z))
-                + ",\"dim\":" + snbtNum(static_cast<int>(player.getDimensionId()));
-        }
+LL_TYPE_INSTANCE_HOOK(PlayerOpenContainerScreenHook, ll::memory::HookPriority::Normal, ItemStackNetManagerServer,
+                      &ItemStackNetManagerServer::$onContainerScreenOpen, void,
+                      ::ContainerScreenContext const& screenContext)
+{
+    auto& def = screenDef();
+    if (!def.live())
+        return origin(screenContext);
 
-        LL_TYPE_INSTANCE_HOOK(
-            PlayerOpenInventoryHook,
-            ll::memory::HookPriority::Normal,
-            ServerPlayer,
-            &ServerPlayer::$openInventory,
-            void)
-        {
-            auto& def = inventoryDef();
-            if (!def.live()) return origin();
+    ::Player& player = this->mPlayer;
+    std::string owner = "none";
+    std::string ownerPart;
+    auto const& variant = screenContext.mOwner.get();
+    if (auto const* pos = std::get_if<::BlockPos>(&variant))
+    {
+        owner = "block";
+        ownerPart =
+            ",\"ownerX\":" + snbtNum(pos->x) + ",\"ownerY\":" + snbtNum(pos->y) + ",\"ownerZ\":" + snbtNum(pos->z);
+    }
+    else if (auto const* id = std::get_if<::ActorUniqueID>(&variant))
+    {
+        owner = "actor";
+        ownerPart = ",\"ownerId\":" + snbtNum(static_cast<int64_t>(id->rawID)) + "L";
+    }
+    std::string const snbt = "{\"eventId\":\"PlayerOpenContainerScreenEvent\"" + playerPart(player) + ",\"owner\":\"" +
+                             owner + "\"" + ownerPart + "," + playerRefSnbt(player) + "}";
 
-            std::string const snbt = "{\"eventId\":\"PlayerOpenInventoryEvent\"" + playerPart(*this)
-                + "," + playerRefSnbt(*this) + "}";
+    if (dispatchHookEventCancellable(def, snbt))
+    {
+        return;
+    }
+    origin(screenContext);
+}
 
-            if (dispatchHookEventCancellable(def, snbt))
-            {
-                return;
-            }
-            origin();
-        }
+HookEventDef gInventoryDef{"PlayerOpenInventoryEvent", [] { return PlayerOpenInventoryHook::hook() == 0; }};
+HookEventDef& inventoryDef() { return gInventoryDef; }
 
-        LL_TYPE_INSTANCE_HOOK(
-            PlayerOpenContainerScreenHook,
-            ll::memory::HookPriority::Normal,
-            ItemStackNetManagerServer,
-            &ItemStackNetManagerServer::$onContainerScreenOpen,
-            void,
-            ::ContainerScreenContext const& screenContext)
-        {
-            auto& def = screenDef();
-            if (!def.live()) return origin(screenContext);
+HookEventDef gScreenDef{"PlayerOpenContainerScreenEvent", [] { return PlayerOpenContainerScreenHook::hook() == 0; }};
+HookEventDef& screenDef() { return gScreenDef; }
 
-            ::Player& player = this->mPlayer;
-            std::string owner = "none";
-            std::string ownerPart;
-            auto const& variant = screenContext.mOwner.get();
-            if (auto const* pos = std::get_if<::BlockPos>(&variant))
-            {
-                owner = "block";
-                ownerPart = ",\"ownerX\":" + snbtNum(pos->x) + ",\"ownerY\":" + snbtNum(pos->y)
-                    + ",\"ownerZ\":" + snbtNum(pos->z);
-            }
-            else if (auto const* id = std::get_if<::ActorUniqueID>(&variant))
-            {
-                owner = "actor";
-                ownerPart = ",\"ownerId\":" + snbtNum(static_cast<int64_t>(id->rawID)) + "L";
-            }
-            std::string const snbt = "{\"eventId\":\"PlayerOpenContainerScreenEvent\"" + playerPart(player)
-                + ",\"owner\":\"" + owner + "\"" + ownerPart + "," + playerRefSnbt(player) + "}";
-
-            if (dispatchHookEventCancellable(def, snbt))
-            {
-                return;
-            }
-            origin(screenContext);
-        }
-
-        HookEventDef gInventoryDef{
-            "PlayerOpenInventoryEvent", [] { return PlayerOpenInventoryHook::hook() == 0; }};
-        HookEventDef& inventoryDef() { return gInventoryDef; }
-
-        HookEventDef gScreenDef{
-            "PlayerOpenContainerScreenEvent", [] { return PlayerOpenContainerScreenHook::hook() == 0; }};
-        HookEventDef& screenDef() { return gScreenDef; }
-
-        HookEventRegistrar gInventoryReg{gInventoryDef};
-        HookEventRegistrar gScreenReg{gScreenDef};
-    } // namespace
+HookEventRegistrar gInventoryReg{gInventoryDef};
+HookEventRegistrar gScreenReg{gScreenDef};
+} // namespace
 } // namespace pier::hooks
 
 #endif // !PIER_BUILD_CLIENT

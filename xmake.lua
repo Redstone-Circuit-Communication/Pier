@@ -54,17 +54,17 @@ function pier_common()
 end
 
 if is_client then
-    add_requires("levilamina 26.51.7", {configs = {target_type = "client"}})
-    add_requires("legacymoney 0.22.0", {configs = {target_type = "client"}})
-    add_requires("bedrockdata 26.51.1-client.11")
+    add_requires("levilamina 26.60.7", {configs = {target_type = "client"}})
+    add_requires("legacymoney 0.23.0", {configs = {target_type = "client"}})
+    add_requires("bedrockdata v26.60.6-server.19")
 else
-    add_requires("levilamina 26.51.7", {configs = {target_type = "server"}})
-    add_requires("legacymoney 0.22.0", {configs = {target_type = "server"}})
-    add_requires("bedrockdata 26.51.1-server.11")
+    add_requires("levilamina 26.60.7", {configs = {target_type = "server"}})
+    add_requires("legacymoney 0.23.0", {configs = {target_type = "server"}})
+    add_requires("bedrockdata v26.60.6-server.19")
     add_requires("snappy")
     add_requires("magic_enum")
 end
-add_requires("prelink 0.8.4")
+add_requires("prelink 0.8.8")
 add_requires("levibuildscript 0.6.1")
 add_requires("zlib 1.3.2")
 

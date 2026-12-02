@@ -25,75 +25,68 @@
 
 namespace pier::hooks
 {
-    namespace
+namespace
+{
+HookEventDef& slotDef(); // Forward declaration
+
+LL_TYPE_INSTANCE_HOOK(PlayerSetSelectedSlotHook, ll::memory::HookPriority::Normal, Player, &Player::setSelectedSlot,
+                      ::ItemStack const&, int slot)
+{
+    auto& def = slotDef();
+    if (!def.live())
+        return origin(slot);
+
+    int from = -1;
+    try
     {
-        HookEventDef& slotDef(); // Forward declaration
+        from = this->getSelectedItemSlot();
+    }
+    catch (...)
+    {
+        from = -1;
+    }
 
-        LL_TYPE_INSTANCE_HOOK(
-            PlayerSetSelectedSlotHook,
-            ll::memory::HookPriority::Normal,
-            Player,
-            &Player::setSelectedSlot,
-            ::ItemStack const&,
-            int slot)
-        {
-            auto& def = slotDef();
-            if (!def.live()) return origin(slot);
+    // The engine completes the change before this reports, so the item in the
+    // payload is what the player now holds and a consumer need not look it up.
+    ::ItemStack const& held = origin(slot);
 
-            int from = -1;
-            try
-            {
-                from = this->getSelectedItemSlot();
-            }
-            catch (...)
-            {
-                from = -1;
-            }
+    if (from == slot)
+        return held; // Nothing really changed; a client resends the same slot
 
-            // The engine completes the change before this reports, so the item in the
-            // payload is what the player now holds and a consumer need not look it up.
-            ::ItemStack const& held = origin(slot);
+    std::string item;
+    try
+    {
+        if (!held.isNull())
+            item = held.getTypeName();
+    }
+    catch (...)
+    {
+        item.clear();
+    }
 
-            if (from == slot) return held; // Nothing really changed; a client resends the same slot
+    std::string snbt = "{\"eventId\":\"PlayerChangeSlotEvent\""
+                       ",\"from\":" +
+                       snbtNum(from) + ",\"to\":" + snbtNum(slot) + ",\"item\":\"" + snbtEscape(item) + "\"" +
+                       ",\"dim\":" + snbtNum(static_cast<int>(this->getDimensionId())) + "," + playerRefSnbt(*this) +
+                       "}";
+    dispatchHookEvent(def, snbt);
 
-            std::string item;
-            try
-            {
-                if (!held.isNull()) item = held.getTypeName();
-            }
-            catch (...)
-            {
-                item.clear();
-            }
+    return held;
+}
 
-            std::string snbt = "{\"eventId\":\"PlayerChangeSlotEvent\""
-                ",\"from\":" + snbtNum(from)
-                + ",\"to\":" + snbtNum(slot)
-                + ",\"item\":\"" + snbtEscape(item) + "\""
-                + ",\"dim\":" + snbtNum(static_cast<int>(this->getDimensionId()))
-                + "," + playerRefSnbt(*this) + "}";
-            dispatchHookEvent(def, snbt);
+HookEventDef gDef{"PlayerChangeSlotEvent", []
+                  {
+                      int const r = PlayerSetSelectedSlotHook::hook();
+                      if (r != 0)
+                      {
+                          hostLogger().error("{}", pier::trf("hooks.slot_change_event.1", r));
+                      }
+                      return r == 0;
+                  }};
+HookEventDef& slotDef() { return gDef; }
 
-            return held;
-        }
-
-        HookEventDef gDef{
-            "PlayerChangeSlotEvent",
-            []
-            {
-                int const r = PlayerSetSelectedSlotHook::hook();
-                if (r != 0)
-                {
-                    hostLogger().error(
-                        "{}", pier::trf("hooks.slot_change_event.1", r));
-                }
-                return r == 0;
-            }
-        };
-        HookEventDef& slotDef() { return gDef; }
-
-        HookEventRegistrar gReg{gDef};
-    } // namespace
+HookEventRegistrar gReg{gDef};
+} // namespace
 } // namespace pier::hooks
 
 #endif // !PIER_BUILD_CLIENT

@@ -32,110 +32,103 @@
 
 namespace pier::hooks
 {
-    namespace
+namespace
+{
+HookEventDef& hitEntityDef(); // Forward declarations
+HookEventDef& hitBlockDef();
+
+std::string projectilePart(::Actor& projectile)
+{
+    std::string type;
+    int64_t id = 0;
+    try
     {
-        HookEventDef& hitEntityDef(); // Forward declarations
-        HookEventDef& hitBlockDef();
+        type = projectile.getTypeName();
+        id = projectile.getOrCreateUniqueID().rawID;
+    }
+    catch (...)
+    {
+        type.clear();
+    }
+    return ",\"projectile\":\"" + snbtEscape(type) + "\",\"projectileId\":" + snbtNum(id) + "L";
+}
 
-        std::string projectilePart(::Actor& projectile)
+LL_TYPE_INSTANCE_HOOK(ProjectileHitHook, ll::memory::HookPriority::Normal, ProjectileComponent,
+                      &ProjectileComponent::onHit, void, ::Actor& owner, ::HitResult const& res)
+{
+    auto& entityDef = hitEntityDef();
+    auto& blockDef = hitBlockDef();
+    if (!entityDef.live() && !blockDef.live())
+        return origin(owner, res);
+
+    try
+    {
+        auto const& at = owner.getPosition();
+        int const dim = static_cast<int>(owner.getDimensionId());
+        if (::Actor* target = res.getEntity())
         {
-            std::string type;
-            int64_t id = 0;
-            try
+            if (entityDef.live())
             {
-                type = projectile.getTypeName();
-                id = projectile.getOrCreateUniqueID().rawID;
+                std::string const snbt =
+                    "{\"eventId\":\"ProjectileHitEntityEvent\""
+                    ",\"x\":" +
+                    snbtNum(static_cast<int>(at.x)) + ",\"y\":" + snbtNum(static_cast<int>(at.y)) +
+                    ",\"z\":" + snbtNum(static_cast<int>(at.z)) + ",\"dim\":" + snbtNum(dim) + projectilePart(owner) +
+                    ",\"target\":\"" + snbtEscape(target->getTypeName()) + "\"" +
+                    ",\"targetId\":" + snbtNum(static_cast<int64_t>(target->getOrCreateUniqueID().rawID)) + "L" +
+                    ",\"targetIsPlayer\":" + (target->isPlayer() ? "1" : "0") + "}";
+                dispatchHookEvent(entityDef, snbt);
             }
-            catch (...)
-            {
-                type.clear();
-            }
-            return ",\"projectile\":\"" + snbtEscape(type) + "\",\"projectileId\":" + snbtNum(id) + "L";
         }
-
-        LL_TYPE_INSTANCE_HOOK(
-            ProjectileHitHook,
-            ll::memory::HookPriority::Normal,
-            ProjectileComponent,
-            &ProjectileComponent::onHit,
-            void,
-            ::Actor& owner,
-            ::HitResult const& res)
+        else if (blockDef.live() && res.mType == ::HitResultType::Tile && res.mBlock != ::BlockPos::ZERO())
         {
-            auto& entityDef = hitEntityDef();
-            auto& blockDef = hitBlockDef();
-            if (!entityDef.live() && !blockDef.live()) return origin(owner, res);
-
-            try
+            ::Block const& block = owner.getDimensionBlockSource().getBlock(res.mBlock);
+            if (!block.isAir())
             {
-                auto const& at = owner.getPosition();
-                int const dim = static_cast<int>(owner.getDimensionId());
-                if (::Actor* target = res.getEntity())
-                {
-                    if (entityDef.live())
-                    {
-                        std::string const snbt = "{\"eventId\":\"ProjectileHitEntityEvent\""
-                            ",\"x\":" + snbtNum(static_cast<int>(at.x))
-                            + ",\"y\":" + snbtNum(static_cast<int>(at.y))
-                            + ",\"z\":" + snbtNum(static_cast<int>(at.z))
-                            + ",\"dim\":" + snbtNum(dim)
-                            + projectilePart(owner)
-                            + ",\"target\":\"" + snbtEscape(target->getTypeName()) + "\""
-                            + ",\"targetId\":" + snbtNum(static_cast<int64_t>(target->getOrCreateUniqueID().rawID)) + "L"
-                            + ",\"targetIsPlayer\":" + (target->isPlayer() ? "1" : "0") + "}";
-                        dispatchHookEvent(entityDef, snbt);
-                    }
-                }
-                else if (blockDef.live() && res.mType == ::HitResultType::Tile && res.mBlock != ::BlockPos::ZERO())
-                {
-                    ::Block const& block = owner.getDimensionBlockSource().getBlock(res.mBlock);
-                    if (!block.isAir())
-                    {
-                        std::string const snbt = "{\"eventId\":\"ProjectileHitBlockEvent\""
-                            ",\"x\":" + snbtNum(res.mBlock.x)
-                            + ",\"y\":" + snbtNum(res.mBlock.y)
-                            + ",\"z\":" + snbtNum(res.mBlock.z)
-                            + ",\"dim\":" + snbtNum(dim)
-                            + ",\"block\":\"" + snbtEscape(block.getTypeName()) + "\""
-                            + projectilePart(owner) + "}";
-                        dispatchHookEvent(blockDef, snbt);
-                    }
-                }
+                std::string const snbt = "{\"eventId\":\"ProjectileHitBlockEvent\""
+                                         ",\"x\":" +
+                                         snbtNum(res.mBlock.x) + ",\"y\":" + snbtNum(res.mBlock.y) +
+                                         ",\"z\":" + snbtNum(res.mBlock.z) + ",\"dim\":" + snbtNum(dim) +
+                                         ",\"block\":\"" + snbtEscape(block.getTypeName()) + "\"" +
+                                         projectilePart(owner) + "}";
+                dispatchHookEvent(blockDef, snbt);
             }
-            catch (...)
-            {
-                // A hit that cannot be read is not reported. The projectile still lands.
-            }
-            origin(owner, res);
         }
+    }
+    catch (...)
+    {
+        // A hit that cannot be read is not reported. The projectile still lands.
+    }
+    origin(owner, res);
+}
 
-        /**
-         * Installs the one detour both events share, once. A second `hook()` call is a second
-         * registration, so both events call this and the later subscription reuses the result.
-         */
-        bool installProjectileHitHook()
+/**
+ * Installs the one detour both events share, once. A second `hook()` call is a second
+ * registration, so both events call this and the later subscription reuses the result.
+ */
+bool installProjectileHitHook()
+{
+    static bool const ok = []
+    {
+        int const r = ProjectileHitHook::hook();
+        if (r != 0)
         {
-            static bool const ok = []
-            {
-                int const r = ProjectileHitHook::hook();
-                if (r != 0)
-                {
-                    hostLogger().error("{}", pier::trf("hooks.projectile_hit_events.1", r));
-                }
-                return r == 0;
-            }();
-            return ok;
+            hostLogger().error("{}", pier::trf("hooks.projectile_hit_events.1", r));
         }
+        return r == 0;
+    }();
+    return ok;
+}
 
-        HookEventDef gEntityDef{"ProjectileHitEntityEvent", [] { return installProjectileHitHook(); }};
-        HookEventDef& hitEntityDef() { return gEntityDef; }
+HookEventDef gEntityDef{"ProjectileHitEntityEvent", [] { return installProjectileHitHook(); }};
+HookEventDef& hitEntityDef() { return gEntityDef; }
 
-        HookEventDef gBlockDef{"ProjectileHitBlockEvent", [] { return installProjectileHitHook(); }};
-        HookEventDef& hitBlockDef() { return gBlockDef; }
+HookEventDef gBlockDef{"ProjectileHitBlockEvent", [] { return installProjectileHitHook(); }};
+HookEventDef& hitBlockDef() { return gBlockDef; }
 
-        HookEventRegistrar gEntityReg{gEntityDef};
-        HookEventRegistrar gBlockReg{gBlockDef};
-    } // namespace
+HookEventRegistrar gEntityReg{gEntityDef};
+HookEventRegistrar gBlockReg{gBlockDef};
+} // namespace
 } // namespace pier::hooks
 
 #endif // !PIER_BUILD_CLIENT

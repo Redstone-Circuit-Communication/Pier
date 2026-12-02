@@ -22,89 +22,80 @@
 
 namespace pier::hooks
 {
-    namespace
+namespace
+{
+HookEventDef& hopperDef(); // Forward declaration, used by the hook body
+
+LL_TYPE_INSTANCE_HOOK(HopperSetItemHook, ll::memory::HookPriority::Normal, HopperBlockActor,
+                      &HopperBlockActor::$setItem, void, int slot, ::ItemStack const& item)
+{
+    auto& def = hopperDef();
+    if (!def.live())
     {
-        HookEventDef& hopperDef(); // Forward declaration, used by the hook body
+        origin(slot, item); // Installed but idle
+        return;
+    }
 
-        LL_TYPE_INSTANCE_HOOK(
-            HopperSetItemHook,
-            ll::memory::HookPriority::Normal,
-            HopperBlockActor,
-            &HopperBlockActor::$setItem,
-            void,
-            int slot,
-            ::ItemStack const& item)
+    // This guard must run before any virtual dispatch through this->. The body of
+    // Container::setItem is trivial and the MSVC ICF very likely folds it onto the
+    // same address as the identically shaped setItem of a chest or a furnace, so
+    // this detour is entered for those block entities too. this is then a
+    // ChestBlockActor*, a virtual call through it reads the vptr at the hopper's
+    // Container subobject offset, and jumping through that garbage vptr crashes on
+    // DEP. mType is a plain field of BlockActor, means the same for every block
+    // entity, and stays safe under folding.
+    if (this->mType != ::BlockActorType::Hopper)
+    {
+        // The discriminator. If the crash really came from ICF folding, this
+        // fires for chests and furnaces, which means the guard fixed it. If the
+        // this-adjustor did not match, getType() reads garbage, this fires with a
+        // meaningless value while the counter receives no events, which means the
+        // hook point has to change.
+        static std::atomic<bool> logged{false};
+        if (!logged.exchange(true))
         {
-            auto& def = hopperDef();
-            if (!def.live())
-            {
-                origin(slot, item); // Installed but idle
-                return;
-            }
-
-            // This guard must run before any virtual dispatch through this->. The body of
-            // Container::setItem is trivial and the MSVC ICF very likely folds it onto the
-            // same address as the identically shaped setItem of a chest or a furnace, so
-            // this detour is entered for those block entities too. this is then a
-            // ChestBlockActor*, a virtual call through it reads the vptr at the hopper's
-            // Container subobject offset, and jumping through that garbage vptr crashes on
-            // DEP. mType is a plain field of BlockActor, means the same for every block
-            // entity, and stays safe under folding.
-            if (this->mType != ::BlockActorType::Hopper)
-            {
-                // The discriminator. If the crash really came from ICF folding, this
-                // fires for chests and furnaces, which means the guard fixed it. If the
-                // this-adjustor did not match, getType() reads garbage, this fires with a
-                // meaningless value while the counter receives no events, which means the
-                // hook point has to change.
-                static std::atomic<bool> logged{false};
-                if (!logged.exchange(true))
-                {
-                    hostLogger().debug(
-                        "[hooks/HopperEvents] the guard refused a non-hopper block entity "
-                        "(getType={}); that is expected under ICF folding, and a counter that "
-                        "stays empty means the hook point has to change",
-                        static_cast<int>(this->mType));
-                }
-                origin(slot, item);
-                return;
-            }
-            if (slot < 0 || slot >= 5) // A hopper has exactly 5 slots; hardened anyway
-            {
-                origin(slot, item);
-                return;
-            }
-
-            // Read the state before the write, let the write happen, then report.
-            int oldCount = 0;
-            std::string oldName;
-            {
-                // $getItem is the non-virtual implementation and skips the vtable.
-                ItemStack const& prev = this->$getItem(slot);
-                oldCount = prev.mCount;
-                if (oldCount > 0) oldName = prev.getTypeName();
-            }
-            origin(slot, item);
-
-            int newCount = item.mCount;
-            std::string newName = newCount > 0 ? item.getTypeName() : std::string{};
-            BlockPos const& pos = this->mPosition.get();
-
-            std::string snbt = "{\"eventId\":\"HopperTransferEvent\""
-                ",\"x\":" + snbtNum(pos.x)
-                + ",\"y\":" + snbtNum(pos.y)
-                + ",\"z\":" + snbtNum(pos.z)
-                + ",\"slot\":" + snbtNum(slot)
-                + ",\"item\":\"" + snbtEscape(newName)
-                + "\",\"count\":" + snbtNum(newCount)
-                + ",\"old_item\":\"" + snbtEscape(oldName)
-                + "\",\"old_count\":" + snbtNum(oldCount) + "}";
-            dispatchHookEvent(def, snbt);
+            hostLogger().debug("[hooks/HopperEvents] the guard refused a non-hopper block entity "
+                               "(getType={}); that is expected under ICF folding, and a counter that "
+                               "stays empty means the hook point has to change",
+                               static_cast<int>(this->mType));
         }
+        origin(slot, item);
+        return;
+    }
+    if (slot < 0 || slot >= 5) // A hopper has exactly 5 slots; hardened anyway
+    {
+        origin(slot, item);
+        return;
+    }
 
-        HookEventDef gDef{"HopperTransferEvent", [] { return HopperSetItemHook::hook() == 0; }};
-        HookEventDef& hopperDef() { return gDef; }
+    // Read the state before the write, let the write happen, then report.
+    int oldCount = 0;
+    std::string oldName;
+    {
+        // $getItem is the non-virtual implementation and skips the vtable.
+        ItemStack const& prev = this->$getItem(slot);
+        oldCount = prev.mCount;
+        if (oldCount > 0)
+            oldName = prev.getTypeName();
+    }
+    origin(slot, item);
 
-        HookEventRegistrar gReg{gDef};
-    } // namespace
+    int newCount = item.mCount;
+    std::string newName = newCount > 0 ? item.getTypeName() : std::string{};
+    BlockPos const& pos = this->mPosition.get();
+
+    std::string snbt = "{\"eventId\":\"HopperTransferEvent\""
+                       ",\"x\":" +
+                       snbtNum(pos.x) + ",\"y\":" + snbtNum(pos.y) + ",\"z\":" + snbtNum(pos.z) +
+                       ",\"slot\":" + snbtNum(slot) + ",\"item\":\"" + snbtEscape(newName) +
+                       "\",\"count\":" + snbtNum(newCount) + ",\"old_item\":\"" + snbtEscape(oldName) +
+                       "\",\"old_count\":" + snbtNum(oldCount) + "}";
+    dispatchHookEvent(def, snbt);
+}
+
+HookEventDef gDef{"HopperTransferEvent", [] { return HopperSetItemHook::hook() == 0; }};
+HookEventDef& hopperDef() { return gDef; }
+
+HookEventRegistrar gReg{gDef};
+} // namespace
 } // namespace pier::hooks

@@ -23,41 +23,35 @@
 
 namespace pier::hooks
 {
-    namespace
+namespace
+{
+HookEventDef& teleportDef(); // Forward declaration
+
+LL_TYPE_STATIC_HOOK(DragonEggTeleportHook, ll::memory::HookPriority::Normal, DragonEggBlock,
+                    &DragonEggBlock::_attemptTeleport, void, ::BlockSource& region, ::Random& random,
+                    ::BlockPos const& pos)
+{
+    auto& def = teleportDef();
+    if (!def.live())
+        return origin(region, random, pos);
+
+    std::string const snbt = "{\"eventId\":\"DragonEggTeleportEvent\""
+                             ",\"x\":" +
+                             snbtNum(pos.x) + ",\"y\":" + snbtNum(pos.y) + ",\"z\":" + snbtNum(pos.z) +
+                             ",\"dim\":" + snbtNum(static_cast<int>(region.getDimensionId())) + "}";
+
+    if (dispatchHookEventCancellable(def, snbt))
     {
-        HookEventDef& teleportDef(); // Forward declaration
+        return;
+    }
+    origin(region, random, pos);
+}
 
-        LL_TYPE_STATIC_HOOK(
-            DragonEggTeleportHook,
-            ll::memory::HookPriority::Normal,
-            DragonEggBlock,
-            &DragonEggBlock::_attemptTeleport,
-            void,
-            ::BlockSource& region,
-            ::Random& random,
-            ::BlockPos const& pos)
-        {
-            auto& def = teleportDef();
-            if (!def.live()) return origin(region, random, pos);
+HookEventDef gDef{"DragonEggTeleportEvent", [] { return DragonEggTeleportHook::hook() == 0; }};
+HookEventDef& teleportDef() { return gDef; }
 
-            std::string const snbt = "{\"eventId\":\"DragonEggTeleportEvent\""
-                ",\"x\":" + snbtNum(pos.x)
-                + ",\"y\":" + snbtNum(pos.y)
-                + ",\"z\":" + snbtNum(pos.z)
-                + ",\"dim\":" + snbtNum(static_cast<int>(region.getDimensionId())) + "}";
-
-            if (dispatchHookEventCancellable(def, snbt))
-            {
-                return;
-            }
-            origin(region, random, pos);
-        }
-
-        HookEventDef gDef{"DragonEggTeleportEvent", [] { return DragonEggTeleportHook::hook() == 0; }};
-        HookEventDef& teleportDef() { return gDef; }
-
-        HookEventRegistrar gReg{gDef};
-    } // namespace
+HookEventRegistrar gReg{gDef};
+} // namespace
 } // namespace pier::hooks
 
 #endif // !PIER_BUILD_CLIENT

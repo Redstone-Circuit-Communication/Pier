@@ -23,49 +23,37 @@
 
 namespace pier::hooks
 {
-    namespace
+namespace
+{
+HookEventDef& sculkDef(); // Forward declaration
+
+LL_TYPE_INSTANCE_HOOK(SculkChargeHook, ll::memory::HookPriority::Normal, SculkBlockBehavior,
+                      &SculkBlockBehavior::$attemptUseCharge, int, ::IBlockWorldGenAPI& target, ::BlockSource* region,
+                      ::BlockPos const& originPos, ::BlockPos const& pos, int charge, int unknown, ::Random& random,
+                      ::SculkSpreader& spreader, bool const flag)
+{
+    auto& def = sculkDef();
+    if (!def.live() || region == nullptr)
     {
-        HookEventDef& sculkDef(); // Forward declaration
+        return origin(target, region, originPos, pos, charge, unknown, random, spreader, flag);
+    }
+    std::string const snbt = "{\"eventId\":\"SculkBlockGrowthEvent\""
+                             ",\"x\":" +
+                             snbtNum(pos.x) + ",\"y\":" + snbtNum(pos.y) + ",\"z\":" + snbtNum(pos.z) +
+                             ",\"dim\":" + snbtNum(static_cast<int>(region->getDimensionId())) + "}";
 
-        LL_TYPE_INSTANCE_HOOK(
-            SculkChargeHook,
-            ll::memory::HookPriority::Normal,
-            SculkBlockBehavior,
-            &SculkBlockBehavior::$attemptUseCharge,
-            int,
-            ::IBlockWorldGenAPI& target,
-            ::BlockSource* region,
-            ::BlockPos const& originPos,
-            ::BlockPos const& pos,
-            int charge,
-            int unknown,
-            ::Random& random,
-            ::SculkSpreader& spreader,
-            bool const flag)
-        {
-            auto& def = sculkDef();
-            if (!def.live() || region == nullptr)
-            {
-                return origin(target, region, originPos, pos, charge, unknown, random, spreader, flag);
-            }
-            std::string const snbt = "{\"eventId\":\"SculkBlockGrowthEvent\""
-                ",\"x\":" + snbtNum(pos.x)
-                + ",\"y\":" + snbtNum(pos.y)
-                + ",\"z\":" + snbtNum(pos.z)
-                + ",\"dim\":" + snbtNum(static_cast<int>(region->getDimensionId())) + "}";
+    if (dispatchHookEventCancellable(def, snbt))
+    {
+        return 0;
+    }
+    return origin(target, region, originPos, pos, charge, unknown, random, spreader, flag);
+}
 
-            if (dispatchHookEventCancellable(def, snbt))
-            {
-                return 0;
-            }
-            return origin(target, region, originPos, pos, charge, unknown, random, spreader, flag);
-        }
+HookEventDef gDef{"SculkBlockGrowthEvent", [] { return SculkChargeHook::hook() == 0; }};
+HookEventDef& sculkDef() { return gDef; }
 
-        HookEventDef gDef{"SculkBlockGrowthEvent", [] { return SculkChargeHook::hook() == 0; }};
-        HookEventDef& sculkDef() { return gDef; }
-
-        HookEventRegistrar gReg{gDef};
-    } // namespace
+HookEventRegistrar gReg{gDef};
+} // namespace
 } // namespace pier::hooks
 
 #endif // !PIER_BUILD_CLIENT

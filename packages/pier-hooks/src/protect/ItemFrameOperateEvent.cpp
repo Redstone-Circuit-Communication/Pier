@@ -26,45 +26,38 @@
 
 namespace pier::hooks
 {
-    namespace
-    {
-        HookEventDef& operateItemFrameDef(); // Forward declaration
+namespace
+{
+HookEventDef& operateItemFrameDef(); // Forward declaration
 
-        LL_TYPE_INSTANCE_HOOK(
-            ItemFrameUseHook,
-            ll::memory::HookPriority::Normal,
-            ItemFrameBlock,
-            &ItemFrameBlock::use,
-            void,
-            ::BlockEvents::BlockPlayerInteractEvent& eventData)
-        {
-            auto& def = operateItemFrameDef();
-            if (!def.live()) return origin(eventData);
+LL_TYPE_INSTANCE_HOOK(ItemFrameUseHook, ll::memory::HookPriority::Normal, ItemFrameBlock, &ItemFrameBlock::use, void,
+                      ::BlockEvents::BlockPlayerInteractEvent& eventData)
+{
+    auto& def = operateItemFrameDef();
+    if (!def.live())
+        return origin(eventData);
 
-            // `TypedStorage` is an identity alias for a reference or a scalar and a
-            // wrapper for anything else, so `mPlayer` is already a `Player&` while `mPos`
-            // holds a class type and needs `get()`. Reaching for `get()` on both is the
-            // obvious mistake; see ll/api/base/Alias.h.
-            auto& p = eventData.mPlayer;
-            auto const& pos = eventData.mPos.get();
-            std::string snbt = "{\"eventId\":\"PlayerOperatedItemFrameEvent\""
-                ",\"x\":" + snbtNum(pos.x)
-                + ",\"y\":" + snbtNum(pos.y)
-                + ",\"z\":" + snbtNum(pos.z)
-                + ",\"dim\":" + snbtNum(static_cast<int>(p.getDimensionId()))
-                + "," + playerRefSnbt(p) + "}";
+    // `TypedStorage` is an identity alias for a reference or a scalar and a
+    // wrapper for anything else, so `mPlayer` is already a `Player&` while `mPos`
+    // holds a class type and needs `get()`. Reaching for `get()` on both is the
+    // obvious mistake; see ll/api/base/Alias.h.
+    auto& p = eventData.mPlayer;
+    auto const& pos = eventData.mPos.get();
+    std::string snbt = "{\"eventId\":\"PlayerOperatedItemFrameEvent\""
+                       ",\"x\":" +
+                       snbtNum(pos.x) + ",\"y\":" + snbtNum(pos.y) + ",\"z\":" + snbtNum(pos.z) +
+                       ",\"dim\":" + snbtNum(static_cast<int>(p.getDimensionId())) + "," + playerRefSnbt(p) + "}";
 
-            if (dispatchHookEventCancellable(def, snbt)) return;
-            origin(eventData);
-        }
+    if (dispatchHookEventCancellable(def, snbt))
+        return;
+    origin(eventData);
+}
 
-        HookEventDef gDef{
-            "PlayerOperatedItemFrameEvent",
-            [] { return ItemFrameUseHook::hook() == 0; }};
-        HookEventDef& operateItemFrameDef() { return gDef; }
+HookEventDef gDef{"PlayerOperatedItemFrameEvent", [] { return ItemFrameUseHook::hook() == 0; }};
+HookEventDef& operateItemFrameDef() { return gDef; }
 
-        HookEventRegistrar gReg{gDef};
-    } // namespace
+HookEventRegistrar gReg{gDef};
+} // namespace
 } // namespace pier::hooks
 
 #endif // PIER_BUILD_CLIENT

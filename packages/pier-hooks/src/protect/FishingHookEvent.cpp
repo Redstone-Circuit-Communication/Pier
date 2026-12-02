@@ -28,71 +28,64 @@
 
 namespace pier::hooks
 {
-    namespace
+namespace
+{
+HookEventDef& fishingDef(); // Forward declaration
+
+LL_TYPE_INSTANCE_HOOK(FishingPullHook, ll::memory::HookPriority::Normal, FishingHook, &FishingHook::_pullCloser, void,
+                      ::Actor& inEntity, float inSpeed)
+{
+    auto& def = fishingDef();
+    if (!def.live())
+        return origin(inEntity, inSpeed);
+
+    ::Player* owner = this->getPlayerOwner();
+    if (owner == nullptr)
+        return origin(inEntity, inSpeed);
+
+    std::string pulled;
+    std::string item;
+    bool pulledIsPlayer = false;
+    int64_t pulledId = 0;
+    bool readFailed = false;
+    try
     {
-        HookEventDef& fishingDef(); // Forward declaration
-
-        LL_TYPE_INSTANCE_HOOK(
-            FishingPullHook,
-            ll::memory::HookPriority::Normal,
-            FishingHook,
-            &FishingHook::_pullCloser,
-            void,
-            ::Actor& inEntity,
-            float inSpeed)
+        pulled = inEntity.getTypeName();
+        pulledIsPlayer = inEntity.isPlayer();
+        pulledId = inEntity.getOrCreateUniqueID().rawID;
+        if (inEntity.isType(::ActorType::ItemEntity))
         {
-            auto& def = fishingDef();
-            if (!def.live()) return origin(inEntity, inSpeed);
-
-            ::Player* owner = this->getPlayerOwner();
-            if (owner == nullptr) return origin(inEntity, inSpeed);
-
-            std::string pulled;
-            std::string item;
-            bool pulledIsPlayer = false;
-            int64_t pulledId = 0;
-            bool readFailed = false;
-            try
-            {
-                pulled = inEntity.getTypeName();
-                pulledIsPlayer = inEntity.isPlayer();
-                pulledId = inEntity.getOrCreateUniqueID().rawID;
-                if (inEntity.isType(::ActorType::ItemEntity))
-                {
-                    item = static_cast<::ItemActor&>(inEntity).item().getTypeName();
-                }
-            }
-            catch (...)
-            {
-                pulled.clear();
-                item.clear();
-                readFailed = true;
-            }
-            auto const& at = inEntity.getPosition();
-            std::string const snbt = "{\"eventId\":\"PlayerPullFishingHookEvent\""
-                ",\"x\":" + snbtNum(static_cast<int>(at.x))
-                + ",\"y\":" + snbtNum(static_cast<int>(at.y))
-                + ",\"z\":" + snbtNum(static_cast<int>(at.z))
-                + ",\"dim\":" + snbtNum(static_cast<int>(inEntity.getDimensionId()))
-                + ",\"pulled\":\"" + snbtEscape(pulled) + "\""
-                + ",\"pulledId\":" + snbtNum(pulledId) + "L"
-                + ",\"pulledIsPlayer\":" + (pulledIsPlayer ? "1" : "0")
-                + ",\"item\":\"" + snbtEscape(item) + "\""
-                + (readFailed ? ",\"partial\":1" : "")
-                + "," + playerRefSnbt(*owner) + "}";
-
-            if (dispatchHookEventCancellable(def, snbt))
-            {
-                return;
-            }
-            origin(inEntity, inSpeed);
+            item = static_cast<::ItemActor&>(inEntity).item().getTypeName();
         }
+    }
+    catch (...)
+    {
+        pulled.clear();
+        item.clear();
+        readFailed = true;
+    }
+    auto const& at = inEntity.getPosition();
+    std::string const snbt = "{\"eventId\":\"PlayerPullFishingHookEvent\""
+                             ",\"x\":" +
+                             snbtNum(static_cast<int>(at.x)) + ",\"y\":" + snbtNum(static_cast<int>(at.y)) +
+                             ",\"z\":" + snbtNum(static_cast<int>(at.z)) +
+                             ",\"dim\":" + snbtNum(static_cast<int>(inEntity.getDimensionId())) + ",\"pulled\":\"" +
+                             snbtEscape(pulled) + "\"" + ",\"pulledId\":" + snbtNum(pulledId) + "L" +
+                             ",\"pulledIsPlayer\":" + (pulledIsPlayer ? "1" : "0") + ",\"item\":\"" + snbtEscape(item) +
+                             "\"" + (readFailed ? ",\"partial\":1" : "") + "," + playerRefSnbt(*owner) + "}";
 
-        HookEventDef gDef{"PlayerPullFishingHookEvent", [] { return FishingPullHook::hook() == 0; }};
-        HookEventDef& fishingDef() { return gDef; }
+    if (dispatchHookEventCancellable(def, snbt))
+    {
+        return;
+    }
+    origin(inEntity, inSpeed);
+}
 
-        HookEventRegistrar gReg{gDef};
-    } // namespace
+HookEventDef gDef{"PlayerPullFishingHookEvent", [] { return FishingPullHook::hook() == 0; }};
+HookEventDef& fishingDef() { return gDef; }
+
+HookEventRegistrar gReg{gDef};
+} // namespace
 } // namespace pier::hooks
 
 #endif // !PIER_BUILD_CLIENT

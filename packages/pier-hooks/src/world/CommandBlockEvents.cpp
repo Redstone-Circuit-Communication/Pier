@@ -30,81 +30,72 @@
 
 namespace pier::hooks
 {
-    namespace
+namespace
+{
+HookEventDef& commandBlockDef(); // Forward declaration
+
+int cell(float v) { return static_cast<int>(std::floor(v)); }
+
+LL_TYPE_INSTANCE_HOOK(CommandBlockExecuteHook, ll::memory::HookPriority::Normal, BaseCommandBlock,
+                      &BaseCommandBlock::_performCommand, bool, ::BlockSource& region,
+                      ::CommandOrigin const& commandOrigin, bool& markForSaving)
+{
+    auto& def = commandBlockDef();
+    if (!def.live())
+        return origin(region, commandOrigin, markForSaving);
+
+    int x = 0;
+    int y = 0;
+    int z = 0;
+    bool minecart = false;
+    bool readFailed = false;
+    try
     {
-        HookEventDef& commandBlockDef(); // Forward declaration
-
-        int cell(float v) { return static_cast<int>(std::floor(v)); }
-
-        LL_TYPE_INSTANCE_HOOK(
-            CommandBlockExecuteHook,
-            ll::memory::HookPriority::Normal,
-            BaseCommandBlock,
-            &BaseCommandBlock::_performCommand,
-            bool,
-            ::BlockSource& region,
-            ::CommandOrigin const& commandOrigin,
-            bool& markForSaving)
+        if (commandOrigin.getOriginType() == ::CommandOriginType::MinecartCommandBlock)
         {
-            auto& def = commandBlockDef();
-            if (!def.live()) return origin(region, commandOrigin, markForSaving);
-
-            int x = 0;
-            int y = 0;
-            int z = 0;
-            bool minecart = false;
-            bool readFailed = false;
-            try
+            minecart = true;
+            if (::Actor* cart = commandOrigin.getEntity())
             {
-                if (commandOrigin.getOriginType() == ::CommandOriginType::MinecartCommandBlock)
-                {
-                    minecart = true;
-                    if (::Actor* cart = commandOrigin.getEntity())
-                    {
-                        auto const& at = cart->getPosition();
-                        x = cell(at.x);
-                        y = cell(at.y);
-                        z = cell(at.z);
-                    }
-                    else
-                    {
-                        readFailed = true;
-                    }
-                }
-                else
-                {
-                    ::BlockPos const at = commandOrigin.getBlockPosition();
-                    x = at.x;
-                    y = at.y;
-                    z = at.z;
-                }
+                auto const& at = cart->getPosition();
+                x = cell(at.x);
+                y = cell(at.y);
+                z = cell(at.z);
             }
-            catch (...)
+            else
             {
                 readFailed = true;
             }
-            std::string const snbt = "{\"eventId\":\"CommandBlockExecuteEvent\""
-                ",\"command\":" + snbtStr(this->mCommand.get())
-                + ",\"x\":" + snbtNum(x)
-                + ",\"y\":" + snbtNum(y)
-                + ",\"z\":" + snbtNum(z)
-                + ",\"dim\":" + snbtNum(static_cast<int>(region.getDimensionId()))
-                + ",\"minecart\":" + (minecart ? "1" : "0")
-                + (readFailed ? ",\"partial\":1" : "") + "}";
-
-            if (dispatchHookEventCancellable(def, snbt))
-            {
-                return false;
-            }
-            return origin(region, commandOrigin, markForSaving);
         }
+        else
+        {
+            ::BlockPos const at = commandOrigin.getBlockPosition();
+            x = at.x;
+            y = at.y;
+            z = at.z;
+        }
+    }
+    catch (...)
+    {
+        readFailed = true;
+    }
+    std::string const snbt = "{\"eventId\":\"CommandBlockExecuteEvent\""
+                             ",\"command\":" +
+                             snbtStr(this->mCommand.get()) + ",\"x\":" + snbtNum(x) + ",\"y\":" + snbtNum(y) +
+                             ",\"z\":" + snbtNum(z) + ",\"dim\":" + snbtNum(static_cast<int>(region.getDimensionId())) +
+                             ",\"minecart\":" + (minecart ? "1" : "0") + (readFailed ? ",\"partial\":1" : "") + "}";
 
-        HookEventDef gDef{
-            "CommandBlockExecuteEvent", [] { return CommandBlockExecuteHook::hook() == 0; }};
-        HookEventDef& commandBlockDef() { return gDef; }
+    if (dispatchHookEventCancellable(def, snbt))
+    {
+        return false;
+    }
+    return origin(region, commandOrigin, markForSaving);
+}
 
-        HookEventRegistrar gReg{gDef};
-    } // namespace
+HookEventDef gDef{"CommandBlockExecuteEvent", [] { return CommandBlockExecuteHook::hook() == 0; }};
+HookEventDef& commandBlockDef() { return gDef; }
+
+HookEventRegistrar gReg{gDef};
+} // namespace
 } // namespace pier::hooks
 
 #endif // !PIER_BUILD_CLIENT

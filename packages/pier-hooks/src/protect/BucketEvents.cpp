@@ -35,131 +35,102 @@
 
 namespace pier::hooks
 {
-    namespace
+namespace
+{
+HookEventDef& placeDef(); // Forward declarations
+HookEventDef& takeDef();
+
+/** The type name of a bucket or of a block, or an empty text when it cannot be read. */
+template <class F> std::string nameOf(F&& read, bool& readFailed)
+{
+    try
     {
-        HookEventDef& placeDef(); // Forward declarations
-        HookEventDef& takeDef();
+        return read();
+    }
+    catch (...)
+    {
+        readFailed = true;
+        return {};
+    }
+}
 
-        /** The type name of a bucket or of a block, or an empty text when it cannot be read. */
-        template <class F>
-        std::string nameOf(F&& read, bool& readFailed)
-        {
-            try
-            {
-                return read();
-            }
-            catch (...)
-            {
-                readFailed = true;
-                return {};
-            }
-        }
+std::string buildSnbt(char const* eventId, ::BlockPos const& pos, int dim, int face, std::string const& item,
+                      std::string const& block, ::Actor* who, bool readFailed)
+{
+    bool const byPlayer = who != nullptr && who->isPlayer();
+    return std::string{"{\"eventId\":\""} + eventId + "\"" + ",\"x\":" + snbtNum(pos.x) + ",\"y\":" + snbtNum(pos.y) +
+           ",\"z\":" + snbtNum(pos.z) + ",\"dim\":" + snbtNum(dim) + ",\"face\":" + snbtNum(face) + ",\"item\":\"" +
+           snbtEscape(item) + "\"" + ",\"block\":\"" + snbtEscape(block) + "\"" +
+           ",\"byPlayer\":" + (byPlayer ? "1" : "0") +
+           (byPlayer ? "," + playerRefSnbt(*static_cast<::Player*>(who)) : std::string{}) +
+           (readFailed ? ",\"partial\":1" : "") + "}";
+}
 
-        std::string buildSnbt(
-            char const* eventId, ::BlockPos const& pos, int dim, int face, std::string const& item,
-            std::string const& block, ::Actor* who, bool readFailed)
-        {
-            bool const byPlayer = who != nullptr && who->isPlayer();
-            return std::string{"{\"eventId\":\""} + eventId + "\""
-                + ",\"x\":" + snbtNum(pos.x)
-                + ",\"y\":" + snbtNum(pos.y)
-                + ",\"z\":" + snbtNum(pos.z)
-                + ",\"dim\":" + snbtNum(dim)
-                + ",\"face\":" + snbtNum(face)
-                + ",\"item\":\"" + snbtEscape(item) + "\""
-                + ",\"block\":\"" + snbtEscape(block) + "\""
-                + ",\"byPlayer\":" + (byPlayer ? "1" : "0")
-                + (byPlayer ? "," + playerRefSnbt(*static_cast<::Player*>(who)) : std::string{})
-                + (readFailed ? ",\"partial\":1" : "") + "}";
-        }
+LL_TYPE_INSTANCE_HOOK(BucketEmptyHook, ll::memory::HookPriority::Normal, BucketItem, &BucketItem::_emptyBucket, bool,
+                      ::BlockSource& region, ::Block const& contents, ::BlockPos const& pos, ::Actor* placer,
+                      ::ItemStack const& instance, uchar face)
+{
+    auto& def = placeDef();
+    if (!def.live())
+        return origin(region, contents, pos, placer, instance, face);
 
-        LL_TYPE_INSTANCE_HOOK(
-            BucketEmptyHook,
-            ll::memory::HookPriority::Normal,
-            BucketItem,
-            &BucketItem::_emptyBucket,
-            bool,
-            ::BlockSource& region,
-            ::Block const& contents,
-            ::BlockPos const& pos,
-            ::Actor* placer,
-            ::ItemStack const& instance,
-            uchar face)
-        {
-            auto& def = placeDef();
-            if (!def.live()) return origin(region, contents, pos, placer, instance, face);
+    bool readFailed = false;
+    std::string const item = nameOf([&] { return instance.getTypeName(); }, readFailed);
+    std::string const block = nameOf([&] { return contents.getTypeName(); }, readFailed);
+    if (dispatchHookEventCancellable(def, buildSnbt("PlayerUseBucketPlaceEvent", pos,
+                                                    static_cast<int>(region.getDimensionId()), static_cast<int>(face),
+                                                    item, block, placer, readFailed)))
+    {
+        return false;
+    }
+    return origin(region, contents, pos, placer, instance, face);
+}
 
-            bool readFailed = false;
-            std::string const item = nameOf([&] { return instance.getTypeName(); }, readFailed);
-            std::string const block = nameOf([&] { return contents.getTypeName(); }, readFailed);
-            if (dispatchHookEventCancellable(
-                    def,
-                    buildSnbt(
-                        "PlayerUseBucketPlaceEvent", pos, static_cast<int>(region.getDimensionId()),
-                        static_cast<int>(face), item, block, placer, readFailed)))
-            {
-                return false;
-            }
-            return origin(region, contents, pos, placer, instance, face);
-        }
+LL_TYPE_INSTANCE_HOOK(BucketUseOnHook, ll::memory::HookPriority::Normal, BucketItem, &BucketItem::$_useOn,
+                      ::InteractionResult, ::ItemStack& instance, ::Actor& entity, ::BlockPos pos, uchar face,
+                      ::HandSlot handSlot, ::Vec3 const& clickPos)
+{
+    auto& def = takeDef();
+    if (!def.live())
+        return origin(instance, entity, pos, face, handSlot, clickPos);
 
-        LL_TYPE_INSTANCE_HOOK(
-            BucketUseOnHook,
-            ll::memory::HookPriority::Normal,
-            BucketItem,
-            &BucketItem::$_useOn,
-            ::InteractionResult,
-            ::ItemStack& instance,
-            ::Actor& entity,
-            ::BlockPos pos,
-            uchar face,
-            ::HandSlot handSlot,
-            ::Vec3 const& clickPos)
-        {
-            auto& def = takeDef();
-            if (!def.live()) return origin(instance, entity, pos, face, handSlot, clickPos);
+    bool readFailed = false;
+    std::string const item = nameOf([&] { return instance.getTypeName(); }, readFailed);
+    // Only an empty bucket aimed at a liquid, or at powder snow, takes anything. Any
+    // other use of a bucket is the place hook's business or nobody's.
+    if (readFailed || item != "minecraft:bucket")
+    {
+        return origin(instance, entity, pos, face, handSlot, clickPos);
+    }
+    std::string const block =
+        nameOf([&] { return entity.getDimensionBlockSource().getBlock(pos).getTypeName(); }, readFailed);
+    bool const takes = block == "minecraft:water" || block == "minecraft:flowing_water" || block == "minecraft:lava" ||
+                       block == "minecraft:flowing_lava" || block == "minecraft:powder_snow";
+    if (!takes)
+    {
+        return origin(instance, entity, pos, face, handSlot, clickPos);
+    }
+    if (dispatchHookEventCancellable(def, buildSnbt("PlayerUseBucketTakeEvent", pos,
+                                                    static_cast<int>(entity.getDimensionId()), static_cast<int>(face),
+                                                    item, block, &entity, readFailed)))
+    {
+        ::InteractionResult refused{};
+        refused.mSuccess = false;
+        refused.mSwing = false;
+        return refused;
+    }
+    return origin(instance, entity, pos, face, handSlot, clickPos);
+}
 
-            bool readFailed = false;
-            std::string const item = nameOf([&] { return instance.getTypeName(); }, readFailed);
-            // Only an empty bucket aimed at a liquid, or at powder snow, takes anything. Any
-            // other use of a bucket is the place hook's business or nobody's.
-            if (readFailed || item != "minecraft:bucket")
-            {
-                return origin(instance, entity, pos, face, handSlot, clickPos);
-            }
-            std::string const block = nameOf(
-                [&] { return entity.getDimensionBlockSource().getBlock(pos).getTypeName(); },
-                readFailed);
-            bool const takes = block == "minecraft:water" || block == "minecraft:flowing_water"
-                || block == "minecraft:lava" || block == "minecraft:flowing_lava"
-                || block == "minecraft:powder_snow";
-            if (!takes)
-            {
-                return origin(instance, entity, pos, face, handSlot, clickPos);
-            }
-            if (dispatchHookEventCancellable(
-                    def,
-                    buildSnbt(
-                        "PlayerUseBucketTakeEvent", pos, static_cast<int>(entity.getDimensionId()),
-                        static_cast<int>(face), item, block, &entity, readFailed)))
-            {
-                ::InteractionResult refused{};
-                refused.mSuccess = false;
-                refused.mSwing = false;
-                return refused;
-            }
-            return origin(instance, entity, pos, face, handSlot, clickPos);
-        }
+HookEventDef gPlaceDef{"PlayerUseBucketPlaceEvent", [] { return BucketEmptyHook::hook() == 0; }};
+HookEventDef& placeDef() { return gPlaceDef; }
 
-        HookEventDef gPlaceDef{"PlayerUseBucketPlaceEvent", [] { return BucketEmptyHook::hook() == 0; }};
-        HookEventDef& placeDef() { return gPlaceDef; }
+HookEventDef gTakeDef{"PlayerUseBucketTakeEvent", [] { return BucketUseOnHook::hook() == 0; }};
+HookEventDef& takeDef() { return gTakeDef; }
 
-        HookEventDef gTakeDef{"PlayerUseBucketTakeEvent", [] { return BucketUseOnHook::hook() == 0; }};
-        HookEventDef& takeDef() { return gTakeDef; }
-
-        HookEventRegistrar gPlaceReg{gPlaceDef};
-        HookEventRegistrar gTakeReg{gTakeDef};
-    } // namespace
+HookEventRegistrar gPlaceReg{gPlaceDef};
+HookEventRegistrar gTakeReg{gTakeDef};
+} // namespace
 } // namespace pier::hooks
 
 #endif // !PIER_BUILD_CLIENT

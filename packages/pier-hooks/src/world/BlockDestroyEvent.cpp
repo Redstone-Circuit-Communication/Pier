@@ -21,6 +21,7 @@
 #include "ll/api/memory/Hook.h"
 
 #include "mc/world/level/BlockPos.h"
+#include "mc/world/level/BlockDestroySound.h"
 #include "mc/world/level/BlockSource.h"
 #include "mc/world/level/Level.h"
 #include "mc/world/level/block/BlockChangeContext.h"
@@ -33,72 +34,60 @@
 
 namespace pier::hooks
 {
-    namespace
+namespace
+{
+HookEventDef& blockDestroyDef(); // Forward declaration
+
+LL_TYPE_INSTANCE_HOOK(LevelDestroyBlockHook, ll::memory::HookPriority::Normal, Level, &Level::$destroyBlock, bool,
+                      ::BlockSource& region, ::BlockPos const& pos, bool dropResources,
+                      ::BlockChangeContext const& changeSourceContext, ::BlockDestroySound destroySound)
+{
+    auto& def = blockDestroyDef();
+    if (!def.live())
+        return origin(region, pos, dropResources, changeSourceContext, destroySound);
+
+    int dim = -1;
+    std::string name;
+    try
     {
-        HookEventDef& blockDestroyDef(); // Forward declaration
+        dim = static_cast<int>(region.getDimensionId());
+        name = region.getBlock(pos).getTypeName();
+    }
+    catch (...)
+    {
+        // Being unreadable is no reason to refuse: the decision uses the position
+        // and the dimension, and the block name is only for the log.
+    }
 
-        LL_TYPE_INSTANCE_HOOK(
-            LevelDestroyBlockHook,
-            ll::memory::HookPriority::Normal,
-            Level,
-            &Level::$destroyBlock,
-            bool,
-            ::BlockSource& region,
-            ::BlockPos const& pos,
-            bool dropResources,
-            ::BlockChangeContext const& changeSourceContext)
-        {
-            auto& def = blockDestroyDef();
-            if (!def.live()) return origin(region, pos, dropResources, changeSourceContext);
+    std::string snbt = "{\"eventId\":\"BlockDestroyEvent\""
+                       ",\"x\":" +
+                       snbtNum(pos.x) + ",\"y\":" + snbtNum(pos.y) + ",\"z\":" + snbtNum(pos.z) +
+                       ",\"dim\":" + snbtNum(dim) + ",\"dropResources\":" + (dropResources ? "1" : "0") +
+                       ",\"block\":\"" + snbtEscape(name) + "\"}";
 
-            int dim = -1;
-            std::string name;
-            try
-            {
-                dim = static_cast<int>(region.getDimensionId());
-                name = region.getBlock(pos).getTypeName();
-            }
-            catch (...)
-            {
-                // Being unreadable is no reason to refuse: the decision uses the position
-                // and the dimension, and the block name is only for the log.
-            }
+    if (dispatchHookEventCancellable(def, snbt))
+    {
+        // Returning false means the destruction did not succeed. Every caller
+        // already handles that return, so cancelling is safe and the engine is not
+        // left half updated.
+        return false;
+    }
+    return origin(region, pos, dropResources, changeSourceContext, destroySound);
+}
 
-            std::string snbt = "{\"eventId\":\"BlockDestroyEvent\""
-                ",\"x\":" + snbtNum(pos.x)
-                + ",\"y\":" + snbtNum(pos.y)
-                + ",\"z\":" + snbtNum(pos.z)
-                + ",\"dim\":" + snbtNum(dim)
-                + ",\"dropResources\":" + (dropResources ? "1" : "0")
-                + ",\"block\":\"" + snbtEscape(name) + "\"}";
+HookEventDef gDef{"BlockDestroyEvent", []
+                  {
+                      int const r = LevelDestroyBlockHook::hook();
+                      if (r != 0)
+                      {
+                          hostLogger().error("{}", pier::trf("hooks.block_destroy_event.1", r));
+                      }
+                      return r == 0;
+                  }};
+HookEventDef& blockDestroyDef() { return gDef; }
 
-            if (dispatchHookEventCancellable(def, snbt))
-            {
-                // Returning false means the destruction did not succeed. Every caller
-                // already handles that return, so cancelling is safe and the engine is not
-                // left half updated.
-                return false;
-            }
-            return origin(region, pos, dropResources, changeSourceContext);
-        }
-
-        HookEventDef gDef{
-            "BlockDestroyEvent",
-            []
-            {
-                int const r = LevelDestroyBlockHook::hook();
-                if (r != 0)
-                {
-                    hostLogger().error(
-                        "{}", pier::trf("hooks.block_destroy_event.1", r));
-                }
-                return r == 0;
-            }
-        };
-        HookEventDef& blockDestroyDef() { return gDef; }
-
-        HookEventRegistrar gReg{gDef};
-    } // namespace
+HookEventRegistrar gReg{gDef};
+} // namespace
 } // namespace pier::hooks
 
 #endif // !PIER_BUILD_CLIENT

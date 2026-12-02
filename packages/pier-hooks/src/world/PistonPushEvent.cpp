@@ -27,89 +27,82 @@
 
 namespace pier::hooks
 {
-    namespace
+namespace
+{
+HookEventDef& pistonDef(); // Forward declaration
+
+LL_TYPE_INSTANCE_HOOK(PistonCheckAttachedHook,
+                      ll::memory::HookPriority::High, // Outside the dimension rules
+                      PistonBlockActor, &PistonBlockActor::_checkAttachedBlocks, bool, ::BlockSource& region)
+{
+    auto& def = pistonDef();
+    if (!def.live())
+        return origin(region);
+
+    // The engine computes which blocks are attached first: without calling origin
+    // mAttachedBlocks still holds the previous set. The mod is asked afterwards.
+    if (!origin(region))
+        return false;
+
+    int dim = -1;
+    std::string blocks = "[";
+    int px = 0, py = 0, pz = 0;
+    int fx = 0, fy = 0, fz = 0;
+    bool readFailed = false;
+    try
     {
-        HookEventDef& pistonDef(); // Forward declaration
-
-        LL_TYPE_INSTANCE_HOOK(
-            PistonCheckAttachedHook,
-            ll::memory::HookPriority::High, // Outside the dimension rules
-            PistonBlockActor,
-            &PistonBlockActor::_checkAttachedBlocks,
-            bool,
-            ::BlockSource& region)
+        dim = static_cast<int>(region.getDimensionId());
+        auto const& self = this->mPosition.get();
+        px = self.x;
+        py = self.y;
+        pz = self.z;
+        auto const& facing = this->getFacingDir(region);
+        fx = facing.x;
+        fy = facing.y;
+        fz = facing.z;
+        bool first = true;
+        for (auto const& b : this->mAttachedBlocks.get())
         {
-            auto& def = pistonDef();
-            if (!def.live()) return origin(region);
-
-            // The engine computes which blocks are attached first: without calling origin
-            // mAttachedBlocks still holds the previous set. The mod is asked afterwards.
-            if (!origin(region)) return false;
-
-            int dim = -1;
-            std::string blocks = "[";
-            int px = 0, py = 0, pz = 0;
-            int fx = 0, fy = 0, fz = 0;
-            bool readFailed = false;
-            try
-            {
-                dim = static_cast<int>(region.getDimensionId());
-                auto const& self = this->mPosition.get();
-                px = self.x;
-                py = self.y;
-                pz = self.z;
-                auto const& facing = this->getFacingDir(region);
-                fx = facing.x;
-                fy = facing.y;
-                fz = facing.z;
-                bool first = true;
-                for (auto const& b : this->mAttachedBlocks.get())
-                {
-                    if (!first) blocks += ",";
-                    first = false;
-                    blocks += "[" + snbtNum(b.x) + "," + snbtNum(b.y) + "," + snbtNum(b.z) + "]";
-                }
-            }
-            catch (...)
-            {
-                // An unreadable attachment list means the pushed set is unknown, which is not
-                // the empty list: "partial":1 says so. The list restarts, since a throw in the
-                // middle of it leaves a trailing comma that no SNBT parser accepts.
-                blocks = "[";
-                readFailed = true;
-            }
-            blocks += "]";
-
-            std::string snbt = "{\"eventId\":\"PistonPushEvent\""
-                ",\"x\":" + snbtNum(px)
-                + ",\"y\":" + snbtNum(py)
-                + ",\"z\":" + snbtNum(pz)
-                + ",\"dim\":" + snbtNum(dim)
-                + ",\"facing\":[" + snbtNum(fx) + "," + snbtNum(fy) + "," + snbtNum(fz) + "]"
-                + ",\"attached\":" + blocks
-                + (readFailed ? ",\"partial\":1" : "") + "}";
-
-            if (dispatchHookEventCancellable(def, snbt)) return false;
-            return true;
+            if (!first)
+                blocks += ",";
+            first = false;
+            blocks += "[" + snbtNum(b.x) + "," + snbtNum(b.y) + "," + snbtNum(b.z) + "]";
         }
+    }
+    catch (...)
+    {
+        // An unreadable attachment list means the pushed set is unknown, which is not
+        // the empty list: "partial":1 says so. The list restarts, since a throw in the
+        // middle of it leaves a trailing comma that no SNBT parser accepts.
+        blocks = "[";
+        readFailed = true;
+    }
+    blocks += "]";
 
-        HookEventDef gDef{
-            "PistonPushEvent",
-            []
-            {
-                int const r = PistonCheckAttachedHook::hook();
-                if (r != 0)
-                {
-                    hostLogger().error(
-                        "{}", pier::trf("hooks.piston_push_event.1", r));
-                }
-                return r == 0;
-            }
-        };
-        HookEventDef& pistonDef() { return gDef; }
+    std::string snbt = "{\"eventId\":\"PistonPushEvent\""
+                       ",\"x\":" +
+                       snbtNum(px) + ",\"y\":" + snbtNum(py) + ",\"z\":" + snbtNum(pz) + ",\"dim\":" + snbtNum(dim) +
+                       ",\"facing\":[" + snbtNum(fx) + "," + snbtNum(fy) + "," + snbtNum(fz) + "]" +
+                       ",\"attached\":" + blocks + (readFailed ? ",\"partial\":1" : "") + "}";
 
-        HookEventRegistrar gReg{gDef};
-    } // namespace
+    if (dispatchHookEventCancellable(def, snbt))
+        return false;
+    return true;
+}
+
+HookEventDef gDef{"PistonPushEvent", []
+                  {
+                      int const r = PistonCheckAttachedHook::hook();
+                      if (r != 0)
+                      {
+                          hostLogger().error("{}", pier::trf("hooks.piston_push_event.1", r));
+                      }
+                      return r == 0;
+                  }};
+HookEventDef& pistonDef() { return gDef; }
+
+HookEventRegistrar gReg{gDef};
+} // namespace
 } // namespace pier::hooks
 
 #endif // !PIER_BUILD_CLIENT

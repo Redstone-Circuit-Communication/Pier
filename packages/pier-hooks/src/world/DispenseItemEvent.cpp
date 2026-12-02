@@ -29,70 +29,58 @@
 
 namespace pier::hooks
 {
-    namespace
+namespace
+{
+HookEventDef& dispenseDef(); // Forward declaration
+
+int cell(float v) { return static_cast<int>(std::floor(v)); }
+
+// ejectItem has two overloads. The argument list below names the one with a container,
+// which is the one the dispenser calls.
+LL_TYPE_STATIC_HOOK(DispenserEjectHook, ll::memory::HookPriority::Normal, DispenserBlock, &DispenserBlock::ejectItem,
+                    void, ::BlockSource& region, ::Vec3 const& pos, uchar face, ::ItemStack const& item,
+                    ::Container& container, int slot, int countLimit)
+{
+    auto& def = dispenseDef();
+    if (!def.live())
+        return origin(region, pos, face, item, container, slot, countLimit);
+
+    std::string name;
+    int count = 0;
+    bool readFailed = false;
+    try
     {
-        HookEventDef& dispenseDef(); // Forward declaration
-
-        int cell(float v) { return static_cast<int>(std::floor(v)); }
-
-        // ejectItem has two overloads. The argument list below names the one with a container,
-        // which is the one the dispenser calls.
-        LL_TYPE_STATIC_HOOK(
-            DispenserEjectHook,
-            ll::memory::HookPriority::Normal,
-            DispenserBlock,
-            &DispenserBlock::ejectItem,
-            void,
-            ::BlockSource& region,
-            ::Vec3 const& pos,
-            uchar face,
-            ::ItemStack const& item,
-            ::Container& container,
-            int slot,
-            int countLimit)
+        if (!item.isNull())
         {
-            auto& def = dispenseDef();
-            if (!def.live()) return origin(region, pos, face, item, container, slot, countLimit);
-
-            std::string name;
-            int count = 0;
-            bool readFailed = false;
-            try
-            {
-                if (!item.isNull())
-                {
-                    name = item.getTypeName();
-                    count = item.mCount;
-                }
-            }
-            catch (...)
-            {
-                name.clear();
-                readFailed = true;
-            }
-            std::string const snbt = "{\"eventId\":\"DispenseItemEvent\""
-                ",\"x\":" + snbtNum(cell(pos.x))
-                + ",\"y\":" + snbtNum(cell(pos.y))
-                + ",\"z\":" + snbtNum(cell(pos.z))
-                + ",\"dim\":" + snbtNum(static_cast<int>(region.getDimensionId()))
-                + ",\"item\":\"" + snbtEscape(name) + "\""
-                + ",\"count\":" + snbtNum(count)
-                + ",\"slot\":" + snbtNum(slot)
-                + ",\"face\":" + snbtNum(static_cast<int>(face))
-                + (readFailed ? ",\"partial\":1" : "") + "}";
-
-            if (dispatchHookEventCancellable(def, snbt))
-            {
-                return;
-            }
-            origin(region, pos, face, item, container, slot, countLimit);
+            name = item.getTypeName();
+            count = item.mCount;
         }
+    }
+    catch (...)
+    {
+        name.clear();
+        readFailed = true;
+    }
+    std::string const snbt =
+        "{\"eventId\":\"DispenseItemEvent\""
+        ",\"x\":" +
+        snbtNum(cell(pos.x)) + ",\"y\":" + snbtNum(cell(pos.y)) + ",\"z\":" + snbtNum(cell(pos.z)) +
+        ",\"dim\":" + snbtNum(static_cast<int>(region.getDimensionId())) + ",\"item\":\"" + snbtEscape(name) + "\"" +
+        ",\"count\":" + snbtNum(count) + ",\"slot\":" + snbtNum(slot) + ",\"face\":" + snbtNum(static_cast<int>(face)) +
+        (readFailed ? ",\"partial\":1" : "") + "}";
 
-        HookEventDef gDef{"DispenseItemEvent", [] { return DispenserEjectHook::hook() == 0; }};
-        HookEventDef& dispenseDef() { return gDef; }
+    if (dispatchHookEventCancellable(def, snbt))
+    {
+        return;
+    }
+    origin(region, pos, face, item, container, slot, countLimit);
+}
 
-        HookEventRegistrar gReg{gDef};
-    } // namespace
+HookEventDef gDef{"DispenseItemEvent", [] { return DispenserEjectHook::hook() == 0; }};
+HookEventDef& dispenseDef() { return gDef; }
+
+HookEventRegistrar gReg{gDef};
+} // namespace
 } // namespace pier::hooks
 
 #endif // !PIER_BUILD_CLIENT

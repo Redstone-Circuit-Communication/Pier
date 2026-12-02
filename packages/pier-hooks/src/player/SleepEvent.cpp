@@ -24,54 +24,43 @@
 
 namespace pier::hooks
 {
-    namespace
+namespace
+{
+HookEventDef& sleepDef(); // Forward declaration
+
+LL_TYPE_INSTANCE_HOOK(PlayerStartSleepHook, ll::memory::HookPriority::Normal, Player, &Player::$startSleepInBed,
+                      ::BedSleepingResult, ::BlockPos const& bedBlockPos, bool setsRespawn, float sleepOffset)
+{
+    auto& def = sleepDef();
+    if (!def.live())
+        return origin(bedBlockPos, setsRespawn, sleepOffset);
+
+    std::string snbt =
+        "{\"eventId\":\"PlayerSleepEvent\""
+        ",\"x\":" +
+        snbtNum(bedBlockPos.x) + ",\"y\":" + snbtNum(bedBlockPos.y) + ",\"z\":" + snbtNum(bedBlockPos.z) +
+        ",\"dim\":" + snbtNum(static_cast<int>(this->getDimensionId())) + "," + playerRefSnbt(*this) + "}";
+
+    if (dispatchHookEventCancellable(def, snbt))
     {
-        HookEventDef& sleepDef(); // Forward declaration
+        return ::BedSleepingResult::NotPossibleHere;
+    }
+    return origin(bedBlockPos, setsRespawn, sleepOffset);
+}
 
-        LL_TYPE_INSTANCE_HOOK(
-            PlayerStartSleepHook,
-            ll::memory::HookPriority::Normal,
-            Player,
-            &Player::$startSleepInBed,
-            ::BedSleepingResult,
-            ::BlockPos const& bedBlockPos,
-            bool              setsRespawn,
-            float             sleepOffset)
-        {
-            auto& def = sleepDef();
-            if (!def.live()) return origin(bedBlockPos, setsRespawn, sleepOffset);
+HookEventDef gDef{"PlayerSleepEvent", []
+                  {
+                      int const r = PlayerStartSleepHook::hook();
+                      if (r != 0)
+                      {
+                          hostLogger().error("{}", pier::trf("hooks.sleep_event.1", r));
+                      }
+                      return r == 0;
+                  }};
+HookEventDef& sleepDef() { return gDef; }
 
-            std::string snbt = "{\"eventId\":\"PlayerSleepEvent\""
-                ",\"x\":" + snbtNum(bedBlockPos.x)
-                + ",\"y\":" + snbtNum(bedBlockPos.y)
-                + ",\"z\":" + snbtNum(bedBlockPos.z)
-                + ",\"dim\":" + snbtNum(static_cast<int>(this->getDimensionId()))
-                + "," + playerRefSnbt(*this) + "}";
-
-            if (dispatchHookEventCancellable(def, snbt))
-            {
-                return ::BedSleepingResult::NotPossibleHere;
-            }
-            return origin(bedBlockPos, setsRespawn, sleepOffset);
-        }
-
-        HookEventDef gDef{
-            "PlayerSleepEvent",
-            []
-            {
-                int const r = PlayerStartSleepHook::hook();
-                if (r != 0)
-                {
-                    hostLogger().error(
-                        "{}", pier::trf("hooks.sleep_event.1", r));
-                }
-                return r == 0;
-            }
-        };
-        HookEventDef& sleepDef() { return gDef; }
-
-        HookEventRegistrar gReg{gDef};
-    } // namespace
+HookEventRegistrar gReg{gDef};
+} // namespace
 } // namespace pier::hooks
 
 #endif // !PIER_BUILD_CLIENT

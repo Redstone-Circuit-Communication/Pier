@@ -33,97 +33,80 @@
 
 namespace pier::hooks
 {
-    namespace
-    {
-        HookEventDef& requestDef(); // Forward declaration
+namespace
+{
+HookEventDef& requestDef(); // Forward declaration
 
-        /** Asks the subscribers about one action, and says whether it is refused. */
-        bool refused(::Player& player, ::ItemStackRequestActionTransferBase const& action)
-        {
-            auto& def = requestDef();
-            if (!def.live()) return false;
+/** Asks the subscribers about one action, and says whether it is refused. */
+bool refused(::Player& player, ::ItemStackRequestActionTransferBase const& action)
+{
+    auto& def = requestDef();
+    if (!def.live())
+        return false;
 
-            auto const& src = action.mSrc.get();
-            auto const& dst = action.mDst.get();
-            auto const& at = player.getPosition();
-            std::string const snbt = "{\"eventId\":\"PlayerRequestItemActionEvent\""
-                ",\"action\":" + snbtNum(static_cast<int>(action.mActionType))
-                + ",\"amount\":" + snbtNum(static_cast<int>(action.mAmount))
-                + ",\"srcContainer\":" + snbtNum(static_cast<int>(src.mFullContainerName.mName))
-                + ",\"srcSlot\":" + snbtNum(static_cast<int>(src.mSlot))
-                + ",\"dstContainer\":" + snbtNum(static_cast<int>(dst.mFullContainerName.mName))
-                + ",\"dstSlot\":" + snbtNum(static_cast<int>(dst.mSlot))
-                + ",\"x\":" + snbtNum(static_cast<int>(at.x))
-                + ",\"y\":" + snbtNum(static_cast<int>(at.y))
-                + ",\"z\":" + snbtNum(static_cast<int>(at.z))
-                + ",\"dim\":" + snbtNum(static_cast<int>(player.getDimensionId()))
-                + "," + playerRefSnbt(player) + "}";
-            return dispatchHookEventCancellable(def, snbt);
-        }
+    auto const& src = action.mSrc.get();
+    auto const& dst = action.mDst.get();
+    auto const& at = player.getPosition();
+    std::string const snbt =
+        "{\"eventId\":\"PlayerRequestItemActionEvent\""
+        ",\"action\":" +
+        snbtNum(static_cast<int>(action.mActionType)) + ",\"amount\":" + snbtNum(static_cast<int>(action.mAmount)) +
+        ",\"srcContainer\":" + snbtNum(static_cast<int>(src.mFullContainerName.mName)) +
+        ",\"srcSlot\":" + snbtNum(static_cast<int>(src.mSlot)) +
+        ",\"dstContainer\":" + snbtNum(static_cast<int>(dst.mFullContainerName.mName)) +
+        ",\"dstSlot\":" + snbtNum(static_cast<int>(dst.mSlot)) + ",\"x\":" + snbtNum(static_cast<int>(at.x)) +
+        ",\"y\":" + snbtNum(static_cast<int>(at.y)) + ",\"z\":" + snbtNum(static_cast<int>(at.z)) +
+        ",\"dim\":" + snbtNum(static_cast<int>(player.getDimensionId())) + "," + playerRefSnbt(player) + "}";
+    return dispatchHookEventCancellable(def, snbt);
+}
 
-        LL_TYPE_INSTANCE_HOOK(
-            RequestTransferHook,
-            ll::memory::HookPriority::Normal,
-            ItemStackRequestActionHandler,
-            &ItemStackRequestActionHandler::_handleTransfer,
-            ::ItemStackNetResult,
-            ::ItemStackRequestActionTransferBase const& requestAction,
-            bool isSrcHintSlot,
-            bool isDstHintSlot,
-            bool isSwap)
-        {
-            ::Player& player = this->mPlayer;
-            if (refused(player, requestAction)) return ::ItemStackNetResult::Error;
-            return origin(requestAction, isSrcHintSlot, isDstHintSlot, isSwap);
-        }
+LL_TYPE_INSTANCE_HOOK(RequestTransferHook, ll::memory::HookPriority::Normal, ItemStackRequestActionHandler,
+                      &ItemStackRequestActionHandler::_handleTransfer, ::ItemStackNetResult,
+                      ::ItemStackRequestActionTransferBase const& requestAction, bool isSrcHintSlot, bool isDstHintSlot,
+                      bool isSwap)
+{
+    ::Player& player = this->mPlayer;
+    if (refused(player, requestAction))
+        return ::ItemStackNetResult::Error;
+    return origin(requestAction, isSrcHintSlot, isDstHintSlot, isSwap);
+}
 
-        LL_TYPE_INSTANCE_HOOK(
-            RequestRemoveHook,
-            ll::memory::HookPriority::Normal,
-            ItemStackRequestActionHandler,
-            &ItemStackRequestActionHandler::_handleRemove,
-            ::ItemStackNetResult,
-            ::ItemStackRequestActionTransferBase const& requestAction,
-            ::ItemStack& removedItem,
-            ::ItemStackRequestActionHandler::RemoveType removeType)
-        {
-            ::Player& player = this->mPlayer;
-            if (refused(player, requestAction)) return ::ItemStackNetResult::Error;
-            return origin(requestAction, removedItem, removeType);
-        }
+LL_TYPE_INSTANCE_HOOK(RequestRemoveHook, ll::memory::HookPriority::Normal, ItemStackRequestActionHandler,
+                      &ItemStackRequestActionHandler::_handleRemove, ::ItemStackNetResult,
+                      ::ItemStackRequestActionTransferBase const& requestAction, ::ItemStack& removedItem,
+                      ::ItemStackRequestActionHandler::RemoveType removeType)
+{
+    ::Player& player = this->mPlayer;
+    if (refused(player, requestAction))
+        return ::ItemStackNetResult::Error;
+    return origin(requestAction, removedItem, removeType);
+}
 
-        LL_TYPE_INSTANCE_HOOK(
-            RequestConsumeHook,
-            ll::memory::HookPriority::Normal,
-            ItemStackRequestActionCraftHandler,
-            &ItemStackRequestActionCraftHandler::handleConsume,
-            ::ItemStackNetResult,
-            ::ItemStackRequestActionConsume const& requestAction)
-        {
-            ::Player& player = this->mPlayer;
-            if (refused(player, requestAction)) return ::ItemStackNetResult::Error;
-            return origin(requestAction);
-        }
+LL_TYPE_INSTANCE_HOOK(RequestConsumeHook, ll::memory::HookPriority::Normal, ItemStackRequestActionCraftHandler,
+                      &ItemStackRequestActionCraftHandler::handleConsume, ::ItemStackNetResult,
+                      ::ItemStackRequestActionConsume const& requestAction)
+{
+    ::Player& player = this->mPlayer;
+    if (refused(player, requestAction))
+        return ::ItemStackNetResult::Error;
+    return origin(requestAction);
+}
 
-        HookEventDef gDef{
-            "PlayerRequestItemActionEvent",
-            []
-            {
-                int const r1 = RequestTransferHook::hook();
-                int const r2 = RequestRemoveHook::hook();
-                int const r3 = RequestConsumeHook::hook();
-                if (r1 != 0 || r2 != 0 || r3 != 0)
-                {
-                    hostLogger().error(
-                        "{}", pier::trf("hooks.request_item_action_event.1", r1, r2, r3));
-                }
-                return r1 == 0 && r2 == 0 && r3 == 0;
-            }
-        };
-        HookEventDef& requestDef() { return gDef; }
+HookEventDef gDef{"PlayerRequestItemActionEvent", []
+                  {
+                      int const r1 = RequestTransferHook::hook();
+                      int const r2 = RequestRemoveHook::hook();
+                      int const r3 = RequestConsumeHook::hook();
+                      if (r1 != 0 || r2 != 0 || r3 != 0)
+                      {
+                          hostLogger().error("{}", pier::trf("hooks.request_item_action_event.1", r1, r2, r3));
+                      }
+                      return r1 == 0 && r2 == 0 && r3 == 0;
+                  }};
+HookEventDef& requestDef() { return gDef; }
 
-        HookEventRegistrar gReg{gDef};
-    } // namespace
+HookEventRegistrar gReg{gDef};
+} // namespace
 } // namespace pier::hooks
 
 #endif // !PIER_BUILD_CLIENT

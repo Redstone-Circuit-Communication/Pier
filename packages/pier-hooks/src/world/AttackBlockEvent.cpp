@@ -22,43 +22,37 @@
 
 namespace pier::hooks
 {
-    namespace
+namespace
+{
+HookEventDef& attackBlockDef(); // Forward declaration
+
+// The handler is a function in a namespace and not a member, so it is a static hook.
+LL_STATIC_HOOK(PlayerAttackBlockHook, ll::memory::HookPriority::Normal,
+               &::ServerPlayerBlockUseHandler::onStartDestroyBlock, void, ::ServerPlayer& player, ::BlockPos const& pos,
+               int face)
+{
+    auto& def = attackBlockDef();
+    if (!def.live())
+        return origin(player, pos, face);
+
+    std::string const snbt = "{\"eventId\":\"PlayerAttackBlockEvent\""
+                             ",\"x\":" +
+                             snbtNum(pos.x) + ",\"y\":" + snbtNum(pos.y) + ",\"z\":" + snbtNum(pos.z) +
+                             ",\"dim\":" + snbtNum(static_cast<int>(player.getDimensionId())) +
+                             ",\"face\":" + snbtNum(face) + "," + playerRefSnbt(player) + "}";
+
+    if (dispatchHookEventCancellable(def, snbt))
     {
-        HookEventDef& attackBlockDef(); // Forward declaration
+        return;
+    }
+    origin(player, pos, face);
+}
 
-        // The handler is a function in a namespace and not a member, so it is a static hook.
-        LL_STATIC_HOOK(
-            PlayerAttackBlockHook,
-            ll::memory::HookPriority::Normal,
-            &::ServerPlayerBlockUseHandler::onStartDestroyBlock,
-            void,
-            ::ServerPlayer& player,
-            ::BlockPos const& pos,
-            int face)
-        {
-            auto& def = attackBlockDef();
-            if (!def.live()) return origin(player, pos, face);
+HookEventDef gDef{"PlayerAttackBlockEvent", [] { return PlayerAttackBlockHook::hook() == 0; }};
+HookEventDef& attackBlockDef() { return gDef; }
 
-            std::string const snbt = "{\"eventId\":\"PlayerAttackBlockEvent\""
-                ",\"x\":" + snbtNum(pos.x)
-                + ",\"y\":" + snbtNum(pos.y)
-                + ",\"z\":" + snbtNum(pos.z)
-                + ",\"dim\":" + snbtNum(static_cast<int>(player.getDimensionId()))
-                + ",\"face\":" + snbtNum(face)
-                + "," + playerRefSnbt(player) + "}";
-
-            if (dispatchHookEventCancellable(def, snbt))
-            {
-                return;
-            }
-            origin(player, pos, face);
-        }
-
-        HookEventDef gDef{"PlayerAttackBlockEvent", [] { return PlayerAttackBlockHook::hook() == 0; }};
-        HookEventDef& attackBlockDef() { return gDef; }
-
-        HookEventRegistrar gReg{gDef};
-    } // namespace
+HookEventRegistrar gReg{gDef};
+} // namespace
 } // namespace pier::hooks
 
 #endif // !PIER_BUILD_CLIENT

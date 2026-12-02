@@ -54,152 +54,139 @@
 
 namespace pier::hooks
 {
-    namespace
+namespace
+{
+HookEventDef& blocksDef(); // Forward declaration
+
+constexpr std::size_t kMaxListed = 16384;
+
+/** The explosion whose explode() is running on this thread, or null. */
+thread_local ::Explosion* tlExplosion = nullptr;
+
+struct ExplosionScope
+{
+    ::Explosion* saved;
+
+    explicit ExplosionScope(::Explosion* now) : saved(tlExplosion) { tlExplosion = now; }
+
+    ~ExplosionScope() { tlExplosion = saved; }
+};
+
+std::string buildSnbt(::Explosion& explosion, ::ExplosionStartedEvent& started)
+{
+    int dim = -1;
+    std::string sourceType;
+    bool sourceIsPlayer = false;
+    int64_t sourceId = 0;
+    bool readFailed = false;
+    try
     {
-        HookEventDef& blocksDef(); // Forward declaration
-
-        constexpr std::size_t kMaxListed = 16384;
-
-        /** The explosion whose explode() is running on this thread, or null. */
-        thread_local ::Explosion* tlExplosion = nullptr;
-
-        struct ExplosionScope
+        ::BlockSource& region = explosion.mRegion;
+        dim = static_cast<int>(region.getDimensionId());
+        ::ActorUniqueID const& id = explosion.mSourceID.get();
+        if (!(id == ::ActorUniqueID::INVALID_ID()))
         {
-            ::Explosion* saved;
-
-            explicit ExplosionScope(::Explosion* now) : saved(tlExplosion) { tlExplosion = now; }
-
-            ~ExplosionScope() { tlExplosion = saved; }
-        };
-
-        std::string buildSnbt(::Explosion& explosion, ::ExplosionStartedEvent& started)
-        {
-            int dim = -1;
-            std::string sourceType;
-            bool sourceIsPlayer = false;
-            int64_t sourceId = 0;
-            bool readFailed = false;
-            try
+            sourceId = id.rawID;
+            if (::Actor* source = region.getLevel().fetchEntity(id, true))
             {
-                ::BlockSource& region = explosion.mRegion;
-                dim = static_cast<int>(region.getDimensionId());
-                ::ActorUniqueID const& id = explosion.mSourceID.get();
-                if (!(id == ::ActorUniqueID::INVALID_ID()))
-                {
-                    sourceId = id.rawID;
-                    if (::Actor* source = region.getLevel().fetchEntity(id, true))
-                    {
-                        sourceType = source->getTypeName();
-                        sourceIsPlayer = source->isPlayer();
-                    }
-                }
+                sourceType = source->getTypeName();
+                sourceIsPlayer = source->isPlayer();
             }
-            catch (...)
-            {
-                sourceType.clear();
-                readFailed = true;
-            }
-            auto const& cells = started.mBlocks.get();
-            bool const truncated = cells.size() > kMaxListed;
-            std::string list;
-            if (!truncated)
-            {
-                list.reserve(cells.size() * 16);
-                for (auto const& cell : cells)
-                {
-                    if (!list.empty()) list += ",";
-                    list += "[" + snbtNum(cell.x) + "," + snbtNum(cell.y) + "," + snbtNum(cell.z) + "]";
-                }
-            }
-            ::Vec3 const& pos = explosion.mPos.get();
-            return "{\"eventId\":\"ExplosionBlocksEvent\""
-                ",\"x\":" + snbtDouble(pos.x)
-                + ",\"y\":" + snbtDouble(pos.y)
-                + ",\"z\":" + snbtDouble(pos.z)
-                + ",\"dim\":" + snbtNum(dim)
-                + ",\"radius\":" + snbtDouble(explosion.mRadius)
-                + ",\"sourceIsPlayer\":" + (sourceIsPlayer ? "1" : "0")
-                + ",\"sourceId\":" + snbtNum(sourceId) + "L"
-                + ",\"source\":\"" + snbtEscape(sourceType) + "\""
-                + ",\"count\":" + snbtNum(cells.size())
-                + ",\"truncated\":" + (truncated ? "1" : "0")
-                + ",\"blocks\":[" + list + "]"
-                + (readFailed ? ",\"partial\":1" : "") + "}";
         }
-
-        /** Asks the subscribers, takes the cells they keep out of the set the engine will
-         *  read back, and says whether the whole explosion is cancelled. */
-        bool decide(::Explosion& explosion, ::ExplosionStartedEvent& started)
+    }
+    catch (...)
+    {
+        sourceType.clear();
+        readFailed = true;
+    }
+    auto const& cells = started.mBlocks.get();
+    bool const truncated = cells.size() > kMaxListed;
+    std::string list;
+    if (!truncated)
+    {
+        list.reserve(cells.size() * 16);
+        for (auto const& cell : cells)
         {
-            auto const keep = dispatchHookEventKeeping(blocksDef(), buildSnbt(explosion, started));
-            if (keep.cancelled) return true;
-            auto& cells = started.mBlocks.get();
-            for (auto const& cell : keep.cells)
-            {
-                cells.erase(::BlockPos{cell[0], cell[1], cell[2]});
-            }
-            return false;
+            if (!list.empty())
+                list += ",";
+            list += "[" + snbtNum(cell.x) + "," + snbtNum(cell.y) + "," + snbtNum(cell.z) + "]";
         }
+    }
+    ::Vec3 const& pos = explosion.mPos.get();
+    return "{\"eventId\":\"ExplosionBlocksEvent\""
+           ",\"x\":" +
+           snbtDouble(pos.x) + ",\"y\":" + snbtDouble(pos.y) + ",\"z\":" + snbtDouble(pos.z) +
+           ",\"dim\":" + snbtNum(dim) + ",\"radius\":" + snbtDouble(explosion.mRadius) +
+           ",\"sourceIsPlayer\":" + (sourceIsPlayer ? "1" : "0") + ",\"sourceId\":" + snbtNum(sourceId) + "L" +
+           ",\"source\":\"" + snbtEscape(sourceType) + "\"" + ",\"count\":" + snbtNum(cells.size()) +
+           ",\"truncated\":" + (truncated ? "1" : "0") + ",\"blocks\":[" + list + "]" +
+           (readFailed ? ",\"partial\":1" : "") + "}";
+}
 
-        LL_TYPE_INSTANCE_HOOK(
-            ExplosionScopeHook,
-            ll::memory::HookPriority::Normal,
-            Explosion,
-            &Explosion::explode,
-            bool,
-            ::IRandom& random)
+/** Asks the subscribers, takes the cells they keep out of the set the engine will
+ *  read back, and says whether the whole explosion is cancelled. */
+bool decide(::Explosion& explosion, ::ExplosionStartedEvent& started)
+{
+    auto const keep = dispatchHookEventKeeping(blocksDef(), buildSnbt(explosion, started));
+    if (keep.cancelled)
+        return true;
+    auto& cells = started.mBlocks.get();
+    for (auto const& cell : keep.cells)
+    {
+        cells.erase(::BlockPos{cell[0], cell[1], cell[2]});
+    }
+    return false;
+}
+
+LL_TYPE_INSTANCE_HOOK(ExplosionScopeHook, ll::memory::HookPriority::Normal, Explosion, &Explosion::explode, bool,
+                      ::IRandom& random)
+{
+    if (!blocksDef().live())
+        return origin(random);
+    ExplosionScope scope{this};
+    return origin(random);
+}
+
+// sendEvent has two overloads. The parameter below names the one that carries the
+// events a listener may change, which is the one the explosion goes through.
+LL_TYPE_INSTANCE_HOOK(ExplosionStartedHook, ll::memory::HookPriority::Normal, BlockEventCoordinator,
+                      &BlockEventCoordinator::sendEvent, ::CoordinatorResult,
+                      ::EventRef<::MutableBlockGameplayEvent<::CoordinatorResult>> event)
+{
+    if (!blocksDef().live() || tlExplosion == nullptr)
+        return origin(event);
+
+    bool cancel = false;
+    event.get().visit(
+        [&](auto& wrapped)
         {
-            if (!blocksDef().live()) return origin(random);
-            ExplosionScope scope{this};
-            return origin(random);
-        }
-
-        // sendEvent has two overloads. The parameter below names the one that carries the
-        // events a listener may change, which is the one the explosion goes through.
-        LL_TYPE_INSTANCE_HOOK(
-            ExplosionStartedHook,
-            ll::memory::HookPriority::Normal,
-            BlockEventCoordinator,
-            &BlockEventCoordinator::sendEvent,
-            ::CoordinatorResult,
-            ::EventRef<::MutableBlockGameplayEvent<::CoordinatorResult>> event)
-        {
-            if (!blocksDef().live() || tlExplosion == nullptr) return origin(event);
-
-            bool cancel = false;
-            event.get().visit(
-                [&](auto& wrapped)
-                {
-                    using Event = std::remove_cvref_t<decltype(wrapped.value())>;
-                    if constexpr (std::is_same_v<Event, ::ExplosionStartedEvent>)
-                    {
-                        cancel = decide(*tlExplosion, wrapped.value());
-                    }
-                });
-            if (cancel)
+            using Event = std::remove_cvref_t<decltype(wrapped.value())>;
+            if constexpr (std::is_same_v<Event, ::ExplosionStartedEvent>)
             {
-                return ::CoordinatorResult::Cancel;
+                cancel = decide(*tlExplosion, wrapped.value());
             }
-            return origin(event);
-        }
+        });
+    if (cancel)
+    {
+        return ::CoordinatorResult::Cancel;
+    }
+    return origin(event);
+}
 
-        HookEventDef gDef{
-            "ExplosionBlocksEvent",
-            []
-            {
-                int const r1 = ExplosionScopeHook::hook();
-                int const r2 = ExplosionStartedHook::hook();
-                if (r1 != 0 || r2 != 0)
-                {
-                    hostLogger().error("{}", pier::trf("hooks.explosion_blocks_event.1", r1, r2));
-                }
-                return r1 == 0 && r2 == 0;
-            }
-        };
-        HookEventDef& blocksDef() { return gDef; }
+HookEventDef gDef{"ExplosionBlocksEvent", []
+                  {
+                      int const r1 = ExplosionScopeHook::hook();
+                      int const r2 = ExplosionStartedHook::hook();
+                      if (r1 != 0 || r2 != 0)
+                      {
+                          hostLogger().error("{}", pier::trf("hooks.explosion_blocks_event.1", r1, r2));
+                      }
+                      return r1 == 0 && r2 == 0;
+                  }};
+HookEventDef& blocksDef() { return gDef; }
 
-        HookEventRegistrar gReg{gDef};
-    } // namespace
+HookEventRegistrar gReg{gDef};
+} // namespace
 } // namespace pier::hooks
 
 #endif // !PIER_BUILD_CLIENT

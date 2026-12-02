@@ -21,38 +21,36 @@
 
 namespace pier::hooks
 {
-    namespace
+namespace
+{
+HookEventDef& respawnDef(); // Forward declaration
+
+/** The numbering the engine gives the end. */
+constexpr int kEndDimension = 2;
+
+LL_TYPE_INSTANCE_HOOK(DragonRespawnHook, ll::memory::HookPriority::Normal, EndDragonFight,
+                      &EndDragonFight::_createNewDragon, void)
+{
+    auto& def = respawnDef();
+    if (!def.live() || !this->mPreviouslyKilled)
+        return origin();
+
+    std::string const snbt = "{\"eventId\":\"DragonRespawnEvent\""
+                             ",\"dim\":" +
+                             snbtNum(kEndDimension) + "}";
+
+    if (dispatchHookEventCancellable(def, snbt))
     {
-        HookEventDef& respawnDef(); // Forward declaration
+        return;
+    }
+    origin();
+}
 
-        /** The numbering the engine gives the end. */
-        constexpr int kEndDimension = 2;
+HookEventDef gDef{"DragonRespawnEvent", [] { return DragonRespawnHook::hook() == 0; }};
+HookEventDef& respawnDef() { return gDef; }
 
-        LL_TYPE_INSTANCE_HOOK(
-            DragonRespawnHook,
-            ll::memory::HookPriority::Normal,
-            EndDragonFight,
-            &EndDragonFight::_createNewDragon,
-            void)
-        {
-            auto& def = respawnDef();
-            if (!def.live() || !this->mPreviouslyKilled) return origin();
-
-            std::string const snbt = "{\"eventId\":\"DragonRespawnEvent\""
-                ",\"dim\":" + snbtNum(kEndDimension) + "}";
-
-            if (dispatchHookEventCancellable(def, snbt))
-            {
-                return;
-            }
-            origin();
-        }
-
-        HookEventDef gDef{"DragonRespawnEvent", [] { return DragonRespawnHook::hook() == 0; }};
-        HookEventDef& respawnDef() { return gDef; }
-
-        HookEventRegistrar gReg{gDef};
-    } // namespace
+HookEventRegistrar gReg{gDef};
+} // namespace
 } // namespace pier::hooks
 
 #endif // !PIER_BUILD_CLIENT

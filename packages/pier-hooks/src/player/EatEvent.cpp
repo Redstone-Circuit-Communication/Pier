@@ -25,63 +25,56 @@
 
 namespace pier::hooks
 {
-    namespace
+namespace
+{
+HookEventDef& eatDef(); // Forward declaration
+
+LL_TYPE_INSTANCE_HOOK(PlayerCompleteUsingItemHook, ll::memory::HookPriority::Normal, Player, &Player::completeUsingItem,
+                      void)
+{
+    auto& def = eatDef();
+    if (!def.live())
+        return origin();
+
+    std::string item;
+    int count = 0;
+    try
     {
-        HookEventDef& eatDef(); // Forward declaration
-
-        LL_TYPE_INSTANCE_HOOK(
-            PlayerCompleteUsingItemHook,
-            ll::memory::HookPriority::Normal,
-            Player,
-            &Player::completeUsingItem,
-            void)
+        ::ItemStack const& held = this->getSelectedItem();
+        if (!held.isNull())
         {
-            auto& def = eatDef();
-            if (!def.live()) return origin();
-
-            std::string item;
-            int count = 0;
-            try
-            {
-                ::ItemStack const& held = this->getSelectedItem();
-                if (!held.isNull())
-                {
-                    item = held.getTypeName();
-                    count = held.mCount;
-                }
-            }
-            catch (...)
-            {
-                item.clear();
-            }
-
-            std::string snbt = "{\"eventId\":\"PlayerUseItemCompleteEvent\""
-                ",\"item\":\"" + snbtEscape(item) + "\""
-                + ",\"count\":" + snbtNum(count)
-                + ",\"dim\":" + snbtNum(static_cast<int>(this->getDimensionId()))
-                + "," + playerRefSnbt(*this) + "}";
-            dispatchHookEvent(def, snbt);
-
-            origin();
+            item = held.getTypeName();
+            count = held.mCount;
         }
+    }
+    catch (...)
+    {
+        item.clear();
+    }
 
-        HookEventDef gDef{
-            "PlayerUseItemCompleteEvent",
-            []
-            {
-                int const r = PlayerCompleteUsingItemHook::hook();
-                if (r != 0)
-                {
-                    hostLogger().error(
-                        "{}", pier::trf("hooks.eat_event.1", r));
-                }
-                return r == 0;
-            }
-        };
-        HookEventDef& eatDef() { return gDef; }
+    std::string snbt = "{\"eventId\":\"PlayerUseItemCompleteEvent\""
+                       ",\"item\":\"" +
+                       snbtEscape(item) + "\"" + ",\"count\":" + snbtNum(count) +
+                       ",\"dim\":" + snbtNum(static_cast<int>(this->getDimensionId())) + "," + playerRefSnbt(*this) +
+                       "}";
+    dispatchHookEvent(def, snbt);
 
-        HookEventRegistrar gReg{gDef};
-    } // namespace
+    origin();
+}
+
+HookEventDef gDef{"PlayerUseItemCompleteEvent", []
+                  {
+                      int const r = PlayerCompleteUsingItemHook::hook();
+                      if (r != 0)
+                      {
+                          hostLogger().error("{}", pier::trf("hooks.eat_event.1", r));
+                      }
+                      return r == 0;
+                  }};
+HookEventDef& eatDef() { return gDef; }
+
+HookEventRegistrar gReg{gDef};
+} // namespace
 } // namespace pier::hooks
 
 #endif // !PIER_BUILD_CLIENT

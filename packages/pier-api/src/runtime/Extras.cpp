@@ -39,91 +39,92 @@
 
 namespace pier::api_impl
 {
-    namespace
+namespace
+{
+int32_t api_level_set_biome(int32_t dim, int32_t minX, int32_t minZ, int32_t maxX, int32_t maxZ, PierStr biome)
+{
+    PIER_API_GUARD_BEGIN
+    BlockSource* bs = bridge::blockSourceOf(dim);
+    if (!bs)
+        return 0;
+
+    std::string const name = toString(biome);
+    if (name.empty())
+        return 0;
+
+    auto* registry = bridge::levelReady() ? &bridge::levelReady()->getBiomeRegistry() : nullptr;
+    if (!registry)
+        return 0;
+    Biome const* target = registry->lookupByName(name);
+    // An unrecognized name sets no column at all rather than the default
+    // biome. Silently substituting plains is worse than reporting failure,
+    // because the operator sees the terrain change into something other
+    // than what was asked for.
+    if (!target)
+        return 0;
+
+    if (minX > maxX)
+        std::swap(minX, maxX);
+    if (minZ > maxZ)
+        std::swap(minZ, maxZ);
+
+    // Without an area cap one call can freeze the server thread, since
+    // callers often pass a player selection straight through, and with
+    // maxX == INT32_MAX the `++x` overflows and the loop never ends. The
+    // count is 64-bit and the area is capped.
+    constexpr int64_t kMaxColumns = int64_t{4096} * 4096;
+    int64_t const area = (int64_t{maxX} - minX + 1) * (int64_t{maxZ} - minZ + 1);
+    if (area > kMaxColumns)
     {
-        int32_t api_level_set_biome(
-            int32_t dim, int32_t minX, int32_t minZ, int32_t maxX, int32_t maxZ, PierStr biome)
+        hostLogger().error("[api] {}", pier::trf("api.extras.1", area, kMaxColumns));
+        return -1;
+    }
+
+    // One chunk lookup per chunk and not per column: getChunkAt is a virtual
+    // call plus a map find, and a 4096x4096 area is sixteen million of them
+    // column-wise against sixty-five thousand chunk-wise. An unloaded chunk is
+    // skipped and never force-loaded, because force-loading a large area stalls
+    // the main thread for seconds. setBiome2d fills every y of the column with
+    // one biome, which is what the contract specifies, while setBiome3d writes
+    // only the sample at pos.y.
+    auto const floorDiv16 = [](int64_t v) { return static_cast<int>(v >= 0 ? v >> 4 : -((-v + 15) >> 4)); };
+    int const cxMin = floorDiv16(minX), cxMax = floorDiv16(maxX);
+    int const czMin = floorDiv16(minZ), czMax = floorDiv16(maxZ);
+    int32_t done = 0;
+    for (int cx = cxMin; cx <= cxMax; ++cx)
+    {
+        int const xLo = std::max<int>(minX, cx * 16), xHi = std::min<int>(maxX, cx * 16 + 15);
+        for (int cz = czMin; cz <= czMax; ++cz)
         {
-            PIER_API_GUARD_BEGIN
-                BlockSource* bs = bridge::blockSourceOf(dim);
-                if (!bs) return 0;
-
-                std::string const name = toString(biome);
-                if (name.empty()) return 0;
-
-                auto* registry =
-                    bridge::levelReady() ? &bridge::levelReady()->getBiomeRegistry() : nullptr;
-                if (!registry) return 0;
-                Biome const* target = registry->lookupByName(name);
-                // An unrecognized name sets no column at all rather than the default
-                // biome. Silently substituting plains is worse than reporting failure,
-                // because the operator sees the terrain change into something other
-                // than what was asked for.
-                if (!target) return 0;
-
-                if (minX > maxX) std::swap(minX, maxX);
-                if (minZ > maxZ) std::swap(minZ, maxZ);
-
-                // Without an area cap one call can freeze the server thread, since
-                // callers often pass a player selection straight through, and with
-                // maxX == INT32_MAX the `++x` overflows and the loop never ends. The
-                // count is 64-bit and the area is capped.
-                constexpr int64_t kMaxColumns = int64_t{4096} * 4096;
-                int64_t const area = (int64_t{maxX} - minX + 1) * (int64_t{maxZ} - minZ + 1);
-                if (area > kMaxColumns)
+            int const zLo = std::max<int>(minZ, cz * 16), zHi = std::min<int>(maxZ, cz * 16 + 15);
+            LevelChunk* chunk = bs->getChunkAt(BlockPos(xLo, 0, zLo));
+            if (!chunk)
+                continue;
+            for (int x = xLo; x <= xHi; ++x)
+            {
+                for (int z = zLo; z <= zHi; ++z)
                 {
-                    hostLogger().error(
-                        "[api] {}", pier::trf("api.extras.1", area, kMaxColumns));
-                    return -1;
+                    // ChunkBlockPos(x, 0, z) does not compile: the middle
+                    // parameter is a ChunkLocalHeight and does not convert
+                    // implicitly from int. A column needs no y, so from2D.
+                    //
+                    // setBiome2d is inlined away in 26.32. _setBiome is the
+                    // one it forwarded to, and filling the y dimension is what
+                    // made it the 2d variant: one call paints the column.
+                    chunk->_setBiome(*target,
+                                     ChunkBlockPos::from2D(static_cast<uint8_t>(x & 15), static_cast<uint8_t>(z & 15)),
+                                     /*fillYDimension=*/true);
+                    ++done;
                 }
-
-                // One chunk lookup per chunk and not per column: getChunkAt is a virtual
-                // call plus a map find, and a 4096x4096 area is sixteen million of them
-                // column-wise against sixty-five thousand chunk-wise. An unloaded chunk is
-                // skipped and never force-loaded, because force-loading a large area stalls
-                // the main thread for seconds. setBiome2d fills every y of the column with
-                // one biome, which is what the contract specifies, while setBiome3d writes
-                // only the sample at pos.y.
-                auto const floorDiv16 = [](int64_t v)
-                { return static_cast<int>(v >= 0 ? v >> 4 : -((-v + 15) >> 4)); };
-                int const cxMin = floorDiv16(minX), cxMax = floorDiv16(maxX);
-                int const czMin = floorDiv16(minZ), czMax = floorDiv16(maxZ);
-                int32_t done = 0;
-                for (int cx = cxMin; cx <= cxMax; ++cx)
-                {
-                    int const xLo = std::max<int>(minX, cx * 16), xHi = std::min<int>(maxX, cx * 16 + 15);
-                    for (int cz = czMin; cz <= czMax; ++cz)
-                    {
-                        int const zLo = std::max<int>(minZ, cz * 16), zHi = std::min<int>(maxZ, cz * 16 + 15);
-                        LevelChunk* chunk = bs->getChunkAt(BlockPos(xLo, 0, zLo));
-                        if (!chunk) continue;
-                        for (int x = xLo; x <= xHi; ++x)
-                        {
-                            for (int z = zLo; z <= zHi; ++z)
-                            {
-                                // ChunkBlockPos(x, 0, z) does not compile: the middle
-                                // parameter is a ChunkLocalHeight and does not convert
-                                // implicitly from int. A column needs no y, so from2D.
-                                //
-                                // setBiome2d is inlined away in 26.32. _setBiome is the
-                                // one it forwarded to, and filling the y dimension is what
-                                // made it the 2d variant: one call paints the column.
-                                chunk->_setBiome(
-                                    *target,
-                                    ChunkBlockPos::from2D(
-                                        static_cast<uint8_t>(x & 15), static_cast<uint8_t>(z & 15)),
-                                    /*fillYDimension=*/true);
-                                ++done;
-                            }
-                        }
-                    }
-                }
-                return done;
-            PIER_API_GUARD_END
+            }
         }
+    }
+    return done;
+    PIER_API_GUARD_END
+}
 
-        void fill(PierApi& api) { api.level_set_biome = &api_level_set_biome; }
+void fill(PierApi& api) { api.level_set_biome = &api_level_set_biome; }
 
-        spi::SlotPackReg reg{{"extras", &fill}};
-    } // namespace
+spi::SlotPackReg reg{{"extras", &fill}};
+} // namespace
 } // namespace pier::api_impl

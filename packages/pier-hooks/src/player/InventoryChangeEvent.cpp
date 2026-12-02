@@ -25,75 +25,63 @@
 
 namespace pier::hooks
 {
-    namespace
+namespace
+{
+HookEventDef& inventoryChangeDef(); // Forward declaration
+
+void readStack(::ItemStack const& stack, std::string& name, int& count, bool& readFailed)
+{
+    try
     {
-        HookEventDef& inventoryChangeDef(); // Forward declaration
-
-        void readStack(::ItemStack const& stack, std::string& name, int& count, bool& readFailed)
+        if (!stack.isNull())
         {
-            try
-            {
-                if (!stack.isNull())
-                {
-                    name = stack.getTypeName();
-                    count = stack.mCount;
-                }
-            }
-            catch (...)
-            {
-                name.clear();
-                count = 0;
-                readFailed = true;
-            }
+            name = stack.getTypeName();
+            count = stack.mCount;
         }
+    }
+    catch (...)
+    {
+        name.clear();
+        count = 0;
+        readFailed = true;
+    }
+}
 
-        LL_TYPE_INSTANCE_HOOK(
-            PlayerInventoryChangedHook,
-            ll::memory::HookPriority::Normal,
-            Player,
-            &Player::inventoryChanged,
-            void,
-            ::Container& container,
-            int slot,
-            ::ItemStack const& oldItem,
-            ::ItemStack const& newItem,
-            bool forceBalanced)
-        {
-            auto& def = inventoryChangeDef();
-            if (!def.live()) return origin(container, slot, oldItem, newItem, forceBalanced);
+LL_TYPE_INSTANCE_HOOK(PlayerInventoryChangedHook, ll::memory::HookPriority::Normal, Player, &Player::inventoryChanged,
+                      void, ::Container& container, int slot, ::ItemStack const& oldItem, ::ItemStack const& newItem,
+                      bool forceBalanced)
+{
+    auto& def = inventoryChangeDef();
+    if (!def.live())
+        return origin(container, slot, oldItem, newItem, forceBalanced);
 
-            std::string oldName;
-            std::string newName;
-            int oldCount = 0;
-            int newCount = 0;
-            bool readFailed = false;
-            readStack(oldItem, oldName, oldCount, readFailed);
-            readStack(newItem, newName, newCount, readFailed);
-            auto const& at = this->getPosition();
-            std::string const snbt = "{\"eventId\":\"PlayerInventoryChangeEvent\""
-                ",\"slot\":" + snbtNum(slot)
-                + ",\"oldItem\":\"" + snbtEscape(oldName) + "\""
-                + ",\"oldCount\":" + snbtNum(oldCount)
-                + ",\"newItem\":\"" + snbtEscape(newName) + "\""
-                + ",\"newCount\":" + snbtNum(newCount)
-                + ",\"forceBalanced\":" + (forceBalanced ? "1" : "0")
-                + ",\"x\":" + snbtNum(static_cast<int>(at.x))
-                + ",\"y\":" + snbtNum(static_cast<int>(at.y))
-                + ",\"z\":" + snbtNum(static_cast<int>(at.z))
-                + ",\"dim\":" + snbtNum(static_cast<int>(this->getDimensionId()))
-                + (readFailed ? ",\"partial\":1" : "")
-                + "," + playerRefSnbt(*this) + "}";
+    std::string oldName;
+    std::string newName;
+    int oldCount = 0;
+    int newCount = 0;
+    bool readFailed = false;
+    readStack(oldItem, oldName, oldCount, readFailed);
+    readStack(newItem, newName, newCount, readFailed);
+    auto const& at = this->getPosition();
+    std::string const snbt =
+        "{\"eventId\":\"PlayerInventoryChangeEvent\""
+        ",\"slot\":" +
+        snbtNum(slot) + ",\"oldItem\":\"" + snbtEscape(oldName) + "\"" + ",\"oldCount\":" + snbtNum(oldCount) +
+        ",\"newItem\":\"" + snbtEscape(newName) + "\"" + ",\"newCount\":" + snbtNum(newCount) +
+        ",\"forceBalanced\":" + (forceBalanced ? "1" : "0") + ",\"x\":" + snbtNum(static_cast<int>(at.x)) +
+        ",\"y\":" + snbtNum(static_cast<int>(at.y)) + ",\"z\":" + snbtNum(static_cast<int>(at.z)) +
+        ",\"dim\":" + snbtNum(static_cast<int>(this->getDimensionId())) + (readFailed ? ",\"partial\":1" : "") + "," +
+        playerRefSnbt(*this) + "}";
 
-            dispatchHookEvent(def, snbt);
-            origin(container, slot, oldItem, newItem, forceBalanced);
-        }
+    dispatchHookEvent(def, snbt);
+    origin(container, slot, oldItem, newItem, forceBalanced);
+}
 
-        HookEventDef gDef{
-            "PlayerInventoryChangeEvent", [] { return PlayerInventoryChangedHook::hook() == 0; }};
-        HookEventDef& inventoryChangeDef() { return gDef; }
+HookEventDef gDef{"PlayerInventoryChangeEvent", [] { return PlayerInventoryChangedHook::hook() == 0; }};
+HookEventDef& inventoryChangeDef() { return gDef; }
 
-        HookEventRegistrar gReg{gDef};
-    } // namespace
+HookEventRegistrar gReg{gDef};
+} // namespace
 } // namespace pier::hooks
 
 #endif // !PIER_BUILD_CLIENT

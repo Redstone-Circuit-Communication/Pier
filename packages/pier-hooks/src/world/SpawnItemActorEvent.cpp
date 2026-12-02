@@ -31,87 +31,73 @@
 
 namespace pier::hooks
 {
-    namespace
+namespace
+{
+HookEventDef& spawnItemDef(); // Forward declaration
+
+// BedrockSpawner and not Spawner: the level owns a BedrockSpawner, which overrides
+// spawnItem, so a detour on Spawner::$spawnItem installs and never fires.
+LL_TYPE_INSTANCE_HOOK(SpawnerSpawnItemHook, ll::memory::HookPriority::Normal, BedrockSpawner,
+                      &BedrockSpawner::$spawnItem, ::ItemActor*, ::BlockSource& region, ::ItemStack const& inst,
+                      ::Actor* spawner, ::Vec3 const& pos, int throwTime)
+{
+    auto& def = spawnItemDef();
+    if (!def.live())
+        return origin(region, inst, spawner, pos, throwTime);
+
+    int dim = -1;
+    std::string item;
+    int count = 0;
+    std::string src;
+    bool srcIsPlayer = false;
+    // Sent as "partial":1, so the defaults below are not read as answers.
+    bool readFailed = false;
+    try
     {
-        HookEventDef& spawnItemDef(); // Forward declaration
-
-        // BedrockSpawner and not Spawner: the level owns a BedrockSpawner, which overrides
-        // spawnItem, so a detour on Spawner::$spawnItem installs and never fires.
-        LL_TYPE_INSTANCE_HOOK(
-            SpawnerSpawnItemHook,
-            ll::memory::HookPriority::Normal,
-            BedrockSpawner,
-            &BedrockSpawner::$spawnItem,
-            ::ItemActor*,
-            ::BlockSource& region,
-            ::ItemStack const& inst,
-            ::Actor* spawner,
-            ::Vec3 const& pos,
-            int throwTime)
+        dim = static_cast<int>(region.getDimensionId());
+        if (!inst.isNull())
         {
-            auto& def = spawnItemDef();
-            if (!def.live()) return origin(region, inst, spawner, pos, throwTime);
-
-            int dim = -1;
-            std::string item;
-            int count = 0;
-            std::string src;
-            bool srcIsPlayer = false;
-            // Sent as "partial":1, so the defaults below are not read as answers.
-            bool readFailed = false;
-            try
-            {
-                dim = static_cast<int>(region.getDimensionId());
-                if (!inst.isNull())
-                {
-                    item = inst.getTypeName();
-                    count = inst.mCount;
-                }
-                if (spawner)
-                {
-                    src = spawner->getTypeName();
-                    srcIsPlayer = spawner->isPlayer();
-                }
-            }
-            catch (...)
-            {
-                item.clear();
-                readFailed = true;
-            }
-
-            std::string snbt = "{\"eventId\":\"SpawnItemActorEvent\""
-                ",\"x\":" + snbtDouble(pos.x)
-                + ",\"y\":" + snbtDouble(pos.y)
-                + ",\"z\":" + snbtDouble(pos.z)
-                + ",\"dim\":" + snbtNum(dim)
-                + ",\"item\":\"" + snbtEscape(item) + "\""
-                + ",\"count\":" + snbtNum(count)
-                + ",\"throwTime\":" + snbtNum(throwTime)
-                + ",\"sourceIsPlayer\":" + (srcIsPlayer ? "1" : "0")
-                + ",\"source\":\"" + snbtEscape(src) + "\""
-                + (readFailed ? ",\"partial\":1" : "") + "}";
-
-            if (dispatchHookEventCancellable(def, snbt)) return nullptr;
-            return origin(region, inst, spawner, pos, throwTime);
+            item = inst.getTypeName();
+            count = inst.mCount;
         }
+        if (spawner)
+        {
+            src = spawner->getTypeName();
+            srcIsPlayer = spawner->isPlayer();
+        }
+    }
+    catch (...)
+    {
+        item.clear();
+        readFailed = true;
+    }
 
-        HookEventDef gDef{
-            "SpawnItemActorEvent",
-            []
-            {
-                int const r = SpawnerSpawnItemHook::hook();
-                if (r != 0)
-                {
-                    hostLogger().error(
-                        "{}", pier::trf("hooks.spawn_item_actor_event.1", r));
-                }
-                return r == 0;
-            }
-        };
-        HookEventDef& spawnItemDef() { return gDef; }
+    std::string snbt = "{\"eventId\":\"SpawnItemActorEvent\""
+                       ",\"x\":" +
+                       snbtDouble(pos.x) + ",\"y\":" + snbtDouble(pos.y) + ",\"z\":" + snbtDouble(pos.z) +
+                       ",\"dim\":" + snbtNum(dim) + ",\"item\":\"" + snbtEscape(item) + "\"" +
+                       ",\"count\":" + snbtNum(count) + ",\"throwTime\":" + snbtNum(throwTime) +
+                       ",\"sourceIsPlayer\":" + (srcIsPlayer ? "1" : "0") + ",\"source\":\"" + snbtEscape(src) + "\"" +
+                       (readFailed ? ",\"partial\":1" : "") + "}";
 
-        HookEventRegistrar gReg{gDef};
-    } // namespace
+    if (dispatchHookEventCancellable(def, snbt))
+        return nullptr;
+    return origin(region, inst, spawner, pos, throwTime);
+}
+
+HookEventDef gDef{"SpawnItemActorEvent", []
+                  {
+                      int const r = SpawnerSpawnItemHook::hook();
+                      if (r != 0)
+                      {
+                          hostLogger().error("{}", pier::trf("hooks.spawn_item_actor_event.1", r));
+                      }
+                      return r == 0;
+                  }};
+HookEventDef& spawnItemDef() { return gDef; }
+
+HookEventRegistrar gReg{gDef};
+} // namespace
 } // namespace pier::hooks
 
 #endif // !PIER_BUILD_CLIENT
