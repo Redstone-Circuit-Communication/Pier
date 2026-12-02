@@ -718,10 +718,10 @@ enum PierClientStrProp
 enum PierClientAction
 {
     PIER_CACT_SHOW_MESSAGE = 0, /* sarg: text. GuiData::displayClientMessage */
-    PIER_CACT_SET_TITLE = 1, /* sarg: text. GuiData::setTitle */
-    PIER_CACT_SET_SUBTITLE = 2, /* sarg: text. GuiData::setSubtitle */
+    PIER_CACT_SET_TITLE = 1, /* sarg: text. GuiData::setTitle is not exported by the client target. */
+    PIER_CACT_SET_SUBTITLE = 2, /* sarg: text. GuiData::setSubtitle is not exported by the client target. */
     PIER_CACT_SET_ACTION_BAR = 3, /* sarg: text. GuiData::setActionBarMessage */
-    PIER_CACT_SHOW_TIP = 4, /* sarg: text. GuiData::showTipMessage */
+    PIER_CACT_SHOW_TIP = 4, /* sarg: text. GuiData::showTipMessage is not exported by the client target. */
     PIER_CACT_PLAY_UI_SOUND = 5, /* sarg: sound name, a: volume, b: pitch.
                                     IClientInstance::playUI */
     PIER_CACT_GRAB_MOUSE = 6, /* IClientInstance::grabMouse */
@@ -730,9 +730,9 @@ enum PierClientAction
                                          IClientInstance::setDisableInput */
     PIER_CACT_LEAVE_LEVEL = 9, /* IClientInstance::requestLeaveGame(true, false): leaves
                                   the world for the menus, asynchronously */
-    PIER_CACT_SHOW_POPUP = 10, /* sarg: message, or message and subtitle split at the first newline.
-                                  GuiData::showPopupNotice */
-    PIER_CACT_SHOW_DEV_CONSOLE_MESSAGE = 11, /* sarg: text. GuiData::displayDevConsoleMessage */
+    PIER_CACT_SHOW_POPUP = 10, /* sarg: message, optionally followed by subtitle after a newline.
+                                  GuiData::showPopupNotice is not exported by the client target. */
+    PIER_CACT_SHOW_DEV_CONSOLE_MESSAGE = 11, /* sarg: text. GuiData::displayDevConsoleMessage is not exported by the client target. */
     PIER_CACT_SET_SUSPEND_INPUT = 12, /* a: non-zero suspends input.
                                          IClientInstance::setSuspendInput */
     PIER_CACT_SET_SUSPEND_DIRECTIONAL_INPUT = 13, /* a: non-zero suspends movement input.
@@ -3005,10 +3005,10 @@ typedef struct PierApi
     bool (*client_option_get)(PierStr key, void* ctx, PierStrSink sink);
 
     /** Writes the option that stores `key`, passing `value` to Option::load, the parser
-     *  options.txt is read with. Returns false for an unknown key, an option the engine
-     *  marks as not modifiable now, or a client that has no instance yet. The engine keeps
-     *  what it can parse and reports nothing, so a caller that needs to know reads the key
-     *  back. The host does not write options.txt itself. */
+     *  options.txt is read with. Returns false for an unknown key or a client that has no
+     *  instance yet. Option::canModify has no client export, so the setter cannot check
+     *  whether an option is locked. The engine keeps what it can parse and reports nothing,
+     *  so a caller that needs to know reads the key back. The host does not write options.txt. */
     bool (*client_option_set)(PierStr key, PierStr value);
 
     /*  World state readers. Server thread only. */
