@@ -10,6 +10,7 @@ the new repository right now.
 | Old file | New location | Status |
 |---|---|---|
 | `CONTRACT.md` | `CONTRACT.md` | ✔ done, rewritten for v2: the real dependency graph, the SPI mechanism, and empty-slot capability semantics |
+| `—` | `.clang-format` | ✔ done, added: shared C++ formatting profile |
 | `—` | `COMMENTS.md` | ✔ done, added: an expansion of contract §7, with the three comment budgets and the list of what must not be written, and the `comment-style` check guarding the mechanical part |
 | `LICENSE` | `LICENSE` | ✔ done, kept unchanged: all three Cargo.toml files declare Apache-2.0 while the file itself never came across, and the ledger was missing this row too, which the `ledger-covers-tree` check caught |
 | `Cargo.toml` | `Cargo.toml` | ✔ done, rewritten to state that the two build lines share only a contract dependency and no build dependency |
@@ -473,7 +474,7 @@ one direction only: adding the `ledger-covers-tree` check caught 31 of them at o
 | `docs/zh/rust/lifecycle.md` | ✔ added: Chinese: the mod lifecycle |
 | `docs/zh/rust/threads.md` | ✔ added: Chinese: threads |
 | `.github/workflows/build.yml` | ✔ added: builds the host, runs the contract checks of §9, and builds and tests the bindings |
-| `.github/workflows/release.yml` | ✔ added: builds and flattens the release archive that lip places into plugins/pier/ |
+| `.github/workflows/release.yml` | ✔ added: builds and flattens the release archive that lip places into mods/Pier/ |
 | `.github/workflows/prime-cache.yml` | ✔ added: installs the packages once with a timeout long enough to finish and saves the cache explicitly. A normal build job times out during the levilamina install, and actions/cache only saves after a successful job, so the cache it needs can never be built by the build jobs |
 | `docs/mkdocs.yml` | ✔ added: the English site on MkDocs Material, laid out as the LegacyScriptEngine documentation is, with the navigation tabs and the language selector |
 | `docs/mkdocs.zh.yml` | ✔ added: the Chinese site, built into site/zh beside the English one |
@@ -499,9 +500,9 @@ one direction only: adding the `ledger-covers-tree` check caught 31 of them at o
 | `docs/en/rust/index.md` | ✔ added: the Rust binding: the two crates, the smallest mod, and what the safe layer adds |
 | `docs/en/rust/lifecycle.md` | ✔ added: the four callbacks and what belongs in each |
 | `docs/en/rust/threads.md` | ✔ added: the server thread default and the packet interception exception |
-| `tooth.json` | ✔ added: the lip package manifest, which is how a server owner installs a release |
+| `lip.toml` | ✔ added: the lip package manifest, which is how a server owner installs a release |
 
-**Summary**: ✔ 231 | ✂ 21 | ⬜ 43 (295 old files in total)
+**Summary**: ✔ 232 | ✂ 21 | ⬜ 43 (296 old files in total)
 
 ---
 

@@ -1,11 +1,11 @@
 format = 4
 id = "github.com/Redstone-Circuit-Communication/Pier"
-version = "0.16.0"
+version = "26.60.1-Pre"
 
 [info]
 name = "Pier"
 description = "Loads LeviLamina mods written in other languages through one C ABI (manifest type: Pier)."
-tags = ["platform:levilamina", "type:mod", "type:loader"]
+tags = ["levilamina", "library", "plugin-engine", "golang", "rust", "zig"]
 logo = "https://raw.githubusercontent.com/Redstone-Circuit-Communication/Pier/main/docs/overrides/assets/favicon.svg"
 
 # The default variant holds both builds: the server build for Bedrock Dedicated Server and the
@@ -19,12 +19,12 @@ side = "server"
 platform = "win-x64"
 
 [variants."".deps]
-"github.com/LiteLDev/LeviLamina" = "<26.61.0"
+"github.com/LiteLDev/LeviLamina" = "26.60.*"
 
 [[variants."".assets]]
 type = "zip"
-urls = ["https://{{id}}/releases/download/v{{version}}/MoreDimensions-server-windows-x64.zip"]
-place = [{ src = "more-dimensions/", dest = "mods/more-dimensions/" }]
+urls = ["https://{{id}}/releases/download/v{{version}}/pier-server-windows-x64.zip"]
+place = [{ src = "Pier/", dest = "mods/Pier/" }]
 
 # --- Client ---------------------------------------------------------------------------------------
 
@@ -33,9 +33,9 @@ side = "client"
 platform = "win-x64"
 
 [variants."".deps]
-"github.com/LiteLDev/LeviLamina" = "<26.61.0"
+"github.com/LiteLDev/LeviLamina" = "26.60.*"
 
 [[variants."".assets]]
 type = "zip"
-urls = ["https://{{id}}/releases/download/v{{version}}/MoreDimensions-client-windows-x64.zip"]
-place = [{ src = "more-dimensions/", dest = "mods/more-dimensions/" }]
+urls = ["https://{{id}}/releases/download/v{{version}}/pier-client-windows-x64.zip"]
+place = [{ src = "Pier/", dest = "mods/Pier/" }]
