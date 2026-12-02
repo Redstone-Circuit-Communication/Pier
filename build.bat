@@ -13,6 +13,9 @@ set HTTP_PROXY=http://127.0.0.1:7890
 set "LLVM_BIN=D:\Compiler\clang+llvm-21.1.8-x86_64-pc-windows-msvc\bin"
 set "PATH=%LLVM_BIN%;%PATH%"
 
+@REM echo xmake.exe project -k compile_commands
+xmake project -k compile_commands
+
 @REM echo xmake.exe repo -u
 xmake.exe repo -u
 
