@@ -733,7 +733,7 @@ pub fn set_option(key: &str, value: &str) -> Result<()> {
         Ok(())
     } else {
         Err(Error(format!(
-            "the client option {key} was not written: it does not exist, it cannot be changed now, or the client has no instance yet"
+            "the client option {key} was not written: it does not exist or the client has no instance yet"
         )))
     }
 }

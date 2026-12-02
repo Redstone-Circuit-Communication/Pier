@@ -1142,16 +1142,16 @@ const CStrClipboard int32 = 7
 // CActShowMessage is PIER_CACT_SHOW_MESSAGE: sarg: text. GuiData::displayClientMessage
 const CActShowMessage int32 = 0
 
-// CActSetTitle is PIER_CACT_SET_TITLE: sarg: text. GuiData::setTitle
+// CActSetTitle is PIER_CACT_SET_TITLE: sarg: text. GuiData::setTitle is not exported by the client target.
 const CActSetTitle int32 = 1
 
-// CActSetSubtitle is PIER_CACT_SET_SUBTITLE: sarg: text. GuiData::setSubtitle
+// CActSetSubtitle is PIER_CACT_SET_SUBTITLE: sarg: text. GuiData::setSubtitle is not exported by the client target.
 const CActSetSubtitle int32 = 2
 
 // CActSetActionBar is PIER_CACT_SET_ACTION_BAR: sarg: text. GuiData::setActionBarMessage
 const CActSetActionBar int32 = 3
 
-// CActShowTip is PIER_CACT_SHOW_TIP: sarg: text. GuiData::showTipMessage
+// CActShowTip is PIER_CACT_SHOW_TIP: sarg: text. GuiData::showTipMessage is not exported by the client target.
 const CActShowTip int32 = 4
 
 // CActPlayUiSound is PIER_CACT_PLAY_UI_SOUND: sarg: sound name, a: volume, b: pitch. IClientInstance::playUI
@@ -1169,10 +1169,10 @@ const CActSetInputDisabled int32 = 8
 // CActLeaveLevel is PIER_CACT_LEAVE_LEVEL: IClientInstance::requestLeaveGame(true, false): leaves the world for the menus, asynchronously
 const CActLeaveLevel int32 = 9
 
-// CActShowPopup is PIER_CACT_SHOW_POPUP: sarg: message, or message and subtitle split at the first newline. GuiData::showPopupNotice
+// CActShowPopup is PIER_CACT_SHOW_POPUP: sarg: message, optionally followed by subtitle after a newline. GuiData::showPopupNotice is not exported by the client target.
 const CActShowPopup int32 = 10
 
-// CActShowDevConsoleMessage is PIER_CACT_SHOW_DEV_CONSOLE_MESSAGE: sarg: text. GuiData::displayDevConsoleMessage
+// CActShowDevConsoleMessage is PIER_CACT_SHOW_DEV_CONSOLE_MESSAGE: sarg: text. GuiData::displayDevConsoleMessage is not exported by the client target.
 const CActShowDevConsoleMessage int32 = 11
 
 // CActSetSuspendInput is PIER_CACT_SET_SUSPEND_INPUT: a: non-zero suspends input. IClientInstance::setSuspendInput
@@ -6212,7 +6212,7 @@ func ClientShowMessage(sarg string, a, b, c float64) error {
 	return nil
 }
 
-// ClientSetTitle runs PIER_CACT_SET_TITLE: sarg: text. GuiData::setTitle
+// ClientSetTitle runs PIER_CACT_SET_TITLE: sarg: text. GuiData::setTitle is not exported by the client target.
 //
 // abi.h names each argument; an unused one is ignored.
 func ClientSetTitle(sarg string, a, b, c float64) error {
@@ -6226,7 +6226,7 @@ func ClientSetTitle(sarg string, a, b, c float64) error {
 	return nil
 }
 
-// ClientSetSubtitle runs PIER_CACT_SET_SUBTITLE: sarg: text. GuiData::setSubtitle
+// ClientSetSubtitle runs PIER_CACT_SET_SUBTITLE: sarg: text. GuiData::setSubtitle is not exported by the client target.
 //
 // abi.h names each argument; an unused one is ignored.
 func ClientSetSubtitle(sarg string, a, b, c float64) error {
@@ -6254,7 +6254,7 @@ func ClientSetActionBar(sarg string, a, b, c float64) error {
 	return nil
 }
 
-// ClientShowTip runs PIER_CACT_SHOW_TIP: sarg: text. GuiData::showTipMessage
+// ClientShowTip runs PIER_CACT_SHOW_TIP: sarg: text. GuiData::showTipMessage is not exported by the client target.
 //
 // abi.h names each argument; an unused one is ignored.
 func ClientShowTip(sarg string, a, b, c float64) error {
@@ -6338,7 +6338,7 @@ func ClientLeaveLevel(sarg string, a, b, c float64) error {
 	return nil
 }
 
-// ClientShowPopup runs PIER_CACT_SHOW_POPUP: sarg: message, or message and subtitle split at the first newline. GuiData::showPopupNotice
+// ClientShowPopup runs PIER_CACT_SHOW_POPUP: sarg: message, optionally followed by subtitle after a newline. GuiData::showPopupNotice is not exported by the client target.
 //
 // abi.h names each argument; an unused one is ignored.
 func ClientShowPopup(sarg string, a, b, c float64) error {
@@ -6352,7 +6352,7 @@ func ClientShowPopup(sarg string, a, b, c float64) error {
 	return nil
 }
 
-// ClientShowDevConsoleMessage runs PIER_CACT_SHOW_DEV_CONSOLE_MESSAGE: sarg: text. GuiData::displayDevConsoleMessage
+// ClientShowDevConsoleMessage runs PIER_CACT_SHOW_DEV_CONSOLE_MESSAGE: sarg: text. GuiData::displayDevConsoleMessage is not exported by the client target.
 //
 // abi.h names each argument; an unused one is ignored.
 func ClientShowDevConsoleMessage(sarg string, a, b, c float64) error {

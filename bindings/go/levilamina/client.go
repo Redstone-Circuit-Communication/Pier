@@ -112,7 +112,7 @@ func SetClientOption(key, value string) error {
 		return err
 	}
 	if !ok {
-		return fmt.Errorf("the client option %s was not written: it does not exist, it cannot be changed now, or the client has no instance yet", key)
+		return fmt.Errorf("the client option %s was not written: it does not exist or the client has no instance yet", key)
 	}
 	return nil
 }

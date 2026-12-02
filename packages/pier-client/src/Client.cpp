@@ -3,8 +3,8 @@
  * Every callback runs on the client thread, where KeyRegistry dispatches.
  *
  * Every engine call below goes through IClientInstance, a vtable call that imports no
- * engine symbol, or through a LeviLamina export. The GuiData message calls are the
- * exception and are imported, since GuiData has no virtual for them.
+ * engine symbol, or through a LeviLamina export. GuiData text actions are limited to
+ * methods exported by the client binary; other text-action slots return false.
  *
  * Key binding lifetime: KeyRegistry owns the KeyHandle and this package holds a raw
  * pointer to it inside ClientKeyEntry. Unregistering marks the entry dead, which
@@ -368,8 +368,8 @@ namespace pier::api_impl
             return api_client_get_str(PIER_CSTR_SCREEN_NAME, ctx, sink);
         }
 
-        /** The text verbs. The HUD they write to belongs to a loaded world, and the local
-         *  player exists exactly while one is loaded. */
+        /** Text actions backed by GuiData methods exported by the client binary.
+         *  Other GuiData text methods are not exported for this target and return false. */
         bool hudText(::IClientInstance& ci, int32_t action, std::string const& text)
         {
             if (text.empty() || !ci.getLocalPlayer()) return false;
@@ -377,18 +377,7 @@ namespace pier::api_impl
             switch (action)
             {
             case PIER_CACT_SHOW_MESSAGE: gui->displayClientMessage(text, std::nullopt, false); return true;
-            case PIER_CACT_SET_TITLE: gui->setTitle(text, std::nullopt); return true;
-            case PIER_CACT_SET_SUBTITLE: gui->setSubtitle(text, std::nullopt); return true;
             case PIER_CACT_SET_ACTION_BAR: gui->setActionBarMessage(text, std::nullopt); return true;
-            case PIER_CACT_SHOW_TIP: gui->showTipMessage(text); return true;
-            case PIER_CACT_SHOW_POPUP:
-                {
-                    auto const cut = text.find('\n');
-                    std::string const subtitle = cut == std::string::npos ? std::string{} : text.substr(cut + 1);
-                    gui->showPopupNotice(text.substr(0, cut), subtitle);
-                    return true;
-                }
-            case PIER_CACT_SHOW_DEV_CONSOLE_MESSAGE: gui->displayDevConsoleMessage(text); return true;
             default: return false;
             }
         }
@@ -403,12 +392,7 @@ namespace pier::api_impl
                 switch (action)
                 {
                 case PIER_CACT_SHOW_MESSAGE:
-                case PIER_CACT_SET_TITLE:
-                case PIER_CACT_SET_SUBTITLE:
                 case PIER_CACT_SET_ACTION_BAR:
-                case PIER_CACT_SHOW_TIP:
-                case PIER_CACT_SHOW_POPUP:
-                case PIER_CACT_SHOW_DEV_CONSOLE_MESSAGE:
                     return hudText(*ci, action, text);
                 case PIER_CACT_PLAY_UI_SOUND:
                     if (text.empty()) return false;
@@ -515,7 +499,8 @@ namespace pier::api_impl
                     target = &option;
                     return true;
                 });
-                if (!target || !target->canModify()) return false;
+                if (!target) return false;
+                // canModify() has no client export; load() is the available virtual write path.
                 target->load(toString(value));
                 return true;
             PIER_API_GUARD_END

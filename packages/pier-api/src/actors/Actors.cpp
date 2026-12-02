@@ -611,14 +611,20 @@ bool api_actor_action(PierActorId id, int32_t action, PierStr sarg, double a, do
         actor->removeAllPassengers(false, true);
         return true;
     case PIER_AACT_EXECUTE_EVENT:
-        // Fires a behavior pack entity event by name, the same thing
-        // `/event entity <target> <event>` does. It is the only route a mod
+#ifdef PIER_BUILD_CLIENT
+        // Behavior-pack entity events are server-side; Actor has no
+        // executeEvent member in the client headers.
+        return false;
+#else
+        // Fires the behavior-pack entity event equivalent to the server-side
+        // /event entity <target> <event> command. It is the only route a mod
         // has to anything that exists solely as a component group, such as
         // size, collision box or an AI switch. Those have no setter, and in
         // this game version scale has no synched data id at all.
         if (sarg.len == 0)
             return false;
         return actor->executeEvent(toString(sarg), VariantParameterList{});
+#endif
     case PIER_AACT_SET_SITTING:
         actor->setSitting(a != 0.0);
         return true;
