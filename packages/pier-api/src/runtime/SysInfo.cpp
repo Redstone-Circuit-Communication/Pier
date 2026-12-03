@@ -1,7 +1,7 @@
-/** runtime/SysInfo.cpp: system information and environment variables. Plain OS calls,
- *  compiled into both targets. */
-#include <string>
+/** runtime/SysInfo.cpp: system information and environment variables. Plain OS
+ * calls, compiled into both targets. */
 #include <process.h>
+#include <string>
 
 #include "ll/api/mod/Mod.h"
 #include "pier/host/mod_host.h"
@@ -15,109 +15,103 @@
 #include "pier/support/snbt.h"
 #include "pier/support/str.h"
 
-namespace pier::api_impl
-{
-namespace
-{
-bool api_sys_info_str(int32_t prop, void* ctx, PierStrSink sink)
-{
-    PIER_API_GUARD_BEGIN
-    if (!sink)
-        return false;
-    switch (prop)
-    {
-    case PIER_SYS_OS_NAME:
-        sink(ctx, ps(ll::sys_utils::getSystemName()));
-        return true;
-    case PIER_SYS_OS_VERSION:
-        sink(ctx, ps(ll::sys_utils::getSystemVersion().to_string()));
-        return true;
-    case PIER_SYS_LOCALE:
-        sink(ctx, ps(ll::sys_utils::getSystemLocaleCode()));
-        return true;
-    case PIER_SYS_PROCESS_ID:
-        sink(ctx, ps(std::to_string(_getpid())));
-        return true;
-    case PIER_SYS_LOCAL_TIME:
-    {
-        auto t = ll::sys_utils::getLocalTime();
-        // std::tm fields plus milliseconds, normalized to human values.
-        std::string out = "{year:" + snbtNum(t.tm_year + 1900) + ",month:" + snbtNum(t.tm_mon + 1) +
-                          ",day:" + snbtNum(t.tm_mday) + ",hour:" + snbtNum(t.tm_hour) +
-                          ",minute:" + snbtNum(t.tm_min) + ",second:" + snbtNum(t.tm_sec) + ",ms:" + snbtNum(t.ms) +
-                          "}";
-        sink(ctx, ps(out));
-        return true;
-    }
-    default:
-        return false;
-    }
-    PIER_API_GUARD_END
-}
-
-bool api_sys_get_env(PierStr name, void* ctx, PierStrSink sink)
-{
-    PIER_API_GUARD_BEGIN
-    if (!sink)
-        return false;
-    auto value = ll::sys_utils::getEnvironmentVariable(sv(name));
-    sink(ctx, ps(value));
+namespace pier::api_impl {
+namespace {
+bool api_sys_info_str(int32_t prop, void *ctx, PierStrSink sink) {
+  PIER_API_GUARD_BEGIN
+  if (!sink)
+    return false;
+  switch (prop) {
+  case PIER_SYS_OS_NAME:
+    sink(ctx, ps(ll::sys_utils::getSystemName()));
     return true;
-    PIER_API_GUARD_END
-}
-
-bool api_sys_set_env(PierStr name, PierStr value)
-{
-    PIER_API_GUARD_BEGIN
-    return ll::sys_utils::setEnvironmentVariable(sv(name), sv(value));
-    PIER_API_GUARD_END
-}
-
-bool api_sys_is_wine()
-{
-    PIER_API_GUARD_BEGIN
-    return ll::sys_utils::isWine();
-    PIER_API_GUARD_END
-}
-
-
-bool api_get_mods_root(void* ctx, PierStrSink sink)
-{
-    PIER_API_GUARD_BEGIN
-    if (!sink) return false;
-    auto root = ll::mod::getModsRoot();
-    sink(ctx, ps(ll::string_utils::u8str2str(root.u8string())));
+  case PIER_SYS_OS_VERSION:
+    sink(ctx, ps(ll::sys_utils::getSystemVersion().to_string()));
     return true;
-    PIER_API_GUARD_END
-}
-
-bool api_list_loaded_mods(void* ctx, PierStrSink sink)
-{
-    PIER_API_GUARD_BEGIN
-    if (!sink) return false;
-    auto* mgr = pier::ModHost::instance();
-    if (!mgr) return false;
-
-    auto mods = mgr->hostedMods();
-    for (auto const& mod : mods)
-    {
-        auto modDir = ll::mod::getModsRoot() / ll::string_utils::sv2u8sv(mod->getName());
-        std::string snbt = "{name:\"" + mod->getName() +
-                          "\",version:\"" + mod->getManifest().version.to_string() +
-                          "\",dir:\"" + ll::string_utils::u8str2str(modDir.u8string()) + "\"}";
-        sink(ctx, ps(snbt));
-    }
+  case PIER_SYS_LOCALE:
+    sink(ctx, ps(ll::sys_utils::getSystemLocaleCode()));
     return true;
-    PIER_API_GUARD_END
+  case PIER_SYS_PROCESS_ID:
+    sink(ctx, ps(std::to_string(_getpid())));
+    return true;
+  case PIER_SYS_LOCAL_TIME: {
+    auto t = ll::sys_utils::getLocalTime();
+    // std::tm fields plus milliseconds, normalized to human values.
+    std::string out =
+        "{year:" + snbtNum(t.tm_year + 1900) +
+        ",month:" + snbtNum(t.tm_mon + 1) + ",day:" + snbtNum(t.tm_mday) +
+        ",hour:" + snbtNum(t.tm_hour) + ",minute:" + snbtNum(t.tm_min) +
+        ",second:" + snbtNum(t.tm_sec) + ",ms:" + snbtNum(t.ms) + "}";
+    sink(ctx, ps(out));
+    return true;
+  }
+  default:
+    return false;
+  }
+  PIER_API_GUARD_END
 }
-void fill(PierApi& api)
-{
-    api.sys_info_str = &api_sys_info_str;
-    api.sys_get_env = &api_sys_get_env;
-    api.sys_set_env = &api_sys_set_env;
-    api.sys_is_wine = &api_sys_is_wine;
-    api.get_mods_root = &api_get_mods_root;
-    api.list_loaded_mods = &api_list_loaded_mods;
+
+bool api_sys_get_env(PierStr name, void *ctx, PierStrSink sink) {
+  PIER_API_GUARD_BEGIN
+  if (!sink)
+    return false;
+  auto value = ll::sys_utils::getEnvironmentVariable(sv(name));
+  sink(ctx, ps(value));
+  return true;
+  PIER_API_GUARD_END
+}
+
+bool api_sys_set_env(PierStr name, PierStr value) {
+  PIER_API_GUARD_BEGIN
+  return ll::sys_utils::setEnvironmentVariable(sv(name), sv(value));
+  PIER_API_GUARD_END
+}
+
+bool api_sys_is_wine() {
+  PIER_API_GUARD_BEGIN
+  return ll::sys_utils::isWine();
+  PIER_API_GUARD_END
+}
+
+bool api_get_mods_root(void *ctx, PierStrSink sink) {
+  PIER_API_GUARD_BEGIN
+  if (!sink)
+    return false;
+  auto root = ll::mod::getModsRoot();
+  sink(ctx, ps(ll::string_utils::u8str2str(root.u8string())));
+  return true;
+  PIER_API_GUARD_END
+}
+
+bool api_list_loaded_mods(void *ctx, PierStrSink sink) {
+  PIER_API_GUARD_BEGIN
+  if (!sink)
+    return false;
+  auto *mgr = pier::ModHost::instance();
+  if (!mgr)
+    return false;
+
+  auto mods = mgr->hostedMods();
+  for (auto const &mod : mods) {
+    auto modDir =
+        ll::mod::getModsRoot() / ll::string_utils::sv2u8sv(mod->getName());
+    std::string snbt =
+        "{name:\"" + mod->getName() + "\",version:\"" +
+        mod->getManifest().version.value_or(ll::data::Version{}).to_string() +
+        "\",dir:\"" + ll::string_utils::u8str2str(modDir.u8string()) + "\"}";
+    sink(ctx, ps(snbt));
+  }
+  return true;
+  PIER_API_GUARD_END
+}
+
+void fill(PierApi &api) {
+  api.sys_info_str = &api_sys_info_str;
+  api.sys_get_env = &api_sys_get_env;
+  api.sys_set_env = &api_sys_set_env;
+  api.sys_is_wine = &api_sys_is_wine;
+  api.get_mods_root = &api_get_mods_root;
+  api.list_loaded_mods = &api_list_loaded_mods;
 }
 
 spi::SlotPackReg reg{{"sys-info", &fill}};

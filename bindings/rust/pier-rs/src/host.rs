@@ -8,7 +8,7 @@
 use core::ffi::c_void;
 
 use crate::rt::error::{Error, Result};
-use crate::rt::ffi::{call_out_str, cmd_sink, collect_strs, s, CmdOut};
+use crate::rt::ffi::{call_out_str, cmd_sink, collect_strs, s, try_collect_strs, CmdOut};
 use crate::rt::logger::Logger;
 use crate::rt::runtime::{rt, TaskId};
 use crate::sys;
@@ -43,6 +43,37 @@ impl From<i32> for GamingStatus {
 #[derive(Clone, Copy)]
 pub struct Host(());
 
+/// Information about a loaded Pier mod.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LoadedMod {
+    /// The mod's name from its manifest.
+    pub name: String,
+    /// The mod's version string.
+    pub version: String,
+    /// The mod's installation directory (e.g., "C:\BDS\mods\mod_name").
+    pub dir: String,
+}
+
+impl LoadedMod {
+    fn from_snbt(snbt: &str) -> Result<Self> {
+        // Parse SNBT format: {name:"mod_name",version:"1.0.0",dir:"C:/BDS/mods/mod_name"}
+        let name = Self::extract_field(snbt, "name")?;
+        let version = Self::extract_field(snbt, "version")?;
+        let dir = Self::extract_field(snbt, "dir")?;
+        Ok(LoadedMod { name, version, dir })
+    }
+
+    fn extract_field(snbt: &str, field: &str) -> Result<String> {
+        let pattern = format!("{field}:\"");
+        if let Some(start_idx) = snbt.find(&pattern) {
+            let value_start = start_idx + pattern.len();
+            if let Some(end_idx) = snbt[value_start..].find('"') {
+                return Ok(snbt[value_start..value_start + end_idx].to_string());
+            }
+        }
+        Err(Error(format!("failed to parse field '{field}' from SNBT")))
+    }
+}
 impl Host {
     pub fn get() -> Host {
         Host(())
@@ -201,6 +232,30 @@ impl Host {
         })
     }
 
+    /// Returns the mods root directory path where LeviLamina loads mods from.
+    ///
+    /// This is typically `"C:\BDS\mods"` on Windows or `/path/to/server/mods` on Linux.
+    /// Mods can use this to construct paths to their own directories dynamically
+    /// instead of hardcoding `"plugins/"` or `"mods/"`.
+    pub fn mods_root(&self) -> Result<String> {
+        let f = crate::require_slot!(get_mods_root, "reading mods root directory");
+        call_out_str(|ctx, sink| unsafe { f(ctx, sink) })
+            .ok_or_else(|| Error("the host could not read mods root directory".into()))
+    }
+
+    /// Lists all currently loaded Pier mods with their name, version, and directory.
+    ///
+    /// Returns a vector of `LoadedMod` structs. This allows mods to discover other
+    /// loaded mods and their locations at runtime.
+    pub fn loaded_mods(&self) -> Result<Vec<LoadedMod>> {
+        let f = crate::require_slot!(list_loaded_mods, "listing loaded mods");
+        let snbts = try_collect_strs(|ctx, sink| unsafe { f(ctx, sink) })
+            .ok_or_else(|| Error("the host could not list loaded mods".into()))?;
+        snbts
+            .into_iter()
+            .map(|s| LoadedMod::from_snbt(&s))
+            .collect()
+    }
     /// The network protocol version of the server, derived from the running build's
     /// game version.
     ///

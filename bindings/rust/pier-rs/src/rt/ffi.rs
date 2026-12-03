@@ -148,6 +148,14 @@ pub(crate) fn collect_strs(f: impl FnOnce(*mut c_void, sys::PierStrSink)) -> Vec
     out
 }
 
+/// Calls a string sink that can report failure and collects every write into a Vec.
+pub(crate) fn try_collect_strs(
+    f: impl FnOnce(*mut c_void, sys::PierStrSink) -> bool,
+) -> Option<Vec<String>> {
+    let mut out: Vec<String> = Vec::new();
+    f((&mut out as *mut Vec<String>).cast(), push_string).then_some(out)
+}
+
 // Byte sinks
 //
 // There was no byte-collecting helper here before, for the reason the module header

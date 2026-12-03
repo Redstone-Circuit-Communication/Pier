@@ -10,7 +10,9 @@ import "C"
 import (
 	"errors"
 	"runtime/cgo"
+	"strings"
 	"time"
+	"unsafe"
 )
 
 // GamingStatus is the server's life stage, as LeviLamina reports it.
@@ -89,6 +91,85 @@ func PendingTasks() (uint32, error) {
 		return 0, notProvided("schedule_pending_count")
 	}
 	return uint32(C.piergo_call_schedule_pending_count(api, self)), nil
+}
+
+// ModsRoot returns the mods root directory path where LeviLamina loads mods from.
+// This is typically "C:\BDS\mods" on Windows. Mods can use this to construct paths
+// to their own directories instead of hardcoding "plugins/" or "mods/".
+func ModsRoot() (string, error) {
+	if api == nil || !bool(C.piergo_has_get_mods_root(api)) {
+		return "", notProvided("get_mods_root")
+	}
+	col := &collector{}
+	h := cgo.NewHandle(col)
+	defer h.Delete()
+	ok := bool(C.piergo_call_get_mods_root(api, unsafe.Pointer(&h), C.PierStrSink(C.goPierStrSinkBridge)))
+	if !ok || len(col.items) == 0 {
+		return "", errors.New("host could not read mods root directory")
+	}
+	return col.items[0], nil
+}
+
+// LoadedMod describes a loaded Pier mod.
+type LoadedMod struct {
+	Name    string // The mod's name from its manifest
+	Version string // The mod's version string
+	Dir     string // The mod's installation directory
+}
+
+// LoadedMods lists all currently loaded Pier mods with their name, version, and directory.
+func LoadedMods() ([]LoadedMod, error) {
+	if api == nil || !bool(C.piergo_has_list_loaded_mods(api)) {
+		return nil, notProvided("list_loaded_mods")
+	}
+	col := &collector{}
+	h := cgo.NewHandle(col)
+	defer h.Delete()
+	ok := bool(C.piergo_call_list_loaded_mods(api, unsafe.Pointer(&h), C.PierStrSink(C.goPierStrSinkBridge)))
+	if !ok {
+		return nil, errors.New("host could not list loaded mods")
+	}
+	mods := make([]LoadedMod, 0, len(col.items))
+	for _, snbt := range col.items {
+		mod, err := parseLoadedModSNBT(snbt)
+		if err != nil {
+			return nil, err
+		}
+		mods = append(mods, mod)
+	}
+	return mods, nil
+}
+
+func parseLoadedModSNBT(snbt string) (LoadedMod, error) {
+	// Parse SNBT: {name:"mod_name",version:"1.0.0",dir:"C:/BDS/mods/mod_name"}
+	extract := func(field string) (string, error) {
+		pattern := field + `:"`
+		start := strings.Index(snbt, pattern)
+		if start == -1 {
+			return "", errors.New("missing field: " + field)
+		}
+		start += len(pattern)
+		end := strings.Index(snbt[start:], `"`)
+		if end == -1 {
+			return "", errors.New("malformed field: " + field)
+		}
+		return snbt[start : start+end], nil
+	}
+
+	name, err := extract("name")
+	if err != nil {
+		return LoadedMod{}, err
+	}
+	version, err := extract("version")
+	if err != nil {
+		return LoadedMod{}, err
+	}
+	dir, err := extract("dir")
+	if err != nil {
+		return LoadedMod{}, err
+	}
+
+	return LoadedMod{Name: name, Version: version, Dir: dir}, nil
 }
 
 // ListEvents lists every event id this host can subscribe to. Server thread only.
