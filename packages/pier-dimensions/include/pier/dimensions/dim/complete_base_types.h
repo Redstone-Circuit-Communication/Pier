@@ -1,11 +1,13 @@
 #pragma once
-// Supplies complete type definitions for the members that Dimension, WorldGenerator
-// and FlatWorldGenerator hold as std::unique_ptr<forward-declared type>.
+// Supplies complete type definitions for the members that Dimension,
+// WorldGenerator and FlatWorldGenerator hold as
+// std::unique_ptr<forward-declared type>.
 //
 // The destructor of ll::TypedStorage really destroys the inner unique_ptr, so
-// instantiating the base destructor in a derived .cpp requires those types to be
-// complete, otherwise the compiler reports use of an undefined type or that it cannot
-// delete an incomplete type. Every derived dimension .cpp includes this first.
+// instantiating the base destructor in a derived .cpp requires those types to
+// be complete, otherwise the compiler reports use of an undefined type or that
+// it cannot delete an incomplete type. Every derived dimension .cpp includes
+// this first.
 #include "mc/deps/core/threading/TaskGroup.h"
 #include "mc/server/commands/DelayActionList.h"
 #include "mc/world/actor/ai/village/VillageManager.h"
