@@ -43,7 +43,9 @@ LEDGER = os.path.join(ROOT, "MIGRATION.md")
 SKIP_DIRS = {".git", "target", "build", "bin", ".xmake", "node_modules", "__pycache__",
              ".idea", ".vs", ".vscode",
              "venv",        # `.gitignore` line: docs/venv
-             ".zig-cache",  # `.gitignore` line: .zig-cache/
+             ".gocache",    # `.gitignore` line: /.gocache/
+             ".zig-cache",  # `.gitignore` line: /.zig-cache/
+             ".zig-global-cache",  # `.gitignore` line: /.zig-global-cache/
              "zig-out"}     # `.gitignore` line: examples/hello-pier-zig/zig-out
 
 # Exempt: these files inherently do not belong in an old-repository to new-repository
