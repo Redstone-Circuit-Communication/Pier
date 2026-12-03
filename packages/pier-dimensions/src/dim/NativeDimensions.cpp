@@ -67,21 +67,12 @@ std::pair<int, int> advertisedRange(int minY, int maxY) {
   return *override_;
 }
 
-/** Make the definition the engine hands out agree with the dimension that gets
- * built.
- *
- *  `_registerCustomDimensionWithDimensionDefinitionGroup` takes a name and an
- * id and nothing else, so the definition it creates carries the engine's own
- * defaults for height and generator while the Dimension is constructed from the
- * stored spec. Different parts of the engine read the two, and a server that
- * entered such a dimension died on a chunk worker a third of a second later,
- * every time, on an indirect call through a value that is not a function: the
- * shape of what one side writes is not the shape the other side allocated for.
- *
- *  The entry is reached through the engine's own iterator rather than by
- * walking the map from here, and it is written only once its `mDimensionType`
- * reads back as the id just registered, which is what proves the fields are
- * where the header says. */
+/** Makes the engine definition match the constructed dimension.
+ * Native registration accepts only a name and id, so its default height and
+ * generator may differ from the stored spec. The engine reads both layouts;
+ * disagreement can crash a chunk worker. Read the registered id back through
+ * the engine iterator before writing the definition fields.
+ */
 bool alignDefinitionShape(DimensionManager *mgr, std::string const &name,
                           int id, int minY, int maxY, GeneratorType gen) {
   using Definition = ::DimensionDefinitionGroup::DimensionDefinition;

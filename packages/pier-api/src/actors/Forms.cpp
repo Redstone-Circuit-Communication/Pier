@@ -1,22 +1,10 @@
-/** actors/Forms.cpp: forms with an asynchronous result callback.
- * The only entry point whose callback fires after the calling frame returns.
- * The lifetime discipline matches commands: an ll::form callback captures a
- * weak_ptr<HostedMod> plus a ticket into a host-side pending table, and when
- * the player answers, a mod that has been unloaded or disabled sees the
- * callback dropped silently. Unload clears every pending ticket. Result
- * encoding is resolved at this layer. CustomFormElementResult is
- * variant<monostate, uint64, double, string>, and depending on the LL version a
- * dropdown or step_slider returns either the selected index or the text.
- * Reading it as an index alone falls back to 0 on a string, which shows up as
- * always receiving the first item no matter what was selected. The options of
- * every choice control are recorded when the form is built, an integer coming
- * back is taken as an index, a string is looked up back to an index, first
- * exactly and then with the §x color codes removed, and both the index and the
- * text are always emitted. The parameter shapes that make a client fail to
- * render the whole form are clamped here as well: a dropdown with empty
- * options, an out-of-range default index, and a slider default outside
- * [min,max] or off the step grid. PIER_TRACE_FORM=1 prints the element list
- * and, on the way back, the variant kind and raw value of every key. */
+/** actors/Forms.cpp: asynchronous form results.
+ * Each callback holds a weak mod reference and a host-side ticket; unload
+ * clears tickets and drops callbacks for disabled or unloaded mods.
+ * Choice results are normalized from index or text into both fields. Invalid
+ * defaults are clamped before the form reaches the client.
+ * PIER_TRACE_FORM=1 logs elements and returned variant values.
+ */
 #ifndef PIER_BUILD_CLIENT
 
 #include <algorithm>

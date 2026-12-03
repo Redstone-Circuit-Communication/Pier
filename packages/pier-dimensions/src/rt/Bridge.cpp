@@ -1,20 +1,8 @@
-/**
- * pier-dimensions/rt/Bridge.cpp: the only implementation of
- * spi::DimensionBridge. core/Bridge.cpp on the api side knows nothing about
- * custom dimensions beyond the rule that id 3 or above goes through the bridge.
- * Resolving a custom name needs three sources at once, the registration ledger,
- * the engine DimensionMap and the config mirror, plus knowing which engine APIs
- * must not be touched (see resolveIdByName), and that knowledge holds only
- * here. Without this package the bridge is absent and the api side recognizes
- * only the three vanilla dimensions, warning once per function. blockSourceOf
- * carries a safety gate: it must verify that the Dimension the engine built
- * reports the requested dim as its own id (spi.h §6). Once the ledger id and
- * the engine id drift apart, block writes land silently in the wrong dimension,
- * because the caller receives a valid BlockSource, and teleporting a player
- * there throws an uncaught exception on a chunk worker thread and fastfails
- * with 0xC0000409. Only this package can force a dimension into existence by
- * name and then ask it for its id, so the check lives here; the api side treats
- * a non-null result as its only condition to proceed.
+/** Implements the custom-dimension SPI bridge.
+ * Name resolution combines the registration ledger, engine DimensionMap and
+ * config mirror. blockSourceOf verifies that the constructed Dimension reports
+ * the requested id before API writes proceed. Without this optional package,
+ * the API recognizes only vanilla dimensions.
  */
 #include <optional>
 #include <set>

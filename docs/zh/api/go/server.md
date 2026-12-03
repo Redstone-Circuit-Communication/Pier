@@ -173,6 +173,29 @@ IsWine 报告这个宿主是否运行在 Wine 下。
 - 返回值类型：`(bool, error)`
 - 对应槽位：[`sys_is_wine`](../cpp/server.md#sys_is_wine)
 
+### `ModsRoot` {#ModsRoot}
+
+```go
+func ModsRoot() (string, error)
+```
+
+返回 LeviLamina 加载模组所使用的 mods 根目录路径。
+Windows 通常为 `C:\BDS\mods`，Linux 通常为 `/path/to/server/mods`。模组可据此动态拼出自己的目录，避免硬编码 `plugins/` 或 `mods/`。
+
+- 返回值类型：`(string, error)`
+- 对应槽位：[`get_mods_root`](../cpp/server.md#get_mods_root)
+
+### `LoadedMods` {#LoadedMods}
+
+```go
+func LoadedMods() ([]LoadedMod, error)
+```
+
+列出当前已加载的所有 Pier 模组及其名称、版本和目录。
+
+- 返回值类型：`([]LoadedMod, error)`
+- 对应槽位：[`list_loaded_mods`](../cpp/server.md#list_loaded_mods)
+
 ### `ServerBdsVersion` {#ServerBdsVersion}
 
 ```go

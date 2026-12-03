@@ -1,20 +1,9 @@
-/** hooks/world/PortalEvents.cpp: the synthetic, cancellable
- * "PortalCreateEvent". A world manager offering per-dimension "portals may be
- * lit here" has no vanilla event to hang it on, and the obvious substitute,
- * watching flint and steel, is wrong: whether a frame becomes a portal is
- * decided by PortalShape, which measures the frame, checks the axis and
- * requires fire inside. Reimplementing that geometry drifts from the engine the
- * first time upstream changes a limit, and it drifts silently.
- * PortalBlock::trySpawnPortal is the engine's own answer after that whole
- * check, so the hook needs no geometry at all. Returning false without calling
- * origin means no portal blocks are placed; the fire stays and burns out on its
- * own, which is what a player sees when a frame is the wrong size. Payload
- * {eventId, dim, x, y, z}. The frame width and height are not included: they
- * live in the PortalShape that trySpawnPortal builds internally, and
- * constructing a second one here to read them would run the scan twice. There
- * is no player in the payload. Fire reaches a frame from a dispenser, from
- * lightning and from spreading, so a consumer keying on a player would miss
- * those and see a portal appear where its own rule said no. */
+/** Synthetic cancellable PortalCreateEvent after engine frame validation.
+ * The hook uses PortalBlock::trySpawnPortal, avoiding a duplicate geometry
+ * scan. Returning false skips block placement and lets the fire burn out.
+ * Payload has dimension and position but no player: dispensers, lightning and
+ * spreading fire can also create portals. Frame dimensions are not included.
+ */
 #include "pier/hooks/hook_events.h"
 
 #include <string>

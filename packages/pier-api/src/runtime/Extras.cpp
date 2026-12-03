@@ -1,20 +1,7 @@
-/** runtime/Extras.cpp: appended slots.
- *
- * One slot so far, level_set_biome, which changes the biome and corresponds to
- * the a worldedit setbiome command. It exists so callers do not reach for a
- * gamerule. A gamerule is one value for the whole save, so using it for a
- * per-world setting never works: an operator changing one world changes the
- * other.
- *
- * Appended slots live in their own file because their lifecycle differs from
- * the existing ones. They are guarded by struct_size and may be adjusted on
- * their own when BDS changes a signature. Mixed into another domain, which
- * slots were appended could only be recovered from git. Compiled into both
- * targets.
- *
- * Read the existing slots before adding one. Despawning an actor and setting
- * health are covered by AACT_DESPAWN and AACT_HEAL on actor_action, and a
- * separate slot would only fork the implementation.
+/** Appended ABI slots.
+ * level_set_biome changes a biome without using a server-wide gamerule. New
+ * slots are guarded by struct_size and built for both targets. Check existing
+ * slots before adding one; actor despawn and healing already use actor_action.
  */
 #include <algorithm>
 #include <cstdint>

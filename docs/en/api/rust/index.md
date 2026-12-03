@@ -20,7 +20,7 @@ The crate of the `pier-rs` package is named `levilamina`. Each module has a page
 | [scoreboard](scoreboard.md) | 12 | 3 | 0 |
 | [packet](packet.md) | 16 | 7 | 0 |
 | [server](server.md) | 12 | 1 | 0 |
-| [Host](host.md) | 34 | 2 | 0 |
+| [Host](host.md) | 36 | 2 | 0 |
 | [bus](bus.md) | 7 | 2 | 0 |
 | [service](service.md) | 13 | 4 | 0 |
 | [lane](lane.md) | 16 | 9 | 0 |

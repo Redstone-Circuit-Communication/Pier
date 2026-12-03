@@ -1,21 +1,7 @@
-/** i18n.h: the host's own log lines, in the language config.json names.
- *
- * The lines live in lang/<code>.lang next to the dll and the keys live in the
- * code, so adding a language is a file an operator drops in and needs no
- * rebuild.
- *
- * "auto" follows the locale the engine reports, which is right for a server
- * with one language; an operator who reads a different language than their
- * players names the code instead, and before that setting existed they had no
- * way to ask for it.
- *
- * A key is added when an operator sees the line on a normal boot or after a
- * normal action, and can act on it. Deep failure diagnostics stay in English on
- * purpose: a mistranslated one destroys the search trail.
- *
- * The chain is the selected language, then en_US, then the key itself. A
- * missing key prints the key, because an empty warning reads as nothing having
- * happened.
+/** Host log text selected by config.json.
+ * Language files live in lang/<code>.lang beside the DLL. "auto" follows the
+ * engine locale; lookup falls back from the selected language to en_US and then
+ * to the key. Critical failure diagnostics stay in English for searching.
  */
 #pragma once
 

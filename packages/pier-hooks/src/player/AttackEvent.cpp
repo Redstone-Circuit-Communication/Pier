@@ -1,20 +1,11 @@
-/** hooks/player/AttackEvent.cpp: the synthetic, cancellable
- * "PlayerAttackTargetEvent". PlayerAttackEvent in LeviLamina is cancellable,
- * but the target in its payload is the LL reflection serialization of an
- * Actor&, carrying only a raw pointer and the static type name, which is always
- * "Actor", so it cannot tell a player from a mob. A permission layer has to
- * separate those two: without the distinction, turning the pvp flag off blocks
- * attacking mobs as well. This event adds targetIsPlayer and the dynamic type
- * name of the target. Cancelling returns a value-initialized ActorHurtResult,
- * all zeros meaning no damage, without calling origin. Both Player::attack
- * overloads are hooked, since which one is the implementation and which the
- * forwarder cannot be confirmed here and hooking the wrong one makes the
- * protection fail silently. A thread_local re-entry gate ensures one attack
- * dispatches once, otherwise a counting subscriber would count one attack
- * twice. Payload {eventId, x, y, z, dim, target, targetIsPlayer, cause,
- * _player:{...}}. x, y and z are the target position and not the attacker
- * position, matching InteractEntityEvent and RideEvent; disagreeing would put
- * hitting and right- clicking the same sheep on two different plots. */
+/** Synthetic cancellable PlayerAttackTargetEvent.
+ * The engine event serializes its Actor target as a pointer with static type
+ * "Actor", so it cannot distinguish players from mobs. This payload adds the
+ * target's dynamic type and targetIsPlayer. Both Player::attack overloads are
+ * hooked; a thread-local gate prevents duplicate dispatch through a forwarder.
+ * Cancellation returns a zeroed ActorHurtResult without calling origin. The
+ * payload position belongs to the target, matching interact and ride events.
+ */
 #include "pier/hooks/hook_events.h"
 
 #include <string>

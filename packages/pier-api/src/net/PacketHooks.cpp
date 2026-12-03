@@ -1,22 +1,11 @@
-/** net/PacketHooks.cpp: packet interception at the raw wire format.
- * Hooks NetworkSystem::_sendInternal and the server's IncomingPacketEvent
- * handler, the narrowest current points where a packet exists as plaintext
- * bytes and as exactly one packet. Higher, at Packet::write, would require
- * reserializing; lower, at the peers, would mean unbatching and fighting
- * compression. Both directions carry the same leading unsigned varint header:
- * bits 0..9 are the packet id, bits 10..11 the sender sub client id, and
- * bits 12..13 the receiver. The bridge decodes it, hands the body to
- * subscribers, then re-encodes from PierPacketEdit on the way back, so a caller
- * never touches varint framing. Outbound, the decoded id is cross-checked
- * against packet.getId(); a mismatch means the layout assumption no longer
- * holds on this BDS, and it is logged before the packet passes through. The
- * rule that everything runs on the server thread does not apply:
- * enableAsyncFlush exists and the send path is reachable from more than one
- * place. The registry sits behind a shared_mutex and dispatch takes a
- * shared_ptr snapshot before releasing it, so a callback may register or
- * unregister itself mid-dispatch and an entry released by another thread is not
- * pulled away. Detours install lazily, are never unpatched, and route back to
- * origin on one atomic read while idle. */
+/** net/PacketHooks.cpp: intercepts plaintext incoming and outgoing packets.
+ * The bridge decodes the leading varint into packet and subclient ids, passes
+ * the body to subscribers, then re-encodes edits. Outbound ids are checked
+ * against packet.getId(); mismatches are logged and passed through.
+ * enableAsyncFlush allows concurrent sends, so dispatch snapshots entries
+ * under a shared mutex before callbacks run. Detours install lazily, stay
+ * patched, and route to origin while idle.
+ */
 #ifndef PIER_BUILD_CLIENT
 
 #include <array>

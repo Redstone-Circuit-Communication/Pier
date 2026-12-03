@@ -2,25 +2,15 @@
 
 #include <cstdint>
 
-/** cell_confine.h: whether two coordinates count as the same grid cell.
- * DimRule::PistonPush applies to a whole dimension, while keeping flying
- * machines, pistons and actors inside one cell needs a decision by boundary:
- * pushing inside a cell is fine and only crossing is blocked. A plot world is
- * one use of this and not its definition, the same way Grid in dimension_spec.h
- * is: a showcase world confining each exhibit and a city world confining each
- * block want the same rule. The grid convention is the one dimension_spec.h
- * states, and the two must agree for a dimension that has both, since a
- * confinement boundary that does not fall on a visible gap is invisible. The
- * decision happens inside PistonBlockActor::_checkAttachedBlocks and
- * Actor::move on the engine tick path, so asking the mod side across the ABI
- * each time is out of the question; the geometry and the merge relations are
- * pushed over instead. Ownership must match the mod side exactly: a cell
- * interior belongs to that cell; a seam belongs to the west or north cell when
- * that cell declares the merge; a junction to the north-west cell when all four
- * edges of the surrounding 2x2 are merged; everything else to no cell. A
- * mismatch blocks an owner on ground they merged themselves: placing by hand
- * works, a piston cannot. A dimension with no registered grid must not notice
- * these hooks at all, and without a grid sameArea always returns true. */
+/** cell_confine.h: grid-cell boundary confinement.
+ * It extends the dimension_spec.h grid and merge convention with per-boundary
+ * piston and actor checks. Geometry and merge relations are pushed over the
+ * ABI because the hooks run on the engine tick path.
+ * Cell ownership must match the mod: interiors belong to their cell, merged
+ * seams to the west or north owner, and a fully merged junction to the
+ * northwest owner. With no registered grid, hooks have no effect and sameArea
+ * returns true.
+ */
 namespace pier::dimensions {
 /** The grid coordinates of one cell. Isomorphic to the cell id on the mod side.
  */

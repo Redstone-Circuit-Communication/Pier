@@ -4,8 +4,8 @@ Pier's API is listed binding by binding.
 
 | Binding | Brought in with | Functions and methods | Types | Constants |
 |---|---|---|---|---|
-| [Rust](rust/index.md) | `use levilamina::...` | 987 | 122 | 117 |
-| [Go](go/index.md) | `import "github.com/Maskviva/pier/bindings/go/levilamina"` | 901 | 82 | 495 |
+| [Rust](rust/index.md) | `use levilamina::...` | 989 | 122 | 117 |
+| [Go](go/index.md) | `import "github.com/Maskviva/pier/bindings/go/levilamina"` | 903 | 83 | 495 |
 | [Zig](zig/index.md) | `@import("levilamina")` | 831 | 112 | 24 |
 | [C++](cpp/index.md) | `#include "sdk/abi.h"` | 229 | 42 | 501 |
 

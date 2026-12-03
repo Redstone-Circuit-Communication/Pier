@@ -19,7 +19,7 @@ PKG = os.path.join(ROOT, PKG_REL)
 
 TYPE_PAGES = {
     "GamingStatus": "core", "TaskID": "core", "Mod": "core", "Loader": "core", "Unloader": "core",
-    "Context": "core", "Logger": "core", "NotProvidedError": "core",
+    "Context": "core", "Logger": "core", "NotProvidedError": "core", "LoadedMod": "core",
     "Priority": "events", "Event": "events", "Listener": "events", "ListenerHandle": "events",
     "CommandOutput": "commands", "Permission": "commands", "Invocation": "commands",
     "ParamType": "commands", "Overload": "commands", "CommandBuilder": "commands",

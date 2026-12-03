@@ -258,21 +258,11 @@ bool api_get_block(int32_t dim, int32_t x, int32_t y, int32_t z, void *ctx,
   PIER_API_GUARD_END
 }
 
-/**
- * A native block write, not /execute in ... run setblock. What the command path
- * costs: failure is a bare bool with no reason, so a misspelled block name, an
- * unloaded dimension and a coordinate in an ungenerated chunk all look the
- * same; every write goes through command parsing, a permission check and origin
- * construction, while one bulk edit touches hundreds of thousands of blocks;
- * update flags cannot be controlled, so not producing drops while pasting is
- * inexpressible; and the side effects are visible to command events and to the
- * log. BlockSource::setBlock is used directly, the same path as
- * api_edit_set_block_nbt. blockSpec accepts both forms: minecraft:stone or
- * stone takes the default state, while {name:"minecraft:stone",states:{...}} is
- * full serialized NBT and runs the engine version upgrade table. An
- * unrecognized block name returns false rather than quietly filling in a
- * placeholder the way getDefaultBlockState does, which would let a fill with a
- * misspelled name wipe an entire area. */
+/** Writes a block through BlockSource without command parsing.
+ * blockSpec accepts a name for the default state or serialized NBT, which runs
+ * the engine upgrade table. Unknown names return false instead of resolving to
+ * a placeholder, so a typo cannot silently replace a large area.
+ */
 bool api_set_block(int32_t dim, int32_t x, int32_t y, int32_t z,
                    PierStr blockSpec) {
   PIER_API_GUARD_BEGIN

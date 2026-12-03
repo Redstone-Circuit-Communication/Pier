@@ -4,8 +4,8 @@ Pier 的接口按四个绑定分别列出。
 
 | 绑定 | 引用方式 | 函数和方法 | 类型 | 常量 |
 |---|---|---|---|---|
-| [Rust](rust/index.md) | `use levilamina::...` | 987 | 122 | 117 |
-| [Go](go/index.md) | `import "github.com/Maskviva/pier/bindings/go/levilamina"` | 901 | 82 | 495 |
+| [Rust](rust/index.md) | `use levilamina::...` | 989 | 122 | 117 |
+| [Go](go/index.md) | `import "github.com/Maskviva/pier/bindings/go/levilamina"` | 903 | 83 | 495 |
 | [Zig](zig/index.md) | `@import("levilamina")` | 831 | 112 | 24 |
 | [C++](cpp/index.md) | `#include "sdk/abi.h"` | 229 | 42 | 501 |
 

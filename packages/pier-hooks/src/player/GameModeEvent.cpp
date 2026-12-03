@@ -1,21 +1,9 @@
-/** hooks/player/GameModeEvent.cpp: the synthetic, cancellable
- * "PlayerChangeGameModeEvent".
- * Applying a mode only on join and on a dimension change misses the /gamemode,
- * command block and scoreboard trigger paths that follow. The hook point is the
- * virtual ServerPlayer::$setPlayerGameType: every player on a server host is a
- * ServerPlayer, and a detour on the Player base is skipped whenever the
- * override does not call it. A subscriber setting the mode back from its
- * callback does not self-trigger, since the target mode is then inside the
- * allowed set and the decision is idempotent. A re-entry gate is added anyway,
- * so a subscriber that judges the target mode disallowed cannot recurse into
- * the engine until it crashes, with a stack of identical frames and nothing in
- * the log. Re-entry passes straight through. Cancelling means not calling
- * origin, the server sends no change packet and the client realigns within a
- * tick. Payload {eventId, x, y, z, dim, from, to, _player:{...}}. from and to
- * carry the
- * ::GameType integers verbatim, -1 Undefined, 0 Survival, 1 Creative, 2
- * Adventure, 5 Default, 6 Spectator, and are not translated into a numbering of
- * this layer, because such a table would diverge from the engine. */
+/** Synthetic cancellable PlayerChangeGameModeEvent.
+ * ServerPlayer::$setPlayerGameType covers commands, command blocks and
+ * scoreboard changes. Re-entry passes through; cancellation skips origin and
+ * the client realigns within a tick. Payload mode values are the engine's
+ * ::GameType integers (-1, 0, 1, 2, 5 and 6), not a separate numbering.
+ */
 #include "pier/hooks/hook_events.h"
 
 #include <string>

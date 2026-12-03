@@ -4129,6 +4129,29 @@ ABI 那一侧用毫秒，所以这里换算一次。超过 `u64` 毫秒的时长
 
 服务器层面的信息。`prop` 取自 `sys::PIER_SRV_*`。
 
+## c2c1b5c2d6
+
+>  Returns the mods root directory path where LeviLamina loads mods from.
+>
+>  This is typically `"C:\BDS\mods"` on Windows or `/path/to/server/mods` on Linux.
+>  Mods can use this to construct paths to their own directories dynamically
+>  instead of hardcoding `"plugins/"` or `"mods/"`.
+
+返回 LeviLamina 加载模组所使用的 mods 根目录路径。
+
+ Windows 通常为 `C:\BDS\mods`，Linux 通常为 `/path/to/server/mods`。模组可据此动态拼出自己的目录，避免硬编码 `plugins/` 或 `mods/`。
+
+## a3759748b4
+
+>  Lists all currently loaded Pier mods with their name, version, and directory.
+>
+>  Returns a vector of `LoadedMod` structs. This allows mods to discover other
+>  loaded mods and their locations at runtime.
+
+列出当前已加载的所有 Pier 模组及其名称、版本和目录。
+
+ 返回由 `LoadedMod` 结构体组成的向量，供模组在运行时查询其他已加载模组及其位置。
+
 ## 8a587c3c05
 
 >  The network protocol version of the server, derived from the running build's

@@ -373,7 +373,8 @@ bool (*get_mods_root)(void* ctx, PierStrSink sink);
 - 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
 - 表内序号：第 221 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Go：[`Raw.GetModsRoot`](../go/raw.md#Raw.GetModsRoot)
+    - Rust：[`Host::mods_root`](../rust/host.md#Host.mods_root)
+    - Go：[`ModsRoot`](../go/server.md#ModsRoot)、[`Raw.GetModsRoot`](../go/raw.md#Raw.GetModsRoot)
 
 ### `list_loaded_mods` {#list_loaded_mods}
 
@@ -391,7 +392,8 @@ bool (*list_loaded_mods)(void* ctx, PierStrSink sink);
 - 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
 - 表内序号：第 222 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Go：[`Raw.ListLoadedMods`](../go/raw.md#Raw.ListLoadedMods)
+    - Rust：[`Host::loaded_mods`](../rust/host.md#Host.loaded_mods)
+    - Go：[`LoadedMods`](../go/server.md#LoadedMods)、[`Raw.ListLoadedMods`](../go/raw.md#Raw.ListLoadedMods)
 
 ## `PierSysInfoProp` {#PierSysInfoProp}
 

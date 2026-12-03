@@ -1,20 +1,10 @@
-/** hooks/world/UseItemOnEvent.cpp: the synthetic, cancellable
- * "PlayerUseItemOnEvent". Spawn eggs, buckets, flint and steel, ender pearls
- * and item-driven block placement all reach the world through
- * GameMode::useItemOn, so protection watching only interact and place events
- * lets every one of them through with nothing logged. The dimension rule layer
- * deliberately does not block them either: Spawner::spawnMob allows a spawn
- * whose source is neither natural nor a spawner, because placing a mob on
- * purpose in a creative world is ordinary play. That judgement holds as a world
- * rule and does not hold as a permission check, which needs to know whose claim
- * this is, so this only reports and the mod decides. Cancelling returns an
- * InteractionResult with both bits cleared: no block placed, no mob spawned, no
- * bucket emptied, and the item is not consumed. Payload {eventId, x, y, z, dim,
- * face, item, isFirstEvent, _player:{...}}. x, y and z are truncated to
- * integers, because LL reflection serializes a BlockPos as a JSON array.
- * isFirstEvent passes through verbatim: holding right-click repeats this call
- * many times per second and a subscriber uses it to tell the first from the
- * repeats. */
+/** Synthetic cancellable PlayerUseItemOnEvent at GameMode::useItemOn.
+ * Spawn eggs, buckets, fire starters, pearls and item placement pass through
+ * this call, beyond ordinary interact/place events. It reports the actor for
+ * permission checks; dimension rules allow intentional non-natural spawns.
+ * Cancellation clears both InteractionResult bits. Payload coordinates are
+ * integers and isFirstEvent passes through for held-use repeats.
+ */
 #include "pier/hooks/hook_events.h"
 
 #include <string>

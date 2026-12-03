@@ -512,21 +512,10 @@ std::unique_ptr<WorldGenerator> SpecDimension::createGenerator(
   return gen;
 }
 
-/*
- * The four chunk-upgrade overrides do nothing, and that is the whole of them.
- *
- * They exist to bring a chunk written by an older BDS up to the current storage
- * version, and a dimension of this kind has no such chunk: it is created by
- * this host on the version that is running, so everything in it was written by
- * that version.
- *
- * They used to reinterpret_cast this object to OverworldDimension and call the
- * overworld's exported thunks. A live server fastfailed on a chunk worker
- * inside those bodies a third of a second after a player entered the dimension,
- * on a control-flow guard failure: an indirect call through a value that is not
- * a function. Whatever those bodies read, it was not what this object holds
- * there. Doing nothing is not a workaround for that; it is what the correct
- * answer was all along here.
+/* The four chunk-upgrade overrides are empty because this dimension is
+ * created by the running BDS version and has no older-format chunks.
+ * Calling OverworldDimension thunks on this object used the wrong layout and
+ * fastfailed on a chunk worker after a player entered the dimension.
  */
 void SpecDimension::upgradeLevelChunk(ChunkSource &, LevelChunk &,
                                       LevelChunk &) {}

@@ -1,21 +1,10 @@
-/** hooks/engine/TickStats.cpp: TPS and MSPT measured the way a server monitor
- * expects.
- *
- * mTickDeltaTime, which get_tick_delta_time exposes, is the wall-clock period
- * of the last frame as measured by a Stopwatch in TickDeltaTimeManagerProxy,
- * sleep included. Its reciprocal is one noisy sample of the frame rate and not
- * a tick rate: it reads above 20 on roughly half the frames, keeps reading 20
- * while the world is frozen, and disagrees with the tick warp in both
- * directions.
- *
- * Two detours on Level::$tick replace that. The outer one at Highest priority
- * records per frame the wall time since the previous frame and the time inside
- * origin(). The inner one at Lowest priority counts each Level::tick that
- * really runs, the only count that stays right under warp (N ticks per frame)
- * and freeze (none). TPS is real ticks over wall time in a sliding window, MSPT
- * is time inside the tick over real ticks. Both install at bootstrap and stay,
- * since a query needs history. The idle cost is two steady_clock reads and a
- * few stores per frame. Server thread only.
+/** TPS and MSPT tracking across tick warp and freeze.
+ * TickDeltaTimeManagerProxy measures wall-frame period including sleep; its
+ * reciprocal is frame rate, not tick rate. Highest-priority Level::$tick tracks
+ * frame time and time in origin(); Lowest priority counts actual ticks.
+ * A sliding window reports TPS as ticks per wall time and MSPT as tick time
+ * per tick. Hooks install at bootstrap and stay; server-thread idle cost is two
+ * steady_clock reads and a few stores per frame.
  */
 #include <array>
 #include <chrono>

@@ -215,6 +215,18 @@ type TaskID uint64
 
 TaskID names a scheduled task, for Cancel.
 
+## `LoadedMod` {#LoadedMod}
+
+```go
+type LoadedMod struct {
+    Name    string // The mod's name from its manifest
+    Version string // The mod's version string
+    Dir     string // The mod's installation directory
+}
+```
+
+LoadedMod describes a loaded Pier mod.
+
 ## `Mod` {#Mod}
 
 ```go

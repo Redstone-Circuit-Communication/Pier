@@ -1,20 +1,8 @@
-/**
- * pier-lane/Lane.cpp: the same-toolchain fast lane.
- *
- * service_call has the shape (name, UTF-8) -> UTF-8, the greatest common
- * divisor across languages. Between two mods in one language it serializes on
- * every decision, loses all type information inside the string, and turns a
- * misspelled field name into "this player has no permission". This lane serves
- * one case, where both sides came out of the same toolchain build, so the
- * C-layout function tables in the two cdylibs are byte-identical and a pointer
- * can be handed over directly.
- *
- * The host takes part for the reason Bus.cpp gives, one step further: Bus risks
- * a dangling callback pointer, this risks a whole dangling function table. It
- * provides a never-freed liveness cell on the host heap that FreeLibrary cannot
- * reach, so reading it after an unload stays legal, and a release call for
- * every outstanding lease at unload, before FreeLibrary. It interprets no byte
- * of data or vtable.
+/** pier-lane/Lane.cpp: direct calls between compatible mod DLLs.
+ * service_call serializes each call as UTF-8 and loses type information; this
+ * lane passes C-layout function tables when both sides use the same toolchain.
+ * A host-owned liveness cell survives DLL unload, and outstanding leases are
+ * released before FreeLibrary. The host does not interpret data or vtables.
  */
 #include <atomic>
 #include <chrono>

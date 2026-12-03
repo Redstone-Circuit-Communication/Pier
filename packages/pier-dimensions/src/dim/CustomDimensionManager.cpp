@@ -1,19 +1,8 @@
-/**
- * CustomDimensionManager.cpp: the whole of dimension registration.
- * Five orderings and tests that must not be violated, each implemented where it
- * says:
- *  1. The authority is the engine NameIdStore, not
- * VanillaDimensions::DimensionMap or the factory map. Updating only the latter
- * two makes registration return 3 while teleporting fails.
- *  2. The factory closure must be in place before native registration,
- * otherwise the registry gains an entry pointing at nothing.
- *  3. The id is allocated by the engine, never from customDimensionMap.size(),
- * since one failed config load puts the runtime id out of step with the config.
- *  4. A broken SNBT in the config must not continue past the entry: dropping
- * the id means the next boot allocates a new one and every player's saved
- * DimensionId is invalidated on the spot.
- *  5. VanillaDimensions::Undefined() is never rewritten; the engine uses that
- * sentinel itself. The native path only: a failed registration is a failure.
+/** CustomDimensionManager.cpp owns custom dimension registration.
+ * Registration uses the engine NameIdStore, installs the factory first, and
+ * reads ids back from native registration so saved dimensions keep their ids.
+ * Invalid config data or failed registration must not leave a saved id behind;
+ * the engine's Undefined() sentinel remains reserved.
  */
 #include "pier/dimensions/dim/custom_dimension_manager.h"
 
@@ -789,15 +778,11 @@ CustomDimensionManager::addDimension(std::string const &dimName,
   };
   bindFactory();
 
-  // 3. The id is allocated only by native registration. From BDS 26.20 the
-  //    DimensionManager carries its own NameIdStore, the engine persists the id
-  //    into the save, and getOrCreateDimension recognizes nothing else. The
-  //    MoreDimensions style fake-dimension path, allocating an id locally,
-  //    touching only DimensionMap and the factory map, and rewriting
-  //    Undefined() into something that looks like a real id, builds no
-  //    dimension on 26.20 and corrupts the engine's own comparisons against
-  //    Undefined(). A failed registration throws, which the GUARD in Slots.cpp
-  //    turns into -1.
+  // 3. Native registration alone allocates ids. Since BDS 26.20 the engine
+  //    persists them in NameIdStore; locally allocated ids are ignored by
+  //    getOrCreateDimension. The old fake-dimension path updated only maps and
+  //    could overwrite Undefined(). Registration failure throws; Slots.cpp's
+  //    GUARD converts it to -1.
 
   // Height and client sky both come from the stored payload, through the same
   // two readers the SpecDimension base constructor uses. When the two consumers

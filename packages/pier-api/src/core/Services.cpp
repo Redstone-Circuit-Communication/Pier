@@ -1,19 +1,9 @@
-/** core/Services.cpp: the cross-mod service registry, a request and answer
- * call. It is the opposite of the one-way broadcast in Bus.cpp on every axis:
- * exactly one provider per name, nobody registered is an error the caller must
- * handle, and the return value is the entire point. Two providers answering
- * plot:can is an ambiguous answer the caller cannot choose between, so
- * registration is exclusive and a second registrant is refused loudly. Letting
- * the later one win silently would make the answer depend on mod load order.
- * ModHost::unload calls FreeLibrary, so holding another mod's function pointer
- * means waiting for the next call to crash, in the caller, with nothing in the
- * log pointing at the mod that left. The host therefore owns the table, entries
- * are numbered by ticket, and the call path holds a weak_ptr<HostedMod> and
- * rechecks immediately before the call. request and reply are opaque UTF-8
- * agreed out of band. service_call is synchronous, runs the provider in place
- * and has no timeout, since a timeout would hand back a wrong answer while the
- * provider keeps running. Cycles end on the depth limit and a self-call is
- * refused.
+/** core/Services.cpp: synchronous cross-mod request and reply.
+ * The host owns ticketed registrations and permits one provider per name.
+ * Calls revalidate a weak mod reference immediately before invoking it, so an
+ * unload cannot leave a dangling function pointer. Requests and replies are
+ * opaque UTF-8 agreed out of band. Calls run the provider in place without a
+ * timeout; self-calls are refused and cycles stop at the nesting limit.
  */
 #include <cstdint>
 #include <memory>

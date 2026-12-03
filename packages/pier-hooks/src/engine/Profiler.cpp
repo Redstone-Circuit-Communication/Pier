@@ -1,19 +1,11 @@
-/** hooks/engine/Profiler.cpp: MSPT sampling broken down by subsystem.
- *
- * profile_begin(ticks) arms a sampling window of N level ticks and
- * profile_take() polls for the finished report as SNBT. Five timing detours
- * cover level_tick, dimension_tick, redstone, chunk_blocks and block_entities,
- * and all follow the lifetime rules of hook_events.h: installed together on the
- * first profile_begin, unpatched again as a set only when one of the five fails
- * to attach, and taking a fast-path branch while unarmed.
- *
- * The times are inclusive wall-clock times from steady_clock: dimension_tick
- * runs inside level_tick, and the redstone and chunk buckets run inside
- * dimension_tick. They are reported side by side and are not meant to sum. The
- * level_tick detour sits at Lowest priority, innermost, so one call is one real
- * Level::tick: a priority outside the TickControl detour wraps its whole warp
- * loop instead, putting N ticks under one sample. A window counts real ticks,
- * so none finishes while the world is frozen.
+/** MSPT sampling by subsystem.
+ * profile_begin(ticks) starts a window; profile_take() returns its report as
+ * SNBT. Five detours time level_tick, dimension_tick, redstone, chunk_blocks
+ * and block_entities. They attach as a set on first begin and are removed if
+ * any attachment fails; unarmed detours take a fast path.
+ * Times are inclusive steady-clock durations, so nested buckets are not added.
+ * Lowest priority samples each real Level::tick; frozen worlds do not advance
+ * the window, and a TickControl warp loop does not count as one tick.
  */
 #include <chrono>
 #include <cstdint>

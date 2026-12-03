@@ -1,19 +1,9 @@
 /** core/Bus.cpp: the cross-mod event bus.
- *
- * The table belongs to the host. The intuitive design, where mod A exports
- * subscribe and mod B hands over a callback, cannot be made safe:
- * ModHost::unload calls FreeLibrary, so once B is unloaded A holds a function
- * pointer into an unmapped dylib and the next publish crashes with no
- * diagnostics. Every asynchronous surface here answers that the same way. The
- * host owns the table, entries are numbered by ticket, and the firing path
- * holds a weak_ptr<HostedMod> and revalidates immediately before the call.
- *
- * topic and payload are opaque UTF-8 agreed out of band. Two cycle gates of
- * different shapes apply: a mod never receives its own publish, and a nesting
- * depth limit catches A to B to A, dropping the innermost publish and logging
- * once. Subscribers are snapshotted under the lock and every callback runs
- * after it is released, since a subscriber that re-enters while the lock is
- * held deadlocks the server thread.
+ * The host owns ticketed subscriptions; each callback revalidates a weak mod
+ * reference before calling it, so unload cannot leave a dangling function
+ * pointer. Publish rejects self-delivery and excessive nesting, snapshots under
+ * the lock, then invokes callbacks after releasing it. Topics and payloads are
+ * opaque UTF-8 agreed out of band.
  */
 #include <algorithm>
 #include <cstdint>

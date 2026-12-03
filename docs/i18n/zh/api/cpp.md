@@ -2248,11 +2248,29 @@ IClientInstance::getTopScreenName
 
 sarg：文本。GuiData::displayClientMessage
 
+## ce0e500882
+
+> sarg: text. GuiData::setTitle is not exported by the client target.
+
+sarg 为文本。当前客户端目标未导出 GuiData::setTitle，因此该动作返回 false。
+
+## c01cb76c72
+
+> sarg: text. GuiData::setSubtitle is not exported by the client target.
+
+sarg 为文本。当前客户端目标未导出 GuiData::setSubtitle，因此该动作返回 false。
+
 ## 0bde63d220
 
 > sarg: text. GuiData::setActionBarMessage
 
 sarg：文本。GuiData::setActionBarMessage
+
+## e8442fbe42
+
+> sarg: text. GuiData::showTipMessage is not exported by the client target.
+
+sarg 为文本。当前客户端目标未导出 GuiData::showTipMessage，因此该动作返回 false。
 
 ## 884340bffa
 
@@ -2283,6 +2301,18 @@ a：非零时禁用游戏输入。IClientInstance::setDisableInput
 > IClientInstance::requestLeaveGame(true, false): leaves the world for the menus, asynchronously
 
 IClientInstance::requestLeaveGame(true, false)：离开世界回到菜单，异步完成
+
+## e465aec1b2
+
+> sarg: message, optionally followed by subtitle after a newline. GuiData::showPopupNotice is not exported by the client target.
+
+sarg 为消息，可在换行后附加副标题。当前客户端目标未导出 GuiData::showPopupNotice，因此该动作返回 false。
+
+## 89a5b914e2
+
+> sarg: text. GuiData::displayDevConsoleMessage is not exported by the client target.
+
+sarg 为文本。当前客户端目标未导出 GuiData::displayDevConsoleMessage，因此该动作返回 false。
 
 ## a84fd30eda
 
@@ -2513,6 +2543,22 @@ sarg：主题，可以为空。`IClientInstance::navigateToHowToPlayScreen`
 > tick ran in the window. Server thread only.
 
 最近 `window_seconds` 秒（1 到 60，超出范围会被截断）里，每一刻在 `Level::tick` 内花费的毫秒数的平均值。这是服务器计算所用的时间，不含帧与帧之间空闲的休眠；健康的服务器读数是几毫秒，只有满负荷时才接近 50。窗口内一刻都没有运行时返回 -1.0。只能在服务器线程调用。
+
+## b6a05e0d36
+
+> Returns the mods root directory path, such as "C:\BDS\mods" on Windows.
+> This is the directory where LeviLamina loads mods from (ll::mod::getModsRoot()).
+> Returns false for a null sink.
+
+返回模组根目录路径，如 Windows 上的 "C:\BDS\mods"。这是 LeviLamina 加载模组的目录（ll::mod::getModsRoot()）。回调为空时返回 false。
+
+## 267b8a8b69
+
+> Enumerates all currently loaded pier mods. For each mod, calls sink with SNBT
+> containing {name:"mod_name",version:"1.0.0",dir:"C:/BDS/mods/mod_name"}.
+> Returns false for a null sink.
+
+枚举当前所有已加载的 Pier 子模组。对每个模组调用回调，传入 SNBT 格式的信息：{name:"mod_name",version:"1.0.0",dir:"C:/BDS/mods/mod_name"}。回调为空时返回 false。
 
 ## 1688a0352b
 
@@ -3042,6 +3088,16 @@ KvDb：线程安全（内部有互斥锁）。路径限定在模组自己的数�
 > yet.
 
 按 options.txt 里的键通过 `sink` 读取一个选项，sink 只调用一次。键未知、sink 为空、或者客户端还没有实例时返回 false，sink 不会被调用。
+
+## d191c2718b
+
+> Writes the option that stores `key`, passing `value` to Option::load, the parser
+> options.txt is read with. Returns false for an unknown key or a client that has no
+> instance yet. Option::canModify has no client export, so the setter cannot check
+> whether an option is locked. The engine keeps what it can parse and reports nothing,
+> so a caller that needs to know reads the key back. The host does not write options.txt.
+
+写入保存着 key 的选项，把 value 交给 Option::load，也就是读取 options.txt 时使用的解析器。键不存在或客户端尚未初始化时返回 false。当前客户端目标未导出 Option::canModify，因此无法检查选项是否被锁定。引擎会保留能解析的内容但不报告结果；需要确认时请再读取该键。宿主不会自行写入 options.txt。
 
 ## 7834bf4d7a
 
@@ -3781,6 +3837,12 @@ bool pier_main(const PierApi* api, PierModHandle self,
 > Appended: tick statistics
 
 追加：刻的统计
+
+## 5f2c95c594
+
+> Host information. Thread-safe.
+
+宿主信息。线程安全。
 
 ## e4f5de8e98
 
@@ -6335,61 +6397,3 @@ UTF-8 字符串视图。它是一个显式的 {指针, 长度} 结构体，没�
 > Actor sink (list_actors).
 
 实体回调（`list_actors`）。
-
-## d191c2718b
-
-> Writes the option that stores key, passing value to Option::load, the parser
-> options.txt is read with. Returns false for an unknown key or a client that has no
-> instance yet. Option::canModify has no client export, so the setter cannot check
-> whether an option is locked. The engine keeps what it can parse and reports nothing,
-> so a caller that needs to know reads the key back. The host does not write options.txt.
-
-写入保存着 key 的选项，把 value 交给 Option::load，也就是读取 options.txt 时使用的解析器。键不存在或客户端尚未初始化时返回 false。当前客户端目标未导出 Option::canModify，因此无法检查选项是否被锁定。引擎会保留能解析的内容但不报告结果；需要确认时请再读取该键。宿主不会自行写入 options.txt。
-## ce0e500882
-
-> sarg: text. GuiData::setTitle is not exported by the client target.
-
-sarg 为文本。当前客户端目标未导出 GuiData::setTitle，因此该动作返回 false。
-## c01cb76c72
-
-> sarg: text. GuiData::setSubtitle is not exported by the client target.
-
-sarg 为文本。当前客户端目标未导出 GuiData::setSubtitle，因此该动作返回 false。
-## e8442fbe42
-
-> sarg: text. GuiData::showTipMessage is not exported by the client target.
-
-sarg 为文本。当前客户端目标未导出 GuiData::showTipMessage，因此该动作返回 false。
-## e465aec1b2
-
-> sarg: message, optionally followed by subtitle after a newline.
-> GuiData::showPopupNotice is not exported by the client target.
-
-sarg 为消息，可在换行后附加副标题。当前客户端目标未导出 GuiData::showPopupNotice，因此该动作返回 false。
-## 89a5b914e2
-
-> sarg: text. GuiData::displayDevConsoleMessage is not exported by the client target.
-
-sarg 为文本。当前客户端目标未导出 GuiData::displayDevConsoleMessage，因此该动作返回 false。
-
-## b6a05e0d36
-
-> Returns the mods root directory path, such as "C:\BDS\mods" on Windows.
-> This is the directory where LeviLamina loads mods from (ll::mod::getModsRoot()).
-> Returns false for a null sink.
-
-返回模组根目录路径，如 Windows 上的 "C:\BDS\mods"。这是 LeviLamina 加载模组的目录（ll::mod::getModsRoot()）。回调为空时返回 false。
-
-## 267b8a8b69
-
-> Enumerates all currently loaded pier mods. For each mod, calls sink with SNBT
-> containing {name:"mod_name",version:"1.0.0",dir:"C:/BDS/mods/mod_name"}.
-> Returns false for a null sink.
-
-枚举当前所有已加载的 Pier 子模组。对每个模组调用回调，传入 SNBT 格式的信息：{name:"mod_name",version:"1.0.0",dir:"C:/BDS/mods/mod_name"}。回调为空时返回 false。
-
-## 5f2c95c594
-
-> Host information. Thread-safe.
-
-宿主信息。线程安全。

@@ -1,19 +1,8 @@
-/** runtime/CommandEvents.cpp: the command event provider, server only.
- * The emitters of ExecutingCommandEvent and ExecutedCommandEvent are in the
- * dynamic registry, but LeviLamina dispatches these two only to typed
- * listeners, so a DynamicListener attached to them receives nothing. They are
- * therefore spliced into resolution as an event provider (spi §5) with
- * covers_registry = true, since replacing the registry path repairs it rather
- * than shadowing it and must not warn. The typed listener is built by hand and
- * registered under the real id resolved from the registry. Both event types
- * live in an inline namespace, ll::event::inline command, so the id
- * getEventId<T> computes carries a "command::" segment while the LL emitter is
- * registered under the de-inlined name, ll::event::ExecutingCommandEvent, which
- * /pier events shows. emplaceListener<T> looks up and attaches by the former
- * and therefore fails. Building a Listener<T> by hand and using the
- * non-template addListener keeps the typed callback, which reads the player and
- * the command text straight from the CommandContext origin, and fixes the id
- * mismatch.
+/** runtime/CommandEvents.cpp: provider for command execution events.
+ * LeviLamina registers these events but dispatches them only to typed
+ * listeners, so dynamic listeners receive nothing. This provider builds typed
+ * listeners with the canonical registered ids; inline namespaces make
+ * getEventId<T> differ from those ids. The provider covers the registry path.
  */
 #ifndef PIER_BUILD_CLIENT
 
@@ -80,21 +69,11 @@ std::string resolveRegistryName(std::string_view canonical) {
   return {};
 }
 
-/** The canonical name of the command a line invokes, or empty when the registry
- *  does not know it. `/w`, `/tell` and `/msg` are one command behind three
- * names, so a gate keyed on the raw first word refuses one spelling and passes
- * two.
- *
- *  Read off mAliases and mSignatures rather than through
- *  CommandRegistry::getCommandName. That one is MCAPI, so its address is
- * resolved out of the BDS binary at the call; when the address is absent
- * LeviLamina raises, and that lands in a CRT fastfail (0xC0000409) rather than
- * a C++ exception. A fastfail is not catchable, so `catch (...)` around it does
- *  nothing and the server leaves with no log. The two maps are plain public
- *  members: reading them needs no symbol.
- *
- *  `/execute ... run <command>` still reports `execute`, since the inner
- * command is parsed after this event is decided. */
+/** Returns the canonical command name for a line, or empty if unknown.
+ * It reads aliases and signatures directly; the MCAPI lookup may fastfail when
+ * its address is unavailable. `/execute ... run` still reports `execute`,
+ * because the inner command is parsed after this event.
+ */
 std::string commandVerb(std::string const &line) {
   auto reg = ll::service::getCommandRegistry();
   if (!reg)

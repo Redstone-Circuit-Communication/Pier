@@ -34,20 +34,12 @@ namespace native {
  *  open. */
 bool available();
 
-/**
- * Registers a dimension and returns the id the engine gave it. A name the
- * engine already knows is returned as it stands; for a new name the definition
- * and the factory go in with a suggested id and the id is read back off the
- * Dimension.
+/** Registers a dimension and returns its engine-assigned id.
+ * A known name returns its existing id. For a new name, `preferred` suggests a
+ * free id to preserve saved chunks; `taken` must not contain it. `bindFactory`
+ * installs the caller's closure after native registration.
  *
- * `preferred` is the id this dimension already holds, suggested when free so it
- * keeps the number its saved chunks are under; `taken` must not contain it.
- * `bindFactory` puts the caller's closure into the engine factory map, and is
- * called after `_registerCustomDimensionWithFactory`, which registers a factory
- * of the engine's own over whatever was there.
- *
- * @return        the engine's id, or nullopt when the definition group cannot
- * be read, the definition is refused, or the instance cannot be built
+ * @return The engine id, or nullopt if registration or construction fails.
  */
 std::optional<int> registerCustomDimension(
     std::string const &name, int minY, int maxY, GeneratorType gen,

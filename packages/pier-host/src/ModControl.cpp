@@ -1,20 +1,9 @@
-/**
- * ModControl.cpp: runtime load, unload and reload of pier mods, and the /pier
- * command that drives them.
- *
- * Three constraints shape this file. First, LeviLamina has no public runtime
- * load API. loadMod, unloadMod, enableMod and disableMod on ModManagerRegistry
- * are all private and only the inherited protected ModManager interface is
- * reachable, wrapped in ModHost::controlLoad and controlUnload. A mod brought
- * up here lives in this manager's own table and not in the LeviLamina
- * dependency graph, so dependency checking reads manifests directly. Second, no
- * dll is copied. A reload is a state reset that reruns pier_main and rereads
- * config, not a hot code swap. Replacing a rebuilt dll goes through unload,
- * rebuild, load, and that path is subject to Windows FreeLibrary reference
- * counting, see checkImageSwapped(). Third, reload is open only to mods
- * declaring "reload_safe": true, and unload is refused while dependents exist
- * unless
- * --cascade is given.
+/** Runtime load, unload and reload of Pier mods and the /pier command.
+ * LeviLamina's manager operations are private, so ModHost wraps its protected
+ * interface. These mods live outside the dependency graph; checks read their
+ * manifests. Reload reruns pier_main and config but does not swap DLLs. A
+ * rebuilt DLL must be unloaded before loading again. Only reload_safe mods may
+ * reload; dependent mods require --cascade to unload.
  */
 #include "pier/host/mod_control.h"
 

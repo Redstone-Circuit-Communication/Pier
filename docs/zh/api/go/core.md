@@ -215,6 +215,18 @@ type TaskID uint64
 
 一个定时任务的名字，供 `Cancel` 使用。
 
+## `LoadedMod` {#LoadedMod}
+
+```go
+type LoadedMod struct {
+    Name    string // The mod's name from its manifest
+    Version string // The mod's version string
+    Dir     string // The mod's installation directory
+}
+```
+
+LoadedMod 描述一个已加载的 Pier 模组。
+
 ## `Mod` {#Mod}
 
 ```go

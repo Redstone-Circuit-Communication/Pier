@@ -189,6 +189,35 @@ Information at the server level. `prop` comes from `sys::PIER_SRV_*`.
 - Return type: `Result<String>`
 - Slots: [`server_info_str`](../cpp/server.md#server_info_str)
 
+### `Host::mods_root` {#Host.mods_root}
+
+```rust
+pub fn mods_root(&self) -> Result<String>
+```
+
+Returns the mods root directory path where LeviLamina loads mods from.
+
+This is typically `"C:\BDS\mods"` on Windows or `/path/to/server/mods` on Linux.
+Mods can use this to construct paths to their own directories dynamically
+instead of hardcoding `"plugins/"` or `"mods/"`.
+
+- Return type: `Result<String>`
+- Slots: [`get_mods_root`](../cpp/server.md#get_mods_root)
+
+### `Host::loaded_mods` {#Host.loaded_mods}
+
+```rust
+pub fn loaded_mods(&self) -> Result<Vec<LoadedMod>>
+```
+
+Lists all currently loaded Pier mods with their name, version, and directory.
+
+Returns a vector of `LoadedMod` structs. This allows mods to discover other
+loaded mods and their locations at runtime.
+
+- Return type: `Result<Vec<LoadedMod>>`
+- Slots: [`list_loaded_mods`](../cpp/server.md#list_loaded_mods)
+
 ### `Host::protocol_version` {#Host.protocol_version}
 
 ```rust

@@ -6,10 +6,10 @@ Module `github.com/Maskviva/pier/bindings/go`, package `levilamina`. The pages a
 
 | Page | Functions and methods | Types | Constants |
 |---|---|---|---|
-| [Core](core.md) | 13 | 8 | 4 |
+| [Core](core.md) | 13 | 9 | 4 |
 | [Events](events.md) | 11 | 4 | 5 |
 | [Commands](commands.md) | 23 | 10 | 28 |
-| [Server, ticks and system information](server.md) | 28 | 0 | 14 |
+| [Server, ticks and system information](server.md) | 30 | 0 | 14 |
 | [World](world.md) | 33 | 7 | 0 |
 | [Bulk world editing](edit.md) | 3 | 0 | 0 |
 | [Players](player.md) | 123 | 6 | 88 |

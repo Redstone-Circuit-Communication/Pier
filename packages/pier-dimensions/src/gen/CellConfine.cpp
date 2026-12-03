@@ -1,22 +1,9 @@
-/**
- * CellConfine.cpp: grid cell boundary confinement. Grid table, merge graph,
- * actor interception. The design is in cell_confine.h; three implementation
- * trades are added here. The lock follows the judgement DimensionRules.cpp
- * makes: writes happen on registration or a merge change, reads on the tick
- * path, and one Actor::move already runs bounding box intersection, block
- * queries and damage decisions, so an uncontended mutex vanishes into that
- * noise. What saves work is the outermost atomic count: with no dimension
- * registering a grid, no lock is taken. Reaching for a lock-free structure
- * because reads dominate is a feeling, not a measurement. The group root cache
- * is cleared whole with no invalidation analysis: the merge table arrives as a
- * whole-table replacement (see setCellMerges) and one edge can fuse two groups
- * of hundreds of cells, so no cheap incremental answer exists. Clearing is
- * O(1). The group walk is bounded at 4096 like the mod side, but hitting the
- * bound behaves differently on purpose: the mod side deduplicates a title and
- * takes what it reached, while this is a protection decision, and an unfinished
- * walk means not knowing whether two cells share a group, which must be
- * refused. Otherwise merging past 4096 cells would switch the confinement off
- * entirely. */
+/** CellConfine.cpp implements grid ownership and actor boundary checks.
+ * Writes occur on registration or merge changes. An atomic grid count avoids
+ * locking when no dimension uses a grid; otherwise tick reads take one mutex.
+ * The root cache clears when the merge table is replaced. Walks stop at 4096;
+ * an incomplete protection check refuses rather than guessing cell ownership.
+ */
 #include "pier/dimensions/gen/cell_confine.h"
 
 #include <atomic>

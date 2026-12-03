@@ -1,20 +1,8 @@
-/**
- * MemoryOperators.cpp: makes this mod use the unified LeviLamina allocation
- * operators.
- *
- * Without this translation unit LeviLamina refuses to load Pier and reports
- * that the unified allocation operators are not in use. That error appears
- * after the whole build has succeeded, past compile, prelink, link and
- * packaging, and relates to no compile-time check.
- *
- * BDS, LeviLamina and each mod link their own CRT, so memory allocated on one
- * heap and freed on another is heap corruption, and Pier exists precisely to
- * let memory cross those boundaries in event payloads, command output and
- * service replies. Contract §3 states the interface discipline; this #define is
- * its precondition at the allocator level. Nothing references this translation
- * unit explicitly, which is what contract §1 rule 4 protects by requiring
- * set_kind("object"). It lives in pier-host because the allocator is a
- * process-wide choice.
+/** Uses LeviLamina's unified allocation operators for this process.
+ * BDS, LeviLamina and mods link separate CRT heaps, so allocating in one and
+ * freeing in another corrupts memory. Event payloads, command output and
+ * service replies cross those boundaries. Keep this unreferenced translation
+ * unit in an object package so its global operators are linked.
  */
 
 // Must come before the include. This macro is the switch in that header between

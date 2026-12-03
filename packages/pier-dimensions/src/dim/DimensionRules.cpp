@@ -1,19 +1,8 @@
-/**
- * DimensionRules.cpp: behavior rules that apply per dimension.
- * A Bedrock gamerule is one value for the whole server: keeping mobs out of a
- * creative plot world means doMobSpawning=false, which also empties the
- * survival world on the same server. The functions that do the work are hooked
- * instead, such as Spawner::spawnMob and Explosion::explode. Each reaches a
- * BlockSource, directly or through the object it works on, that yields a
- * dimension id, so the decision really is per dimension. The rule table is
- * sparse by dimension id and a miss goes straight to origin(). These hooks are
- * installed globally, by the first rule set, and never change the behavior of a
- * dimension nobody set a rule for; a rule set on a vanilla dimension is
- * enforced too. Fifteen hook points cover twelve rules. SpawnMonster,
- * SpawnAnimal and SpawnSpawner share Spawner::spawnMob, ExplodeBlocks and
- * MobGriefing share Explosion::explode, PistonPush and PistonCrossCell share
- * PistonBlockActor::_checkAttachedBlocks, FireSpread has four, and MobGriefing
- * has four more. EntityCrossCell is in CellConfine.cpp.
+/** DimensionRules.cpp applies behavior rules per dimension.
+ * Hooks read the dimension id from BlockSource and consult a sparse rule table;
+ * a miss calls origin(), preserving vanilla behavior. Fifteen hook points cover
+ * twelve rules, with shared hooks for related actions. EntityCrossCell is
+ * implemented in CellConfine.cpp.
  */
 #include "pier/dimensions/dim/dimension_rules.h"
 
@@ -524,21 +513,14 @@ LL_TYPE_INSTANCE_HOOK(DimRuleFarmlandHook, ll::memory::HookPriority::Normal,
 
 //  Piston movement
 
-/* PistonBlockActor::_checkAttachedBlocks decides whether this extension can
- * carry the attached blocks; false means it cannot, so the piston jams rather
- * than moving them. Blocking here and not the piston itself keeps the piston
- * moving and redstone working, where disabling pistons breaks many
- * contraptions. PistonPush and PistonCrossCell share this hook, the first
- * applying to the whole dimension and the second deciding by boundary; two
- * patches on one symbol would add an indirect jump and an ordering question for
- * nothing. origin(region) must run first: it computes which blocks move, with
- * _attachedBlockWalker filling mAttachedBlocks, and without it there is no list
- * to inspect. Once it returns true, each block is checked so that its current
- * cell and its destination cell are both in the same area as the piston, and
- * one block out of bounds refuses the whole move, because a partial allowance
- * tears a flying machine in half. A refusal leaves mAttachedBlocks alone:
- * returning false is the engine's own cannot-move exit, taken on bedrock or
- * beyond 12 blocks. */
+/* PistonBlockActor::_checkAttachedBlocks decides whether attached blocks can
+ * move; refusing here jams the piston without disabling redstone. PistonPush
+ * and PistonCrossCell share this hook. Call origin(region) first to populate
+ * mAttachedBlocks, then check each block's current and destination cells.
+ * If any block crosses the permitted area, refuse the whole move. The engine's
+ * false path leaves mAttachedBlocks unchanged and also handles bedrock or the
+ * 12-block limit.
+ */
 LL_TYPE_INSTANCE_HOOK(DimRulePistonHook, ll::memory::HookPriority::Normal,
                       PistonBlockActor, &PistonBlockActor::_checkAttachedBlocks,
                       bool, ::BlockSource &region) {

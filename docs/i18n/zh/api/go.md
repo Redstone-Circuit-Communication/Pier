@@ -130,6 +130,12 @@ LeviLamina 报告的服务器生命阶段。
 
 一个定时任务的名字，供 `Cancel` 使用。
 
+## 65bd2fafdd
+
+> LoadedMod describes a loaded Pier mod.
+
+LoadedMod 描述一个已加载的 Pier 模组。
+
 ## 35fa38391c
 
 > Mod is the lifecycle a Go mod implements. Both steps run on the server thread, and a
@@ -528,6 +534,21 @@ TakeProfile 取出采样报告，SNBT 形式。窗口还没结束、或根本没
 > IsWine reports whether this host runs under Wine.
 
 IsWine 报告这个宿主是否运行在 Wine 下。
+
+## 0df1aa9e4a
+
+> ModsRoot returns the mods root directory path where LeviLamina loads mods from.
+> This is typically "C:\BDS\mods" on Windows. Mods can use this to construct paths
+> to their own directories instead of hardcoding "plugins/" or "mods/".
+
+返回 LeviLamina 加载模组所使用的 mods 根目录路径。
+Windows 通常为 `C:\BDS\mods`，Linux 通常为 `/path/to/server/mods`。模组可据此动态拼出自己的目录，避免硬编码 `plugins/` 或 `mods/`。
+
+## a0dc6f2997
+
+> LoadedMods lists all currently loaded Pier mods with their name, version, and directory.
+
+列出当前已加载的所有 Pier 模组及其名称、版本和目录。
 
 ## c391f84636
 

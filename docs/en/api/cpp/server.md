@@ -360,7 +360,8 @@ Returns the mods root directory path, such as "C:\\BDS\\mods" on Windows. This i
 - Section of abi.h: Host information. Thread-safe.
 - Position in the table: slot 221, counting from 0
 - Callers in each binding:
-    - Go: [`Raw.GetModsRoot`](../go/raw.md#Raw.GetModsRoot)
+    - Rust: [`Host::mods_root`](../rust/host.md#Host.mods_root)
+    - Go: [`ModsRoot`](../go/server.md#ModsRoot), [`Raw.GetModsRoot`](../go/raw.md#Raw.GetModsRoot)
 
 ### `list_loaded_mods` {#list_loaded_mods}
 
@@ -378,7 +379,8 @@ Enumerates all currently loaded pier mods. For each mod, calls sink with SNBT co
 - Section of abi.h: Host information. Thread-safe.
 - Position in the table: slot 222, counting from 0
 - Callers in each binding:
-    - Go: [`Raw.ListLoadedMods`](../go/raw.md#Raw.ListLoadedMods)
+    - Rust: [`Host::loaded_mods`](../rust/host.md#Host.loaded_mods)
+    - Go: [`LoadedMods`](../go/server.md#LoadedMods), [`Raw.ListLoadedMods`](../go/raw.md#Raw.ListLoadedMods)
 
 ## `PierSysInfoProp` {#PierSysInfoProp}
 

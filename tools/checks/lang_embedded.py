@@ -22,12 +22,40 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 EMBED = ROOT / "packages/pier-support/src/LangFiles.cpp"
 REFERENCE = ROOT / "lang/en_US.lang"
 
-ARRAY = re.compile(r"constexpr std::string_view kEnUS\[\] = \{(.*?)\n        \};", re.S)
-LINE = re.compile(r'^\s*"((?:[^"\\]|\\.)*)",\s*$')
+ARRAY = re.compile(r"constexpr std::string_view kEnUS\[\] = \{(.*?)^\s*};", re.S | re.M)
+LITERAL = re.compile(r'"((?:[^"\\]|\\.)*)"')
 
 
 def unescape(s):
     return s.replace('\\"', '"').replace("\\\\", "\\")
+
+
+def array_entries(source):
+    """Read adjacent C++ string literals as one array entry."""
+    entries = []
+    parts = []
+    pos = 0
+    while pos < len(source):
+        while pos < len(source) and source[pos].isspace():
+            pos += 1
+        if pos == len(source):
+            break
+        match = LITERAL.match(source, pos)
+        if not match:
+            raise ValueError("unexpected text in the string array")
+        parts.append(unescape(match.group(1)))
+        pos = match.end()
+        while pos < len(source) and source[pos].isspace():
+            pos += 1
+        if pos < len(source) and source[pos] == ",":
+            entries.append("".join(parts))
+            parts.clear()
+            pos += 1
+        elif pos < len(source) and source[pos] != '\"':
+            raise ValueError("expected an adjacent string literal or comma")
+    if parts:
+        entries.append("".join(parts))
+    return entries
 
 
 def main():
@@ -44,11 +72,11 @@ def main():
         print("    ✗ the kEnUS array was not found in LangFiles.cpp; its shape changed")
         return 1
 
-    lines = []
-    for raw in m.group(1).split("\n"):
-        hit = LINE.match(raw)
-        if hit:
-            lines.append(unescape(hit.group(1)))
+    try:
+        lines = array_entries(m.group(1))
+    except ValueError as exc:
+        print("    ✗ could not read the kEnUS array: %s" % exc)
+        return 1
     embedded = "\n".join(lines) + "\n"
     want = REFERENCE.read_text(encoding="utf-8")
 

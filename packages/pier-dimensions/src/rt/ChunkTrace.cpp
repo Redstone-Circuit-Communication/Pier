@@ -311,21 +311,11 @@ LL_TYPE_INSTANCE_HOOK(
   return ok;
 }
 
-/*  What the client was actually told
- * DimensionDataPacket is the only channel through which a client learns about a
- * custom dimension. It serializes the whole DimensionDefinitionGroup, and from
- * it the client learns which dimensions exist, how tall each is, which
- * generator it uses and what its dimension id is. Without it, or with wrong
- * values inside it, the client can only drop the chunks of that dimension:
- * everything is fine on the server and the player sees nothing. What to check
- * here:
- *   - whether the custom dimension is in the list at all; absent means the
- * client was never told
- *   - whether the id is right and not -1; -1 means the write-back step had no
- * effect
- *   - whether the height matches dimension_height.h and the pair passed to the
- *     Dimension constructor exactly; a mismatch means the client allocates its
- *     buffer at the wrong height and every subchunk is off */
+/* DimensionDataPacket tells the client which custom dimensions exist, their
+ * ids, heights and generators. Missing or incorrect data makes the client drop
+ * those chunks. The trace checks presence, id (not -1), and height against both
+ * dimension_height.h and the Dimension constructor's range.
+ */
 LL_TYPE_INSTANCE_HOOK(
     DimensionDataPacketWriteTraceHook, HookPriority::Normal,
     DimensionDataPacket,
@@ -357,21 +347,11 @@ LL_TYPE_INSTANCE_HOOK(
   origin(stream);
 }
 
-/*
- * Which subchunks the client asks for, and why it is no longer printed.
- *
- * Two observed data sets: on dim=0, the control that renders correctly, the
- * client requests indices -4..19 and every one succeeds. On dim=1000 it
- * requests -24..-32, every one out of range. That dimension has terrain at
- * -4..4, and the constant difference of 28 means one side treats the bottom as
- * subchunk -28, y = -448.
- *
- * SubChunkRequestPacket keeps only mSerializationMode in 26.32. The position
- * list, the offset list, the center, the count and the absolute-positions flag
- * are all gone, and those five were the whole of what this printed. The reply
- * trace below still reports what came back, so a numbering mismatch shows as a
- * run of IndexOutOfBounds replies without the request that provoked them beside
- * it.
+/* Observed requests: dimension 0 asks for -4..19 and succeeds; dimension 1000
+ * asks for -24..-32 despite terrain at -4..4, an offset of 28 subchunks.
+ * LeviLamina 26.32 exposes only serialization mode from SubChunkRequestPacket;
+ * its position, offset, center, count and absolute-position fields are gone,
+ * so reply traces cannot identify the request that caused a mismatch.
  */
 
 LL_TYPE_INSTANCE_HOOK(
@@ -400,21 +380,11 @@ LL_TYPE_INSTANCE_HOOK(
   origin(stream);
 }
 
-/*
- * The subchunk reply: what the server answered when the client asked for
- * terrain. Modern Bedrock sends a chunk in two steps. LevelChunkPacket carries
- * only the fact that a chunk column exists plus the subchunk request limit,
- * with no block data, and the client builds an empty column from it. The client
- * then asks for each subchunk with SubChunkRequestPacket and the server answers
- * with SubChunkPacket, which is where the block data crosses. Step one
- * succeeding while the columns stay empty is exactly what makes a chunk look
- * the same color as the void. Each entry of a SubChunkPacket carries its own
- * result code. Success(1) and SuccessAllAir(6) are normal.
- * LevelChunkDoesntExist(2) means the server cannot find that column.
- * WrongDimension(3) means the dimension does not match, the one a custom
- * dimension is most likely to hit. PlayerDoesntExist(4) means the player index
- * is stale. IndexOutOfBounds(5) means the subchunk y index is outside the
- * dimension height range. */
+/* LevelChunkPacket announces a column and request limit; the client then asks
+ * for each subchunk and SubChunkPacket carries the blocks. Reply codes identify
+ * failures: 1 and 6 are success; 2 means missing column, 3 wrong dimension,
+ * 4 stale player and 5 an out-of-range subchunk index.
+ */
 LL_TYPE_INSTANCE_HOOK(
     SubChunkPacketWriteTraceHook, HookPriority::Normal, SubChunkPacket,
     static_cast<void (SubChunkPacket::*)(::BinaryStream &) const>(

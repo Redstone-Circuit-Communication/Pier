@@ -1,20 +1,8 @@
-/** core/Enrich.cpp: event payload enrichment, resolving reflection pointer
- * stubs into fields a consumer can read.
- *
- * serializeRefObj in LL emits a {_type_:"Player", _pointer_:<i64>} stub for
- * every reference field it cannot serialize. Such a stub is useless across the
- * ABI: the pointer is valid only in this process and the type name is a C++
- * static type.
- *
- * The test matches any Actor shape, not "Player" alone. The inheritance chain
- * decides the static type of self: PlayerEvent emits Player, MobEvent emits
- * Mob, ActorEvent emits Actor. So ActorHurtEvent and MobDieEvent carry "Actor"
- * in the stub even when the subject is a player. Matching "Player" alone would
- * inject neither _player nor dim, and a consumer reading a missing dim as 0
- * treats every event in a custom dimension as the overworld, so land protection
- * allows everything elsewhere and logs nothing. Only addresses in the live
- * player table are dereferenced, because a mob may be destroyed within the same
- * tick, so an Actor stub outside the table is left alone.
+/** core/Enrich.cpp: turns reflection pointer stubs into ABI fields.
+ * LeviLamina serializes unhandled reference fields as a C++ type and process
+ * pointer, neither of which can cross the ABI. The matcher accepts Actor-family
+ * stubs regardless of their static type and dereferences only addresses in the
+ * live player table; other stubs remain untouched.
  */
 #include "pier/api/bridge.h"
 

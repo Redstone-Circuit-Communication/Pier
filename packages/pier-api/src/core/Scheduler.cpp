@@ -28,21 +28,15 @@
 #include "pier/support/module.h"
 
 namespace pier::api_impl {
-/*  Task table accounted per mod
- * A scheduled task is a raw function pointer into a mod dylib. If the mod is
- * unloaded before it fires, firing jumps into freed memory. The legacy
- * `schedule` and `schedule_after` slots never learn who scheduled a task, so
- * the mod-scoped slots below register every task in the host's own table first.
- *
- * The discipline matches form callbacks. The executor closure captures a
- * weak_ptr<HostedMod> and an integer ticket, never the callback itself. A
- * missing ticket, a missing mod or a disabled mod each mean the dylib is not
- * touched.
- *
- * The CancellableCallback returned by executeAfter is deliberately not held.
- * Dropping its last reference from inside its own invocation destroys the
- * running std::function. Letting the timer expire against a dead ticket costs
- * one empty wakeup instead. */
+/* Task table accounted per mod
+ * A scheduled task is a raw function pointer into a mod DLL. Unloading it
+ * before firing would jump into freed memory, so mod-scoped slots register each
+ * task in the host table before scheduling it.
+ * The executor holds a weak mod reference and ticket, not the callback. Missing
+ * tickets or disabled mods are dropped. The timer callback is not retained:
+ * releasing its last reference during invocation would destroy the running
+ * function; an expired ticket costs one empty wakeup instead.
+ */
 namespace {
 struct PendingTask {
   HostedMod *mod = nullptr; // Identity comparison only, never dereferenced

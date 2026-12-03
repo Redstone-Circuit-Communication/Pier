@@ -173,6 +173,28 @@ IsWine reports whether this host runs under Wine.
 - Return type: `(bool, error)`
 - Slots: [`sys_is_wine`](../cpp/server.md#sys_is_wine)
 
+### `ModsRoot` {#ModsRoot}
+
+```go
+func ModsRoot() (string, error)
+```
+
+ModsRoot returns the mods root directory path where LeviLamina loads mods from. This is typically "C:\\BDS\\mods" on Windows. Mods can use this to construct paths to their own directories instead of hardcoding "plugins/" or "mods/".
+
+- Return type: `(string, error)`
+- Slots: [`get_mods_root`](../cpp/server.md#get_mods_root)
+
+### `LoadedMods` {#LoadedMods}
+
+```go
+func LoadedMods() ([]LoadedMod, error)
+```
+
+LoadedMods lists all currently loaded Pier mods with their name, version, and directory.
+
+- Return type: `([]LoadedMod, error)`
+- Slots: [`list_loaded_mods`](../cpp/server.md#list_loaded_mods)
+
 ### `ServerBdsVersion` {#ServerBdsVersion}
 
 ```go

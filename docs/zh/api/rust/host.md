@@ -167,6 +167,32 @@ pub fn server_info(&self, prop: i32) -> Result<String>
 - 返回值类型：`Result<String>`
 - 对应槽位：[`server_info_str`](../cpp/server.md#server_info_str)
 
+### `Host::mods_root` {#Host.mods_root}
+
+```rust
+pub fn mods_root(&self) -> Result<String>
+```
+
+返回 LeviLamina 加载模组所使用的 mods 根目录路径。
+
+ Windows 通常为 `C:\BDS\mods`，Linux 通常为 `/path/to/server/mods`。模组可据此动态拼出自己的目录，避免硬编码 `plugins/` 或 `mods/`。
+
+- 返回值类型：`Result<String>`
+- 对应槽位：[`get_mods_root`](../cpp/server.md#get_mods_root)
+
+### `Host::loaded_mods` {#Host.loaded_mods}
+
+```rust
+pub fn loaded_mods(&self) -> Result<Vec<LoadedMod>>
+```
+
+列出当前已加载的所有 Pier 模组及其名称、版本和目录。
+
+ 返回由 `LoadedMod` 结构体组成的向量，供模组在运行时查询其他已加载模组及其位置。
+
+- 返回值类型：`Result<Vec<LoadedMod>>`
+- 对应槽位：[`list_loaded_mods`](../cpp/server.md#list_loaded_mods)
+
 ### `Host::protocol_version` {#Host.protocol_version}
 
 ```rust

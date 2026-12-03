@@ -12,7 +12,6 @@ import (
 	"runtime/cgo"
 	"strings"
 	"time"
-	"unsafe"
 )
 
 // GamingStatus is the server's life stage, as LeviLamina reports it.
@@ -103,7 +102,7 @@ func ModsRoot() (string, error) {
 	col := &collector{}
 	h := cgo.NewHandle(col)
 	defer h.Delete()
-	ok := bool(C.piergo_call_get_mods_root(api, unsafe.Pointer(&h), C.PierStrSink(C.goPierStrSinkBridge)))
+	ok := bool(C.piergo_call_get_mods_root(api, handle(uintptr(h)), C.piergo_str_sink()))
 	if !ok || len(col.items) == 0 {
 		return "", errors.New("host could not read mods root directory")
 	}
@@ -125,7 +124,7 @@ func LoadedMods() ([]LoadedMod, error) {
 	col := &collector{}
 	h := cgo.NewHandle(col)
 	defer h.Delete()
-	ok := bool(C.piergo_call_list_loaded_mods(api, unsafe.Pointer(&h), C.PierStrSink(C.goPierStrSinkBridge)))
+	ok := bool(C.piergo_call_list_loaded_mods(api, handle(uintptr(h)), C.piergo_str_sink()))
 	if !ok {
 		return nil, errors.New("host could not list loaded mods")
 	}

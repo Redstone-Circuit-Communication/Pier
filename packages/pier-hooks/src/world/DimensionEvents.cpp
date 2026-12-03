@@ -1,21 +1,10 @@
-/** hooks/world/DimensionEvents.cpp: the synthetic "PlayerChangeDimensionEvent".
- * Without it a mod can only poll the dimension and compare, which misses every
- * transfer it did not start itself: a portal, another mod's teleport, /execute
- * in. Features conditioned on a player changing world then fail silently in
- * exactly those cases. Level::requestPlayerChangeDimension is the single funnel
- * for every transfer and the ChangeDimensionRequest carries source, target and
- * whether a portal caused it, so one hook covers all of it. The event
- * dispatches before origin, while the player is still in the old dimension,
- * which is what makes saving the inventory of the world being left work.
- * Cancellable and redirectable. Cancelling skips origin and drops the request,
- * safe because nothing is mutated yet. Redirecting rewrites mToDimensionId and
- * mToLocation before origin, so the engine runs the transfer itself; a
- * subscriber must not teleport from its callback instead, which re-enters here
- * while the player still stands in the portal. Payload {eventId, from, to,
- * to_x, to_y, to_z, use_portal, respawn, _player:{...}}. ll::TypedStorage of a
- * scalar is that scalar, through the partial specialization in
- * ll/api/base/Alias.h, so mUsePortal is a plain bool while mToLocation is
- * wrapped and needs get(). Reaching for get() uniformly does not compile. */
+/** Synthetic PlayerChangeDimensionEvent at the single transfer funnel.
+ * It dispatches before origin while the player is still in the old dimension.
+ * Cancellation drops the untouched request; redirecting changes its target id
+ * and location for the engine to apply. Subscribers must not teleport from the
+ * callback, which would re-enter the hook. Scalar TypedStorage fields are plain
+ * values; wrapped fields such as mToLocation require get().
+ */
 #include "pier/hooks/hook_events.h"
 
 #include <string>
