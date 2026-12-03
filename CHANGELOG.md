@@ -8,6 +8,13 @@ BDS 1.26.20. The ABI carries its own version, currently v2, which moves far more
 
 ## [Unreleased]
 
+### Changed
+
+- **The Windows build and C++ formatting helpers are now `scripts/build.bat` and
+  `scripts/format-cpp.bat`.** The build defaults to incremental and keeps repository updates,
+  compile-database generation, and full rebuilds opt-in; the formatter uses `.clang-format` to
+  format changed files or check without editing.
+
 ## [26.60.1-Pre]
 
 Targets BDS 1.26.60 and LeviLamina 26.60.7 for the 26.60.1-Pre release. The Pier ABI remains v2.
@@ -15,7 +22,7 @@ Targets BDS 1.26.60 and LeviLamina 26.60.7 for the 26.60.1-Pre release. The Pier
 ### Added
 
 - **New host information APIs.** `get_mods_root` returns the mods directory path (such as "C:\BDS\mods"), and `list_loaded_mods` enumerates all currently loaded Pier mods with their name, version, and directory. These allow mods to dynamically discover their installation paths instead of hardcoding "plugins/" or "mods/".
-- **A shared C++ formatting profile and build helper.** .clang-format defines the repository style, and uild.bat generates compile_commands.json and runs the server build with clang-cl.
+- **A shared C++ formatting profile and build helper.** `.clang-format` defines the repository style, and `scripts/build.bat` builds Pier with `clang-cl`.
 
 ### Changed
 

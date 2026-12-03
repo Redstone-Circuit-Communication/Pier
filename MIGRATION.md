@@ -506,6 +506,13 @@ one direction only: adding the `ledger-covers-tree` check caught 31 of them at o
 
 ---
 
+## 26.60.1-Pre: build and format scripts
+
+| File | What it is |
+|---|---|
+| `build.bat` → `scripts/build.bat` | the Windows server/client build entry point; configures only the requested target, defaults to incremental builds, and reports failures with their exit code |
+| `scripts/fmtcppcode.ps1` → `scripts/format-cpp.bat` | the C/C++ formatter using `.clang-format`, defaulting to changed files with an optional format check |
+
 ## The fixes from the first compile on a real machine (2026-08-30)
 
 `build.bat`, meaning MSVC 2022 with xmake, and `cargo clippy --workspace -- -D warnings`

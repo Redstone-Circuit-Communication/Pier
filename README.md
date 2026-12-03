@@ -213,6 +213,21 @@ xmake f --toolchain=clang-cl --target_type=server && xmake   # the host, pier.dl
 cargo build --release                                        # the Rust binding and the examples
 ```
 
+On Windows, `scripts/build.bat` initializes Visual Studio 2022 and LLVM and builds
+the server incrementally by default. Pass `client` to build the client, or `--rebuild` to force
+a full rebuild. Updating package repositories and regenerating `compile_commands.json` are
+available explicitly through `--update-repo` and `--project` rather than being repeated on
+every build.
+
+`scripts/format-cpp.bat` formats C/C++ files using the checked-in `.clang-format`:
+
+```bat
+.\scripts\format-cpp.bat
+.\scripts\format-cpp.bat --check
+.\scripts\format-cpp.bat --all
+.\scripts\format-cpp.bat packages/pier-api/src/runtime/SysInfo.cpp
+```
+
 The host builds with `clang-cl` (CI installs LLVM 21.1.8), and `xmake.lua` selects it for every
 target. MSVC's `cl` stops on LeviLamina's `EventCoordinatorPimpl.h` with C2491, and the two files
 that hook that function end in an `#error` under any other compiler.
