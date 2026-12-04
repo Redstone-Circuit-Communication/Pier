@@ -9,7 +9,6 @@ import "C"
 
 import (
 	"fmt"
-	"runtime/cgo"
 	"unsafe"
 )
 
@@ -51,9 +50,9 @@ func RegisterCommand(name, description string, permission Permission, fn func(*I
 	if api == nil || !bool(C.piergo_has_register_command(api)) {
 		return notProvided("register_command")
 	}
-	h := cgo.NewHandle(fn)
-	if !bool(C.piergo_call_register_command(api, self, str(name), str(description), C.int32_t(permission), C.piergo_command_cb(), handle(uintptr(h)))) {
-		h.Delete()
+	h := registerCallback(fn)
+	if !bool(C.piergo_call_register_command(api, self, str(name), str(description), C.int32_t(permission), C.piergo_command_cb(), handle(h))) {
+		forgetCallback(h)
 		return fmt.Errorf("registering /%s failed: another mod may already own that name", name)
 	}
 	return nil

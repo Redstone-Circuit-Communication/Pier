@@ -54,7 +54,7 @@ ScheduleAfter runs fn on the server thread once d has passed, under the same own
 func Cancel(task TaskID) (bool, error)
 ```
 
-Cancel voids a task that has not run. It reports false for a task that already ran, was cancelled, or is not this mod's. The function itself is released when the process ends, so cancelling in bulk on a hot path leaks.
+Cancel voids a task that has not run. It reports false for a task that already ran, was cancelled, or is not this mod's. A confirmed cancellation also releases its callback.
 
 - Parameters:
     - task : `TaskID`

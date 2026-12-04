@@ -16,7 +16,11 @@ import (
 
 //export pier_main
 func pier_main(a *C.PierApi, s C.PierModHandle, out *C.PierModVTable) C.bool {
-	return C.bool(enter(a, s, out))
+	ok := enter(a, s, out)
+	if !ok {
+		retireCallbacks()
+	}
+	return C.bool(ok)
 }
 
 //export piergoOnEnable
@@ -33,22 +37,26 @@ func piergoOnDisable(instance unsafe.Pointer) C.bool {
 func piergoOnUnload(instance unsafe.Pointer) C.bool {
 	u, isUnloader := current.(Unloader)
 	if !isUnloader {
+		retireCallbacks()
 		return C.bool(true)
 	}
-	return C.bool(runStage("on_unload", u.Unload))
+	ok := runStage("on_unload", u.Unload)
+	// The host can refuse unload when this callback returns false; preserve
+	// registrations then, and release their closures only after a successful step.
+	if ok {
+		retireCallbacks()
+	}
+	return C.bool(ok)
 }
 
 //export piergoTask
 func piergoTask(user unsafe.Pointer) {
 	var ok bool
 	defer recoverTo(&ok, "a scheduled task")
-	// Deleted before the task runs and inside the recover: Delete panics on a handle that
-	// is not valid, and a panic deferred past the recover would unwind into the host.
-	h := cgo.Handle(uintptr(user))
-	fn, isFunc := h.Value().(func())
-	h.Delete()
-	if isFunc {
-		fn()
+	// Taking the token before dispatch makes duplicate and late task calls harmless.
+	value, found := takeCallback(user)
+	if state, ok := value.(*scheduledCallback); found && ok {
+		state.run()
 	}
 }
 
@@ -56,8 +64,9 @@ func piergoTask(user unsafe.Pointer) {
 func piergoEvent(user unsafe.Pointer, id C.PierStr, snbt C.PierStr, writeCtx unsafe.Pointer, writeBack C.PierStrSink) {
 	var ok bool
 	defer recoverTo(&ok, "an event callback")
-	fn, isFunc := cgo.Handle(uintptr(user)).Value().(func(*Event))
-	if !isFunc {
+	value, found := callbackValue(user)
+	fn, isFunc := value.(func(*Event))
+	if !found || !isFunc {
 		return
 	}
 	ev := &Event{ID: goString(id), SNBT: goString(snbt)}
@@ -79,8 +88,9 @@ func piergoEvent(user unsafe.Pointer, id C.PierStr, snbt C.PierStr, writeCtx uns
 func piergoCommand(user unsafe.Pointer, args C.PierStr, origin C.PierStr, ctx unsafe.Pointer, ok C.PierStrSink, fail C.PierStrSink) {
 	var done bool
 	defer recoverTo(&done, "a command callback")
-	fn, isFunc := cgo.Handle(uintptr(user)).Value().(func(*Invocation))
-	if !isFunc {
+	value, found := callbackValue(user)
+	fn, isFunc := value.(func(*Invocation))
+	if !found || !isFunc {
 		return
 	}
 	fn(&Invocation{Args: goString(args), Origin: goString(origin), ctx: ctx, ok: ok, fail: fail})
@@ -147,8 +157,9 @@ func piergoPacket(user unsafe.Pointer, ev *C.PierPacketEvent, edit *C.PierPacket
 	verdict := C.int32_t(0)
 	var ok bool
 	defer recoverTo(&ok, "a packet hook")
-	fn, isFunc := cgo.Handle(uintptr(user)).Value().(func(*PacketCall) PacketVerdict)
-	if !isFunc || ev == nil {
+	value, found := callbackValue(user)
+	fn, isFunc := value.(func(*PacketCall) PacketVerdict)
+	if !found || !isFunc || ev == nil {
 		return verdict
 	}
 	call := &PacketCall{edit: edit, rctx: replaceCtx, rsink: replace, Event: PacketEvent{
@@ -159,8 +170,11 @@ func piergoPacket(user unsafe.Pointer, ev *C.PierPacketEvent, edit *C.PierPacket
 		SenderSubID: uint8(ev.sender_sub_id),
 		TargetSubID: uint8(ev.target_sub_id),
 	}}
-	if ev.body != nil && ev.body_len > 0 {
-		call.Event.Body = C.GoBytes(unsafe.Pointer(ev.body), C.int(ev.body_len))
+	if ev.body_len > 0 {
+		if ev.body == nil {
+			panic("host passed a null packet body with nonzero length")
+		}
+		call.Event.Body = C.GoBytes(unsafe.Pointer(ev.body), C.int(checkedCIntLength(uint64(ev.body_len))))
 	}
 	verdict = C.int32_t(fn(call))
 	return verdict
@@ -170,8 +184,10 @@ func piergoPacket(user unsafe.Pointer, ev *C.PierPacketEvent, edit *C.PierPacket
 func piergoConn(user unsafe.Pointer, connID C.uint64_t, address C.PierStr, opened C.bool) {
 	var ok bool
 	defer recoverTo(&ok, "a connection hook")
-	if fn, isFunc := cgo.Handle(uintptr(user)).Value().(func(uint64, string, bool)); isFunc {
-		fn(uint64(connID), goString(address), bool(opened))
+	if value, found := callbackValue(user); found {
+		if fn, isFunc := value.(func(uint64, string, bool)); isFunc {
+			fn(uint64(connID), goString(address), bool(opened))
+		}
 	}
 }
 
@@ -179,8 +195,10 @@ func piergoConn(user unsafe.Pointer, connID C.uint64_t, address C.PierStr, opene
 func piergoKey(user unsafe.Pointer, action C.PierKeyAction, impact C.PierFocusImpact) {
 	var ok bool
 	defer recoverTo(&ok, "a key binding")
-	if fn, isFunc := cgo.Handle(uintptr(user)).Value().(func(bool, int32)); isFunc {
-		fn(action == 1, int32(impact))
+	if value, found := callbackValue(user); found {
+		if fn, isFunc := value.(func(bool, int32)); isFunc {
+			fn(action == 1, int32(impact))
+		}
 	}
 }
 
@@ -190,8 +208,9 @@ func piergoGenerate(user unsafe.Pointer, req *C.PierChunkRequest) C.int32_t {
 	// host writes air and says so.
 	var ok bool
 	defer recoverTo(&ok, "a terrain generator")
-	fill, isFunc := cgo.Handle(uintptr(user)).Value().(func(*ChunkRequest) bool)
-	if !isFunc || req == nil {
+	value, found := callbackValue(user)
+	fill, isFunc := value.(func(*ChunkRequest) bool)
+	if !found || !isFunc || req == nil {
 		return 0
 	}
 	height := int(req.height)
@@ -241,8 +260,11 @@ func piergoKvSink(ctx unsafe.Pointer, key, value C.PierStr) {
 func piergoBytesSink(ctx unsafe.Pointer, data *C.uint8_t, n C.size_t) {
 	var ok bool
 	defer recoverTo(&ok, "a byte sink")
-	if c, isC := cgo.Handle(uintptr(ctx)).Value().(*bytesCollector); isC && data != nil {
-		c.data = append(c.data, C.GoBytes(unsafe.Pointer(data), C.int(n))...)
+	if c, isC := cgo.Handle(uintptr(ctx)).Value().(*bytesCollector); isC && n > 0 {
+		if data == nil {
+			panic("host passed a null byte buffer with nonzero length")
+		}
+		c.data = append(c.data, C.GoBytes(unsafe.Pointer(data), C.int(checkedCIntLength(uint64(n))))...)
 	}
 }
 
@@ -250,11 +272,10 @@ func piergoBytesSink(ctx unsafe.Pointer, data *C.uint8_t, n C.size_t) {
 func piergoFormResult(user unsafe.Pointer, result C.PierStr) {
 	var ok bool
 	defer recoverTo(&ok, "a form callback")
-	// The host calls it once, so the handle goes with this call.
-	h := cgo.Handle(uintptr(user))
-	fn, isFunc := h.Value().(func(string))
-	h.Delete()
-	if isFunc {
+	// Taking the callback makes duplicate or late host calls harmless.
+	value, found := takeCallback(user)
+	fn, isFunc := value.(func(string))
+	if found && isFunc {
 		fn(goString(result))
 	}
 }
@@ -265,8 +286,10 @@ func piergoBus(user unsafe.Pointer, topic, payload C.PierStr) C.bool {
 	// the Rust binding. recoverTo leaves veto false.
 	veto := false
 	defer recoverTo(&veto, "a bus subscriber")
-	if fn, isFunc := cgo.Handle(uintptr(user)).Value().(func(string, string) bool); isFunc {
-		veto = fn(goString(topic), goString(payload))
+	if value, found := callbackValue(user); found {
+		if fn, isFunc := value.(func(string, string) bool); isFunc {
+			veto = fn(goString(topic), goString(payload))
+		}
 	}
 	return C.bool(veto)
 }
@@ -275,8 +298,9 @@ func piergoBus(user unsafe.Pointer, topic, payload C.PierStr) C.bool {
 func piergoService(user unsafe.Pointer, name, request C.PierStr, ctx unsafe.Pointer, reply C.PierStrSink) C.bool {
 	var ok bool
 	defer recoverTo(&ok, "a service provider")
-	fn, isFunc := cgo.Handle(uintptr(user)).Value().(func(string) (string, error))
-	if !isFunc {
+	value, found := callbackValue(user)
+	fn, isFunc := value.(func(string) (string, error))
+	if !found || !isFunc {
 		return C.bool(false)
 	}
 	answer, err := callProvider(fn, goString(request))

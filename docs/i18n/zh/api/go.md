@@ -40,13 +40,12 @@
 
 经过 `d` 之后在服务器线程上运行 `fn`，归属规则和 `Schedule` 一样。可以在任何 goroutine 里调用。
 
-## fddbb6d082
+## c2a6abbc45
 
 > Cancel voids a task that has not run. It reports false for a task that already ran, was
-> cancelled, or is not this mod's. The function itself is released when the process ends,
-> so cancelling in bulk on a hot path leaks.
+> cancelled, or is not this mod's. A confirmed cancellation also releases its callback.
 
-作废一个还没运行的任务。已经运行过、已经取消过，或者不属于这个模组的任务返回 false。函数本身要到进程结束才释放，所以在热路径上大量取消会造成泄漏。
+取消一个尚未运行的任务。任务已经运行、已取消或不属于当前模组时返回 false。宿主确认取消后，也会释放对应的回调。
 
 ## 6a1dac5db6
 

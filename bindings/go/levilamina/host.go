@@ -10,7 +10,6 @@ import "C"
 import (
 	"errors"
 	"runtime/cgo"
-	"strings"
 	"time"
 )
 
@@ -45,13 +44,15 @@ func Schedule(fn func()) (TaskID, error) {
 	if api == nil || !bool(C.piergo_has_schedule_for(api)) {
 		return 0, notProvided("schedule_for")
 	}
-	h := cgo.NewHandle(fn)
-	id := uint64(C.piergo_call_schedule_for(api, self, C.piergo_task_cb(), handle(uintptr(h))))
+	state, token := newScheduledCallback(fn)
+	id := uint64(C.piergo_call_schedule_for(api, self, C.piergo_task_cb(), handle(token)))
 	if id == 0 {
-		h.Delete()
+		state.cancel()
 		return 0, errors.New("the host refused the task")
 	}
-	return TaskID(id), nil
+	task := TaskID(id)
+	trackScheduledCallback(task, state)
+	return task, nil
 }
 
 // ScheduleAfter runs fn on the server thread once d has passed, under the same ownership as
@@ -64,23 +65,28 @@ func ScheduleAfter(d time.Duration, fn func()) (TaskID, error) {
 	if ms < 0 {
 		ms = 0
 	}
-	h := cgo.NewHandle(fn)
-	id := uint64(C.piergo_call_schedule_after_for(api, self, C.piergo_task_cb(), handle(uintptr(h)), C.uint64_t(ms)))
+	state, token := newScheduledCallback(fn)
+	id := uint64(C.piergo_call_schedule_after_for(api, self, C.piergo_task_cb(), handle(token), C.uint64_t(ms)))
 	if id == 0 {
-		h.Delete()
+		state.cancel()
 		return 0, errors.New("the host refused the task")
 	}
-	return TaskID(id), nil
+	task := TaskID(id)
+	trackScheduledCallback(task, state)
+	return task, nil
 }
 
 // Cancel voids a task that has not run. It reports false for a task that already ran, was
-// cancelled, or is not this mod's. The function itself is released when the process ends,
-// so cancelling in bulk on a hot path leaks.
+// cancelled, or is not this mod's. A confirmed cancellation also releases its callback.
 func Cancel(task TaskID) (bool, error) {
 	if api == nil || !bool(C.piergo_has_schedule_cancel(api)) {
 		return false, notProvided("schedule_cancel")
 	}
-	return bool(C.piergo_call_schedule_cancel(api, self, C.uint64_t(task))), nil
+	cancelled := bool(C.piergo_call_schedule_cancel(api, self, C.uint64_t(task)))
+	if cancelled {
+		cancelScheduledCallback(task)
+	}
+	return cancelled, nil
 }
 
 // PendingTasks counts this mod's tasks that have not run, which an Unload can check is 0.
@@ -140,34 +146,35 @@ func LoadedMods() ([]LoadedMod, error) {
 }
 
 func parseLoadedModSNBT(snbt string) (LoadedMod, error) {
-	// Parse SNBT: {name:"mod_name",version:"1.0.0",dir:"C:/BDS/mods/mod_name"}
-	extract := func(field string) (string, error) {
-		pattern := field + `:"`
-		start := strings.Index(snbt, pattern)
-		if start == -1 {
+	value, err := ParseSNBT(snbt)
+	if err != nil {
+		return LoadedMod{}, errors.New("malformed loaded mod SNBT: " + err.Error())
+	}
+	if value.Kind != NbtCompound {
+		return LoadedMod{}, errors.New("loaded mod SNBT is not a compound")
+	}
+	read := func(field string) (string, error) {
+		v, ok := value.Map[field]
+		if !ok {
 			return "", errors.New("missing field: " + field)
 		}
-		start += len(pattern)
-		end := strings.Index(snbt[start:], `"`)
-		if end == -1 {
-			return "", errors.New("malformed field: " + field)
+		if v == nil || v.Kind != NbtString {
+			return "", errors.New("field is not a string: " + field)
 		}
-		return snbt[start : start+end], nil
+		return v.Str, nil
 	}
-
-	name, err := extract("name")
+	name, err := read("name")
 	if err != nil {
 		return LoadedMod{}, err
 	}
-	version, err := extract("version")
+	version, err := read("version")
 	if err != nil {
 		return LoadedMod{}, err
 	}
-	dir, err := extract("dir")
+	dir, err := read("dir")
 	if err != nil {
 		return LoadedMod{}, err
 	}
-
 	return LoadedMod{Name: name, Version: version, Dir: dir}, nil
 }
 

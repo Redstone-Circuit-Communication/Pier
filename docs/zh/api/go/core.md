@@ -54,7 +54,7 @@ func ScheduleAfter(d time.Duration, fn func()) (TaskID, error)
 func Cancel(task TaskID) (bool, error)
 ```
 
-作废一个还没运行的任务。已经运行过、已经取消过，或者不属于这个模组的任务返回 false。函数本身要到进程结束才释放，所以在热路径上大量取消会造成泄漏。
+取消一个尚未运行的任务。任务已经运行、已取消或不属于当前模组时返回 false。宿主确认取消后，也会释放对应的回调。
 
 - 参数：
     - task : `TaskID`

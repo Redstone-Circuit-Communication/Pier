@@ -41,12 +41,26 @@ func str(s string) C.PierStr {
 	return C.PierStr{ptr: (*C.char)(unsafe.Pointer(unsafe.StringData(s))), len: C.size_t(len(s))}
 }
 
+const maxCIntLength uint64 = 1<<31 - 1
+
+// checkedCIntLength protects cgo helpers that accept C.int even though Pier's ABI uses
+// size_t. Oversized host data is rejected and caught by the enclosing callback's recoverTo.
+func checkedCIntLength(n uint64) int32 {
+	if n > maxCIntLength {
+		panic("Pier size_t length exceeds the C.int copy limit")
+	}
+	return int32(n)
+}
+
 // goString copies a PierStr into Go memory; the host's bytes are valid only during the call.
 func goString(s C.PierStr) string {
-	if s.ptr == nil || s.len == 0 {
+	if s.len == 0 {
 		return ""
 	}
-	return C.GoStringN(s.ptr, C.int(s.len))
+	if s.ptr == nil {
+		panic("host passed a null PierStr pointer with nonzero length")
+	}
+	return C.GoStringN(s.ptr, C.int(checkedCIntLength(uint64(s.len))))
 }
 
 func logAt(level int32, msg string) {

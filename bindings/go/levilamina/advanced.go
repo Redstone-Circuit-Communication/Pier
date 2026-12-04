@@ -17,6 +17,7 @@ import (
 	"fmt"
 	"runtime/cgo"
 	"strings"
+	"sync"
 	"unsafe"
 )
 
@@ -73,8 +74,9 @@ func (c *PacketCall) Replace(body []byte) {
 // PacketHook is a registered packet or connection hook, kept to remove it.
 type PacketHook struct {
 	h    PacketHookHandle
-	fn   cgo.Handle
+	fn   uintptr
 	conn bool
+	mu   sync.Mutex
 }
 
 // RegisterPacketHook calls fn for every packet in the directions of dirMask, the
@@ -86,10 +88,10 @@ func RegisterPacketHook(dirMask int32, fn func(*PacketCall) PacketVerdict) (*Pac
 	if api == nil || !bool(C.piergo_has_packet_hook_register(api)) {
 		return nil, notProvided("packet_hook_register")
 	}
-	h := cgo.NewHandle(fn)
-	ph := C.piergo_call_packet_hook_register(api, self, C.int32_t(dirMask), C.piergo_packet_cb(), handle(uintptr(h)))
+	h := registerCallback(fn)
+	ph := C.piergo_call_packet_hook_register(api, self, C.int32_t(dirMask), C.piergo_packet_cb(), handle(h))
 	if ph == nil {
-		h.Delete()
+		forgetCallback(h)
 		return nil, errors.New("the packet hook was refused")
 	}
 	return &PacketHook{h: PacketHookHandle{p: unsafe.Pointer(ph)}, fn: h}, nil
@@ -104,11 +106,11 @@ func RegisterPacketHookIDs(dirMask int32, ids []int32, fn func(*PacketCall) Pack
 	if api == nil || !bool(C.piergo_has_packet_hook_register_ids(api)) {
 		return nil, notProvided("packet_hook_register_ids")
 	}
-	h := cgo.NewHandle(fn)
+	h := registerCallback(fn)
 	ph := C.piergo_call_packet_hook_register_ids(api, self, C.int32_t(dirMask), int32sPtr(ids), C.size_t(len(ids)),
-		C.piergo_packet_cb(), handle(uintptr(h)))
+		C.piergo_packet_cb(), handle(h))
 	if ph == nil {
-		h.Delete()
+		forgetCallback(h)
 		return nil, errors.New("the packet hook was refused")
 	}
 	return &PacketHook{h: PacketHookHandle{p: unsafe.Pointer(ph)}, fn: h}, nil
@@ -120,10 +122,10 @@ func RegisterConnHook(fn func(connID uint64, address string, opened bool)) (*Pac
 	if api == nil || !bool(C.piergo_has_packet_conn_hook_register(api)) {
 		return nil, notProvided("packet_conn_hook_register")
 	}
-	h := cgo.NewHandle(fn)
-	ph := C.piergo_call_packet_conn_hook_register(api, self, C.piergo_conn_cb(), handle(uintptr(h)))
+	h := registerCallback(fn)
+	ph := C.piergo_call_packet_conn_hook_register(api, self, C.piergo_conn_cb(), handle(h))
 	if ph == nil {
-		h.Delete()
+		forgetCallback(h)
 		return nil, errors.New("the connection hook was refused")
 	}
 	return &PacketHook{h: PacketHookHandle{p: unsafe.Pointer(ph)}, fn: h, conn: true}, nil
@@ -131,7 +133,12 @@ func RegisterConnHook(fn func(connID uint64, address string, opened bool)) (*Pac
 
 // Unregister removes the hook. Calling it twice is harmless.
 func (p *PacketHook) Unregister() error {
-	if p == nil || p.h.IsZero() {
+	if p == nil {
+		return nil
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.h.IsZero() {
 		return nil
 	}
 	var known bool
@@ -145,7 +152,8 @@ func (p *PacketHook) Unregister() error {
 		return err
 	}
 	p.h = PacketHookHandle{}
-	p.fn.Delete()
+	forgetCallback(p.fn)
+	p.fn = 0
 	if !known {
 		return errors.New("the host did not know this hook")
 	}
@@ -256,7 +264,8 @@ func SetBlocks(dim int32, palette []string, cells []BlockCell, updateFlags int32
 // KeyBinding is a registered client key binding.
 type KeyBinding struct {
 	h  KeyHandle
-	fn cgo.Handle
+	fn uintptr
+	mu sync.Mutex
 }
 
 // RegisterKey binds keys on the client: fn runs with pressed true on press and false on
@@ -265,11 +274,11 @@ func RegisterKey(name string, keyCodes []int32, allowRemap bool, fn func(pressed
 	if api == nil || !bool(C.piergo_has_client_register_key(api)) {
 		return nil, notProvided("client_register_key")
 	}
-	h := cgo.NewHandle(fn)
+	h := registerCallback(fn)
 	kh := C.piergo_call_client_register_key(api, self, str(name), int32sPtr(keyCodes), C.int32_t(len(keyCodes)),
-		C.bool(allowRemap), C.piergo_key_cb(), C.piergo_key_cb(), handle(uintptr(h)))
+		C.bool(allowRemap), C.piergo_key_cb(), C.piergo_key_cb(), handle(h))
 	if kh == nil {
-		h.Delete()
+		forgetCallback(h)
 		return nil, fmt.Errorf("key binding %s was refused", name)
 	}
 	return &KeyBinding{h: KeyHandle{p: unsafe.Pointer(kh)}, fn: h}, nil
@@ -277,7 +286,12 @@ func RegisterKey(name string, keyCodes []int32, allowRemap bool, fn func(pressed
 
 // Unregister stops the binding's callbacks.
 func (k *KeyBinding) Unregister() error {
-	if k == nil || k.h.IsZero() {
+	if k == nil {
+		return nil
+	}
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	if k.h.IsZero() {
 		return nil
 	}
 	known, err := Raw.ClientUnregisterKey(k.h)
@@ -285,7 +299,8 @@ func (k *KeyBinding) Unregister() error {
 		return err
 	}
 	k.h = KeyHandle{}
-	k.fn.Delete()
+	forgetCallback(k.fn)
+	k.fn = 0
 	if !known {
 		return errors.New("the host did not know this key binding")
 	}
@@ -315,10 +330,10 @@ func AddGeneratedDimension(name, spec string, materials, biomes []string, fill f
 	if api == nil || !bool(C.piergo_has_md_add_dimension_generated(api)) {
 		return 0, notProvided("md_add_dimension_generated")
 	}
-	// Never deleted, even when refused: a generator built during the attempt may hold it.
-	h := cgo.NewHandle(fill)
+	// Kept for the dimension's lifetime; the ABI has no generator-unregister slot.
+	h := registerCallback(fill)
 	id := int32(C.piergo_call_md_add_dimension_generated(api, str(name), str(spec),
-		str(strings.Join(materials, "\n")), str(strings.Join(biomes, "\n")), C.piergo_generate_fn(), handle(uintptr(h))))
+		str(strings.Join(materials, "\n")), str(strings.Join(biomes, "\n")), C.piergo_generate_fn(), handle(h)))
 	if id < 0 {
 		return 0, refused("dimension " + name)
 	}

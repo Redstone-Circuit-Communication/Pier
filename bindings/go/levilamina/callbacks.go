@@ -168,9 +168,9 @@ func SendForm(player PlayerSel, kind int32, formSNBT string, fn func(result stri
 	if api == nil || !bool(C.piergo_has_form_send(api)) {
 		return notProvided("form_send")
 	}
-	h := cgo.NewHandle(fn)
-	if !bool(C.piergo_call_form_send(api, self, player.c(), C.int32_t(kind), str(formSNBT), C.piergo_form_cb(), handle(uintptr(h)))) {
-		h.Delete()
+	h := registerCallback(fn)
+	if !bool(C.piergo_call_form_send(api, self, player.c(), C.int32_t(kind), str(formSNBT), C.piergo_form_cb(), handle(h))) {
+		forgetCallback(h)
 		return fmt.Errorf("the form could not be sent to %s", player.Value)
 	}
 	return nil
@@ -180,18 +180,31 @@ func SendForm(player PlayerSel, kind int32, formSNBT string, fn func(result stri
 type Subscription struct {
 	id    uint64
 	topic string
-	fn    cgo.Handle
+	fn    uintptr
+	mu    sync.Mutex
 }
 
 // ID is the host's id of the subscription.
-func (s *Subscription) ID() uint64 { return s.id }
+func (s *Subscription) ID() uint64 {
+	if s == nil {
+		return 0
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.id
+}
 
 // Topic is the topic subscribed to.
 func (s *Subscription) Topic() string { return s.topic }
 
 // Unsubscribe ends the subscription. Calling it twice is harmless.
 func (s *Subscription) Unsubscribe() error {
-	if s == nil || s.id == 0 {
+	if s == nil {
+		return nil
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.id == 0 {
 		return nil
 	}
 	known, err := Raw.BusUnsubscribe(s.id)
@@ -199,7 +212,8 @@ func (s *Subscription) Unsubscribe() error {
 		return err
 	}
 	s.id = 0
-	s.fn.Delete()
+	forgetCallback(s.fn)
+	s.fn = 0
 	if !known {
 		return errors.New("the host did not know this subscription")
 	}
@@ -214,10 +228,10 @@ func BusSubscribe(topic string, fn func(topic, payload string) (veto bool)) (*Su
 	if api == nil || !bool(C.piergo_has_bus_subscribe(api)) {
 		return nil, notProvided("bus_subscribe")
 	}
-	h := cgo.NewHandle(fn)
-	id := uint64(C.piergo_call_bus_subscribe(api, self, str(topic), C.piergo_bus_cb(), handle(uintptr(h))))
+	h := registerCallback(fn)
+	id := uint64(C.piergo_call_bus_subscribe(api, self, str(topic), C.piergo_bus_cb(), handle(h)))
 	if id == 0 {
-		h.Delete()
+		forgetCallback(h)
 		return nil, fmt.Errorf("subscribing to topic %q failed: the topic is empty or too long, or the mod is not adopted yet", topic)
 	}
 	return &Subscription{id: id, topic: topic, fn: h}, nil
@@ -250,18 +264,31 @@ func BusSubscriberCount(topic string) (uint32, error) { return Raw.BusSubscriber
 type ServiceRegistration struct {
 	id   uint64
 	name string
-	fn   cgo.Handle
+	fn   uintptr
+	mu   sync.Mutex
 }
 
 // ID is the host's id of the registration.
-func (r *ServiceRegistration) ID() uint64 { return r.id }
+func (r *ServiceRegistration) ID() uint64 {
+	if r == nil {
+		return 0
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.id
+}
 
 // Name is the service name.
 func (r *ServiceRegistration) Name() string { return r.name }
 
 // Unregister withdraws the service. Calling it twice is harmless.
 func (r *ServiceRegistration) Unregister() error {
-	if r == nil || r.id == 0 {
+	if r == nil {
+		return nil
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.id == 0 {
 		return nil
 	}
 	known, err := Raw.ServiceUnregister(r.id)
@@ -269,7 +296,8 @@ func (r *ServiceRegistration) Unregister() error {
 		return err
 	}
 	r.id = 0
-	r.fn.Delete()
+	forgetCallback(r.fn)
+	r.fn = 0
 	if !known {
 		return errors.New("the host did not know this service registration")
 	}
@@ -284,10 +312,10 @@ func RegisterService(name string, fn func(request string) (string, error)) (*Ser
 	if api == nil || !bool(C.piergo_has_service_register(api)) {
 		return nil, notProvided("service_register")
 	}
-	h := cgo.NewHandle(fn)
-	id := uint64(C.piergo_call_service_register(api, self, str(name), C.piergo_service_cb(), handle(uintptr(h))))
+	h := registerCallback(fn)
+	id := uint64(C.piergo_call_service_register(api, self, str(name), C.piergo_service_cb(), handle(h)))
 	if id == 0 {
-		h.Delete()
+		forgetCallback(h)
 		return nil, fmt.Errorf("registering service %q failed: the name is invalid or another mod provides it", name)
 	}
 	return &ServiceRegistration{id: id, name: name, fn: h}, nil

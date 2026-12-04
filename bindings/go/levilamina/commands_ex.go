@@ -9,7 +9,6 @@ import "C"
 
 import (
 	"fmt"
-	"runtime/cgo"
 )
 
 // ParamType is the type of one command parameter, the kind words of register_command_ex.
@@ -200,10 +199,10 @@ func (b *CommandBuilder) Register(fn func(*CommandCall)) error {
 		}
 		fn(call)
 	}
-	h := cgo.NewHandle(dispatch)
+	h := registerCallback(dispatch)
 	if !bool(C.piergo_call_register_command_ex(api, self, str(b.name), str(b.description), C.int32_t(b.permission),
-		str(text), C.piergo_command_cb(), handle(uintptr(h)))) {
-		h.Delete()
+		str(text), C.piergo_command_cb(), handle(h))) {
+		forgetCallback(h)
 		return fmt.Errorf("registering /%s failed: another mod may own the name, or an overload is malformed", b.name)
 	}
 	return nil

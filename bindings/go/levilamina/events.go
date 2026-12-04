@@ -10,8 +10,8 @@ import "C"
 import (
 	"errors"
 	"fmt"
-	"runtime/cgo"
 	"strings"
+	"sync"
 )
 
 // Priority orders the listeners of one event; it mirrors ll::event::EventPriority.
@@ -111,7 +111,8 @@ func (e *Event) Uncancel() { e.Set("cancelled", NbtByteOf(0)) }
 // Listener is one subscription, kept to end it.
 type Listener struct {
 	handle C.PierListenerHandle
-	fn     cgo.Handle
+	fn     uintptr
+	mu     sync.Mutex
 }
 
 // Subscribe calls fn for every event with this id, on the server thread. The id is the full
@@ -120,10 +121,10 @@ func Subscribe(id string, priority Priority, fn func(*Event)) (*Listener, error)
 	if api == nil || !bool(C.piergo_has_subscribe_event(api)) {
 		return nil, notProvided("subscribe_event")
 	}
-	h := cgo.NewHandle(fn)
-	lh := C.piergo_call_subscribe_event(api, self, str(id), C.int32_t(priority), C.piergo_event_cb(), handle(uintptr(h)))
+	h := registerCallback(fn)
+	lh := C.piergo_call_subscribe_event(api, self, str(id), C.int32_t(priority), C.piergo_event_cb(), handle(h))
 	if lh == nil {
-		h.Delete()
+		forgetCallback(h)
 		return nil, fmt.Errorf("subscribing to %q failed: the id is unknown or ambiguous, or the event is turned off in config.json", id)
 	}
 	return &Listener{handle: lh, fn: h}, nil
@@ -131,7 +132,12 @@ func Subscribe(id string, priority Priority, fn func(*Event)) (*Listener, error)
 
 // Unsubscribe ends the subscription. Calling it twice is harmless. Server thread only.
 func (l *Listener) Unsubscribe() error {
-	if l == nil || l.handle == nil {
+	if l == nil {
+		return nil
+	}
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.handle == nil {
 		return nil
 	}
 	if api == nil || !bool(C.piergo_has_unsubscribe_event(api)) {
@@ -139,7 +145,8 @@ func (l *Listener) Unsubscribe() error {
 	}
 	known := bool(C.piergo_call_unsubscribe_event(api, self, l.handle))
 	l.handle = nil
-	l.fn.Delete()
+	forgetCallback(l.fn)
+	l.fn = 0
 	if !known {
 		return errors.New("the host did not know this listener")
 	}
