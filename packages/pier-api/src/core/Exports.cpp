@@ -19,6 +19,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <limits>
 #include <string>
 
 #include "pier/api/bridge.h"
@@ -33,15 +34,25 @@ struct Sink {
   char *buf;
   uint32_t cap;
   uint32_t needed;
+  bool invalid = false;
 };
 
 void writeBack(void *ctx, PierStr s) {
   auto *out = static_cast<Sink *>(ctx);
+  if (!out)
+    return;
+  if (s.len > std::numeric_limits<uint32_t>::max() || (s.len != 0 && !s.ptr)) {
+    out->needed = 0;
+    out->invalid = true;
+    if (out->buf && out->cap != 0)
+      out->buf[0] = '\0';
+    return;
+  }
   out->needed = static_cast<uint32_t>(s.len);
   if (!out->buf || out->cap == 0)
     return;
   uint32_t n = s.len < out->cap ? static_cast<uint32_t>(s.len) : out->cap - 1;
-  if (s.ptr && n > 0)
+  if (n > 0)
     std::memcpy(out->buf, s.ptr, n);
   out->buf[n] = '\0';
 }
@@ -53,12 +64,19 @@ using BridgeSink = void (*)(void *ctx, char const *data, std::size_t len);
 struct Forward {
   void *ctx;
   BridgeSink sink;
+  bool invalid = false;
 };
 
 void forward(void *ctx, PierStr s) {
   auto *f = static_cast<Forward *>(ctx);
+  if (!f)
+    return;
+  if (s.len != 0 && !s.ptr) {
+    f->invalid = true;
+    return;
+  }
   if (f->sink)
-    f->sink(f->ctx, s.ptr ? s.ptr : "", s.ptr ? s.len : 0);
+    f->sink(f->ctx, s.ptr ? s.ptr : "", s.len);
 }
 } // namespace
 
@@ -95,6 +113,11 @@ PIER_BRIDGE_EXPORT int32_t pier_bridge_call(const char *name,
   // A null mod handle. The registry treats it as an anonymous caller, which is
   // what this is: the caller is not a Pier mod and has no handle to present.
   int32_t code = pier::bridge::callService(nullptr, n, r, &sink, &writeBack);
+  if (sink.invalid) {
+    if (reply_len)
+      *reply_len = 0;
+    return PIER_SERVICE_ERROR;
+  }
   if (reply_len)
     *reply_len = sink.needed;
   return code;
@@ -106,6 +129,11 @@ PIER_BRIDGE_EXPORT int32_t pier_bridge_list(char *reply, uint32_t reply_cap,
     *reply_len = 0;
   Sink sink{reply, reply_cap, 0};
   pier::bridge::listServices(&sink, &writeBack);
+  if (sink.invalid) {
+    if (reply_len)
+      *reply_len = 0;
+    return PIER_SERVICE_ERROR;
+  }
   if (reply_len)
     *reply_len = sink.needed;
   return PIER_SERVICE_OK;
@@ -125,13 +153,14 @@ PIER_BRIDGE_EXPORT int32_t pier_bridge_call_sink(const char *name,
   Forward f{ctx, sink};
   PierStr n{name, name_len};
   PierStr r{request ? request : "", request ? request_len : 0};
-  return pier::bridge::callService(nullptr, n, r, &f, &forward);
+  int32_t code = pier::bridge::callService(nullptr, n, r, &f, &forward);
+  return f.invalid ? PIER_SERVICE_ERROR : code;
 }
 
 PIER_BRIDGE_EXPORT int32_t pier_bridge_list_sink(void *ctx, BridgeSink sink) {
   Forward f{ctx, sink};
   pier::bridge::listServices(&f, &forward);
-  return PIER_SERVICE_OK;
+  return f.invalid ? PIER_SERVICE_ERROR : PIER_SERVICE_OK;
 }
 
 #endif // PIER_BUILD_CLIENT

@@ -64,6 +64,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -202,9 +203,12 @@ private:
 
     static void take(void *ctx, const char *data, std::size_t len) noexcept {
       auto *self = static_cast<Collect *>(ctx);
+      if (!data && len != 0) {
+        self->lost = true;
+        return;
+      }
       try {
-        self->body.assign(data,
-                          len); // The last write wins, as in the buffer form
+        self->body.assign(data ? data : "", len); // The last write wins, as in the buffer form
       } catch (...) {
         self->lost = true;
       }
@@ -245,11 +249,33 @@ private:
     }
     // The provider runs a second time here; see "Long replies" in the file
     // header.
-    std::string big(len + 1, '\0');
+    // The legacy ABI reports lengths and capacities as uint32_t. A max-length
+    // reply cannot be given a NUL-terminated capacity, and casting len + 1
+    // would wrap to zero.
+    if (len == std::numeric_limits<uint32_t>::max()) {
+      out.status = Status::Error;
+      out.body = "reply exceeds the legacy bridge capacity";
+      return out;
+    }
+    std::string big;
+    try {
+      big.resize(static_cast<std::size_t>(len) + 1);
+    } catch (...) {
+      out.status = Status::Error;
+      out.body = "reply was too large to store";
+      return out;
+    }
+    auto const cap = static_cast<uint32_t>(big.size()); // checked above
     uint32_t again = 0;
-    code = invoke(big.data(), static_cast<uint32_t>(big.size()), &again);
+    code = invoke(big.data(), cap, &again);
     out.status = static_cast<Status>(code);
-    out.body.assign(big.data(), again < big.size() ? again : big.size() - 1);
+    if (again >= cap) {
+      out.status = Status::Error;
+      out.body = "reply changed or exceeded the legacy bridge capacity";
+      return out;
+    }
+    big.resize(again);
+    out.body = std::move(big);
     return out;
   }
 
