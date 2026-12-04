@@ -14,13 +14,15 @@
 #include <memory>
 #include <mutex>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "LLMoney.h"
 
 #include "ll/api/event/EventBus.h"
 #include "ll/api/event/Listener.h"
-#include "ll/api/event/server/ServerStartedEvent.h"
+#include "ll/api/event/world/ServerLevelTickEvent.h"
+#include "ll/api/mod/ModManagerRegistry.h"
 #include "ll/api/mod/NativeMod.h"
 #include "ll/api/utils/ErrorUtils.h"
 
@@ -124,20 +126,16 @@ void api_money_clear_hist(int difftime) {
   PIER_API_GUARD_END_VOID
 }
 
-/*  Money event listeners.
+/* Money event listeners.
  *
- * LLMoney_ListenBeforeEvent only appends and LegacyMoney offers no way to
- * unregister, so the host installs one permanent trampoline and fans out
- * itself. The fan-out does not break early, so the decision does not depend on
- * registration order. Any before handler returning false vetoes; every after
- * handler is notified.
+ * LegacyMoney only appends listeners; it cannot remove them. Keep one permanent
+ * trampoline and fan out here. Every before listener runs; any false vetoes,
+ * and all after listeners run.
  *
- * These two slots predate the mod-scoped convention and take a bare function
- * pointer with no mod handle, so ownership is recovered through
- * addressOwnedBy(). Installation must be retryable, because LegacyMoney is not
- * enabled yet during the LL load phase and a veto registered from on_load would
- * stay inactive forever. Every entry point and registration retries, plus once
- * after ServerStartedEvent. */
+ * Callbacks have no mod handle, so ownership is recovered through
+ * addressOwnedBy(). Registration and API calls retry installation; startup
+ * checks wait for the first server-level tick, after LL enables mods.
+ */
 struct MoneyListener {
   PierMoneyCb cb = nullptr;
   void const *moduleBase =
@@ -149,6 +147,10 @@ std::vector<MoneyListener> g_before;
 std::vector<MoneyListener> g_after;
 bool g_beforeHooked = false;
 bool g_afterHooked = false;
+using BackendCheckListener =
+    ll::event::Listener<ll::event::ServerLevelTickEvent>;
+std::mutex gBackendCheckMutex;
+std::shared_ptr<BackendCheckListener> gBackendCheckListener;
 
 /** Resolves the base address of the module owning a callback. A Pier mod's
  *  callback lies inside its own DLL. */
@@ -237,6 +239,35 @@ void ensureTrampolines() {
   }
 }
 
+/** Checks the optional backend on the next server-level tick. LL calls
+ *  executeOnModEnable while the mod is entering its enabled state, before
+ *  isEnabled() becomes true; deferring one tick avoids that transient state.
+ *  An absent optional backend is a normal false result, not a warning. */
+void scheduleBackendCheck(std::weak_ptr<ll::mod::Mod> const &owner) {
+  auto &bus = ll::event::EventBus::getInstance();
+  std::lock_guard lock(gBackendCheckMutex);
+  if (gBackendCheckListener)
+    return;
+
+  auto listener = BackendCheckListener::create(
+      [](ll::event::ServerLevelTickEvent &) {
+        std::shared_ptr<BackendCheckListener> current;
+        {
+          std::lock_guard lock(gBackendCheckMutex);
+          current = gBackendCheckListener;
+          gBackendCheckListener.reset();
+        }
+        if (current) {
+          (void)ll::event::EventBus::getInstance()
+              .removeListener<ll::event::ServerLevelTickEvent>(current);
+        }
+        ensureTrampolines();
+      },
+      ll::event::EventPriority::Normal, owner);
+  if (bus.addListener<ll::event::ServerLevelTickEvent>(listener))
+    gBackendCheckListener = listener;
+}
+
 void addListener(std::vector<MoneyListener> &list, PierMoneyCb cb) {
   if (!cb)
     return;
@@ -268,18 +299,19 @@ void api_money_listen_after_event(PierMoneyCb callback) {
   PIER_API_GUARD_END_VOID
 }
 
-/** One more installation attempt after server startup completes, by which
- *  point LegacyMoney is enabled. */
-std::shared_ptr<ll::event::ListenerBase> gStartedListener;
-
+/** Defer the startup probe until the server begins ticking. LL's mod-enable
+ *  callback runs before the target mod's enabled flag is set, so it only queues
+ *  a next-tick check. The first tick checks startup state; later enables queue
+ *  another check. */
 void bootstrap() {
-  auto listener = ll::event::Listener<ll::event::ServerStartedEvent>::create(
-      [](ll::event::ServerStartedEvent &) { ensureTrampolines(); },
-      ll::event::EventPriority::Normal, ll::mod::NativeMod::current());
-  if (ll::event::EventBus::getInstance()
-          .addListener<ll::event::ServerStartedEvent>(listener)) {
-    gStartedListener = listener;
-  }
+  std::weak_ptr<ll::mod::Mod> const owner = ll::mod::NativeMod::current();
+  scheduleBackendCheck(owner);
+  ll::mod::ModManagerRegistry::getInstance().executeOnModEnable(
+      [owner](std::string_view name) {
+        if (name == kMoneyModName)
+          scheduleBackendCheck(owner);
+      },
+      owner);
 }
 
 void api_money_ranking(unsigned short num, void *ctx, PierStrSink sink) {

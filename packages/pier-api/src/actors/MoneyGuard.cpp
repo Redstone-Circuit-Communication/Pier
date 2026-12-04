@@ -29,9 +29,6 @@
 
 namespace pier::api_impl {
 namespace {
-// The name LegacyMoney carries in its LeviLamina manifest.
-constexpr std::string_view kMoneyModName = "LegacyMoney";
-
 // The module the delay-load helper binds to: /DELAYLOAD:LegacyMoney.dll in
 // xmake.lua, and the DLL name recorded in the import library. It is a file
 // name, not a mod name.
@@ -152,17 +149,17 @@ void warnOnce(std::string_view reason) {
     return; // Already warned
   }
   hostLogger().warn("[money] {}",
-                    pier::trf("api.money_guard.1", reason, kMoneyModName));
+                    pier::trf("api.money_guard.1", kMoneyModName, reason));
 }
 } // namespace
 
 bool moneyBackendReady() noexcept {
   // The cheap checks first, the mod table and its state, then the memoized
   // export check. Either failing means not ready.
-  if (!modLoadedAndEnabled()) {
-    warnOnce("no enabled LegacyMoney in the mod list");
+  // LegacyMoney is an optional dependency. Absence or a disabled state is a
+  // normal unavailable result; only an enabled but incompatible backend warns.
+  if (!modLoadedAndEnabled())
     return false;
-  }
   if (!exportsPresent()) {
     warnOnce(failureReason());
     return false;
