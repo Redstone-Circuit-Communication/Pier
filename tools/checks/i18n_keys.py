@@ -1,89 +1,81 @@
 # -*- coding: utf-8 -*-
-"""i18n-keys: the shipped `.lang` files name real keys, with matching placeholders.
+"""i18n-keys: the shipped JSON catalogs name real keys with matching placeholders.
 
-What it watches: a translation is data, and the three ways it goes wrong are all silent.
-A key that no longer exists in the code is simply never used, so a translator keeps
-maintaining a line nobody reads. A translation whose `{}` count differs from the English
-prints `[bad translation]` at the moment the line fires, which is the moment somebody
-needed to read it. And a shipped file missing a key falls back to English for that line,
-which on a translated server reads as a half-finished release.
-
-The two files under `lang/` are what the build copies next to the dll, so a language is
-only as complete as the file here. `en_US.lang` has to carry every key: it is both the
-reference a translator copies and the file an operator edits.
-
-Placeholder *order* is not checkable here and is the fourth way to get it wrong: the count
-matches and the arguments land in the wrong slots. The .lang header says so.
+The language files are flat JSON objects. A key absent from a translation falls back to
+English; an unknown key is never used. Placeholder counts are checked here because a
+translation with a different count fails at the log call that needs the message.
 """
+import json
 import pathlib
-import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-BUILTIN = ROOT / "lang/en_US.lang"
+BUILTIN = ROOT / "lang/en_US.json"
 LANGS = ROOT / "lang"
 
 
-def builtin_keys():
-    """key -> placeholder count, from `lang/en_US.lang`.
-
-    That file is the reference rather than a table in the source: it is what the host
-    embeds, what it writes into a fresh mod directory, and what it falls back to. A
-    second copy in C++ was the thing this check used to read, and holding the lines
-    twice is what `lang-embedded` now exists to stop.
-    """
+def unique_object(pairs):
     out = {}
-    for line in BUILTIN.read_text(encoding="utf-8").splitlines():
-        line = line.strip()
-        if not line or line.startswith("#") or "=" not in line:
-            continue
-        key, value = line.split("=", 1)
-        out[key.strip()] = value.count("{}")
+    for key, value in pairs:
+        if key in out:
+            raise ValueError(f"duplicate JSON key {key!r}")
+        out[key] = value
     return out
+
+
+def read_catalog(path):
+    data = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique_object)
+    if not isinstance(data, dict):
+        raise ValueError("the catalog root must be a JSON object")
+    for key, value in data.items():
+        if not isinstance(value, str):
+            raise ValueError(f"{key!r} must map to a string")
+    return data
 
 
 def main():
     if not BUILTIN.exists():
-        print("    · lang/en_US.lang is missing, nothing to check against")
+        print("    · lang/en_US.json is missing, nothing to check against")
         return 1
-    keys = builtin_keys()
-    print(f"    · {len(keys)} key(s) in lang/en_US.lang")
+    try:
+        builtin = read_catalog(BUILTIN)
+    except (OSError, UnicodeError, ValueError, json.JSONDecodeError) as exc:
+        print(f"    ✗ lang/en_US.json could not be read: {exc}")
+        return 1
+    placeholders = {key: value.count("{}") for key, value in builtin.items()}
+    print(f"    · {len(placeholders)} key(s) in lang/en_US.json")
+
     problems = []
-    files = sorted(LANGS.glob("*.lang")) if LANGS.is_dir() else []
-    for required in ("en_US.lang", "zh_CN.lang"):
+    files = sorted(LANGS.glob("*.json")) if LANGS.is_dir() else []
+    for required in ("en_US.json", "zh_CN.json"):
         if not (LANGS / required).is_file():
             problems.append(f"lang/{required} is missing; the build copies this file next to the dll")
-    for f in files:
-        n = 0
-        for lineno, line in enumerate(f.read_text(encoding="utf-8").splitlines(), 1):
-            line = line.strip()
-            if not line or line.startswith("#") or "=" not in line:
-                continue
-            key, value = line.split("=", 1)
-            key = key.strip()
-            n += 1
-            if key not in keys:
-                problems.append(f"{f.name}:{lineno} names '{key}', which the code no longer has")
-            elif value.count("{}") != keys[key]:
+    for path in files:
+        try:
+            catalog = read_catalog(path)
+        except (OSError, UnicodeError, ValueError, json.JSONDecodeError) as exc:
+            problems.append(f"{path.name} could not be read: {exc}")
+            continue
+        for key, value in catalog.items():
+            if key not in placeholders:
+                problems.append(f"{path.name} names '{key}', which the code no longer has")
+            elif value.count("{}") != placeholders[key]:
                 problems.append(
-                    f"{f.name}:{lineno} '{key}' has {value.count('{}')} placeholder(s) "
-                    f"against {keys[key]} in English; it would print [bad translation]"
+                    f"{path.name} '{key}' has {value.count('{}')} placeholder(s) "
+                    f"against {placeholders[key]} in English; it would print [bad translation]"
                 )
-        print(f"    · {f.name}: {n} key(s)")
-        missing = sorted(set(keys) - {
-            l.split("=", 1)[0].strip()
-            for l in f.read_text(encoding="utf-8").splitlines()
-            if "=" in l and not l.strip().startswith("#")
-        })
-        if missing and f.name == "en_US.lang":
+        print(f"    · {path.name}: {len(catalog)} key(s)")
+        missing = sorted(set(placeholders) - set(catalog))
+        if missing and path.name == "en_US.json":
             problems.append(
-                f"en_US.lang is missing {len(missing)} key(s) ({', '.join(missing[:3])}...); "
-                "it is the reference a translator copies and has to carry every key"
+                f"en_US.json is missing {len(missing)} key(s) "
+                f"({', '.join(missing[:3])}...); it has to carry every key"
             )
         elif missing:
-            print(f"    · {f.name} has not translated {len(missing)} key(s) yet, which fall back to English")
-    for p in problems:
-        print(f"    ✗ {p}")
+            print(f"    · {path.name} has not translated {len(missing)} key(s) yet, "
+                  "which fall back to English")
+    for problem in problems:
+        print(f"    ✗ {problem}")
     return 1 if problems else 0
 
 

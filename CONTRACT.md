@@ -29,7 +29,8 @@ read. CI compiles it once as C11 and once as C++20.
 ```
 pier-abi          a pure C header, no source file, no dependency        <- the contract
    ^
-pier-support      small cross-package utilities (PierStr and sv, SNBT escaping, the logging entry)
+pier-support      small cross-package utilities (PierStr and sv, SNBT and JSON string
+                  escaping, the logging entry)
    ^
 pier-host         the mod lifecycle, the SPI registry, and the owner of the PierApi table
    ^

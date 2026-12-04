@@ -11,7 +11,6 @@
 #include <cstdio>
 #include <mutex>
 #include <string>
-#include <string_view>
 #include <thread>
 #include <unordered_map>
 #include <vector>
@@ -22,6 +21,7 @@
 #include "pier/host/spi.h"
 #include "pier/support/guard.h"
 #include "pier/support/i18n.h"
+#include "pier/support/json.h"
 #include "pier/support/log.h"
 #include "pier/support/snbt.h"
 #include "pier/support/str.h"
@@ -32,42 +32,6 @@ namespace {
  *  `some-mod:some-lane`, short enough that a wild pointer read as a string
  *  cannot become a multi-megabyte map key. */
 constexpr size_t kMaxName = 128;
-
-/** Minimal JSON string escaping. lane_list assembles JSON by hand and the
- *  names are external input. */
-std::string jsonEscape(std::string_view s) {
-  std::string out;
-  out.reserve(s.size() + 8);
-  for (char c : s) {
-    switch (c) {
-    case '"':
-      out += "\\\"";
-      break;
-    case '\\':
-      out += "\\\\";
-      break;
-    case '\n':
-      out += "\\n";
-      break;
-    case '\r':
-      out += "\\r";
-      break;
-    case '\t':
-      out += "\\t";
-      break;
-    default:
-      if (static_cast<unsigned char>(c) < 0x20) {
-        char buf[8];
-        std::snprintf(buf, sizeof(buf), "\\u%04x", c);
-        out += buf;
-      } else {
-        out.push_back(c);
-      }
-      break;
-    }
-  }
-  return out;
-}
 
 /**
  * The liveness flag of one lane.
@@ -472,12 +436,12 @@ void api_lane_list(void *ctx, PierStrSink sink) {
       // the mod name from a manifest. Both are external input and a
       // single quote concatenated straight into the JSON would tear
       // this output apart.
-      out += "{\"name\":\"";
-      out += jsonEscape(lane.name);
-      out += "\",\"mod\":\"";
-      out += jsonEscape(lane.mod ? std::string(lane.mod->getName())
-                                 : std::string("?"));
-      out += "\",\"fingerprint\":\"";
+      out += "{\"name\":";
+      out += pier::jsonStringLiteral(lane.name);
+      out += ",\"mod\":";
+      out += pier::jsonStringLiteral(lane.mod ? std::string(lane.mod->getName())
+                                              : std::string("?"));
+      out += ",\"fingerprint\":\"";
       out += fp;
       out += "\",\"protocol\":";
       out += snbtNum(lane.desc.protocol);

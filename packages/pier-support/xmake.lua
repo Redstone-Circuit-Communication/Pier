@@ -1,5 +1,5 @@
--- pier-support: cross-package helpers. PierStr and string_view conversion, SNBT
--- escaping, and the logging entry point. Depends only on pier-abi and LeviLamina.
+-- pier-support: cross-package helpers. PierStr and string_view conversion, SNBT and JSON
+-- string escaping, and the logging entry point. Depends only on pier-abi and LeviLamina.
 -- It knows nothing about the host and nothing about any capability package.
 target("pier-support")
     pier_common()

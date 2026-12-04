@@ -155,7 +155,7 @@ target("Pier")
     -- matches one file still succeeds and ships a half-translated release.
     after_build(function (target)
         local src = path.join(os.projectdir(), "lang")
-        for _, name in ipairs({"en_US.lang", "zh_CN.lang"}) do
+        for _, name in ipairs({"en_US.json", "zh_CN.json"}) do
             if not os.isfile(path.join(src, name)) then
                 raise("lang/" .. name .. " is missing; the release would ship without it")
             end
@@ -163,7 +163,7 @@ target("Pier")
 
         local function put(dest)
             os.mkdir(dest)
-            os.cp(path.join(src, "*.lang"), dest)
+            os.cp(path.join(src, "*.json"), dest)
             print("pier: lang -> " .. dest)
         end
 

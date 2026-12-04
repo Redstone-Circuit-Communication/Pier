@@ -1,5 +1,5 @@
 /** Host log text selected by config.json.
- * Language files live in lang/<code>.lang beside the DLL. "auto" follows the
+ * Language files live in lang/<code>.json beside the DLL. "auto" follows the
  * engine locale; lookup falls back from the selected language to en_US and then
  * to the key. Critical failure diagnostics stay in English for searching.
  */
@@ -12,20 +12,18 @@
 #include "fmt/format.h"
 
 namespace pier {
-/** Loads lang/<code>.lang from the mod directory and selects `language`.
+/** Loads lang/<code>.json from the mod directory and selects `language`.
  *
  *  `language` is config.json's value: "auto" resolves to the engine's locale,
- * and any other value is used as written, spelled either zh_CN or zh-CN. An
- * absent directory is not an error, since the built-in English is compiled in
- * and always answers. Returns how many keys came off disk, for the one startup
- * line that reports it. */
+ * and any other value selects its matching JSON catalog, spelled either zh_CN
+ * or zh-CN. An absent directory is not an error, since built-in English is
+ * compiled in and always answers. Returns how many keys came off disk, for the
+ * startup line that reports it. */
 std::size_t loadLanguages(std::string const &langDir,
                           std::string const &language);
 
-/** How many lines the active locale has, counting the built-in English and
- * anything a file on disk added. This is what the startup line reports: an
- * operator asking whether the server is translated is asking about this number,
- * not about how many a file contributed. */
+/** How many keys the active locale can answer, counting built-in English and
+ * keys from its JSON catalog. */
 std::size_t activeKeyCount();
 
 /** The active locale code, as it was selected. */
@@ -42,7 +40,7 @@ std::string_view tr(std::string_view key);
 
 /** `tr` plus formatting. The arguments must match the placeholders of the
  * English line; a translation that changes their number or order is a bug in
- * the .lang file, and this catches it rather than letting fmt throw into a log
+ * the JSON catalog, and this catches it rather than letting fmt throw into a log
  * call. */
 template <typename... Args>
 std::string trf(std::string_view key, Args &&...args) {

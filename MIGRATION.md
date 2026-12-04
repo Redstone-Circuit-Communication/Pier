@@ -1023,7 +1023,7 @@ fixture is compared cell by cell with a line-for-line port of the 26.20.2 `PlotG
 | `packages/pier-dimensions/src/pack/TemplateGen.cpp` | the shape DAG evaluation and the chunk fill, the twin of `refgen_tpl.py` |
 | `packages/pier-dimensions/include/pier/dimensions/pack/layers_pack.h` | a layers spec assembled into a template pack in memory, so the inline terrain kind needs no tool and no file |
 | `packages/pier-dimensions/src/pack/LayersPack.cpp` | the mapping `pierpack/from_layers.py` performs offline, with every expression a constant because the inline spec names concrete numbers |
-| `tools/checks/i18n_keys.py` | that a `.lang` file names only keys the code has, with matching placeholder counts |
+| `tools/checks/i18n_keys.py` | that JSON catalogs name only keys the code has, with matching placeholder counts |
 | `packages/pier-hooks/src/protect/SignEvent.cpp` | the synthetic, cancellable PlayerEditSignEvent, through the engine's own `_playerCanUpdate` gate |
 | `packages/pier-hooks/src/protect/ItemFrameOperateEvent.cpp` | the synthetic, cancellable PlayerOperatedItemFrameEvent: the right click that rotates a framed item |
 | `packages/pier-api/src/core/Exports.cpp` | the three C symbols a mod outside Pier calls the service registry through |
@@ -1036,15 +1036,15 @@ fixture is compared cell by cell with a line-for-line port of the 26.20.2 `PlotG
 | `examples/hello-bridge/src/Main.cpp` | a native LeviLamina mod opening the bridge in enable() and handling an absent Pier as normal |
 | `examples/hello-bridge/xmake.lua` | the build, with no link against Pier: the header binds its symbols at runtime |
 | `examples/hello-bridge/README.md` | what the example shows, and where the bridge stops |
-| `lang/en_US.lang` | the English lines an operator edits and a translator copies; the build copies it next to the dll |
-| `lang/zh_CN.lang` | the Chinese lines for the keys an operator sees on a normal boot |
+| `lang/en_US.json` | the English catalog an operator edits and a translator copies; the build copies it next to the dll |
+| `lang/zh_CN.json` | the Chinese catalog for the keys an operator sees on a normal boot |
 | `packages/pier-support/include/pier/support/i18n.h` | the key lookup and the fallback chain for the host's own log lines |
-| `packages/pier-support/src/I18n.cpp` | the built-in English table, the `.lang` reader, and resolving `auto` against the engine |
+| `packages/pier-support/src/I18n.cpp` | the LL catalog, embedded English fallback, and resolving `auto` against the engine |
 | `packages/pier-support/include/pier/support/config.h` | the settings `config.json` holds, and a problem carried as a key so it can be said in the operator's language |
 | `packages/pier-support/src/Config.cpp` | the seed text, the typed reads with their clamps, and dropping a key it does not read |
-| `packages/pier-support/include/pier/support/lang_files.h` | `lang/en_US.lang` as data, because the fallback of the chain has to answer with no file on disk |
-| `packages/pier-support/src/LangFiles.cpp` | that file line by line, byte-checked against `lang/en_US.lang` by `lang-embedded` |
-| `tools/checks/lang_embedded.py` | that the embedded copy has not drifted from `lang/en_US.lang`, which is the one way holding the text twice fails |
+| `packages/pier-support/include/pier/support/lang_files.h` | `lang/en_US.json` as embedded data, because the fallback has to answer with no file on disk |
+| `packages/pier-support/src/LangFiles.cpp` | the embedded English JSON, byte-checked against `lang/en_US.json` by `lang-embedded` |
+| `tools/checks/lang_embedded.py` | that the embedded copy has not drifted from `lang/en_US.json`, which is the one way holding the text twice fails |
 | `packages/pier-dimensions/include/pier/dimensions/gen/supplied_generator.h` | the palettes and callback of a dimension a mod fills, and the generator that asks it per chunk |
 | `packages/pier-dimensions/src/gen/SuppliedGenerator.cpp` | resolving both palettes once against the live registries, the per-chunk call with its bounds checks and its refusal to let a throw cross back, and the name-to-terrain table a supplied dimension is built from |
 | `packages/pier-dimensions/include/pier/dimensions/pack/pack_locate.h` | from a config path to a verified binary: the path policy, the four keys, the hash and kind checks, and the cache of decoded packs |
@@ -1149,3 +1149,7 @@ fixture is compared cell by cell with a line-for-line port of the 26.20.2 `PlotG
 | `bindings/go/levilamina/facades_more.go` | ✔ added: the Go facade for the slots the other facade files did not reach: what an actor looks at and wears, ray traces, the block-writing slots, the level and the server clock, the economy history, pack dimensions, plot merges and the fast lanes |
 | `bindings/zig/src/host_test.zig` | ✔ added: tests that run the Zig wrappers against a table the test fills in, so the parsing of what a slot sinks, the strings a builder sends and the ownership of each piece of memory are executed and not only type-checked |
 | `bindings/go/levilamina/facades_more_test.go` | ✔ added: tests of the pure parts of the new Go facade, the readers of numbers and cells, the ray hit, the plot merge mask, the pack refusal and the call-counting protocol of a lane lease; the CI go job runs them with `go test` |
+
+## Rust callback registration safety
+
+The Rust event, bus, service, client-key, and packet callback APIs now require `Fn + Send + Sync` instead of `FnMut + Send`. Bus and service callbacks may run concurrently, and callbacks may still be in flight while a handle is dropped. Move mutable captured state into `Mutex`, `RwLock`, or atomics. The ABI is unchanged.

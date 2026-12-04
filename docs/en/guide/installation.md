@@ -99,7 +99,7 @@ Pier gives the server a `/pier` command:
 ## The language of the log
 
 Pier's log speaks several languages; the translations are in `mods/Pier/lang/`. The release
-ships `en_US.lang` and `zh_CN.lang`, so English and Chinese servers need nothing.
+ships `en_US.json` and `zh_CN.json`, so English and Chinese servers need nothing.
 
 !!! warning "Copy the whole folder when installing"
 
@@ -115,11 +115,16 @@ follows the game's language. To fix one, write it:
 
 Both `zh_CN` and `zh-CN` work. More settings are in [Configuring](configuration.md).
 
+Each language file is a flat JSON object: property names are translation keys and
+string values are translated lines. Copy the whole file when adding a locale.
+Files from the previous `key=value` format are no longer loaded. Convert each pair to a JSON
+property, or start from the shipped `en_US.json` and copy the translations over.
+
 ### Editing a translation
 
-- **To change one line**: change that line's value in the language's file;
-- **To add a language**: copy `en_US.lang` to the new language code and translate it. Lines
+- **To change one line**: change that key's string value in the language's file;
+- **To add a language**: copy `en_US.json` to the new language code and translate it. Lines
   left untranslated fall back to English, so a half-done file works;
 - `{}` in a translation is a placeholder that Pier fills in order. **The count must match the
-  line in `en_US.lang`**, or the line shows as `[bad translation]`. The order is not checked:
+  value in `en_US.json`**, or the line shows as `[bad translation]`. The order is not checked:
   swapping two puts the values in the wrong places.

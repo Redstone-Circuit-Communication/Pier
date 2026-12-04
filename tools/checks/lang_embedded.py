@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""lang-embedded: `LangFiles.cpp` still holds byte for byte what `lang/en_US.lang` holds.
+"""lang-embedded: `LangFiles.cpp` still holds byte for byte what `lang/en_US.json` holds.
 
 What it watches: English is the fallback of the language chain, so it has to answer with
 no file on disk, which means the text exists twice: once as the file the release ships and
@@ -7,7 +7,7 @@ once as string data the binary carries. Two copies of anything drift, and this p
 silently. The repository looks translated while the binary falls back to older wording, and
 nothing on either side reports it.
 
-Byte equality and not key equality. The header comments of a `.lang` are what tell a
+Byte equality and not key equality. The header comments of a JSON catalog are what tell a
 translator the format, so the embedded copy has to be the file and not a reconstruction of
 its keys.
 
@@ -20,7 +20,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 EMBED = ROOT / "packages/pier-support/src/LangFiles.cpp"
-REFERENCE = ROOT / "lang/en_US.lang"
+REFERENCE = ROOT / "lang/en_US.json"
 
 ARRAY = re.compile(r"constexpr std::string_view kEnUS\[\] = \{(.*?)^\s*};", re.S | re.M)
 LITERAL = re.compile(r'"((?:[^"\\]|\\.)*)"')
@@ -64,7 +64,7 @@ def main():
         print("    ✗ LangFiles.cpp was not found, so nothing carries the English lines")
         return 1
     if not REFERENCE.exists():
-        print("    ✗ lang/en_US.lang was not found, so there is nothing to compare against")
+        print("    ✗ lang/en_US.json was not found, so there is nothing to compare against")
         return 1
 
     m = ARRAY.search(EMBED.read_text(encoding="utf-8"))
@@ -80,14 +80,14 @@ def main():
     embedded = "\n".join(lines) + "\n"
     want = REFERENCE.read_text(encoding="utf-8")
 
-    print("    · lang/en_US.lang: %d line(s), %d byte(s)" % (want.count("\n"), len(want)))
+    print("    · lang/en_US.json: %d line(s), %d byte(s)" % (want.count("\n"), len(want)))
     if embedded != want:
         first = next(
             (i for i, (a, b) in enumerate(zip(embedded.splitlines(), want.splitlines()), 1) if a != b),
             min(len(embedded.splitlines()), len(want.splitlines())) + 1,
         )
         problems.append(
-            "the copy in LangFiles.cpp differs from lang/en_US.lang, first at line %d; "
+            "the copy in LangFiles.cpp differs from lang/en_US.json, first at line %d; "
             "regenerate the array" % first
         )
     else:
