@@ -94,11 +94,10 @@ pub fn list(allocator: Allocator) core.Error!types.Owned(ExistingDimension) {
     const a = arena.allocator();
     var out: std.ArrayList(ExistingDimension) = .empty;
     for (pieces) |piece| {
-        if (std.mem.trim(u8, piece, " \t\r\n").len == 0) continue;
-        const parsed = std.json.parseFromSliceLeaky(std.json.Value, a, piece, .{}) catch continue;
-        if (parsed != .object) continue;
+        const parsed = try internal.parseJson(a, piece);
+        if (parsed != .object) return error.NoAnswer;
         const entry = try internal.fromJson(ExistingDimension, a, parsed.object);
-        if (entry.name.len == 0) continue;
+        if (entry.name.len == 0) return error.NoAnswer;
         try out.append(a, entry);
     }
     return .{ .arena = arena, .items = try out.toOwnedSlice(a) };

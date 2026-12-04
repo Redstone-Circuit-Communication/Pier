@@ -89,45 +89,65 @@ pub const SmallText = struct {
     }
 };
 
-/// Reads a JSON object into a struct by field name, with the struct's own defaults for what
-/// the object lacks. Booleans, integers, floats, strings and lists of strings are the field
-/// types it knows; a number that is whole is accepted for an integer field whatever its
-/// spelling, since the host writes some counts as `3.0`. Strings and lists are copied with
-/// `arena`. A struct whose key differs from its field name says so in a `json_keys` declaration,
-/// such as `.{ .type_id = "type" }`.
-pub fn fromJson(comptime T: type, arena: std.mem.Allocator, object: std.json.ObjectMap) std.mem.Allocator.Error!T {
+/// Parses one JSON value returned by a host slot. Invalid data is NoAnswer; allocation
+/// failure remains OutOfMemory rather than being disguised as malformed input.
+pub fn parseJson(arena: std.mem.Allocator, text: []const u8) core.Error!std.json.Value {
+    return std.json.parseFromSliceLeaky(std.json.Value, arena, text, .{}) catch |parse_err| switch (parse_err) {
+        error.OutOfMemory => error.OutOfMemory,
+        else => error.NoAnswer,
+    };
+}
+
+/// Reads a JSON object into a struct. Missing fields use only defaults declared on that
+/// struct; a missing required field, wrong type, out-of-range number, or non-string list item
+/// is NoAnswer. Strings and string lists are copied into `arena`.
+pub fn fromJson(comptime T: type, arena: std.mem.Allocator, object: std.json.ObjectMap) core.Error!T {
     var out: T = undefined;
     inline for (@typeInfo(T).@"struct".fields) |field| {
         const key = comptime jsonKey(T, field.name);
-        const present = object.get(key);
-        @field(out, field.name) = if (field.defaultValue()) |d| d else std.mem.zeroes(field.type);
-        if (present) |value| {
+        if (object.get(key)) |value| {
             switch (@typeInfo(field.type)) {
-                .bool => if (value == .bool) {
+                .bool => {
+                    if (value != .bool) return error.NoAnswer;
                     @field(out, field.name) = value.bool;
                 },
-                .int => if (wholeOf(value)) |n| {
-                    if (std.math.cast(field.type, n)) |narrow| @field(out, field.name) = narrow;
+                .int => {
+                    const n = wholeOf(value) orelse return error.NoAnswer;
+                    @field(out, field.name) = std.math.cast(field.type, n) orelse return error.NoAnswer;
                 },
-                .float => switch (value) {
-                    .float => |x| @field(out, field.name) = @floatCast(x),
-                    .integer => |n| @field(out, field.name) = @floatFromInt(n),
-                    else => {},
+                .float => {
+                    const n: f64 = switch (value) {
+                        .float => |x| x,
+                        .integer => |x| @floatFromInt(x),
+                        else => return error.NoAnswer,
+                    };
+                    @field(out, field.name) = @floatCast(n);
                 },
-                .pointer => |ptr| if (ptr.child == u8) {
-                    if (value == .string) @field(out, field.name) = try arena.dupe(u8, value.string);
-                } else if (value == .array) {
-                    const items = try arena.alloc([]const u8, value.array.items.len);
-                    var n: usize = 0;
-                    for (value.array.items) |item| {
-                        if (item != .string) continue;
-                        items[n] = try arena.dupe(u8, item.string);
-                        n += 1;
+                .pointer => |ptr| {
+                    if (ptr.child == u8) {
+                        if (value != .string) return error.NoAnswer;
+                        @field(out, field.name) = try arena.dupe(u8, value.string);
+                    } else {
+                        const item_ptr = switch (@typeInfo(ptr.child)) {
+                            .pointer => |item| item,
+                            else => @compileError("JSON pointer fields must be byte strings or slices of byte strings"),
+                        };
+                        if (item_ptr.child != u8) @compileError("JSON pointer fields must be byte strings or slices of byte strings");
+                        if (value != .array) return error.NoAnswer;
+                        const items = try arena.alloc(ptr.child, value.array.items.len);
+                        for (value.array.items, 0..) |item, i| {
+                            if (item != .string) return error.NoAnswer;
+                            items[i] = try arena.dupe(u8, item.string);
+                        }
+                        @field(out, field.name) = items;
                     }
-                    @field(out, field.name) = items[0..n];
                 },
-                else => {},
+                else => @compileError("unsupported JSON struct field type"),
             }
+        } else if (field.defaultValue()) |default| {
+            @field(out, field.name) = default;
+        } else {
+            return error.NoAnswer;
         }
     }
     return out;
@@ -144,4 +164,24 @@ fn wholeOf(value: std.json.Value) ?i64 {
         .float => |x| if (@floor(x) == x and @abs(x) < 9.0e18) @as(i64, @intFromFloat(x)) else null,
         else => null,
     };
+}
+
+test "fromJson rejects wrong types instead of returning defaults" {
+    const Record = struct { name: []const u8 = "", count: i32 = 7 };
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const value = try parseJson(arena.allocator(), "{\"name\":12}");
+    try std.testing.expectError(error.NoAnswer, fromJson(Record, arena.allocator(), value.object));
+}
+
+test "fromJson requires fields without defaults and retains declared defaults" {
+    const Record = struct { name: []const u8, count: i32 = 7 };
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const valid = try parseJson(arena.allocator(), "{\"name\":\"pier\"}");
+    const record = try fromJson(Record, arena.allocator(), valid.object);
+    try std.testing.expectEqualStrings("pier", record.name);
+    try std.testing.expectEqual(@as(i32, 7), record.count);
+    const missing = try parseJson(arena.allocator(), "{}");
+    try std.testing.expectError(error.NoAnswer, fromJson(Record, arena.allocator(), missing.object));
 }

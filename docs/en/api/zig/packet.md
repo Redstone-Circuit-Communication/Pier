@@ -8,7 +8,7 @@
 pub fn intercept(dirs: Directions, comptime handler: fn (*Packet) Verdict) core.Error!Hook
 ```
 
-Registers an interceptor for every packet in the chosen directions, chunk data included, which costs one call per packet. `interceptIds` costs less when only some ids matter.
+Registers an interceptor for every packet in the chosen directions, chunk data included, which costs one call per packet. `interceptIds` costs less when only some ids matter. The handler crosses a C ABI boundary and must return normally; a Zig panic is process-fatal.
 
 - Parameters:
     - dirs : `Directions`
@@ -37,7 +37,7 @@ As `intercept`, but the handler runs only for the listed packet ids, 0 to 1023.
 pub fn onConnection(comptime handler: fn (conn_id: u64, address: []const u8, state: ConnectionState) void) core.Error!Hook
 ```
 
-Registers an observer of connection opens and closes.
+Registers an observer of connection opens and closes. The handler crosses a C ABI boundary and must return normally; a Zig panic is process-fatal.
 
 - Parameters:
     - handler : `comptime fn (conn_id: u64, address: []const u8, state: ConnectionState) void`

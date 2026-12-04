@@ -8,7 +8,9 @@
 pub fn intercept(dirs: Directions, comptime handler: fn (*Packet) Verdict) core.Error!Hook
 ```
 
-为所选方向上的每一个数据包注册一个拦截器，区块数据也在内，每个包都会调用一次。只关心某些 id 时 `interceptIds` 更省。
+为所选方向上的每个数据包（包括区块数据）注册拦截器，因此每个包都会产生一次调用。只关心部分 ID 时，`interceptIds` 的开销更低。
+
+回调处理器跨越 C ABI 边界，必须正常返回；Zig panic 会导致进程级故障。
 
 - 参数：
     - dirs : `Directions`
@@ -37,7 +39,9 @@ pub fn interceptIds(dirs: Directions, ids: []const i32, comptime handler: fn (*P
 pub fn onConnection(comptime handler: fn (conn_id: u64, address: []const u8, state: ConnectionState) void) core.Error!Hook
 ```
 
-注册一个观察连接打开和关闭的回调。
+注册连接打开和关闭观察器。
+
+回调处理器跨越 C ABI 边界，必须正常返回；Zig panic 会导致进程级故障。
 
 - 参数：
     - handler : `comptime fn (conn_id: u64, address: []const u8, state: ConnectionState) void`

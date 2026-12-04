@@ -3,6 +3,7 @@
 //! owns each piece of memory. std.testing.allocator fails a test that leaks.
 
 const std = @import("std");
+const build_options = @import("build_options");
 const lev = @import("levilamina.zig");
 const c = lev.c;
 
@@ -43,18 +44,27 @@ fn emitTrue(ctx: ?*anyopaque, sink: c.PierStrSink, text: []const u8) bool {
     return true;
 }
 
+var malformed_village_listing = false;
+var malformed_player_listing = false;
+var malformed_registry_listing = false;
+var malformed_dimension_listing = false;
+
 fn fakeVillages(_: i32, ctx: ?*anyopaque, sink: c.PierStrSink) callconv(.c) void {
     emit(ctx, sink, "{uuid:\"v1\",center:[10,64,20],bounds:{min:[0,60,0],max:[32,80,40]},poi_count:7}");
-    emit(ctx, sink, "{uuid:\"broken\"}");
+    if (malformed_village_listing) emit(ctx, sink, "{uuid:\"broken\"}");
 }
 
 fn fakeListPlayers(ctx: ?*anyopaque, sink: c.PierStrSink) callconv(.c) void {
     emit(ctx, sink, "{name:\"Steve\",xuid:\"2535\",uuid:\"u-1\",dim:1,x:1.5d,y:64.0d,z:-2.5d}");
+    if (malformed_player_listing) emit(ctx, sink, "{name:\"Alex\",xuid:\"2536\",uuid:\"u-2\",dim:\"bad\"}");
 }
 
 fn fakeRegistry(kind: i32, ctx: ?*anyopaque, sink: c.PierStrSink) callconv(.c) bool {
     switch (kind) {
-        c.PIER_REGISTRY_BLOCKS => emit(ctx, sink, "{\"name\":\"minecraft:stone\",\"category\":1.0,\"solid\":true,\"destroy\":1.5,\"light\":0}"),
+        c.PIER_REGISTRY_BLOCKS => {
+            emit(ctx, sink, "{\"name\":\"minecraft:stone\",\"category\":1.0,\"solid\":true,\"destroy\":1.5,\"light\":0}");
+            if (malformed_registry_listing) emit(ctx, sink, "{\"name\":\"minecraft:bad\",\"solid\":1}");
+        },
         c.PIER_REGISTRY_ENTITIES => {
             emit(ctx, sink, "{\"name\":\"minecraft:zombie\",\"type\":2304,\"spawn_egg\":true}");
             emit(ctx, sink, "{\"name\":\"minecraft:cod\",\"type\":8448}");
@@ -151,7 +161,7 @@ fn fakeLaneAcquire(_: c.PierModHandle, name: c.PierStr, fingerprint: u64, out: [
 
 fn fakeMdList(ctx: ?*anyopaque, sink: c.PierStrSink) callconv(.c) void {
     emit(ctx, sink, "{\"name\":\"plot_world\",\"dim\":1000,\"snbt\":\"{seed:1}\"}");
-    emit(ctx, sink, "not json");
+    if (malformed_dimension_listing) emit(ctx, sink, "not json");
 }
 
 fn fakeEffects(_: i64, ctx: ?*anyopaque, sink: c.PierStrSink) callconv(.c) bool {
@@ -190,6 +200,9 @@ fn install() !void {
     api = std.mem.zeroes(c.PierApi);
     api.struct_size = @sizeOf(c.PierApi);
     api.abi_version = c.PIER_ABI_VERSION;
+    // The fake host must advertise the same target as the mod produced by this
+    // build. Client-mode tests otherwise fail at the handshake before exercising APIs.
+    api.host_flags = if (build_options.client) c.PIER_FLAG_CLIENT else 0;
     api.log = &fakeLog;
     api.get_time = &fakeGetTime;
     api.get_difficulty = &fakeGetDifficulty;
@@ -233,7 +246,7 @@ test "a game rule is read by the type the host names" {
     try std.testing.expectError(error.NoAnswer, lev.world.gameRule(alloc, "nonsense"));
 }
 
-test "a listing parses what it can and owns every string in one arena" {
+test "valid listings parse and own every string in one arena" {
     try install();
     var villages = try lev.world.villages(alloc, 0);
     defer villages.deinit();
@@ -247,6 +260,25 @@ test "a listing parses what it can and owns every string in one arena" {
     defer players.deinit();
     try std.testing.expectEqualStrings("Steve", players.items[0].name);
     try std.testing.expectEqual(@as(f64, -2.5), players.items[0].z);
+}
+
+test "malformed listing records return NoAnswer instead of partial results" {
+    try install();
+    malformed_village_listing = true;
+    defer malformed_village_listing = false;
+    try std.testing.expectError(error.NoAnswer, lev.world.villages(alloc, 0));
+
+    malformed_player_listing = true;
+    defer malformed_player_listing = false;
+    try std.testing.expectError(error.NoAnswer, lev.server.listPlayers(alloc));
+
+    malformed_registry_listing = true;
+    defer malformed_registry_listing = false;
+    try std.testing.expectError(error.NoAnswer, lev.registry.blocks(alloc));
+
+    malformed_dimension_listing = true;
+    defer malformed_dimension_listing = false;
+    try std.testing.expectError(error.NoAnswer, lev.dimensions.list(alloc));
 }
 
 test "the registries are read from JSON with the defaults of the struct" {

@@ -4,6 +4,8 @@ core.zig: the handshake, the slot gate, strings, logging, tasks, events, command
 
 Zig calls the host's function pointers directly, so there is no generated layer between: `slot("name")` is the function pointer of that slot, gated by both checks of contract section 10, and every other function here is built on it.
 
+Callback handlers cross a C ABI boundary and must return normally. Zig panics are not recoverable here; a panic in a handler is process-fatal and must not unwind into the host.
+
 ## Functions {#functions}
 
 ### `slot` {#slot}

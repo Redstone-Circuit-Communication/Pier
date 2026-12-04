@@ -219,15 +219,22 @@ pub fn listPlayers(allocator: Allocator) core.Error!types.Owned(PlayerInfo) {
     const a = arena.allocator();
     var list: std.ArrayList(PlayerInfo) = .empty;
     for (pieces) |piece| {
-        const v = internal.parse(a, piece) catch continue;
+        const v = try internal.parse(a, piece);
+        const name = v.getString("name") orelse return error.NoAnswer;
+        const xuid = v.getString("xuid") orelse return error.NoAnswer;
+        const uuid = v.getString("uuid") orelse return error.NoAnswer;
+        const dim = std.math.cast(i32, v.getInt("dim") orelse return error.NoAnswer) orelse return error.NoAnswer;
+        const x = internal.floatOf(v.get("x") orelse return error.NoAnswer) orelse return error.NoAnswer;
+        const y = internal.floatOf(v.get("y") orelse return error.NoAnswer) orelse return error.NoAnswer;
+        const z = internal.floatOf(v.get("z") orelse return error.NoAnswer) orelse return error.NoAnswer;
         try list.append(a, .{
-            .name = try a.dupe(u8, v.getString("name") orelse continue),
-            .xuid = try a.dupe(u8, v.getString("xuid") orelse ""),
-            .uuid = try a.dupe(u8, v.getString("uuid") orelse ""),
-            .dim = std.math.cast(i32, v.getInt("dim") orelse 0) orelse 0,
-            .x = v.getFloat("x") orelse 0,
-            .y = v.getFloat("y") orelse 0,
-            .z = v.getFloat("z") orelse 0,
+            .name = try a.dupe(u8, name),
+            .xuid = try a.dupe(u8, xuid),
+            .uuid = try a.dupe(u8, uuid),
+            .dim = dim,
+            .x = x,
+            .y = y,
+            .z = z,
         });
     }
     return .{ .arena = arena, .items = try list.toOwnedSlice(a) };

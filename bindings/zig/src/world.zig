@@ -164,14 +164,16 @@ pub fn villages(allocator: Allocator, dim: i32) core.Error!types.Owned(Village) 
     const a = arena.allocator();
     var list: std.ArrayList(Village) = .empty;
     for (pieces) |piece| {
-        const v = internal.parse(a, piece) catch continue;
-        const center = internal.posOf(v.get("center") orelse continue) orelse continue;
-        const bounds = internal.boundsAt(v, "bounds") orelse continue;
+        const v = try internal.parse(a, piece);
+        const center = internal.posOf(v.get("center") orelse return error.NoAnswer) orelse return error.NoAnswer;
+        const bounds = internal.boundsAt(v, "bounds") orelse return error.NoAnswer;
+        const uuid = v.getString("uuid") orelse return error.NoAnswer;
+        const poi_count = std.math.cast(i32, v.getInt("poi_count") orelse return error.NoAnswer) orelse return error.NoAnswer;
         try list.append(a, .{
-            .uuid = try a.dupe(u8, v.getString("uuid") orelse ""),
+            .uuid = try a.dupe(u8, uuid),
             .center = center,
             .bounds = bounds,
-            .poi_count = std.math.cast(i32, v.getInt("poi_count") orelse 0) orelse 0,
+            .poi_count = poi_count,
         });
     }
     return .{ .arena = arena, .items = try list.toOwnedSlice(a) };
@@ -193,9 +195,10 @@ pub fn structuresNear(allocator: Allocator, dim: i32, x: i32, y: i32, z: i32, ra
     const a = arena.allocator();
     var list: std.ArrayList(Structure) = .empty;
     for (pieces) |piece| {
-        const v = internal.parse(a, piece) catch continue;
-        const bounds = internal.boundsAt(v, "bounds") orelse continue;
-        try list.append(a, .{ .kind = try a.dupe(u8, v.getString("type") orelse ""), .bounds = bounds });
+        const v = try internal.parse(a, piece);
+        const bounds = internal.boundsAt(v, "bounds") orelse return error.NoAnswer;
+        const kind = v.getString("type") orelse return error.NoAnswer;
+        try list.append(a, .{ .kind = try a.dupe(u8, kind), .bounds = bounds });
     }
     return .{ .arena = arena, .items = try list.toOwnedSlice(a) };
 }

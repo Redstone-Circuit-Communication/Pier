@@ -167,11 +167,13 @@ pub fn list(allocator: Allocator) core.Error!types.Owned(LaneInfo) {
     const a = arena.allocator();
     var out: std.ArrayList(LaneInfo) = .empty;
     if (std.mem.trim(u8, text, " \t\r\n").len != 0) {
-        const parsed = std.json.parseFromSliceLeaky(std.json.Value, a, text, .{}) catch return error.NoAnswer;
+        const parsed = try internal.parseJson(a, text);
         if (parsed != .array) return error.NoAnswer;
         for (parsed.array.items) |item| {
-            if (item != .object) continue;
-            try out.append(a, try internal.fromJson(LaneInfo, a, item.object));
+            if (item != .object) return error.NoAnswer;
+            const entry = try internal.fromJson(LaneInfo, a, item.object);
+            if (entry.name.len == 0) return error.NoAnswer;
+            try out.append(a, entry);
         }
     }
     return .{ .arena = arena, .items = try out.toOwnedSlice(a) };

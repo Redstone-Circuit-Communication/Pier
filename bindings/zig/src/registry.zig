@@ -91,10 +91,10 @@ fn read(comptime T: type, allocator: Allocator, kind: i32) core.Error!types.Owne
     const a = arena.allocator();
     var out: std.ArrayList(T) = .empty;
     for (pieces) |piece| {
-        const value = std.json.parseFromSliceLeaky(std.json.Value, a, piece, .{}) catch continue;
-        if (value != .object) continue;
+        const value = try internal.parseJson(a, piece);
+        if (value != .object) return error.NoAnswer;
         const entry = try internal.fromJson(T, a, value.object);
-        if (entry.name.len == 0) continue;
+        if (entry.name.len == 0) return error.NoAnswer;
         try out.append(a, entry);
     }
     return .{ .arena = arena, .items = try out.toOwnedSlice(a) };

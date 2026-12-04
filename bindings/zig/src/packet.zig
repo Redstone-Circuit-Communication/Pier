@@ -1,6 +1,10 @@
 //! packet.zig: raw packet interception and injection, and observers of connections opening
 //! and closing. A packet reaches the handler as its id, its two sub ids and its body; the
 //! handler may rewrite them or drop the packet.
+//!
+//! Packet and connection handlers cross a C ABI boundary and must return normally. Zig panics
+//! are not recoverable here; a panic in a handler is process-fatal and must not unwind into the
+//! host.
 
 const std = @import("std");
 const core = @import("core.zig");
@@ -118,7 +122,6 @@ pub const Hook = struct {
     pub fn unregister(self: *Hook) core.Error!void {
         if (self.handle == null) return;
         const handle = self.handle;
-        self.handle = null;
         if (self.connection) {
             const f = core.slot("packet_conn_hook_unregister") orelse return error.NotProvided;
             try core.expect(f(core.handle(), handle));
@@ -126,6 +129,7 @@ pub const Hook = struct {
             const f = core.slot("packet_hook_unregister") orelse return error.NotProvided;
             try core.expect(f(core.handle(), handle));
         }
+        self.handle = null;
     }
 };
 
@@ -148,6 +152,7 @@ fn trampoline(comptime handler: fn (*Packet) Verdict) *const fn (?*anyopaque, [*
 
 /// Registers an interceptor for every packet in the chosen directions, chunk data included,
 /// which costs one call per packet. `interceptIds` costs less when only some ids matter.
+/// The handler crosses a C ABI boundary and must return normally; a Zig panic is process-fatal.
 pub fn intercept(dirs: Directions, comptime handler: fn (*Packet) Verdict) core.Error!Hook {
     const f = core.slot("packet_hook_register") orelse return error.NotProvided;
     const handle = f(core.handle(), dirs.mask(), trampoline(handler), null);
@@ -164,6 +169,7 @@ pub fn interceptIds(dirs: Directions, ids: []const i32, comptime handler: fn (*P
 }
 
 /// Registers an observer of connection opens and closes.
+/// The handler crosses a C ABI boundary and must return normally; a Zig panic is process-fatal.
 pub fn onConnection(comptime handler: fn (conn_id: u64, address: []const u8, state: ConnectionState) void) core.Error!Hook {
     const f = core.slot("packet_conn_hook_register") orelse return error.NotProvided;
     const Trampoline = struct {

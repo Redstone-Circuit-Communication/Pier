@@ -1,4 +1,4 @@
-## 04be2d328f
+## 35bb213a28
 
 > core.zig: the handshake, the slot gate, strings, logging, tasks, events, commands and
 > the cross-mod channels of the Zig binding.
@@ -6,10 +6,15 @@
 > Zig calls the host's function pointers directly, so there is no generated layer between:
 > `slot("name")` is the function pointer of that slot, gated by both checks of contract
 > section 10, and every other function here is built on it.
+>
+> Callback handlers cross a C ABI boundary and must return normally. Zig panics are not
+> recoverable here; a panic in a handler is process-fatal and must not unwind into the host.
 
-core.zig：Zig 绑定的握手、槽位关卡、字符串、日志、任务、事件、命令和跨模组通道。
+core.zig：Zig 绑定的握手、槽位检查、字符串、日志、任务、事件、命令和跨模组通道。
 
 Zig 直接调用宿主的函数指针，中间没有生成的那一层：`slot("name")` 就是那个槽位的函数指针，经过契约第 10 节的两道检查，这里的其他函数都建立在它之上。
+
+跨越 C ABI 边界的回调处理器必须正常返回。Zig panic 无法在此恢复；回调中的 panic 会导致进程级故障，绝不能展开越过宿主边界。
 
 ## b4c3ed02c6
 
@@ -1254,18 +1259,30 @@ translate-c 从 abi.h 读出来的 ABI：所有的类型、槽位和常量。
 
 一个经济事件。两个字符串只在回调期间有效。
 
-## 65d9da76a7
+## 45f090ea08
 
 > Registers an interceptor for every packet in the chosen directions, chunk data included,
 > which costs one call per packet. `interceptIds` costs less when only some ids matter.
+> The handler crosses a C ABI boundary and must return normally; a Zig panic is process-fatal.
 
-为所选方向上的每一个数据包注册一个拦截器，区块数据也在内，每个包都会调用一次。只关心某些 id 时 `interceptIds` 更省。
+为所选方向上的每个数据包（包括区块数据）注册拦截器，因此每个包都会产生一次调用。只关心部分 ID 时，`interceptIds` 的开销更低。
+
+回调处理器跨越 C ABI 边界，必须正常返回；Zig panic 会导致进程级故障。
 
 ## ca69493da9
 
 > As `intercept`, but the handler runs only for the listed packet ids, 0 to 1023.
 
 同 `intercept`，但处理函数只对列出的数据包 id 运行，范围 0 到 1023。
+
+## 40ad264247
+
+> Registers an observer of connection opens and closes.
+> The handler crosses a C ABI boundary and must return normally; a Zig panic is process-fatal.
+
+注册连接打开和关闭观察器。
+
+回调处理器跨越 C ABI 边界，必须正常返回；Zig panic 会导致进程级故障。
 
 ## 99b3621b7b
 

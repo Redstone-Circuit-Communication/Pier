@@ -4,6 +4,9 @@
 //! Zig calls the host's function pointers directly, so there is no generated layer between:
 //! `slot("name")` is the function pointer of that slot, gated by both checks of contract
 //! section 10, and every other function here is built on it.
+//!
+//! Callback handlers cross a C ABI boundary and must return normally. Zig panics are not
+//! recoverable here; a panic in a handler is process-fatal and must not unwind into the host.
 
 const std = @import("std");
 const build_options = @import("build_options");
@@ -311,8 +314,8 @@ pub const Listener = struct {
     pub fn unsubscribe(self: *Listener) Error!void {
         const raw = self.raw orelse return;
         const unsub = slot("unsubscribe_event") orelse return error.NotProvided;
-        self.raw = null;
         if (!unsub(mod_handle, raw)) return error.Refused;
+        self.raw = null;
     }
 };
 
@@ -373,8 +376,8 @@ pub const Subscription = struct {
         if (self.id == 0) return;
         const unsub = slot("bus_unsubscribe") orelse return error.NotProvided;
         const id = self.id;
-        self.id = 0;
         if (!unsub(mod_handle, id)) return error.Refused;
+        self.id = 0;
     }
 };
 
@@ -438,8 +441,8 @@ pub const ServiceRegistration = struct {
         if (self.id == 0) return;
         const unreg = slot("service_unregister") orelse return error.NotProvided;
         const id = self.id;
-        self.id = 0;
         if (!unreg(mod_handle, id)) return error.Refused;
+        self.id = 0;
     }
 };
 
