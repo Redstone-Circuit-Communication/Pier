@@ -1,206 +1,32 @@
-/** PackLocate.cpp: path policy, the four config keys, binary verification,
- * cache. The config is scanned with a small strict JSON reader of its own so
- * the pack layer stays engine-free: only top-level string values are kept,
- * nested values are skipped structurally, and any syntax error refuses the
- * file. */
+/** PackLocate.cpp: resolves and validates terrain pack paths and metadata. */
 #include "pier/dimensions/pack/pack_locate.h"
 
-#include <cstring>
+#include <cctype>
 #include <filesystem>
 #include <fstream>
-#include <iterator>
 #include <map>
 #include <system_error>
+
+#include "nlohmann/json.hpp"
+
+#include "pier/support/config.h"
 
 namespace pier::dimensions::pack {
 namespace {
 namespace fs = std::filesystem;
 
-struct Json {
-  std::string const &s;
-  std::size_t i = 0;
-  bool ok = true;
-
-  void ws() {
-    while (i < s.size() &&
-           (s[i] == ' ' || s[i] == '\t' || s[i] == '\n' || s[i] == '\r'))
-      ++i;
-  }
-  bool take(char c) {
-    ws();
-    if (i < s.size() && s[i] == c) {
-      ++i;
-      return true;
-    }
-    return false;
-  }
-  bool string(std::string &out) {
-    ws();
-    if (i >= s.size() || s[i] != '"')
-      return false;
-    ++i;
-    out.clear();
-    while (i < s.size()) {
-      char c = s[i++];
-      if (c == '"')
-        return true;
-      if (c == '\\') {
-        if (i >= s.size())
-          return false;
-        char e = s[i++];
-        switch (e) {
-        case '"':
-          out += '"';
-          break;
-        case '\\':
-          out += '\\';
-          break;
-        case '/':
-          out += '/';
-          break;
-        case 'b':
-          out += '\b';
-          break;
-        case 'f':
-          out += '\f';
-          break;
-        case 'n':
-          out += '\n';
-          break;
-        case 'r':
-          out += '\r';
-          break;
-        case 't':
-          out += '\t';
-          break;
-        case 'u': {
-          if (i + 4 > s.size())
-            return false;
-          unsigned v = 0;
-          for (int k = 0; k < 4; ++k) {
-            char h = s[i++];
-            v <<= 4;
-            if (h >= '0' && h <= '9')
-              v |= unsigned(h - '0');
-            else if (h >= 'a' && h <= 'f')
-              v |= unsigned(h - 'a' + 10);
-            else if (h >= 'A' && h <= 'F')
-              v |= unsigned(h - 'A' + 10);
-            else
-              return false;
-          }
-          if (v < 0x80)
-            out += char(v);
-          else if (v < 0x800) {
-            out += char(0xC0 | (v >> 6));
-            out += char(0x80 | (v & 0x3F));
-          } else {
-            out += char(0xE0 | (v >> 12));
-            out += char(0x80 | ((v >> 6) & 0x3F));
-            out += char(0x80 | (v & 0x3F));
-          }
-          break;
-        }
-        default:
-          return false;
-        }
-      } else if (static_cast<unsigned char>(c) < 0x20)
-        return false;
-      else
-        out += c;
-    }
-    return false;
-  }
-  bool skipValue(int depth = 0) {
-    ws();
-    if (depth > 64 || i >= s.size())
-      return false;
-    char c = s[i];
-    if (c == '"') {
-      std::string tmp;
-      return string(tmp);
-    }
-    if (c == '{') {
-      ++i;
-      if (take('}'))
-        return true;
-      do {
-        std::string key;
-        if (!string(key) || !take(':') || !skipValue(depth + 1))
-          return false;
-      } while (take(','));
-      return take('}');
-    }
-    if (c == '[') {
-      ++i;
-      if (take(']'))
-        return true;
-      do {
-        if (!skipValue(depth + 1))
-          return false;
-      } while (take(','));
-      return take(']');
-    }
-    if (s.compare(i, 4, "true") == 0) {
-      i += 4;
-      return true;
-    }
-    if (s.compare(i, 5, "false") == 0) {
-      i += 5;
-      return true;
-    }
-    if (s.compare(i, 4, "null") == 0) {
-      i += 4;
-      return true;
-    }
-    if (c == '-' || (c >= '0' && c <= '9')) {
-      ++i;
-      while (i < s.size() &&
-             (std::isdigit(static_cast<unsigned char>(s[i])) || s[i] == '.' ||
-              s[i] == 'e' || s[i] == 'E' || s[i] == '+' || s[i] == '-'))
-        ++i;
-      return true;
-    }
-    return false;
-  }
-};
-
-/** Top-level members that are strings or integers, as text. */
+/** Read the config keys while leaving unrelated values to the JSON parser. */
 bool readTopLevel(std::string const &text,
                   std::map<std::string, std::string> &out) {
-  Json j{text};
-  if (!j.take('{'))
+  auto const root = nlohmann::json::parse(text, nullptr, false);
+  if (root.is_discarded() || !root.is_object())
     return false;
-  if (j.take('}')) {
-    j.ws();
-    return j.i == text.size();
+  for (auto const &[key, value] : root.items()) {
+    if (value.is_string() || value.is_number_integer())
+      out[key] = value.is_string() ? value.get<std::string>() : value.dump();
   }
-  do {
-    std::string key;
-    if (!j.string(key) || !j.take(':'))
-      return false;
-    j.ws();
-    if (j.i < text.size() && text[j.i] == '"') {
-      std::string v;
-      if (!j.string(v))
-        return false;
-      out[key] = v;
-    } else if (j.i < text.size() &&
-               (text[j.i] == '-' ||
-                std::isdigit(static_cast<unsigned char>(text[j.i])))) {
-      std::size_t start = j.i;
-      if (!j.skipValue())
-        return false;
-      out[key] = text.substr(start, j.i - start);
-    } else if (!j.skipValue())
-      return false;
-  } while (j.take(','));
-  if (!j.take('}'))
-    return false;
-  j.ws();
-  return j.i == text.size();
+  return true;
 }
-
 /** UTF-8 text to a path without the deprecated u8path. */
 fs::path toPath(std::string const &s) {
   return fs::path(std::u8string(s.begin(), s.end()));
@@ -212,6 +38,38 @@ bool hasDotDot(fs::path const &p) {
       return true;
   return false;
 }
+
+std::optional<std::string>
+resolveCandidateUnderRoot(fs::path const &candidate, std::string const &root,
+                          std::vector<std::string> &problems) {
+  std::error_code ec;
+  fs::path base = root.empty() ? fs::current_path(ec) : toPath(root);
+  if (ec) {
+    problems.push_back("the server root cannot be determined");
+    return std::nullopt;
+  }
+  fs::path canonBase = fs::weakly_canonical(base, ec);
+  if (ec) {
+    problems.push_back("the server root cannot be resolved");
+    return std::nullopt;
+  }
+  fs::path full = fs::weakly_canonical(candidate, ec);
+  if (ec) {
+    problems.push_back("the pack path cannot be resolved");
+    return std::nullopt;
+  }
+
+  auto basePart = canonBase.begin();
+  auto fullPart = full.begin();
+  for (; basePart != canonBase.end(); ++basePart, ++fullPart) {
+    if (fullPart == full.end() || *basePart != *fullPart) {
+      problems.push_back("the pack path leaves the server root");
+      return std::nullopt;
+    }
+  }
+  auto fullStr = full.generic_u8string();
+  return std::string(fullStr.begin(), fullStr.end());
+}
 } // namespace
 
 std::optional<std::string>
@@ -222,7 +80,7 @@ resolveUnderRoot(std::string const &relative, std::string const &root,
     return std::nullopt;
   }
   fs::path rel = toPath(relative);
-  if (rel.is_absolute() || hasDotDot(rel) ||
+  if (rel.has_root_name() || rel.has_root_directory() || hasDotDot(rel) ||
       relative.find(':') != std::string::npos) {
     problems.push_back("the pack path must be relative to the server root and "
                        "contain no '..'");
@@ -234,22 +92,7 @@ resolveUnderRoot(std::string const &relative, std::string const &root,
     problems.push_back("the server root cannot be determined");
     return std::nullopt;
   }
-  fs::path full = fs::weakly_canonical(base / rel, ec);
-  fs::path canonBase = fs::weakly_canonical(base, ec);
-  if (ec) {
-    problems.push_back("the pack path cannot be resolved");
-    return std::nullopt;
-  }
-  auto fullStr = full.generic_u8string();
-  auto baseStr = canonBase.generic_u8string();
-  if (fullStr.size() < baseStr.size() ||
-      fullStr.compare(0, baseStr.size(), baseStr) != 0) {
-    problems.push_back("the pack path leaves the server root");
-    return std::nullopt;
-  }
-  // Paths travel as UTF-8 bytes in a std::string and are turned back into a
-  // filesystem path with toPath wherever a file is opened.
-  return std::string(fullStr.begin(), fullStr.end());
+  return resolveCandidateUnderRoot(base / rel, root, problems);
 }
 
 std::optional<PackLocation> locatePack(std::string const &configRelative,
@@ -261,18 +104,54 @@ std::optional<PackLocation> locatePack(std::string const &configRelative,
     status = PackStatus::BadPath;
     return std::nullopt;
   }
-  std::ifstream in(toPath(*configPath), std::ios::binary);
+  constexpr std::size_t kMaxConfigBytes = 1u << 20;
+  auto configFile = toPath(*configPath);
+  std::error_code ec;
+  auto fileStatus = fs::status(configFile, ec);
+  if (ec || !fs::is_regular_file(fileStatus)) {
+    status = PackStatus::ConfigUnreadable;
+    problems.push_back("the pack config is not a readable regular file");
+    return std::nullopt;
+  }
+  auto configSize = fs::file_size(configFile, ec);
+  if (ec) {
+    status = PackStatus::ConfigUnreadable;
+    problems.push_back("the pack config size cannot be read");
+    return std::nullopt;
+  }
+  if (configSize > kMaxConfigBytes) {
+    status = PackStatus::ConfigInvalid;
+    problems.push_back("the pack config is larger than 1 MiB");
+    return std::nullopt;
+  }
+  std::ifstream in(configFile, std::ios::binary);
   if (!in) {
     status = PackStatus::ConfigUnreadable;
     problems.push_back("the pack config cannot be opened");
     return std::nullopt;
   }
-  std::string text((std::istreambuf_iterator<char>(in)),
-                   std::istreambuf_iterator<char>());
-  if (text.size() > (1u << 20)) {
-    status = PackStatus::ConfigInvalid;
-    problems.push_back("the pack config is larger than 1 MiB");
-    return std::nullopt;
+  std::string text;
+  text.reserve(static_cast<std::size_t>(configSize));
+  char buffer[8192];
+  while (text.size() <= kMaxConfigBytes) {
+    auto remaining = kMaxConfigBytes + 1 - text.size();
+    auto chunk = remaining < sizeof buffer ? remaining : sizeof buffer;
+    in.read(buffer, static_cast<std::streamsize>(chunk));
+    auto count = in.gcount();
+    if (count > 0)
+      text.append(buffer, static_cast<std::size_t>(count));
+    if (text.size() > kMaxConfigBytes) {
+      status = PackStatus::ConfigInvalid;
+      problems.push_back("the pack config is larger than 1 MiB");
+      return std::nullopt;
+    }
+    if (in.bad() || (in.fail() && !in.eof())) {
+      status = PackStatus::ConfigUnreadable;
+      problems.push_back("the pack config cannot be read to the end");
+      return std::nullopt;
+    }
+    if (in.eof())
+      break;
   }
   std::map<std::string, std::string> kv;
   if (!readTopLevel(text, kv)) {
@@ -316,11 +195,9 @@ std::optional<PackLocation> locatePack(std::string const &configRelative,
     problems.push_back("the pack config sha256 is not hex");
     return std::nullopt;
   }
-  // The binary is named relative to the config's directory, and it is subject
-  // to the same root policy: the config's own directory is inside the root, so
-  // a binary path with ".." is the only way out and is refused.
+  // The binary is relative to the config directory and must resolve under root.
   fs::path bin = toPath(*binary);
-  if (bin.is_absolute() || hasDotDot(bin) ||
+  if (bin.has_root_name() || bin.has_root_directory() || hasDotDot(bin) ||
       binary->find(':') != std::string::npos) {
     status = PackStatus::BadPath;
     problems.push_back("the binary path in the pack config must be relative "
@@ -329,8 +206,13 @@ std::optional<PackLocation> locatePack(std::string const &configRelative,
   }
   PackLocation loc;
   loc.configPath = *configPath;
-  auto binPath = (toPath(*configPath).parent_path() / bin).generic_u8string();
-  loc.binaryPath = std::string(binPath.begin(), binPath.end());
+  auto binPath = resolveCandidateUnderRoot(
+      toPath(*configPath).parent_path() / bin, root, problems);
+  if (!binPath) {
+    status = PackStatus::BadPath;
+    return std::nullopt;
+  }
+  loc.binaryPath = std::move(*binPath);
   loc.kind = *type;
   loc.sha256 = *sha;
   for (auto &c : loc.sha256)
@@ -342,7 +224,9 @@ std::optional<PackLocation> locatePack(std::string const &configRelative,
 std::optional<PackFile> loadLocated(PackLocation const &loc, PackStatus &status,
                                     std::vector<std::string> &problems) {
   std::vector<std::string> local;
-  auto file = PackFile::load(loc.binaryPath, local);
+  auto const maxBytes =
+      static_cast<std::size_t>(pier::config().maxPackSizeBytes);
+  auto file = PackFile::load(loc.binaryPath, maxBytes, local);
   if (!file) {
     bool unreadable =
         !local.empty() && local.front().find("cannot be") != std::string::npos;

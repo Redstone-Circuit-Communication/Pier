@@ -64,23 +64,19 @@ class PackFile {
   std::vector<std::string> mStrings;
 
 public:
-  /** Reads and validates a whole file; nullopt with the reasons in problems. */
+  /** Rejects files over maxBytes and validates an accepted file. */
   static std::optional<PackFile> load(std::string const &path,
+                                      std::size_t maxBytes,
                                       std::vector<std::string> &problems);
 
-  /** The same over bytes already in memory, for tests and for the inspect slot.
-   */
+  /** The same validation over bytes already in memory. */
   static std::optional<PackFile> parse(std::vector<std::uint8_t> bytes,
+                                       std::size_t maxBytes,
                                        std::vector<std::string> &problems);
 
   [[nodiscard]] PackKind kind() const { return mKind; }
   [[nodiscard]] Sha256 const &fileHash() const { return mFileHash; }
-  [[nodiscard]] std::size_t byteCount() const { return mBytes.size(); }
-  [[nodiscard]] bool has(std::uint32_t type) const;
   [[nodiscard]] std::optional<Section> section(std::uint32_t type) const;
-  [[nodiscard]] std::vector<SectionEntry> const &table() const {
-    return mTable;
-  }
 
   [[nodiscard]] std::size_t stringCount() const { return mStrings.size(); }
   /** The string at a STRS index; empty when the index is out of range, which a

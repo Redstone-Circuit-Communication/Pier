@@ -17,6 +17,9 @@ The default file:
     "disabled": [],
     "decision_ttl_ms": 250
   },
+  "dimensions": {
+    "max_pack_size_mb": 512
+  },
   "watchdog": {
     "enabled": true,
     "warn_ms": 2000,
@@ -57,7 +60,7 @@ When the code you set has no file, a WARN line follows. The key count above stil
 healthy then, since the built-in English answers every line, and the WARN is there to tell
 you so.
 
-Adding a language needs no rebuild: copy `en_US.lang` to the new code, translate it and put
+Adding a language needs no rebuild: copy `en_US.json` to the new code, translate it and put
 it in `lang/`. See [Adding a language](adding-a-language.md).
 
 ## Disabling a mod `mods.disabled` {#mods-disabled}
@@ -185,6 +188,18 @@ LeviLamina's own error line still comes first, since it is printed before any mo
   mod brought up by `/pier load`. A native C++ mod that depends on it is still refused.
 - Only the spelling `pier` is adopted. Any other wrong name stays with LeviLamina's error.
 - `false` leaves those mods refused, and LeviLamina's line is the only report.
+
+## Dimension pack size `dimensions.max_pack_size_mb` {#dimensions-max-pack-size}
+
+```json
+"dimensions": { "max_pack_size_mb": 512 }
+```
+
+The largest binary file a dimension pack may load. The value is a whole number of MiB,
+with a default of 512 and a minimum of 1. A file already above the limit is refused before
+reading; a growing file is rejected as soon as it would exceed the limit. The pack's JSON
+config is unaffected. Values beyond the
+largest byte count this process can represent are clamped and reported.
 
 ## Native access `native_detour` {#native-detour}
 

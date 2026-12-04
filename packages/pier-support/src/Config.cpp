@@ -16,6 +16,7 @@
 #include <algorithm>
 #include <filesystem>
 #include <fstream>
+#include <limits>
 #include <string>
 
 #include "ll/api/Config.h" // Pulls in nlohmann/json.hpp
@@ -36,6 +37,9 @@ constexpr char const *kSeed = R"({
   "hooks": {
     "disabled": [],
     "decision_ttl_ms": 250
+  },
+  "dimensions": {
+    "max_pack_size_mb": 512
   },
   "watchdog": {
     "enabled": true,
@@ -141,11 +145,22 @@ std::int64_t number(nlohmann::json const &root, std::string const &path,
     fail(out, "conf.bad_type", {path, "number"});
     return fallback;
   }
-  auto raw = node->get<std::int64_t>();
-  auto clamped = std::clamp(raw, low, high);
-  if (clamped != raw) {
+  std::int64_t clamped = 0;
+  std::string rawText;
+  if (node->is_number_unsigned()) {
+    auto const raw = node->get<std::uint64_t>();
+    rawText = std::to_string(raw);
+    clamped = high < 0 || raw > static_cast<std::uint64_t>(high)
+                  ? high
+                  : std::max(low, static_cast<std::int64_t>(raw));
+  } else {
+    auto const raw = node->get<std::int64_t>();
+    rawText = std::to_string(raw);
+    clamped = std::clamp(raw, low, high);
+  }
+  if (rawText != std::to_string(clamped)) {
     fail(out, "conf.clamped",
-         {path, std::to_string(raw), std::to_string(low), std::to_string(high),
+         {path, std::move(rawText), std::to_string(low), std::to_string(high),
           std::to_string(clamped)});
   }
   return clamped;
@@ -161,6 +176,16 @@ Config read(nlohmann::json const &root, std::vector<ConfigProblem> &out) {
   c.disabledEvents = list(root, "hooks.disabled", out);
   c.decisionTtlMs =
       number(root, "hooks.decision_ttl_ms", d.decisionTtlMs, 0, 5000, out);
+  constexpr std::uint64_t kBytesPerMiB = 1024ull * 1024;
+  auto const maxSizeMb = std::min<std::uint64_t>(
+      (std::numeric_limits<std::size_t>::max() - 1) / kBytesPerMiB,
+      static_cast<std::uint64_t>(std::numeric_limits<std::int64_t>::max()));
+  auto const maxSizeMbSetting = number(
+      root, "dimensions.max_pack_size_mb",
+      static_cast<std::int64_t>(d.maxPackSizeBytes / kBytesPerMiB), 1,
+      static_cast<std::int64_t>(maxSizeMb), out);
+  c.maxPackSizeBytes =
+      static_cast<std::uint64_t>(maxSizeMbSetting) * kBytesPerMiB;
   // A limit of an hour is already no limit in practice; the ceiling only keeps
   // a typo with extra digits from overflowing the millisecond count.
   c.watchdogEnabled = flag(root, "watchdog.enabled", d.watchdogEnabled, out);

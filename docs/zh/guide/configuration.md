@@ -15,6 +15,9 @@ Pier 的设置都在 `mods/Pier/config.json` 里。第一次启动时，如果�
     "disabled": [],
     "decision_ttl_ms": 250
   },
+  "dimensions": {
+    "max_pack_size_mb": 512
+  },
   "watchdog": {
     "enabled": true,
     "warn_ms": 2000,
@@ -49,7 +52,7 @@ Pier 的设置都在 `mods/Pier/config.json` 里。第一次启动时，如果�
 
 如果你指定的语言码没有对应的文件，还会多出一行 WARN。这时上面那行的键数看起来一切正常，因为每一句都由内置的英文顶上了，那行 WARN 就是用来提醒你这件事的。
 
-想加一种语言，不用重新编译：把 `en_US.lang` 复制一份，改成新的语言码，翻译以后放进 `lang/`。详见 [加一门语言](adding-a-language.md)。
+想加一种语言，不用重新编译：把 `en_US.json` 复制一份，改成新的语言码，翻译以后放进 `lang/`。详见 [加一门语言](adding-a-language.md)。
 
 ## 禁用某个模组 `mods.disabled` {#mods-disabled}
 
@@ -149,6 +152,16 @@ Pier 先把原因写进控制台和日志，然后以退出码 **70** 结束**�
   native C++ 模组仍然会被拒绝。
 - 只收养 `pier` 这一种写法。其他写错的名字仍然交给 LeviLamina 报错。
 - 设为 `false` 时，这些模组保持被拒绝，LeviLamina 的那行错误就是唯一的提示。
+
+## 维度 pack 大小 `dimensions.max_pack_size_mb` {#dimensions-max-pack-size}
+
+```json
+"dimensions": { "max_pack_size_mb": 512 }
+```
+
+限制单个维度 pack 二进制文件可读取的最大大小，单位是 MiB，默认 512，最小值为 1。
+文件若在开始读取前已超过上限，会直接被拒绝；读取期间继续增长并将超过上限时也会被拒绝。
+pack 的 JSON 配置文件不受此项限制。超过当前进程可表示的最大字节数时，配置值会被截到可表示范围并记录问题。
 
 ## 原生访问 `native_detour` {#native-detour}
 

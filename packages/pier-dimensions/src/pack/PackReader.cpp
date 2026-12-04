@@ -5,7 +5,6 @@
 #include <algorithm>
 #include <filesystem>
 #include <fstream>
-#include <iterator>
 
 namespace pier::dimensions::pack {
 std::string tagName(std::uint32_t type) {
@@ -18,26 +17,65 @@ std::string tagName(std::uint32_t type) {
 }
 
 std::optional<PackFile> PackFile::load(std::string const &path,
+                                       std::size_t maxBytes,
                                        std::vector<std::string> &problems) {
   // The path is UTF-8; on Windows a narrow ifstream would read it as ANSI.
-  std::ifstream in(
-      std::filesystem::path(std::u8string(path.begin(), path.end())),
-      std::ios::binary);
+  auto const filePath =
+      std::filesystem::path(std::u8string(path.begin(), path.end()));
+  std::ifstream in(filePath, std::ios::binary);
   if (!in) {
     problems.push_back("the pack file cannot be opened");
     return std::nullopt;
   }
-  std::vector<std::uint8_t> bytes((std::istreambuf_iterator<char>(in)),
-                                  std::istreambuf_iterator<char>());
-  if (!in.eof() && in.fail()) {
-    problems.push_back("the pack file cannot be read to the end");
+  std::error_code ec;
+  auto const fileSize = std::filesystem::file_size(filePath, ec);
+  if (!ec && fileSize > static_cast<std::uintmax_t>(maxBytes)) {
+    problems.push_back("the pack binary exceeds its configured size limit");
     return std::nullopt;
   }
-  return parse(std::move(bytes), problems);
+
+  std::vector<std::uint8_t> bytes;
+  if (!ec)
+    bytes.reserve(static_cast<std::size_t>(fileSize));
+  char buffer[8192];
+  while (bytes.size() < maxBytes) {
+    auto const chunk = std::min(sizeof buffer, maxBytes - bytes.size());
+    in.read(buffer, static_cast<std::streamsize>(chunk));
+    auto const count = in.gcount();
+    if (count > 0)
+      bytes.insert(bytes.end(), buffer, buffer + count);
+    if (in.bad()) {
+      problems.push_back("the pack file cannot be read to the end");
+      return std::nullopt;
+    }
+    if (in.eof())
+      break;
+    if (in.fail()) {
+      problems.push_back("the pack file cannot be read to the end");
+      return std::nullopt;
+    }
+  }
+  if (bytes.size() == maxBytes) {
+    char extra;
+    if (in.get(extra)) {
+      problems.push_back("the pack binary exceeds its configured size limit");
+      return std::nullopt;
+    }
+    if (!in.eof()) {
+      problems.push_back("the pack file cannot be read to the end");
+      return std::nullopt;
+    }
+  }
+  return parse(std::move(bytes), maxBytes, problems);
 }
 
 std::optional<PackFile> PackFile::parse(std::vector<std::uint8_t> bytes,
+                                        std::size_t maxBytes,
                                         std::vector<std::string> &problems) {
+  if (bytes.size() > maxBytes) {
+    problems.push_back("the pack binary exceeds its configured size limit");
+    return std::nullopt;
+  }
   PackFile f;
   f.mBytes = std::move(bytes);
   auto const &b = f.mBytes;
@@ -158,13 +196,6 @@ std::optional<PackFile> PackFile::parse(std::vector<std::uint8_t> bytes,
     return std::nullopt;
   }
   return f;
-}
-
-bool PackFile::has(std::uint32_t type) const {
-  for (auto const &e : mTable)
-    if (e.type == type)
-      return true;
-  return false;
 }
 
 std::optional<Section> PackFile::section(std::uint32_t type) const {

@@ -1,43 +1,13 @@
-/** PackInspect.cpp: JSON for md_pack_inspect, written by hand so the pack layer
- * needs no JSON library and the field order is fixed. */
+/** PackInspect.cpp: assembles the fields returned by md_pack_inspect. */
 #include "pier/dimensions/pack/pack_inspect.h"
 
 #include <cstring>
 
+#include "pier/support/json.h"
+
 namespace pier::dimensions::pack {
 std::string jsonString(std::string const &s) {
-  std::string out;
-  out.reserve(s.size() + 2);
-  out += '"';
-  for (unsigned char c : s) {
-    switch (c) {
-    case '"':
-      out += "\\\"";
-      break;
-    case '\\':
-      out += "\\\\";
-      break;
-    case '\n':
-      out += "\\n";
-      break;
-    case '\r':
-      out += "\\r";
-      break;
-    case '\t':
-      out += "\\t";
-      break;
-    default:
-      if (c < 0x20) {
-        static constexpr char digits[] = "0123456789abcdef";
-        out += "\\u00";
-        out += digits[c >> 4];
-        out += digits[c & 15];
-      } else
-        out += static_cast<char>(c);
-    }
-  }
-  out += '"';
-  return out;
+  return pier::jsonStringLiteral(s);
 }
 
 std::string refusalJson(PackStatus status,

@@ -19,7 +19,8 @@ int main(int argc, char **argv) {
     return 2;
   }
   std::vector<std::string> problems;
-  auto file = PackFile::load(argv[1], problems);
+  auto file = PackFile::load(argv[1], std::size_t{512} * 1024 * 1024,
+                             problems);
   if (!file) {
     for (auto &p : problems)
       std::fprintf(stderr, "load: %s\n", p.c_str());

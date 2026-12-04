@@ -45,7 +45,7 @@ struct ConfigProblem {
 };
 
 struct Config {
-  /** Which lang/<code>.lang the host speaks. "auto" follows the locale the
+  /** Which lang/<code>.json the host speaks. "auto" follows the locale the
    * engine reports, which is what a server with one language wants; any other
    * value is the code itself, spelled either zh_CN or zh-CN. */
   std::string language = "auto";
@@ -64,6 +64,11 @@ struct Config {
    * avoid; the ceiling is 5000 because a stale allow outlives the claim it was
    * read from. */
   std::int64_t decisionTtlMs = 250;
+
+  /** Maximum binary size accepted for one dimension pack, in bytes. The config
+   *  file expresses this in MiB; 512 MiB keeps the reader's memory use bounded
+   * before it validates the pack's contents. */
+  std::uint64_t maxPackSizeBytes = 512ull * 1024 * 1024;
 
   /** The watchdog over threads held inside a pier mod. On by default; off makes
    *  every dispatch skip it entirely. */

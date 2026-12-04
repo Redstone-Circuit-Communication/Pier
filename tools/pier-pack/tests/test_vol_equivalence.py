@@ -21,12 +21,16 @@ from pierpack import refgen_vol as RV  # noqa: E402
 
 SRC = os.path.join(ROOT, "packages", "pier-dimensions", "src", "pack")
 INC = os.path.join(ROOT, "packages", "pier-dimensions", "include")
+TEST_STUBS = os.path.join(HERE, "stubs")
 FILES = ["Sha256.cpp", "PackReader.cpp", "JavaRandom.cpp", "VolumePack.cpp", "VolumeGen.cpp"]
 
 
 def compile_driver():
     exe = os.path.join(tempfile.gettempdir(), "pier_vol_check")
-    cmd = ["g++", "-std=c++20", "-O2", "-I" + INC, os.path.join(HERE, "..", "cpp_check", "vol_main.cpp")]
+    cmd = [
+        "g++", "-std=c++20", "-O2", "-I" + TEST_STUBS, "-I" + INC,
+        os.path.join(HERE, "..", "cpp_check", "vol_main.cpp"),
+    ]
     cmd += [os.path.join(SRC, f) for f in FILES] + ["-o", exe]
     subprocess.run(cmd, check=True)
     return exe
