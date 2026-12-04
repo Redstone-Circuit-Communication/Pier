@@ -17,6 +17,7 @@
 
 use core::ffi::c_void;
 
+use crate::rt::callback::{self, Token};
 use crate::rt::error::{Error, Result};
 use crate::rt::ffi::r;
 use crate::rt::handle::Handle;
@@ -179,36 +180,40 @@ impl<'a> Packet<'a> {
 pub struct PacketHook {
     handle: Handle,
     unregister: Option<unsafe extern "C" fn(sys::PierModHandle, sys::PierPacketHookHandle) -> bool>,
-    /// Ownership of the closure, freed only after deregistering. The other order leaves the
-    /// host calling back through an already freed pointer, and that moment is usually the
-    /// arrival of the next packet, far from here.
-    ///
-    /// Rust guarantees the order: `Drop::drop` runs first and deregisters, then the fields drop
-    /// in declaration order.
-    owned: Option<Box<dyn core::any::Any + Send + Sync>>,
+    /// The callback stays in the process registry until host unregistration succeeds.
+    callback: Option<Token>,
 }
 
 impl PacketHook {
-    /// Gives up deregistering on drop and keeps it alive until the mod unloads.
+    /// Gives up automatic deregistration on drop and keeps the host registration until mod unload.
+    /// Callback storage remains intentionally retained for process safety.
     ///
     /// This step is explicit because registering and discarding looks identical in code to
     /// registering and forgetting to keep the returned value, and the latter is a bug where the
     /// interceptor disappears the moment it is installed.
     pub fn forget(mut self) {
-        self.unregister = None;
-        // The closure has to stay alive, since the host will keep calling it. Leaked on
-        // purpose; the host clears the remaining registrations when the mod unloads, at
-        // teardown stage 90.
-        if let Some(owned) = self.owned.take() {
-            core::mem::forget(owned);
-        }
+        // Keep the registry entry; the host clears the registration at teardown stage 90.
+        self.callback = None;
     }
 }
 
 impl Drop for PacketHook {
     fn drop(&mut self) {
-        if let Some(f) = self.unregister {
-            unsafe { f(rt().handle(), self.handle.get()) };
+        let Some(token) = self.callback else {
+            return;
+        };
+        let Some(unregister) = self.unregister else {
+            Logger::get().warn(
+                "host cannot unregister this packet hook; its callback is retained until process exit.",
+            );
+            return;
+        };
+        if unsafe { unregister(rt().handle(), self.handle.get()) } {
+            callback::retire(token);
+        } else {
+            Logger::get().error(
+                "unregistering a packet hook failed; its callback remains retained because the host may still call it.",
+            );
         }
     }
 }
@@ -242,11 +247,21 @@ impl Packets {
             None
         };
 
-        let boxed: Box<Box<PacketFn>> = Box::new(Box::new(f));
-        let user = Box::into_raw(boxed);
-
-        let handle = unsafe { reg(rt().handle(), dirs.mask(), packet_trampoline, user.cast()) };
-        Self::finish_register(handle, user, unreg)
+        let token = callback::insert(Box::new(f) as Box<PacketFn>).ok_or_else(|| {
+            Error(
+                "registering the packet callback failed: callback cookie space is exhausted"
+                    .to_owned(),
+            )
+        })?;
+        let handle = unsafe {
+            reg(
+                rt().handle(),
+                dirs.mask(),
+                packet_trampoline,
+                token.as_user(),
+            )
+        };
+        Self::finish_register(handle, token, unreg)
     }
 
     /// As [`Packets::intercept`], but the interceptor runs only for the listed packet ids.
@@ -276,8 +291,9 @@ impl Packets {
         };
         if crate::has_slot!(packet_hook_register_ids) {
             if let Some(reg) = rt().api.packet_hook_register_ids {
-                let boxed: Box<Box<PacketFn>> = Box::new(Box::new(f));
-                let user = Box::into_raw(boxed);
+                let token = callback::insert(Box::new(f) as Box<PacketFn>).ok_or_else(|| {
+                    Error("registering the packet callback failed: callback cookie space is exhausted".to_owned())
+                })?;
                 let handle = unsafe {
                     reg(
                         rt().handle(),
@@ -285,10 +301,10 @@ impl Packets {
                         ids.as_ptr(),
                         ids.len(),
                         packet_trampoline,
-                        user.cast(),
+                        token.as_user(),
                     )
                 };
-                return Self::finish_register(handle, user, unreg);
+                return Self::finish_register(handle, token, unreg);
             }
         }
         // Older host: filter here. The set is small, so a linear scan beats a hash.
@@ -304,12 +320,11 @@ impl Packets {
 
     fn finish_register(
         handle: sys::PierPacketHookHandle,
-        user: *mut Box<PacketFn>,
+        token: Token,
         unreg: Option<unsafe extern "C" fn(sys::PierModHandle, sys::PierPacketHookHandle) -> bool>,
     ) -> Result<PacketHook> {
         if handle.is_null() {
-            // Registration failed: the closure is taken back and freed rather than leaked.
-            drop(unsafe { Box::from_raw(user) });
+            callback::retire(token);
             return Err(Error(
                 "the host refused to register the packet interceptor, because the direction mask is empty or the host failed internally".to_owned(),
             ));
@@ -317,7 +332,7 @@ impl Packets {
         Ok(PacketHook {
             handle: Handle::new(handle),
             unregister: unreg,
-            owned: Some(unsafe { Box::from_raw(user) }),
+            callback: Some(token),
         })
     }
 
@@ -337,12 +352,15 @@ impl Packets {
             None
         };
 
-        let boxed: Box<Box<ConnFn>> = Box::new(Box::new(f));
-        let user = Box::into_raw(boxed);
-
-        let handle = unsafe { reg(rt().handle(), conn_trampoline, user.cast()) };
+        let token = callback::insert(Box::new(f) as Box<ConnFn>).ok_or_else(|| {
+            Error(
+                "registering the connection callback failed: callback cookie space is exhausted"
+                    .to_owned(),
+            )
+        })?;
+        let handle = unsafe { reg(rt().handle(), conn_trampoline, token.as_user()) };
         if handle.is_null() {
-            drop(unsafe { Box::from_raw(user) });
+            callback::retire(token);
             return Err(Error(
                 "the host refused to register the connection observer".to_owned(),
             ));
@@ -350,7 +368,7 @@ impl Packets {
         Ok(PacketHook {
             handle: Handle::new(handle),
             unregister: unreg,
-            owned: Some(unsafe { Box::from_raw(user) }),
+            callback: Some(token),
         })
     }
 }
@@ -365,7 +383,7 @@ impl Packets {
 // far harder to diagnose than one unmodified packet.
 
 /// # Safety
-/// Called by the host, where `user` is the closure `intercept` boxed.
+/// `user` is an opaque cookie created by `intercept`; it is resolved without dereferencing it.
 unsafe extern "C" fn packet_trampoline(
     user: *mut c_void,
     ev: *const sys::PierPacketEvent,
@@ -373,10 +391,12 @@ unsafe extern "C" fn packet_trampoline(
     replace_ctx: *mut c_void,
     replace: sys::PierBytesSink,
 ) -> i32 {
-    if user.is_null() || ev.is_null() || edit.is_null() {
+    if ev.is_null() || edit.is_null() {
         return sys::PIER_PKT_PASS;
     }
-    let f = &*(user as *const Box<PacketFn>);
+    let Some(f) = callback::get::<Box<PacketFn>>(user) else {
+        return sys::PIER_PKT_PASS;
+    };
     let mut packet = Packet {
         ev: &*ev,
         edit: &mut *edit,
@@ -405,17 +425,16 @@ unsafe extern "C" fn packet_trampoline(
 }
 
 /// # Safety
-/// Called by the host, where `user` is the closure `on_connection` boxed.
+/// `user` is an opaque cookie created by `on_connection`; it is resolved without dereferencing it.
 unsafe extern "C" fn conn_trampoline(
     user: *mut c_void,
     conn_id: u64,
     address: sys::PierStr,
     opened: bool,
 ) {
-    if user.is_null() {
+    let Some(f) = callback::get::<Box<ConnFn>>(user) else {
         return;
-    }
-    let f = &*(user as *const Box<ConnFn>);
+    };
     let addr = r(address);
     let state = if opened {
         ConnectionState::Opened

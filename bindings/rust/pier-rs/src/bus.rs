@@ -12,10 +12,12 @@
 //! # The whole family is thread safe and a callback runs on the publisher's thread
 //!
 //! A callback therefore must not touch world state; touching it means `Host::schedule` back onto
-//! the server thread.
+//! the server thread. One handler may run concurrently on several publisher threads, so its
+//! callback type is `Fn + Send + Sync`; use interior mutability for captured state.
 
 use core::ffi::c_void;
 
+use crate::rt::callback::{self, Token};
 use crate::rt::error::{Error, Result};
 use crate::rt::ffi::{r, s};
 use crate::rt::logger::Logger;
@@ -29,9 +31,8 @@ use crate::sys;
 pub struct Subscription {
     id: u64,
     topic: String,
-    /// Only held and dropped, never taken out, following the same discipline as
-    /// `service::Registration`.
-    owned: Option<Box<dyn std::any::Any + Send>>,
+    /// The callback remains in the process registry until host unregistration succeeds.
+    callback: Token,
 }
 
 impl Subscription {
@@ -45,9 +46,8 @@ impl Subscription {
 
     pub fn forget(mut self) {
         self.id = 0;
-        if let Some(o) = self.owned.take() {
-            std::mem::forget(o);
-        }
+        // The process registry deliberately keeps the callback; the host will clear this
+        // subscription when the mod unloads.
     }
 }
 
@@ -56,27 +56,34 @@ impl Drop for Subscription {
         if self.id == 0 {
             return;
         }
+        let token = self.callback;
         if !crate::has_slot!(bus_unsubscribe) {
+            Logger::get().warn(&format!(
+                "host cannot unsubscribe from topic `{}`; its callback is retained to keep the host's cookie valid until process exit.",
+                self.topic
+            ));
             return;
         }
         let Some(f) = crate::__rt::api().bus_unsubscribe else {
-            return;
-        };
-        if !unsafe { f(rt().handle(), self.id) } {
-            // A failed unsubscribe with the closure about to be freed is a dangling pointer.
-            // Leaking is preferable.
-            Logger::get().error(&format!(
-                "unsubscribing from topic `{}` failed; it may still be attached to the host, so the closure is leaked rather than freed.",
+            Logger::get().warn(&format!(
+                "host has no bus_unsubscribe function for topic `{}`; its callback is retained to keep the host's cookie valid until process exit.",
                 self.topic
             ));
-            if let Some(o) = self.owned.take() {
-                std::mem::forget(o);
-            }
+            return;
+        };
+        if unsafe { f(rt().handle(), self.id) } {
+            callback::retire(token);
+        } else {
+            // The host may still hold this cookie, so leave its callback registered.
+            Logger::get().error(&format!(
+                "unsubscribing from topic `{}` failed; its callback remains retained because the host may still call it.",
+                self.topic
+            ));
         }
     }
 }
 
-type Handler = dyn FnMut(&str, &str) -> bool + Send + 'static;
+type Handler = dyn Fn(&str, &str) -> bool + Send + Sync + 'static;
 
 /// Subscribes to a topic.
 ///
@@ -84,14 +91,15 @@ type Handler = dyn FnMut(&str, &str) -> bool + Send + 'static;
 /// ordinary [`publish`] ignores the return value.
 pub fn subscribe(
     topic: &str,
-    handler: impl FnMut(&str, &str) -> bool + Send + 'static,
+    handler: impl Fn(&str, &str) -> bool + Send + Sync + 'static,
 ) -> Result<Subscription> {
     let f = crate::require_slot!(bus_subscribe, "subscribing to a bus topic");
-    let boxed: Box<Box<Handler>> = Box::new(Box::new(handler));
-    let user = Box::into_raw(boxed);
-    let id = unsafe { f(rt().handle(), s(topic), trampoline, user.cast()) };
+    let token = callback::insert(Box::new(handler) as Box<Handler>).ok_or_else(|| {
+        Error("registering the bus callback failed: callback cookie space is exhausted".to_owned())
+    })?;
+    let id = unsafe { f(rt().handle(), s(topic), trampoline, token.as_user()) };
     if id == 0 {
-        drop(unsafe { Box::from_raw(user) });
+        callback::retire(token);
         return Err(Error(format!(
             "subscribing to topic `{topic}` failed: the topic is empty or too long, or the mod is not adopted yet"
         )));
@@ -99,7 +107,7 @@ pub fn subscribe(
     Ok(Subscription {
         id,
         topic: topic.to_owned(),
-        owned: Some(unsafe { Box::from_raw(user) }),
+        callback: token,
     })
 }
 
@@ -142,16 +150,15 @@ pub fn subscriber_count(topic: &str) -> u32 {
 }
 
 /// # Safety
-/// `user` must come from the `Box<Box<Handler>>::into_raw` inside `subscribe`.
+/// `user` must be a callback cookie created by `subscribe`; it is resolved without dereferencing it.
 unsafe extern "C" fn trampoline(
     user: *mut c_void,
     topic: sys::PierStr,
     payload: sys::PierStr,
 ) -> bool {
-    if user.is_null() {
+    let Some(f) = callback::get::<Box<Handler>>(user) else {
         return false;
-    }
-    let f = &mut *(user as *mut Box<Handler>);
+    };
     let t = r(topic);
     let p = r(payload);
     match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| f(t, p))) {

@@ -56,22 +56,13 @@ pub struct LoadedMod {
 
 impl LoadedMod {
     fn from_snbt(snbt: &str) -> Result<Self> {
-        // Parse SNBT format: {name:"mod_name",version:"1.0.0",dir:"C:/BDS/mods/mod_name"}
-        let name = Self::extract_field(snbt, "name")?;
-        let version = Self::extract_field(snbt, "version")?;
-        let dir = Self::extract_field(snbt, "dir")?;
-        Ok(LoadedMod { name, version, dir })
-    }
-
-    fn extract_field(snbt: &str, field: &str) -> Result<String> {
-        let pattern = format!("{field}:\"");
-        if let Some(start_idx) = snbt.find(&pattern) {
-            let value_start = start_idx + pattern.len();
-            if let Some(end_idx) = snbt[value_start..].find('"') {
-                return Ok(snbt[value_start..value_start + end_idx].to_string());
-            }
-        }
-        Err(Error(format!("failed to parse field '{field}' from SNBT")))
+        let value = crate::nbt::NbtValue::parse(snbt)
+            .map_err(|e| Error(format!("parsing a loaded mod SNBT value failed: {e}")))?;
+        Ok(LoadedMod {
+            name: value.get_str("name")?.to_owned(),
+            version: value.get_str("version")?.to_owned(),
+            dir: value.get_str("dir")?.to_owned(),
+        })
     }
 }
 impl Host {
@@ -402,18 +393,7 @@ impl Host {
     }
 
     pub fn local_time(&self) -> Result<crate::types::LocalTime> {
-        let text = self.sys_info(sys::PIER_SYS_LOCAL_TIME)?;
-        let v = crate::nbt::NbtValue::parse(&text)
-            .map_err(|e| Error(format!("parsing the local time SNBT failed: {e}")))?;
-        Ok(crate::types::LocalTime {
-            year: v.opt_i32("year").unwrap_or(0),
-            month: v.opt_i32("month").unwrap_or(0),
-            day: v.opt_i32("day").unwrap_or(0),
-            hour: v.opt_i32("hour").unwrap_or(0),
-            minute: v.opt_i32("minute").unwrap_or(0),
-            second: v.opt_i32("second").unwrap_or(0),
-            ms: v.opt_i32("ms").unwrap_or(0),
-        })
+        parse_local_time(&self.sys_info(sys::PIER_SYS_LOCAL_TIME)?)
     }
 
     /// The world facade.
@@ -430,6 +410,20 @@ impl Host {
     pub fn server(&self) -> crate::Server {
         crate::Server::get()
     }
+}
+
+fn parse_local_time(text: &str) -> Result<crate::types::LocalTime> {
+    let value = crate::nbt::NbtValue::parse(text)
+        .map_err(|e| Error(format!("parsing the local time SNBT failed: {e}")))?;
+    Ok(crate::types::LocalTime {
+        year: value.get_i32("year")?,
+        month: value.get_i32("month")?,
+        day: value.get_i32("day")?,
+        hour: value.get_i32("hour")?,
+        minute: value.get_i32("minute")?,
+        second: value.get_i32("second")?,
+        ms: value.get_i32("ms")?,
+    })
 }
 
 // The trampoline crossing extern "C".
@@ -453,5 +447,39 @@ unsafe extern "C" fn task_trampoline(user: *mut c_void) {
 impl core::fmt::Debug for Host {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         f.write_str("Host")
+    }
+}
+
+#[cfg(test)]
+mod host_payload_tests {
+    use super::LoadedMod;
+
+    #[test]
+    fn parses_escaped_loaded_mod_fields() {
+        let value = r#"{"name":"a\"b\\c\n\u0001","version":"1.2.3","dir":"C:\\mods\\x"}"#;
+        let parsed = LoadedMod::from_snbt(value).unwrap();
+        assert_eq!(parsed.name, "a\"b\\c\n\u{1}");
+        assert_eq!(parsed.version, "1.2.3");
+        assert_eq!(parsed.dir, "C:\\mods\\x");
+    }
+
+    #[test]
+    fn rejects_non_string_loaded_mod_fields() {
+        let value = r#"{"name":1,"version":"1.2.3","dir":"mods/x"}"#;
+        assert!(LoadedMod::from_snbt(value).is_err());
+    }
+
+    #[test]
+    fn local_time_requires_every_integer_field() {
+        let parsed =
+            super::parse_local_time("{year:2026,month:12,day:4,hour:9,minute:30,second:15,ms:250}")
+                .unwrap();
+        assert_eq!(parsed.year, 2026);
+        assert_eq!(parsed.ms, 250);
+        assert!(super::parse_local_time("{year:2026,month:12}").is_err());
+        assert!(super::parse_local_time(
+            "{year:2026,month:12,day:4,hour:9,minute:30,second:15,ms:1.5}"
+        )
+        .is_err());
     }
 }

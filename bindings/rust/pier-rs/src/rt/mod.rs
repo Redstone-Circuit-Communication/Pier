@@ -6,6 +6,7 @@
 
 #[macro_use]
 pub(crate) mod accessors;
+pub(crate) mod callback;
 pub(crate) mod error;
 pub(crate) mod ffi;
 pub(crate) mod handle;

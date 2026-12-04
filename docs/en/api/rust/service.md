@@ -158,7 +158,7 @@ defensible while "attribute to the empty name" is not.
 ```rust
 pub fn register(
     name: &str,
-    provider: impl FnMut(&str, &str) -> std::result::Result<String, String> + Send + 'static,
+    provider: impl Fn(&str, &str) -> std::result::Result<String, String> + Send + Sync + 'static,
 ) -> Result<Registration>
 ```
 
@@ -171,7 +171,7 @@ let _reg = service::register("plot:worlds", |_name, _req| {
 ```
 
 A few host-side rules, which cannot be changed here and are worth knowing:
-* the callback runs synchronously on the caller's thread, so nothing slow belongs in it;
+* callbacks run synchronously on caller threads and may overlap; handlers need `Fn + Send + Sync` and interior mutability for state;
 * a name already taken fails outright and does not displace the holder;
 * a service stays reachable while its mod is disabled, since resolving it inside
   another mod's `on_load` would otherwise fail; refusing while disabled is left to
@@ -179,19 +179,19 @@ A few host-side rules, which cannot be changed here and are worth knowing:
 
 - Parameters:
     - name : `&str`
-    - provider : `impl FnMut(&str, &str) -> std::result::Result<String`
-    - String> + Send + 'static, : ``
+    - provider : `impl Fn(&str, &str) -> std::result::Result<String`
+    - String> + Send + Sync + 'static, : ``
 - Return type: `Result<Registration>`
 - Slots: [`service_register`](../cpp/crossmod.md#service_register)
 
 ### `service::register_json` {#fn.register_json}
 
 ```rust
-pub fn register_json<Q, R, F>(name: &str, mut provider: F) -> Result<Registration>
+pub fn register_json<Q, R, F>(name: &str, provider: F) -> Result<Registration>
 where
     Q: DeserializeOwned,
     R: serde::Serialize,
-    F: FnMut(Q) -> std::result::Result<R, String> + Send + 'static,
+    F: Fn(Q) -> std::result::Result<R, String> + Send + Sync + 'static,
 ```
 
 Registers a service whose request and reply are both JSON.
@@ -202,7 +202,7 @@ the provider writing its own `unwrap_or_default`.
 
 - Parameters:
     - name : `&str`
-    - mut provider : `F`
+    - provider : `F`
 - Return type: `Result<Registration>`
 - Slots: [`service_register`](../cpp/crossmod.md#service_register)
 

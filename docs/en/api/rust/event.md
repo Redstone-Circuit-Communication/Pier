@@ -22,11 +22,12 @@ decision fails closed instead of continuing with an invented 0.
 ```rust
 pub fn subscribe(
     id: &str,
-    handler: impl FnMut(&mut Event<'_>) + Send + 'static,
+    handler: impl Fn(&mut Event<'_>) + Send + Sync + 'static,
 ) -> Result<Listener>
 ```
 
-Subscribes to an event.
+Subscribes to an event. The handler must implement `Fn + Send + Sync`; use interior
+mutability for captured state while editing the per-dispatch `Event` through `&mut`.
 
 ```rust
 let l = event::subscribe(names::PLAYER_CHAT, |ev| {
@@ -41,7 +42,7 @@ let l = event::subscribe(names::PLAYER_CHAT, |ev| {
 
 - Parameters:
     - id : `&str`
-    - handler : `impl FnMut(&mut Event<'_>) + Send + 'static`
+    - handler : `impl Fn(&mut Event<'_>) + Send + Sync + 'static`
 - Return type: `Result<Listener>`
 - Slots: [`subscribe_event`](../cpp/events.md#subscribe_event)
 
@@ -51,7 +52,7 @@ let l = event::subscribe(names::PLAYER_CHAT, |ev| {
 pub fn subscribe_with(
     id: &str,
     priority: Priority,
-    handler: impl FnMut(&mut Event<'_>) + Send + 'static,
+    handler: impl Fn(&mut Event<'_>) + Send + Sync + 'static,
 ) -> Result<Listener>
 ```
 
@@ -60,7 +61,7 @@ Subscribes with a priority.
 - Parameters:
     - id : `&str`
     - priority : `Priority`
-    - handler : `impl FnMut(&mut Event<'_>) + Send + 'static`
+    - handler : `impl Fn(&mut Event<'_>) + Send + Sync + 'static`
 - Return type: `Result<Listener>`
 - Slots: [`subscribe_event`](../cpp/events.md#subscribe_event)
 
@@ -438,7 +439,7 @@ pub fn on(
         self,
         id: &str,
         tag: &str,
-        handler: impl FnMut(&mut Event<'_>) + Send + 'static,
+        handler: impl Fn(&mut Event<'_>) + Send + Sync + 'static,
     ) -> Wiring
 ```
 
@@ -447,7 +448,7 @@ Adds a subscription at Normal priority. `tag` is used only for logging.
 - Parameters:
     - id : `&str`
     - tag : `&str`
-    - handler : `impl FnMut(&mut Event<'_>) + Send + 'static`
+    - handler : `impl Fn(&mut Event<'_>) + Send + Sync + 'static`
 - Return type: `Wiring`
 
 ### `Wiring::at` {#Wiring.at}
@@ -458,7 +459,7 @@ pub fn at(
         id: &str,
         priority: Priority,
         tag: &str,
-        handler: impl FnMut(&mut Event<'_>) + Send + 'static,
+        handler: impl Fn(&mut Event<'_>) + Send + Sync + 'static,
     ) -> Wiring
 ```
 
@@ -468,7 +469,7 @@ Adds a subscription at a given priority.
     - id : `&str`
     - priority : `Priority`
     - tag : `&str`
-    - handler : `impl FnMut(&mut Event<'_>) + Send + 'static`
+    - handler : `impl Fn(&mut Event<'_>) + Send + Sync + 'static`
 - Return type: `Wiring`
 
 ### `Wiring::arm` {#Wiring.arm}

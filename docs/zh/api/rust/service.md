@@ -139,7 +139,7 @@ pub fn caller() -> Option<String>
 ```rust
 pub fn register(
     name: &str,
-    provider: impl FnMut(&str, &str) -> std::result::Result<String, String> + Send + 'static,
+    provider: impl Fn(&str, &str) -> std::result::Result<String, String> + Send + Sync + 'static,
 ) -> Result<Registration>
 ```
 
@@ -148,30 +148,31 @@ pub fn register(
 ```rust
 let _reg = service::register("plot:worlds", |_name, _req| {
     Ok(serde_json::to_string(&worlds()).unwrap_or_default())
+
 })?;
 ```
 
 几条宿主一侧的规则，这里改不了，值得知道：
 
-- 回调在调用方的线程上同步运行，所以里面不能放任何慢的操作；
+- 回调在调用方线程上同步运行，且可能并发执行；处理器必须实现 `Fn + Send + Sync`，共享状态用内部可变性；
 - 名字已被占用时直接失败，不会把占用者挤掉；
 - 模组被禁用期间，服务仍然可以调用，否则在另一个模组的 `on_load` 里解析它就会失败；禁用期间要不要拒绝，由提供方自己决定。
 
 - 参数：
     - name : `&str`
-    - provider : `impl FnMut(&str, &str) -> std::result::Result<String`
-    - String> + Send + 'static, : ``
+    - provider : `impl Fn(&str, &str) -> std::result::Result<String`
+    - String> + Send + Sync + 'static, : ``
 - 返回值类型：`Result<Registration>`
 - 对应槽位：[`service_register`](../cpp/crossmod.md#service_register)
 
 ### `service::register_json` {#fn.register_json}
 
 ```rust
-pub fn register_json<Q, R, F>(name: &str, mut provider: F) -> Result<Registration>
+pub fn register_json<Q, R, F>(name: &str, provider: F) -> Result<Registration>
 where
     Q: DeserializeOwned,
     R: serde::Serialize,
-    F: FnMut(Q) -> std::result::Result<R, String> + Send + 'static,
+    F: Fn(Q) -> std::result::Result<R, String> + Send + Sync + 'static,
 ```
 
 注册一个请求和回答都是 JSON 的服务。
@@ -180,7 +181,7 @@ where
 
 - 参数：
     - name : `&str`
-    - mut provider : `F`
+    - provider : `F`
 - 返回值类型：`Result<Registration>`
 - 对应槽位：[`service_register`](../cpp/crossmod.md#service_register)
 

@@ -17,11 +17,11 @@
 ```rust
 pub fn subscribe(
     id: &str,
-    handler: impl FnMut(&mut Event<'_>) + Send + 'static,
+    handler: impl Fn(&mut Event<'_>) + Send + Sync + 'static,
 ) -> Result<Listener>
 ```
 
-订阅一个事件。
+订阅一个事件。回调必须实现 `Fn + Send + Sync`；闭包需要可变捕获状态时使用 `Mutex` 或原子类型。本次事件负载仍可通过 `&mut Event` 修改。
 
 ```rust
 let l = event::subscribe(names::PLAYER_CHAT, |ev| {
@@ -36,7 +36,7 @@ let l = event::subscribe(names::PLAYER_CHAT, |ev| {
 
 - 参数：
     - id : `&str`
-    - handler : `impl FnMut(&mut Event<'_>) + Send + 'static`
+    - handler : `impl Fn(&mut Event<'_>) + Send + Sync + 'static`
 - 返回值类型：`Result<Listener>`
 - 对应槽位：[`subscribe_event`](../cpp/events.md#subscribe_event)
 
@@ -46,7 +46,7 @@ let l = event::subscribe(names::PLAYER_CHAT, |ev| {
 pub fn subscribe_with(
     id: &str,
     priority: Priority,
-    handler: impl FnMut(&mut Event<'_>) + Send + 'static,
+    handler: impl Fn(&mut Event<'_>) + Send + Sync + 'static,
 ) -> Result<Listener>
 ```
 
@@ -55,7 +55,7 @@ pub fn subscribe_with(
 - 参数：
     - id : `&str`
     - priority : `Priority`
-    - handler : `impl FnMut(&mut Event<'_>) + Send + 'static`
+    - handler : `impl Fn(&mut Event<'_>) + Send + Sync + 'static`
 - 返回值类型：`Result<Listener>`
 - 对应槽位：[`subscribe_event`](../cpp/events.md#subscribe_event)
 
@@ -398,7 +398,7 @@ pub fn on(
         self,
         id: &str,
         tag: &str,
-        handler: impl FnMut(&mut Event<'_>) + Send + 'static,
+        handler: impl Fn(&mut Event<'_>) + Send + Sync + 'static,
     ) -> Wiring
 ```
 
@@ -407,7 +407,7 @@ pub fn on(
 - 参数：
     - id : `&str`
     - tag : `&str`
-    - handler : `impl FnMut(&mut Event<'_>) + Send + 'static`
+    - handler : `impl Fn(&mut Event<'_>) + Send + Sync + 'static`
 - 返回值类型：`Wiring`
 
 ### `Wiring::at` {#Wiring.at}
@@ -418,7 +418,7 @@ pub fn at(
         id: &str,
         priority: Priority,
         tag: &str,
-        handler: impl FnMut(&mut Event<'_>) + Send + 'static,
+        handler: impl Fn(&mut Event<'_>) + Send + Sync + 'static,
     ) -> Wiring
 ```
 
@@ -428,7 +428,7 @@ pub fn at(
     - id : `&str`
     - priority : `Priority`
     - tag : `&str`
-    - handler : `impl FnMut(&mut Event<'_>) + Send + 'static`
+    - handler : `impl Fn(&mut Event<'_>) + Send + Sync + 'static`
 - 返回值类型：`Wiring`
 
 ### `Wiring::arm` {#Wiring.arm}

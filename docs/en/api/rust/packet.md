@@ -240,7 +240,8 @@ remains when the mod unloads, at teardown stage 90.
 pub fn forget(mut self)
 ```
 
-Gives up deregistering on drop and keeps it alive until the mod unloads.
+Gives up automatic deregistration on drop and keeps the host registration until mod unload.
+Callback storage remains intentionally retained for process safety.
 
 This step is explicit because registering and discarding looks identical in code to
 registering and forgetting to keep the returned value, and the latter is a bug where the

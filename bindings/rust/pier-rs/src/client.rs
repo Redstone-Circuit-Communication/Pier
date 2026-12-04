@@ -11,11 +11,13 @@
 //!
 //! # A callback runs on the client thread
 //!
-//! Not the server thread. A hotkey callback must not touch server state.
+//! Not the server thread. A hotkey callback must not touch server state. It implements
+//! `Fn + Send + Sync`; use interior mutability for captured state.
 
 use core::ffi::c_void;
 
 use crate::rt::accessors::accessors;
+use crate::rt::callback::{self, Token};
 use crate::rt::error::{Error, Result};
 use crate::rt::ffi::{call_out_str, collect_kv, collect_strs, s};
 use crate::rt::handle::Handle;
@@ -79,10 +81,9 @@ pub fn screen_name() -> Result<String> {
 #[must_use = "dropping it deregisters the key; keep it, or call forget() to keep it until the mod unloads"]
 pub struct KeyBinding {
     handle: Handle,
-    forgotten: bool,
     name: String,
-    /// Only held and dropped. It holds the `Box` of the two callbacks.
-    owned: Option<Box<dyn std::any::Any + Send>>,
+    /// The callback stays registered until the host confirms unregistration.
+    callback: Option<Token>,
 }
 
 impl KeyBinding {
@@ -113,37 +114,45 @@ impl KeyBinding {
 
     /// Keeps it alive until the mod unloads, when the host clears it.
     pub fn forget(mut self) {
-        if let Some(o) = self.owned.take() {
-            std::mem::forget(o);
-        }
-        self.forgotten = true;
+        // Keep the registry entry; the host owns the key registration until unload.
+        self.callback = None;
     }
 }
 
 impl Drop for KeyBinding {
     fn drop(&mut self) {
-        if self.forgotten || self.handle.is_null() {
+        if self.handle.is_null() {
             return;
         }
+        let Some(token) = self.callback else {
+            return;
+        };
         if !crate::has_slot!(client_unregister_key) {
+            Logger::get().warn(&format!(
+                "host cannot unregister hotkey {}; its callback is retained until process exit.",
+                self.name
+            ));
             return;
         }
         let Some(f) = crate::__rt::api().client_unregister_key else {
-            return;
-        };
-        if !unsafe { f(self.handle.get()) } {
-            Logger::get().error(&format!(
-                "deregistering hotkey {} failed; it may still be attached to the host, so the callbacks are leaked rather than freed.",
+            Logger::get().warn(&format!(
+                "host has no client_unregister_key function for {}; its callback is retained until process exit.",
                 self.name
             ));
-            if let Some(o) = self.owned.take() {
-                std::mem::forget(o);
-            }
+            return;
+        };
+        if unsafe { f(self.handle.get()) } {
+            callback::retire(token);
+        } else {
+            Logger::get().error(&format!(
+                "deregistering hotkey {} failed; its callback remains retained because the host may still call it.",
+                self.name
+            ));
         }
     }
 }
 
-type KeyHandler = dyn FnMut(KeyAction, i32) + Send + 'static;
+type KeyHandler = dyn Fn(KeyAction, i32) + Send + Sync + 'static;
 
 /// Registers a hotkey.
 ///
@@ -154,11 +163,12 @@ pub fn register_key(
     name: &str,
     key_codes: &[i32],
     allow_remap: bool,
-    handler: impl FnMut(KeyAction, i32) + Send + 'static,
+    handler: impl Fn(KeyAction, i32) + Send + Sync + 'static,
 ) -> Result<KeyBinding> {
     let f = crate::require_slot!(client_register_key, "registering a hotkey");
-    let boxed: Box<Box<KeyHandler>> = Box::new(Box::new(handler));
-    let user = Box::into_raw(boxed);
+    let token = callback::insert(Box::new(handler) as Box<KeyHandler>).ok_or_else(|| {
+        Error("registering the key callback failed: callback cookie space is exhausted".to_owned())
+    })?;
     let handle = unsafe {
         f(
             rt().handle(),
@@ -168,25 +178,25 @@ pub fn register_key(
             allow_remap,
             on_down,
             on_up,
-            user.cast(),
+            token.as_user(),
         )
     };
     if handle.is_null() {
-        drop(unsafe { Box::from_raw(user) });
+        callback::retire(token);
         return Err(Error(format!(
             "registering hotkey {name} failed: the name is taken, or the key code list is empty"
         )));
     }
     Ok(KeyBinding {
         handle: Handle::new(handle),
-        forgotten: false,
         name: name.to_owned(),
-        owned: Some(unsafe { Box::from_raw(user) }),
+        callback: Some(token),
     })
 }
 
 /// # Safety
-/// `user` must come from the `Box<Box<KeyHandler>>::into_raw` inside `register_key`.
+/// `user` must be a callback cookie created by `register_key`; it is resolved without
+/// dereferencing it.
 unsafe extern "C" fn on_down(
     user: *mut c_void,
     action: sys::PierKeyAction,
@@ -210,12 +220,12 @@ unsafe extern "C" fn on_up(
 /// into two closures would only make a caller write it twice.
 ///
 /// # Safety
-/// `user` must come from that `Box<Box<KeyHandler>>::into_raw` inside `register_key`.
+/// `user` must be a callback cookie created by `register_key`; it is resolved without
+/// dereferencing it.
 unsafe fn dispatch(user: *mut c_void, action: sys::PierKeyAction, impact: sys::PierFocusImpact) {
-    if user.is_null() {
+    let Some(f) = callback::get::<Box<KeyHandler>>(user) else {
         return;
-    }
-    let f = &mut *(user as *mut Box<KeyHandler>);
+    };
     let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         f(KeyAction::from_i32(action), impact)
     }));
@@ -742,7 +752,6 @@ impl core::fmt::Debug for KeyBinding {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         f.debug_struct("KeyBinding")
             .field("name", &self.name)
-            .field("forgotten", &self.forgotten)
             .finish_non_exhaustive()
     }
 }

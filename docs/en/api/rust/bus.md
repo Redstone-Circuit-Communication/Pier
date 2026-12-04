@@ -14,7 +14,8 @@ to A, is caught by the depth cap, and hitting it discards the innermost publish 
 **The whole family is thread safe and a callback runs on the publisher's thread**
 
 A callback therefore must not touch world state; touching it means `Host::schedule` back onto
-the server thread.
+the server thread. One handler may run concurrently on several publisher threads, so its
+callback type is `Fn + Send + Sync`; use interior mutability for captured state.
 
 ## Functions {#functions}
 
@@ -23,7 +24,7 @@ the server thread.
 ```rust
 pub fn subscribe(
     topic: &str,
-    handler: impl FnMut(&str, &str) -> bool + Send + 'static,
+    handler: impl Fn(&str, &str) -> bool + Send + Sync + 'static,
 ) -> Result<Subscription>
 ```
 
@@ -34,7 +35,7 @@ ordinary [`publish`](bus.md#fn.publish) ignores the return value.
 
 - Parameters:
     - topic : `&str`
-    - handler : `impl FnMut(&str, &str) -> bool + Send + 'static,`
+    - handler : `impl Fn(&str, &str) -> bool + Send + Sync + 'static,`
 - Return type: `Result<Subscription>`
 - Slots: [`bus_subscribe`](../cpp/crossmod.md#bus_subscribe)
 

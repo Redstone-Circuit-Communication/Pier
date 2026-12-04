@@ -2006,9 +2006,10 @@ levilamina::register_mod!(MyMod);
 
 [`Wiring`] 用来链式批量订阅，并把句柄放在一起保管。
 
-## 3ea8b89185
+## 530b0f0094
 
->  Subscribes to an event.
+>  Subscribes to an event. The handler must implement `Fn + Send + Sync`; use interior
+>  mutability for captured state while editing the per-dispatch `Event` through `&mut`.
 >
 >  ```ignore
 >  let l = event::subscribe(names::PLAYER_CHAT, |ev| {
@@ -2021,7 +2022,7 @@ levilamina::register_mod!(MyMod);
 >  })?;
 >  ```
 
-订阅一个事件。
+订阅一个事件。回调必须实现 `Fn + Send + Sync`；闭包需要可变捕获状态时使用 `Mutex` 或原子类型。本次事件负载仍可通过 `&mut Event` 修改。
 
 ```rust
 let l = event::subscribe(names::PLAYER_CHAT, |ev| {
@@ -3814,17 +3815,18 @@ ABI 上的写法。宿主按这个字符串分派，拼错会让整个重载被�
 
 丢弃它就会注销。`forget()` 让它一直存活到模组卸载；要明确调用它，是因为「注册后丢弃」和「注册后忘了保存返回值」在代码里看起来一模一样，而后者是个 bug。模组卸载时，宿主会在拆除的第 90 阶段清掉剩下的拦截器。
 
-## f12ca8eb9e
+## 4d70968396
 
->  Gives up deregistering on drop and keeps it alive until the mod unloads.
+>  Gives up automatic deregistration on drop and keeps the host registration until mod unload.
+>  Callback storage remains intentionally retained for process safety.
 >
 >  This step is explicit because registering and discarding looks identical in code to
 >  registering and forgetting to keep the returned value, and the latter is a bug where the
 >  interceptor disappears the moment it is installed.
 
-放弃丢弃时的注销，让它一直存活到模组卸载。
+放弃在 `Drop` 时自动注销，宿主注册会一直保留到模组卸载。为了保证进程安全，回调存储会有意保留。
 
-这一步要明确调用，因为「注册后丢弃」和「注册后忘了保存返回值」在代码里看起来一模一样，而后者是一个 bug：拦截器刚装上就没了。
+显式调用有其意义：注册后随手丢弃返回值和忘了保存返回值看起来一样，后一种是 bug，拦截器会在安装后立刻消失。
 
 ## 22a7239caf
 
@@ -4296,7 +4298,7 @@ BDS 的版本字符串，取自 `Common::getGameVersionString`。
 
 服务器的运行阶段，对应 `ll::GamingStatus`。
 
-## 4dba5c30b1
+## 803573b7fd
 
 >  The cross-mod event bus: broadcast, with no return value.
 >
@@ -4312,7 +4314,8 @@ BDS 的版本字符串，取自 `Common::getGameVersionString`。
 >  # The whole family is thread safe and a callback runs on the publisher's thread
 >
 >  A callback therefore must not touch world state; touching it means `Host::schedule` back onto
->  the server thread.
+>  the server thread. One handler may run concurrently on several publisher threads, so its
+>  callback type is `Fn + Send + Sync`; use interior mutability for captured state.
 
 跨模组事件总线：广播，没有返回值。
 
@@ -4324,7 +4327,7 @@ BDS 的版本字符串，取自 `Common::getGameVersionString`。
 
 **整组接口都是线程安全的，回调在发布方的线程上运行**
 
-所以回调不能碰世界的状态；要碰，就用 `Host::schedule` 回到服务器线程。
+所以回调不能碰世界的状态；要碰，就用 `Host::schedule` 回到服务器线程。同一个回调可能被多个发布线程并发调用，因此闭包要求实现 `Fn + Send + Sync`；需要可变捕获状态时使用 `Mutex` 或原子类型。
 
 ## 0afde0f4f6
 
@@ -4499,7 +4502,7 @@ let worlds: Vec<World> = service::call_json("plot:worlds", "{}")?;
 
 在回调之外、调用没有带模组句柄，或者宿主太旧、没有这个槽位时，返回 `None`。最后一种情况很重要：想要归属的提供方必须决定拿不到归属时怎么办，「不算到任何人头上」和「拒绝」都说得过去，「算到空名字头上」就说不过去了。
 
-## f2441ca015
+## 79c439244c
 
 >  Registers a service.
 >  ```ignore
@@ -4510,7 +4513,7 @@ let worlds: Vec<World> = service::call_json("plot:worlds", "{}")?;
 >  ```
 >
 >  A few host-side rules, which cannot be changed here and are worth knowing:
->  * the callback runs synchronously on the caller's thread, so nothing slow belongs in it;
+>  * callbacks run synchronously on caller threads and may overlap; handlers need `Fn + Send + Sync` and interior mutability for state;
 >  * a name already taken fails outright and does not displace the holder;
 >  * a service stays reachable while its mod is disabled, since resolving it inside
 >    another mod's `on_load` would otherwise fail; refusing while disabled is left to
@@ -4521,12 +4524,13 @@ let worlds: Vec<World> = service::call_json("plot:worlds", "{}")?;
 ```rust
 let _reg = service::register("plot:worlds", |_name, _req| {
     Ok(serde_json::to_string(&worlds()).unwrap_or_default())
+
 })?;
 ```
 
 几条宿主一侧的规则，这里改不了，值得知道：
 
-- 回调在调用方的线程上同步运行，所以里面不能放任何慢的操作；
+- 回调在调用方线程上同步运行，且可能并发执行；处理器必须实现 `Fn + Send + Sync`，共享状态用内部可变性；
 - 名字已被占用时直接失败，不会把占用者挤掉；
 - 模组被禁用期间，服务仍然可以调用，否则在另一个模组的 `on_load` 里解析它就会失败；禁用期间要不要拒绝，由提供方自己决定。
 
@@ -5815,7 +5819,7 @@ let v = NbtValue::obj([
 
 注册时交给宿主的东西，连同它的两个调色板。
 
-## 90eb408ca8
+## 94f4616174
 
 >  Client-only capabilities.
 >
@@ -5830,7 +5834,8 @@ let v = NbtValue::obj([
 >
 >  # A callback runs on the client thread
 >
->  Not the server thread. A hotkey callback must not touch server state.
+>  Not the server thread. A hotkey callback must not touch server state. It implements
+>  `Fn + Send + Sync`; use interior mutability for captured state.
 
 只在客户端可用的能力。
 
@@ -5842,7 +5847,7 @@ let v = NbtValue::obj([
 
 **回调在客户端线程上运行**
 
-不在服务器线程上。热键回调不能碰服务器的状态。
+不在服务器线程上。热键回调不能碰服务器的状态。回调要求实现 `Fn + Send + Sync`；需要可变捕获状态时使用 `Mutex` 或原子类型。
 
 ## aed6edb20d
 

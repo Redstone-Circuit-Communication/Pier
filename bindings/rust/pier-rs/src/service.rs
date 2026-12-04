@@ -16,6 +16,7 @@ use std::ffi::c_void;
 
 use serde::de::DeserializeOwned;
 
+use crate::rt::callback::{self, Token};
 use crate::rt::error::{Error, Result};
 use crate::rt::ffi::{call_out_str, r, s};
 use crate::rt::logger::Logger;
@@ -259,10 +260,8 @@ fn truncate(s: &str, n: usize) -> String {
 #[must_use = "dropping it withdraws the service; keep it, or call forget() to keep it until the mod unloads"]
 pub struct Registration {
     id: u64,
-    /// As with `event::Listener::owned`: only held and dropped, never taken out. What goes in
-    /// is a `Box<Provider>`, which guarantees only `Send`, so `Sync` must not be required
-    /// here either.
-    owned: Option<Box<dyn std::any::Any + Send>>,
+    /// The callback remains in the process registry until host unregistration succeeds.
+    callback: Token,
     name: String,
 }
 
@@ -277,9 +276,8 @@ impl Registration {
 
     pub fn forget(mut self) {
         self.id = 0;
-        if let Some(o) = self.owned.take() {
-            std::mem::forget(o);
-        }
+        // The process registry deliberately keeps the callback; the host clears this
+        // registration when the mod unloads.
     }
 }
 
@@ -288,21 +286,28 @@ impl Drop for Registration {
         if self.id == 0 {
             return;
         }
+        let token = self.callback;
         if !crate::has_slot!(service_unregister) {
+            Logger::get().warn(&format!(
+                "host cannot unregister service `{}`; its callback is retained to keep the host's cookie valid until process exit.",
+                self.name
+            ));
             return;
         }
         let Some(f) = rt().api.service_unregister else {
-            return;
-        };
-        let ok = unsafe { f(rt().handle(), self.id) };
-        if !ok {
-            Logger::get().error(&format!(
-                "deregistering service `{}` failed; it may still be attached to the host while its closure is about to be freed.",
+            Logger::get().warn(&format!(
+                "host has no service_unregister function for `{}`; its callback is retained to keep the host's cookie valid until process exit.",
                 self.name
             ));
-            if let Some(o) = self.owned.take() {
-                std::mem::forget(o);
-            }
+            return;
+        };
+        if unsafe { f(rt().handle(), self.id) } {
+            callback::retire(token);
+        } else {
+            Logger::get().error(&format!(
+                "deregistering service `{}` failed; its callback remains retained because the host may still call it.",
+                self.name
+            ));
         }
     }
 }
@@ -311,7 +316,7 @@ impl Drop for Registration {
 ///
 /// `Ok(reply)` is a success and `Err(message)` is a refusal by business logic, where the
 /// caller receives a [`CallError::Provider`] carrying `message` unchanged.
-type Provider = dyn FnMut(&str, &str) -> std::result::Result<String, String> + Send + 'static;
+type Provider = dyn Fn(&str, &str) -> std::result::Result<String, String> + Send + Sync + 'static;
 
 /// Registers a service.
 /// ```ignore
@@ -322,22 +327,22 @@ type Provider = dyn FnMut(&str, &str) -> std::result::Result<String, String> + S
 /// ```
 ///
 /// A few host-side rules, which cannot be changed here and are worth knowing:
-/// * the callback runs synchronously on the caller's thread, so nothing slow belongs in it;
+/// * callbacks run synchronously on caller threads and may overlap; handlers need `Fn + Send + Sync` and interior mutability for state;
 /// * a name already taken fails outright and does not displace the holder;
 /// * a service stays reachable while its mod is disabled, since resolving it inside
 ///   another mod's `on_load` would otherwise fail; refusing while disabled is left to
 ///   the provider.
 pub fn register(
     name: &str,
-    provider: impl FnMut(&str, &str) -> std::result::Result<String, String> + Send + 'static,
+    provider: impl Fn(&str, &str) -> std::result::Result<String, String> + Send + Sync + 'static,
 ) -> Result<Registration> {
     let f = crate::require_slot!(service_register, "registering a cross-mod service");
-    let boxed: Box<Box<Provider>> = Box::new(Box::new(provider));
-    let user = Box::into_raw(boxed);
-
-    let id = unsafe { f(rt().handle(), s(name), trampoline, user.cast()) };
+    let token = callback::insert(Box::new(provider) as Box<Provider>).ok_or_else(|| {
+        Error("registering the service failed: callback cookie space is exhausted".to_owned())
+    })?;
+    let id = unsafe { f(rt().handle(), s(name), trampoline, token.as_user()) };
     if id == 0 {
-        drop(unsafe { Box::from_raw(user) });
+        callback::retire(token);
         return Err(Error(format!(
             "registering service `{name}` failed: the name is invalid, empty or too long, or it is \
              already taken by another mod, whose name the host log gives"
@@ -345,7 +350,7 @@ pub fn register(
     }
     Ok(Registration {
         id,
-        owned: Some(unsafe { Box::from_raw(user) }),
+        callback: token,
         name: name.to_owned(),
     })
 }
@@ -355,11 +360,11 @@ pub fn register(
 /// It removes the `to_string` and `from_str` boilerplate on both sides, and a failed
 /// deserialization becomes a definite business error returned to the caller rather than
 /// the provider writing its own `unwrap_or_default`.
-pub fn register_json<Q, R, F>(name: &str, mut provider: F) -> Result<Registration>
+pub fn register_json<Q, R, F>(name: &str, provider: F) -> Result<Registration>
 where
     Q: DeserializeOwned,
     R: serde::Serialize,
-    F: FnMut(Q) -> std::result::Result<R, String> + Send + 'static,
+    F: Fn(Q) -> std::result::Result<R, String> + Send + Sync + 'static,
 {
     register(name, move |_name, req| {
         let parsed: Q = serde_json::from_str(req)
@@ -370,7 +375,7 @@ where
 }
 
 /// # Safety
-/// `user` must come from `Box<Box<Provider>>::into_raw`.
+/// `user` must be a callback cookie created by `register`; it is resolved without dereferencing it.
 unsafe extern "C" fn trampoline(
     user: *mut c_void,
     name: sys::PierStr,
@@ -378,10 +383,12 @@ unsafe extern "C" fn trampoline(
     ctx: *mut c_void,
     reply: sys::PierStrSink,
 ) -> bool {
-    if user.is_null() {
+    let Some(f) = callback::get::<Box<Provider>>(user) else {
+        let message =
+            "the service registration was withdrawn before this call entered its callback";
+        reply(ctx, s(message));
         return false;
-    }
-    let f = &mut *(user as *mut Box<Provider>);
+    };
     let n = r(name);
     let q = r(request);
 

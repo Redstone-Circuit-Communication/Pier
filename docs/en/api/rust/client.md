@@ -13,7 +13,8 @@ Decide with [`is_available`](client.md#fn.is_available) and not with a `cfg`.
 
 **A callback runs on the client thread**
 
-Not the server thread. A hotkey callback must not touch server state.
+Not the server thread. A hotkey callback must not touch server state. It implements
+`Fn + Send + Sync`; use interior mutability for captured state.
 
 ## Functions {#functions}
 
@@ -69,7 +70,7 @@ pub fn register_key(
     name: &str,
     key_codes: &[i32],
     allow_remap: bool,
-    handler: impl FnMut(KeyAction, i32) + Send + 'static,
+    handler: impl Fn(KeyAction, i32) + Send + Sync + 'static,
 ) -> Result<KeyBinding>
 ```
 
@@ -83,7 +84,7 @@ The callback receives (action, focus impact) and both run on the client thread.
     - name : `&str`
     - key_codes : `&[i32]`
     - allow_remap : `bool`
-    - handler : `impl FnMut(KeyAction, i32) + Send + 'static`
+    - handler : `impl Fn(KeyAction, i32) + Send + Sync + 'static`
 - Return type: `Result<KeyBinding>`
 - Slots: [`client_register_key`](../cpp/client.md#client_register_key)
 

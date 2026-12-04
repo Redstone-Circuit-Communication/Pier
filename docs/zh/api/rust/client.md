@@ -10,7 +10,7 @@
 
 **回调在客户端线程上运行**
 
-不在服务器线程上。热键回调不能碰服务器的状态。
+不在服务器线程上。热键回调不能碰服务器的状态。回调要求实现 `Fn + Send + Sync`；需要可变捕获状态时使用 `Mutex` 或原子类型。
 
 ## 函数 {#functions}
 
@@ -65,7 +65,7 @@ pub fn register_key(
     name: &str,
     key_codes: &[i32],
     allow_remap: bool,
-    handler: impl FnMut(KeyAction, i32) + Send + 'static,
+    handler: impl Fn(KeyAction, i32) + Send + Sync + 'static,
 ) -> Result<KeyBinding>
 ```
 
@@ -77,7 +77,7 @@ pub fn register_key(
     - name : `&str`
     - key_codes : `&[i32]`
     - allow_remap : `bool`
-    - handler : `impl FnMut(KeyAction, i32) + Send + 'static`
+    - handler : `impl Fn(KeyAction, i32) + Send + Sync + 'static`
 - 返回值类型：`Result<KeyBinding>`
 - 对应槽位：[`client_register_key`](../cpp/client.md#client_register_key)
 

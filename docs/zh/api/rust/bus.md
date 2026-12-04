@@ -10,7 +10,7 @@
 
 **整组接口都是线程安全的，回调在发布方的线程上运行**
 
-所以回调不能碰世界的状态；要碰，就用 `Host::schedule` 回到服务器线程。
+所以回调不能碰世界的状态；要碰，就用 `Host::schedule` 回到服务器线程。同一个回调可能被多个发布线程并发调用，因此闭包要求实现 `Fn + Send + Sync`；需要可变捕获状态时使用 `Mutex` 或原子类型。
 
 ## 函数 {#functions}
 
@@ -19,7 +19,7 @@
 ```rust
 pub fn subscribe(
     topic: &str,
-    handler: impl FnMut(&str, &str) -> bool + Send + 'static,
+    handler: impl Fn(&str, &str) -> bool + Send + Sync + 'static,
 ) -> Result<Subscription>
 ```
 
@@ -29,7 +29,7 @@ pub fn subscribe(
 
 - 参数：
     - topic : `&str`
-    - handler : `impl FnMut(&str, &str) -> bool + Send + 'static,`
+    - handler : `impl Fn(&str, &str) -> bool + Send + Sync + 'static,`
 - 返回值类型：`Result<Subscription>`
 - 对应槽位：[`bus_subscribe`](../cpp/crossmod.md#bus_subscribe)
 

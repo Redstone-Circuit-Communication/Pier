@@ -95,10 +95,16 @@ bool api_list_loaded_mods(void *ctx, PierStrSink sink) {
   for (auto const &mod : mods) {
     auto modDir =
         ll::mod::getModsRoot() / ll::string_utils::sv2u8sv(mod->getName());
+    // Keep this valid SNBT while using its JSON-compatible subset so language
+    // bindings can parse it with their standard JSON libraries. LL's StringTag
+    // serializer handles quotes, slashes, and control characters consistently.
     std::string snbt =
-        "{name:\"" + mod->getName() + "\",version:\"" +
-        mod->getManifest().version.value_or(ll::data::Version{}).to_string() +
-        "\",dir:\"" + ll::string_utils::u8str2str(modDir.u8string()) + "\"}";
+        "{\"name\":" + snbtStr(mod->getName()) +
+        ",\"version\":" +
+        snbtStr(
+            mod->getManifest().version.value_or(ll::data::Version{}).to_string()) +
+        ",\"dir\":" +
+        snbtStr(ll::string_utils::u8str2str(modDir.u8string())) + "}";
     sink(ctx, ps(snbt));
   }
   return true;

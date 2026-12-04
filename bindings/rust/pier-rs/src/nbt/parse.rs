@@ -423,4 +423,10 @@ mod tests {
         let over = format!("{}{}", "[".repeat(MAX_DEPTH + 1), "]".repeat(MAX_DEPTH + 1));
         assert!(parse(&over).is_err());
     }
+
+    #[test]
+    fn exponent_notation_from_the_host_is_a_number() {
+        assert_eq!(parse("1e-30").unwrap(), super::NbtValue::Double(1e-30));
+        assert_eq!(parse("1e+21d").unwrap(), super::NbtValue::Double(1e21));
+    }
 }

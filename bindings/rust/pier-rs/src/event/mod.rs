@@ -16,6 +16,7 @@
 pub mod names;
 
 use crate::nbt::NbtValue;
+use crate::rt::callback::{self, Token};
 use crate::rt::error::{Error, Result};
 use crate::rt::ffi::{r, s};
 use crate::rt::handle::Handle;
@@ -393,13 +394,8 @@ impl<'a> Event<'a> {
 #[must_use = "dropping it unsubscribes; keep it, or call forget() to keep it until the mod unloads"]
 pub struct Listener {
     handle: Handle,
-    forgotten: bool,
-    /// Ownership of the closure. It may be freed only after unsubscribing, since the host may
-    /// otherwise be calling it.
-    ///
-    /// It is only held and dropped and never taken out, so `Any` suffices. `Sync` must not be
-    /// required here: what goes in is a `Box<Handler>` and `Handler` guarantees only `Send`.
-    owned: Option<Box<dyn std::any::Any + Send>>,
+    /// The callback stays in the process registry until the host confirms unsubscription.
+    callback: Option<Token>,
     id: String,
 }
 
@@ -412,10 +408,8 @@ impl Listener {
     /// Gives up automatic unsubscription. The closure leaks with it and lives until the
     /// process ends.
     pub fn forget(mut self) {
-        if let Some(owned) = self.owned.take() {
-            std::mem::forget(owned);
-        }
-        self.forgotten = true;
+        // Keep the registry entry: the host may still dispatch this listener until unload.
+        self.callback = None;
     }
 }
 
@@ -423,36 +417,42 @@ impl Drop for Listener {
     fn drop(&mut self) {
         // `forget` no longer nulls the handle, since `Handle` has no setter, so the flag
         // is what tells a given-up subscription from a live one.
-        if self.forgotten || self.handle.is_null() {
+        if self.handle.is_null() {
             return;
         }
+        let Some(token) = self.callback else {
+            return;
+        };
         if !crate::has_slot!(unsubscribe_event) {
+            Logger::get().warn(&format!(
+                "host cannot unsubscribe from event `{}`; its callback is retained until process exit.",
+                self.id
+            ));
             return;
         }
         let Some(f) = rt().api.unsubscribe_event else {
-            return;
-        };
-        // A failed unsubscribe has to speak, following the same discipline as the host side.
-        // The consequence of a silent failure is a callback still attached while its closure is
-        // about to be freed.
-        let ok = unsafe { f(rt().handle(), self.handle.get()) };
-        if !ok {
-            Logger::get().error(&format!(
-                "unsubscribing from event `{}` failed; the listener may still be attached to the host \
-                 while its closure is about to be freed. This has to be investigated and is not noise.",
+            Logger::get().warn(&format!(
+                "host has no unsubscribe_event function for `{}`; its callback is retained until process exit.",
                 self.id
             ));
-            // Leaking the closure is preferable to letting the host call into freed memory.
-            if let Some(owned) = self.owned.take() {
-                std::mem::forget(owned);
-            }
+            return;
+        };
+        if unsafe { f(rt().handle(), self.handle.get()) } {
+            callback::retire(token);
+        } else {
+            // The host may still hold this cookie, so leave the callback registered.
+            Logger::get().error(&format!(
+                "unsubscribing from event `{}` failed; its callback remains retained because the host may still call it.",
+                self.id
+            ));
         }
     }
 }
 
-type Handler = dyn FnMut(&mut Event<'_>) + Send + 'static;
+type Handler = dyn Fn(&mut Event<'_>) + Send + Sync + 'static;
 
-/// Subscribes to an event.
+/// Subscribes to an event. The handler must implement `Fn + Send + Sync`; use interior
+/// mutability for captured state while editing the per-dispatch `Event` through `&mut`.
 ///
 /// ```ignore
 /// let l = event::subscribe(names::PLAYER_CHAT, |ev| {
@@ -466,7 +466,7 @@ type Handler = dyn FnMut(&mut Event<'_>) + Send + 'static;
 /// ```
 pub fn subscribe(
     id: &str,
-    handler: impl FnMut(&mut Event<'_>) + Send + 'static,
+    handler: impl Fn(&mut Event<'_>) + Send + Sync + 'static,
 ) -> Result<Listener> {
     subscribe_with(id, Priority::Normal, handler)
 }
@@ -475,24 +475,25 @@ pub fn subscribe(
 pub fn subscribe_with(
     id: &str,
     priority: Priority,
-    handler: impl FnMut(&mut Event<'_>) + Send + 'static,
+    handler: impl Fn(&mut Event<'_>) + Send + Sync + 'static,
 ) -> Result<Listener> {
     let f = crate::require_slot!(subscribe_event, "subscribing to an event");
-    let boxed: Box<Box<Handler>> = Box::new(Box::new(handler));
-    let user = Box::into_raw(boxed);
-
+    let token = callback::insert(Box::new(handler) as Box<Handler>).ok_or_else(|| {
+        Error(
+            "registering the event callback failed: callback cookie space is exhausted".to_owned(),
+        )
+    })?;
     let handle = unsafe {
         f(
             rt().handle(),
             s(id),
             priority.raw(),
             trampoline,
-            user.cast(),
+            token.as_user(),
         )
     };
     if handle.is_null() {
-        // The host refused. The closure was not handed over, so ownership comes back.
-        drop(unsafe { Box::from_raw(user) });
+        callback::retire(token);
         return Err(Error(format!(
             "subscribing to `{id}` failed. The host log lists the nearby ids it knows, and the \
              cause is usually a misspelled event name or an event this BDS version does not have."
@@ -500,8 +501,7 @@ pub fn subscribe_with(
     }
     Ok(Listener {
         handle: Handle::new(handle),
-        forgotten: false,
-        owned: Some(unsafe { Box::from_raw(user) }),
+        callback: Some(token),
         id: id.to_owned(),
     })
 }
@@ -525,8 +525,8 @@ pub fn exists(id: &str) -> bool {
 }
 
 /// # Safety
-/// `user` must come from `Box<Box<Handler>>::into_raw` and stay valid while the listener
-/// lives.
+/// `user` must be a callback cookie created by `subscribe_with`; it is resolved without
+/// dereferencing it.
 unsafe extern "C" fn trampoline(
     user: *mut c_void,
     event_id: sys::PierStr,
@@ -534,10 +534,9 @@ unsafe extern "C" fn trampoline(
     write_ctx: *mut c_void,
     write_back: sys::PierStrSink,
 ) {
-    if user.is_null() {
+    let Some(f) = callback::get::<Box<Handler>>(user) else {
         return;
-    }
-    let f = &mut *(user as *mut Box<Handler>);
+    };
     let id = r(event_id);
     let text = r(snbt);
 
@@ -604,7 +603,7 @@ impl Wiring {
         self,
         id: &str,
         tag: &str,
-        handler: impl FnMut(&mut Event<'_>) + Send + 'static,
+        handler: impl Fn(&mut Event<'_>) + Send + Sync + 'static,
     ) -> Wiring {
         self.at(id, Priority::Normal, tag, handler)
     }
@@ -616,7 +615,7 @@ impl Wiring {
         id: &str,
         priority: Priority,
         tag: &str,
-        handler: impl FnMut(&mut Event<'_>) + Send + 'static,
+        handler: impl Fn(&mut Event<'_>) + Send + Sync + 'static,
     ) -> Wiring {
         self.pending
             .push((id.to_owned(), priority, tag.to_owned(), Box::new(handler)));
@@ -629,7 +628,7 @@ impl Wiring {
     pub fn arm(mut self) -> Result<Wiring> {
         let pending = std::mem::take(&mut self.pending);
         for (id, prio, tag, handler) in pending {
-            // `Box<Handler>` implements FnMut itself, so it is passed straight through with no
+            // `Box<Handler>` implements Fn itself, so it is passed straight through with no
             // extra
             // closure around it.
             match subscribe_with(&id, prio, handler) {
@@ -737,7 +736,7 @@ impl std::fmt::Debug for Event<'_> {
 impl core::fmt::Debug for Listener {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         f.debug_struct("Listener")
-            .field("forgotten", &self.forgotten)
+            .field("event_id", &self.id)
             .finish_non_exhaustive()
     }
 }
