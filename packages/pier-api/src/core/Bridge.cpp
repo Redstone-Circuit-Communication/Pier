@@ -3,7 +3,6 @@
 #include <functional>
 #include <mutex>
 #include <string>
-#include <typeinfo>
 #include <unordered_map>
 #include <unordered_set>
 
@@ -16,6 +15,10 @@
 #include "mc/legacy/ActorUniqueID.h"
 #include "mc/platform/UUID.h"
 #include "mc/server/ServerLevel.h"
+#ifdef PIER_BUILD_CLIENT
+#include "mc/server/ServerInstance.h"
+#include <thread>
+#endif
 #include "mc/server/commands/CommandOutput.h"
 #include "mc/server/commands/CommandPermissionLevel.h"
 #include "mc/server/commands/ServerCommandOrigin.h"
@@ -32,7 +35,7 @@
 #include "mc/world/level/BlockSource.h"
 #include "mc/world/level/Level.h"
 #include "mc/world/level/block/actor/BlockActor.h"
-#include "mc/world/level/block/actor/VanillaBlockActor.h"
+#include "mc/world/level/block/actor/component/IVanillaMainBlockActorComponent.h"
 #include "mc/world/level/dimension/Dimension.h"
 
 #include "pier/api/bridge.h"
@@ -56,22 +59,44 @@ bool firstComplaintFor(int32_t dimId) {
 }
 } // namespace
 
-Level *levelReady() {
+Level *serverLevelReady() {
 #ifdef PIER_BUILD_CLIENT
-  auto level = ll::service::getMultiPlayerLevel();
-#else
-  auto level = ll::service::getLevel();
+  auto server = ll::service::getServerInstance();
+  if (!server || server->mServerInstanceThread->get_id() != std::this_thread::get_id())
+    return nullptr;
 #endif
-  return level ? &*level : nullptr;
+  return ll::service::getLevel().as_ptr();
 }
 
-BlockSource *blockSourceOf(int32_t dimId) {
-  auto *level = levelReady();
-  if (!level)
-    return nullptr;
+Level *levelReady() {
+#ifdef PIER_BUILD_CLIENT
+  if (auto *level = serverLevelReady())
+    return level;
+  return ll::service::getMultiPlayerLevel().as_ptr();
+#else
+  return serverLevelReady();
+#endif
+}
 
-  // An already built dimension is taken directly.
-  if (auto dim = level->getDimension(DimensionType{dimId}).lock()) {
+std::shared_ptr<Dimension> loadedDimension(int32_t id, Level *level) {
+  if (!level || id < 0)
+    return {};
+  if (id < 3)
+    return level->getDimension(DimensionType{id}).lock();
+  std::shared_ptr<Dimension> found;
+  level->forEachDimension([&](Dimension &dimension) {
+    if (static_cast<int>(dimension.getDimensionId()) != id)
+      return true;
+    found = dimension.weak_from_this().lock();
+    return false;
+  });
+  return found;
+}
+
+BlockSource *blockSourceOf(int32_t dimId, Level *level) {
+  if (!level || dimId < 0)
+    return nullptr;
+  if (auto dim = loadedDimension(dimId, level)) {
     return &dim->getBlockSourceFromMainChunkSource();
   }
 
@@ -91,8 +116,6 @@ BlockSource *blockSourceOf(int32_t dimId) {
   }
 
   // A vanilla dimension.
-  if (dimensionSelector(dimId).empty())
-    return nullptr;
   auto dim = level->getOrCreateDimension(DimensionType{dimId}).lock();
   if (!dim)
     return nullptr;
@@ -120,7 +143,7 @@ using SelectorCache =
  * leave and rejoin, or an id reused by a bot, is dropped and the scan runs.
  */
 SelectorCache &cacheFor(int32_t kind) {
-  static SelectorCache byName, byXuid, byUuid;
+  thread_local SelectorCache byName, byXuid, byUuid;
   switch (kind) {
   case 1:
     return byXuid;
@@ -145,8 +168,7 @@ bool selectorMatches(Player const &p, int32_t kind, std::string_view wanted) {
 }
 } // namespace
 
-Player *resolvePlayer(PierPlayerSel sel) {
-  auto *level = levelReady();
+Player *resolvePlayer(PierPlayerSel sel, Level *level) {
   if (!level || sel.value.len == 0)
     return nullptr;
   std::string_view wanted = sv(sel.value);
@@ -210,8 +232,7 @@ Player *resolvePlayer(PierPlayerSel sel) {
   return found;
 }
 
-Actor *resolveActor(PierActorId id) {
-  auto *level = levelReady();
+Actor *resolveActor(PierActorId id, Level *level) {
   if (!level || id == 0)
     return nullptr;
   ActorUniqueID uid{};
@@ -226,20 +247,8 @@ Container *resolveContainer(PierContainerRef ref) {
     if (!bs)
       return nullptr;
     auto *be = bs->getBlockEntity(BlockPos{ref.x, ref.y, ref.z});
-    if (!be)
-      return nullptr;
-    // BlockActor lost getContainer in 26.32; the override survives on
-    // VanillaBlockActor, which every container block entity derives from. A
-    // block entity that is not one has no container: the null the caller
-    // handles. Some block entities carry no RTTI, and the cast throws
-    // bad_typeid on one instead of yielding null; that is the same answer, not
-    // an API error.
-    try {
-      auto *vba = dynamic_cast<VanillaBlockActor *>(be);
-      return vba ? vba->getContainer() : nullptr;
-    } catch (std::bad_typeid const &) {
-      return nullptr;
-    }
+    auto *main = be ? be->_getMainComponent() : nullptr;
+    return main ? main->getContainer() : nullptr;
   }
   Player *p = resolvePlayer(ref.player);
   if (!p)
@@ -307,12 +316,7 @@ char const *dimensionName(int dim) {
 }
 
 bool runConsoleCommand(std::string const &cmd) {
-#ifdef PIER_BUILD_CLIENT
-  // A client build has no server console, so commands are server only.
-  (void)cmd;
-  return false;
-#else
-  auto *level = levelReady();
+  auto *level = serverLevelReady();
   if (!level)
     return false;
   ServerCommandOrigin origin{"Server", static_cast<ServerLevel &>(*level),
@@ -321,7 +325,6 @@ bool runConsoleCommand(std::string const &cmd) {
       ll::command::CommandRegistrar::getServerInstance().executeCommand(cmd,
                                                                         origin);
   return output.mSuccessCount > 0;
-#endif
 }
 
 std::string playerSummarySnbt(Player &p) {
@@ -336,12 +339,12 @@ std::string playerSummarySnbt(Player &p) {
   return out;
 }
 
-std::string itemToSnbt(ItemStack const &item) {
+std::string itemToSnbt(ItemStackBase const &item) {
   auto ctx = SaveContextFactory::createCloneSaveContext();
   auto tag = item.save(*ctx);
   if (!tag)
     return "{}";
-  return tag->toSnbt(SnbtFormat::Minimize);
+  return wireSnbt(*tag);
 }
 
 std::optional<ItemStack> itemFromSnbt(std::string_view snbt) {

@@ -293,3 +293,226 @@ pub type PierKeyCb =
     unsafe extern "C" fn(user: *mut c_void, action: PierKeyAction, impact: PierFocusImpact);
 pub type PierMoneyCb =
     unsafe extern "C" fn(type_: PierMoneyEvent, from: PierStr, to: PierStr, value: i64) -> bool;
+
+/// World-space coordinates carried by engine callbacks.
+#[repr(C)]
+#[derive(Clone, Copy, Debug)]
+pub struct PierEngineVec3 {
+    pub x: f32,
+    pub y: f32,
+    pub z: f32,
+}
+
+/// Horizontal chunk coordinates.
+#[repr(C)]
+#[derive(Clone, Copy, Debug)]
+pub struct PierChunkPos {
+    pub x: i32,
+    pub z: i32,
+}
+
+/// Integer block coordinates.
+#[repr(C)]
+#[derive(Clone, Copy, Debug)]
+pub struct PierEngineCell {
+    pub x: i32,
+    pub y: i32,
+    pub z: i32,
+}
+
+/// An entity push. With vector_push set, delta is the applied impulse. Otherwise other is valid.
+#[repr(C)]
+#[derive(Clone, Copy, Debug)]
+pub struct PierEnginePush {
+    pub owner: PierActorId,
+    pub other: PierActorId,
+    pub delta: PierEngineVec3,
+    pub vector_push: bool,
+    pub owner_is_player: bool,
+    pub other_is_player: bool,
+    pub self_only: bool,
+}
+
+/// A visibility query. result is negative before lookup and holds the native answer afterward.
+#[repr(C)]
+#[derive(Clone, Copy, Debug)]
+pub struct PierVisibilityQuery {
+    pub dimension: i32,
+    pub center: PierEngineVec3,
+    pub min: PierEngineVec3,
+    pub max: PierEngineVec3,
+    pub result: f32,
+}
+
+/// A pending circuit update and an associated component at target.
+#[repr(C)]
+#[derive(Clone, Copy, Debug)]
+pub struct PierCircuitLink {
+    pub source: PierEngineCell,
+    pub target: PierEngineCell,
+    pub present: bool,
+    pub pending_add: bool,
+}
+
+/// A potential packet recipient. Excluded players are omitted before this callback.
+#[repr(C)]
+#[derive(Clone, Copy, Debug)]
+pub struct PierPacketRecipient {
+    pub actor: PierActorId,
+    pub player: PierActorId,
+    pub dimension: i32,
+    pub packet_id: i32,
+    pub subclient: u32,
+    pub is_actor: bool,
+    pub tracking: bool,
+}
+
+/// One player iteration or count. dimension is used only during iteration.
+#[repr(C)]
+#[derive(Clone, Copy, Debug)]
+pub struct PierPlayerIteration {
+    pub dimension: i32,
+    pub counting: bool,
+}
+
+/// A chunk choice. Source identifies a live source and may be reused after world shutdown.
+/// copy_keys writes up to capacity positions and returns the live map size. next_index draws
+/// from the native generator. Call either function only within this callback on its thread.
+#[repr(C)]
+#[derive(Clone, Copy, Debug)]
+pub struct PierChunkChoice {
+    pub source: u64,
+    pub count: u64,
+    pub context: *mut c_void,
+    pub copy_keys: unsafe extern "C" fn(*mut c_void, *mut PierChunkPos, usize) -> usize,
+    pub next_index: unsafe extern "C" fn(*mut c_void) -> u64,
+}
+
+/// action 0 retains engine selection, 1 returns an empty result, 2 resolves a loaded chunk.
+#[repr(C)]
+#[derive(Clone, Copy, Debug)]
+pub struct PierChunkSelection {
+    pub action: i32,
+    pub position: PierChunkPos,
+}
+
+/// One local block index to prefetch. index packs x, z and y in three four-bit fields.
+#[repr(C)]
+#[derive(Clone, Copy, Debug)]
+pub struct PierTickLocation {
+    pub subchunk: u32,
+    pub index: u16,
+}
+
+/// A chunk after its spawn callback. The seed is sampled without advancing it. prefetch reads
+/// the supplied local indices in stages. Both the context and function expire on return.
+#[repr(C)]
+#[derive(Clone, Copy, Debug)]
+pub struct PierRandomTickAccess {
+    pub seed: u32,
+    pub layers: u32,
+    pub speed: u32,
+    pub context: *mut c_void,
+    pub prefetch: unsafe extern "C" fn(*mut c_void, *const PierTickLocation, usize),
+}
+
+/// A publisher's live or parked chunk. state 0 is outside the view, 1 loading, 2 sendable.
+#[repr(C)]
+#[derive(Clone, Copy, Debug)]
+pub struct PierPublishedChunk {
+    pub player: PierActorId,
+    pub center: PierChunkPos,
+    pub position: PierChunkPos,
+    pub dimension: i32,
+    pub chunk_dimension: i32,
+    pub state: i32,
+    pub radius: u32,
+    pub parked: bool,
+    pub view_changed: bool,
+    pub biome_override: bool,
+}
+
+/// The manager's current locator bar and whether a live player still needs a waypoint.
+#[repr(C)]
+#[derive(Clone, Copy, Debug)]
+pub struct PierWaypointGroup {
+    pub viewer: PierActorId,
+    pub unchanged: bool,
+    pub missing_player: bool,
+}
+
+/// One distance band and its native icon size. A missing upper bound leaves the band open.
+#[repr(C)]
+#[derive(Clone, Copy, Debug)]
+pub struct PierWaypointTexture {
+    pub lower: i32,
+    pub upper: i32,
+    pub bounded: bool,
+    pub width: f32,
+    pub height: f32,
+}
+
+/// A waypoint update for one viewer. Textures are borrowed during the callback.
+#[repr(C)]
+#[derive(Clone, Copy, Debug)]
+pub struct PierWaypointView {
+    pub viewer: PierActorId,
+    pub distance: f32,
+    pub visible: bool,
+    pub textures: *const PierWaypointTexture,
+    pub count: usize,
+}
+
+/// action 0 preserves native behavior, 1 clears the texture, 2 selects index. When handled,
+/// visibility is applied and the selected texture supplies the icon size.
+#[repr(C)]
+#[derive(Clone, Copy, Debug)]
+pub struct PierWaypointStyle {
+    pub action: i32,
+    pub index: usize,
+    pub visible: bool,
+}
+
+/// kind 0 has no entry, 1 is a hidden entry, 2 contains a position.
+#[repr(C)]
+#[derive(Clone, Copy, Debug)]
+pub struct PierSentLocation {
+    pub kind: i32,
+    pub position: PierEngineVec3,
+}
+
+/// Locator phases are 0 check, 1 hide, 2 hide complete and 3 gameplay user removed.
+/// The last two carry no callable context. For a pair, should_send runs the native movement
+/// test and run calls the native action once with an isolated sent-position entry. It restores
+/// the original sent map before returning the new entry. All pointers expire on return.
+#[repr(C)]
+#[derive(Clone, Copy, Debug)]
+pub struct PierLocatorPair {
+    pub phase: i32,
+    pub viewer_dimension: i32,
+    pub observed_dimension: i32,
+    pub sender: u64,
+    pub viewer: PierActorId,
+    pub observed: PierActorId,
+    pub has_data: bool,
+    pub spectator: bool,
+    pub has_position: bool,
+    pub context: *mut c_void,
+    pub should_send: Option<unsafe extern "C" fn(*mut c_void, *const PierSentLocation) -> bool>,
+    pub run: Option<
+        unsafe extern "C" fn(*mut c_void, *const PierSentLocation, *mut PierSentLocation) -> bool,
+    >,
+}
+
+/// Frame boundaries use a monotonic clock. phase 0 starts an update, 1 starts a world tick,
+/// 2 completes it and 3 ends the update. A frame with zero ticks has only phases 0 and 3.
+#[repr(C)]
+#[derive(Clone, Copy, Debug)]
+pub struct PierFrameBoundary {
+    pub frame: u64,
+    pub time_ns: u64,
+    pub phase: u32,
+}
+
+/// A synchronous engine interception callback. The point determines both object types.
+pub type PierEngineCb = unsafe extern "C" fn(*mut c_void, *const c_void, *mut c_void);

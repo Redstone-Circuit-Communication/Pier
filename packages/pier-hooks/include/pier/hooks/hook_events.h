@@ -1,14 +1,16 @@
-/** Synthetic events backed by detours and the ordinary subscribe ABI.
+/** Synthetic events backed by native hook sources and the ordinary subscribe ABI.
  * Each translation unit registers its own event; names are mirrored in
- * names.rs. Detours install lazily and remain patched, routing to origin while
- * idle. Callbacks run on the server thread, so the registry needs no lock.
+ * names.rs. Sources install lazily and remain active while idle. Callbacks run
+ * on the server thread. Client hosts can register them from the client thread.
  * The provider does not cover the engine registry; exact names or unique
  * separated suffixes resolve, while substring matches do not.
  */
 #pragma once
 
 #include <array>
+#include <atomic>
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -16,6 +18,7 @@
 
 #include "sdk/abi.h"
 
+class CompoundTag;
 class Player;
 
 namespace pier {
@@ -36,7 +39,7 @@ namespace pier::hooks {
 [[nodiscard]] std::string playerRefSnbt(::Player const &p);
 
 struct HookSub {
-  HostedMod *mod;
+  std::shared_ptr<HostedMod> mod;
   PierEventCb cb;
   void *user;
   /** Shares the single id source spi::nextListenerId() with the host's dynamic
@@ -52,24 +55,19 @@ struct HookSub {
 
 struct HookEventDef {
   std::string_view name;
-  /** Installs the native detours, called once when the first subscriber
-   * appears. Returns whether every primary hook point installed. On failure the
-   *  subscription is refused rather than answered with a handle that never
-   *  fires.
-   *
-   *  Two defs that share a detour must share one installer that installs it
-   * once and answers every caller with that result: a second `hook()` call on
-   * the same detour is a second registration. The `hook-install-once` check
-   * reads the sources for the pattern. */
+  /** Installs the event source once when its first subscriber appears. A failed
+   * install refuses the subscription instead of returning a handle that never
+   * fires. Definitions sharing a source must share one installer. */
   bool (*install)();
   bool installed = false;
-  std::vector<std::unique_ptr<HookSub>> subs;
+  std::vector<std::shared_ptr<HookSub>> subs;
+  std::atomic<bool> hasSubscribers{false};
   /** `name` as an owned string, filled by the registrar, so a dispatch hands
    * the id over without allocating one per event. */
   std::string idText;
 
-  /** The fast-routing test inside a hook body. */
-  bool live() const { return !subs.empty(); }
+  /** The fast-routing test inside an event source callback. */
+  bool live() const;
 };
 
 /**
@@ -82,17 +80,41 @@ struct HookEventRegistrar {
   explicit HookEventRegistrar(HookEventDef &def);
 };
 
+/** Installs a set of detours once and undoes partial installation before a retry. */
+template <typename... Hooks> bool installHookSet() {
+  static bool installed = false;
+  if (installed) return true;
+  struct Detour { int (*attach)(bool); bool (*detach)(bool); };
+  constexpr Detour detours[] = {{Hooks::hook, Hooks::unhook}...};
+  size_t count = 0;
+  while (count < sizeof...(Hooks) && detours[count].attach(true) == 0) ++count;
+  if (count == sizeof...(Hooks)) return installed = true;
+  while (count) detours[--count].detach(true);
+  return false;
+}
+
+/** Dimension and integer cell coordinates as named SNBT fields without enclosing braces. */
+std::string cellFields(int dim, int x, int y, int z);
+
 /**
  * Delivers one SNBT payload to every subscriber of def.
  *
  * Snapshot safe: a callback may subscribe or unsubscribe mid-dispatch, a
- * callback that unsubscribes itself still receives the current event, and one
+ * callback removed before its turn is skipped, and one
  * that joins mid-dispatch starts from the next. A synthetic event only
  * observes, so the write-back sink is a no-op. An exception from a callback is
  * caught and printed on the spot and never unwinds back into the hooked engine
  * function, and a silent catch would make the bug invisible forever.
  */
 void dispatchHookEvent(HookEventDef &def, std::string const &snbt);
+
+/** Delivers each nonempty, parsed reply in listener priority order. */
+void dispatchHookReplies(
+    HookEventDef &def, std::string const &snbt,
+    std::function<void(CompoundTag const &)> const &receive);
+
+/** Returns the first nonempty action in priority order. */
+std::string dispatchHookAction(HookEventDef &def, std::string const &snbt);
 
 /**
  * As dispatchHookEvent, with a live write-back sink: it returns true as soon as

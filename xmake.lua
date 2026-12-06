@@ -53,17 +53,29 @@ function pier_common()
     end
 end
 
+-- Only the public geometry interface is needed to call an installed BSCI backend.
+package("bsci-headers")
+    set_kind("library", {headeronly = true})
+    add_urls("https://github.com/OEOTYAN/BedrockServerClientInterface/archive/refs/tags/v$(version).zip")
+    add_versions("26.60.0", "1436a872f4156529f055e0f90a14e810726b812418898a4282f1329669476aff")
+    on_install(function (package)
+        os.cp("src/bsci/GeometryGroup.h", package:installdir("include/bsci"))
+        os.cp("src/bsci/Marcos.h", package:installdir("include/bsci"))
+    end)
+package_end()
+
 if is_client then
     add_requires("levilamina 26.60.7", {configs = {target_type = "client"}})
     add_requires("legacymoney 0.23.0", {configs = {target_type = "client"}})
-    add_requires("bedrockdata v26.60.6-server.19")
+    add_requires("bedrockdata v26.60.5-client.14")
 else
     add_requires("levilamina 26.60.7", {configs = {target_type = "server"}})
     add_requires("legacymoney 0.23.0", {configs = {target_type = "server"}})
     add_requires("bedrockdata v26.60.6-server.19")
     add_requires("snappy")
-    add_requires("magic_enum")
 end
+add_requires("magic_enum")
+add_requires("bsci-headers 26.60.0")
 add_requires("prelink 0.8.8")
 add_requires("levibuildscript 0.6.1")
 add_requires("zlib 1.3.2")
@@ -79,8 +91,8 @@ includes("packages/pier-abi")
 includes("packages/pier-support")
 includes("packages/pier-host")
 includes("packages/pier-api")
+includes("packages/pier-hooks")
 if not is_client then
-    includes("packages/pier-hooks")
     includes("packages/pier-dimensions")
 end
 includes("packages/pier-lane")
@@ -100,11 +112,11 @@ end
 target("Pier")
     pier_common()
     add_rules("@levibuildscript/linkrule")
-    add_rules("@levibuildscript/modpacker")
+    add_rules("@levibuildscript/modpacker", {modPlatform = is_client and "client" or "server"})
     set_kind("shared")
-    add_deps("pier-abi", "pier-support", "pier-host", "pier-api", "pier-lane", "pier-adopt")
+    add_deps("pier-abi", "pier-support", "pier-host", "pier-api", "pier-lane", "pier-adopt", "pier-hooks")
     if not is_client then
-        add_deps("pier-hooks", "pier-dimensions")
+        add_deps("pier-dimensions")
         add_packages("levilamina", "legacymoney", "bedrockdata", "snappy", "magic_enum")
 
         -- LegacyMoney is an optional backend. pier must come up without it and the
@@ -134,7 +146,7 @@ target("Pier")
         add_syslinks("delayimp")
     else
         add_deps("pier-client")
-        add_packages("levilamina")
+        add_packages("levilamina", "bedrockdata")
     end
     add_packages("prelink", "zlib")
 

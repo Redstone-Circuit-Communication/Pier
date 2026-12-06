@@ -23,6 +23,8 @@
 #include "mc/deps/ecs/gamerefs_entity/EntityContext.h"
 #include "mc/deps/nbt/CompoundTag.h"
 #include "mc/entity/components/AttributesComponent.h"
+#include "mc/deps/shared_types/legacy/LevelEvent.h"
+#include "mc/network/packet/LevelEventPacket.h"
 #include "mc/network/MinecraftPacketIds.h"
 #include "mc/network/MinecraftPackets.h"
 #include "mc/network/NetworkPeer.h"
@@ -40,28 +42,44 @@
 #include "mc/network/packet/TextPacketType.h"
 #include "mc/network/packet/UpdateAbilitiesPacket.h"
 #include "mc/platform/UUID.h"
+#include "mc/server/NetworkChunkPublisher.h"
 #include "mc/server/commands/PlayerPermissionLevel.h"
 #include "mc/world/actor/Actor.h"
+#include "mc/world/actor/ActorFlags.h"
 #include "mc/world/actor/ActorHurtResult.h"
 #include "mc/world/actor/player/Abilities.h"
 #include "mc/world/actor/player/AbilitiesIndex.h"
 #include "mc/world/actor/player/LayeredAbilities.h"
 #include "mc/world/actor/player/Player.h"
+#include "mc/world/actor/player/Inventory.h"
+#ifdef PIER_BUILD_CLIENT
+#include "ll/api/service/TargetedBedrock.h"
+#include "mc/client/game/ClientInstance.h"
+#include "mc/client/player/LocalPlayer.h"
+#include "mc/network/packet/InventoryTransactionPacket.h"
+#include "mc/world/inventory/transaction/InventoryAction.h"
+#include "mc/world/inventory/transaction/InventoryTransactionItemGroup.h"
+#endif
 #include "mc/world/attribute/Attribute.h"
 #include "mc/world/attribute/AttributeInstance.h"
 #include "mc/world/attribute/AttributeInstanceConstRef.h"
 #include "mc/world/attribute/AttributeInstanceForwarder.h"
 #include "mc/world/item/HandSlot.h"
+#include "mc/world/item/Item.h"
 // Complete types for BaseAttributeMap: its inline destructor destroys a vector
 // of handles, and AttributesComponent.h only forward-declares
 // AttributeInstanceHandle.
 #include "mc/network/ConnectionRequest.h"
+#include "mc/world/actor/ai/village/Village.h"
+#include "mc/world/actor/ai/village/VillageManager.h"
 #include "mc/world/attribute/AttributeInstanceHandle.h" // IWYU pragma: keep
 #include "mc/world/attribute/BaseAttributeMap.h"
 #include "mc/world/attribute/MutableAttributeWithContext.h"
+#include "mc/world/attribute/SharedAttributes.h"
 #include "mc/world/gamemode/InteractionResult.h"
 #include "mc/world/item/ItemStack.h"
 #include "mc/world/level/Level.h"
+#include "mc/world/level/dimension/Dimension.h"
 #include "mc/world/level/dimension/DimensionType.h"
 #include "mc/world/scores/ObjectiveSortOrder.h"
 #include "mc/world/scores/ScoreboardId.h"
@@ -401,9 +419,7 @@ bool api_player_get_num(PierPlayerSel sel, int32_t prop, double *out) {
     *out = static_cast<double>(p->getXpNeededForNextLevel());
     return true;
   case PIER_PPROP_LUCK:
-    // Inlined away. Luck is an attribute the accessor resolved by name,
-    // and the attribute read path above cannot name it from here.
-    return false;
+    return readAttribute(*p, SharedAttributes::LUCK(), out);
   case PIER_PPROP_SELECTED_SLOT:
     *out = static_cast<double>(p->getSelectedItemSlot());
     return true;
@@ -420,36 +436,48 @@ bool api_player_get_num(PierPlayerSel sel, int32_t prop, double *out) {
     *out = p->canJump() ? 1.0 : 0.0;
     return true;
   case PIER_PPROP_IS_EMOTING:
-    // Inlined away. mEmoteTicks counts an emote's frames and answers a
-    // different question: it stays non-zero for a while after one ends.
-    return false;
-  case PIER_PPROP_IS_IN_RAID:
-    // Inlined away; the raid membership it consulted is village state this
-    // side cannot reach.
-    return false;
+    *out = p->getStatusFlag(ActorFlags::Emoting);
+    return true;
+  case PIER_PPROP_IS_IN_RAID: {
+    auto const &manager = p->getDimension().mVillageManager.get();
+    auto const feet = p->getFeetPos();
+    *out = manager && std::ranges::any_of(manager->mVillages.get(), [&](auto const &entry) {
+      auto const &village = entry.second;
+      if (!village || !village->mRaid || !village->mStaticRaidBounds->contains(feet))
+        return false;
+      auto const &raid = *village->mRaid;
+      return raid.mRaidStatus == Raid::RaidStatus::Ongoing &&
+             raid.mCurrentRaidState <= Raid::RaidState::GroupInPlay;
+    });
+    return true;
+  }
   case PIER_PPROP_IS_HURT:
     *out = p->isHurt() ? 1.0 : 0.0;
     return true;
-  case PIER_PPROP_IS_SCOPING:
-    // Player::isScoping() sits behind #ifdef LL_PLAT_C in the generated
-    // headers and is unavailable in an ordinary build. This one property
-    // reports unsupported rather than failing to compile.
-    return false;
+  case PIER_PPROP_IS_SCOPING: {
+    auto const &stack = *p->mItemInUse->mItem;
+    *out = stack.mItem &&
+           stack.mItem->mUseAnim == SharedTypes::Legacy::UseAnimation::Spyglass;
+    return true;
+  }
   case PIER_PPROP_CAN_SLEEP:
     *out = p->canSleep() ? 1.0 : 0.0;
     return true;
   case PIER_PPROP_HAS_RESPAWN_POSITION:
-    // Inlined away. The respawn fields that survive describe a respawn in
-    // progress, not whether a bed or anchor was ever set.
-    return false;
+    *out = *p->mPlayerRespawnPoint->mPlayerPosition != BlockPos::MIN();
+    return true;
   case PIER_PPROP_CLIENT_SUB_ID:
     *out = static_cast<double>(static_cast<int>(p->getClientSubId()));
     return true;
   /*  Appended: player gap fills  */
-  case PIER_PPROP_DIRECTION:
-    // Inlined away. It quantized the yaw into a facing, which the ROT_YAW
-    // property already reports unquantized.
-    return false;
+  case PIER_PPROP_DIRECTION: {
+    double const yaw = p->getRotation().y;
+    if (!std::isfinite(yaw))
+      return false;
+    auto const quarter = std::floor(std::remainder(yaw, 360.0) / 90.0 + 0.5);
+    *out = (static_cast<int>(quarter) + 4) % 4;
+    return true;
+  }
   case PIER_PPROP_CHUNK_RADIUS:
     *out = static_cast<double>(p->mChunkRadius);
     return true;
@@ -469,8 +497,8 @@ bool api_player_get_num(PierPlayerSel sel, int32_t prop, double *out) {
     *out = static_cast<double>(p->mEnchantmentSeed);
     return true;
   case PIER_PPROP_IS_USING_ITEM:
-    // Inlined away with no reachable field.
-    return false;
+    *out = !p->mItemInUse->mItem->isNull();
+    return true;
   case PIER_PPROP_IS_BLOCKING:
     *out = p->isBlocking() ? 1.0 : 0.0;
     return true;
@@ -578,12 +606,7 @@ bool api_player_get_str(PierPlayerSel sel, int32_t prop, void *ctx,
     return true;
   }
   case PIER_PSTR_RESPAWN_POS: {
-    // Where the engine would respawn this player. Never empty: without a
-    // bed it reports the world spawn, and the two are not distinguishable
-    // because hasRespawnPosition was inlined away, which is why
-    // PIER_PPROP_HAS_RESPAWN_POSITION answers false above. Saving and
-    // restoring it therefore gives a bedless player the world spawn,
-    // which is where they were going anyway.
+    // The expected position falls back to the world spawn for a bedless player.
     auto const &pos = p->getExpectedSpawnPosition();
     std::string snbt =
         "{x:" + snbtNum(pos.x) + ",y:" + snbtNum(pos.y) +
@@ -749,6 +772,43 @@ bool setPlayerAbility(Player &p, int idx, double value) {
   return true;
 }
 
+bool swapInventorySlots(Player &player, double a, double b, bool request) {
+  auto &inv = player.getInventory();
+  int size = inv.getContainerSize();
+  auto valid = [size](double i) { return i >= 0 && i < size && i == std::trunc(i); };
+  if (!valid(a) || !valid(b))
+    return false;
+  int from = static_cast<int>(a), to = static_cast<int>(b);
+  if (!request) {
+    if (player.getLevel().isClientSide())
+      return false;
+    if (from != to)
+      inv.swapSlots(from, to);
+    return true;
+  }
+#ifdef PIER_BUILD_CLIENT
+  auto ci = ll::service::getClientInstance();
+  auto *local = ci ? ci->getLocalPlayer() : nullptr;
+  if (!local || local->getUuid() != player.getUuid())
+    return false;
+  auto const &left = inv.getItem(from), &right = inv.getItem(to);
+  if (from == to || left == right)
+    return true;
+  InventorySource source{InventorySourceType::ContainerInventory, ContainerID::Inventory,
+                         InventorySource::InventorySourceFlags::NoFlag};
+  InventoryTransaction tx;
+  tx.addAction(InventoryAction{source, static_cast<uint32_t>(from), left, right});
+  tx.addAction(InventoryAction{source, static_cast<uint32_t>(to), right, left});
+  auto normal = ComplexInventoryTransaction::fromType(ComplexInventoryTransaction::Type::NormalTransaction, tx);
+  if (!normal)
+    return false;
+  InventoryTransactionPacket{InventoryTransactionPacketPayload{std::move(normal), true}}.sendToServer();
+  return true;
+#else
+  return false;
+#endif
+}
+
 bool api_player_action(PierPlayerSel sel, int32_t action, PierStr sarg,
                        double a, double b, double c, void *ctx,
                        PierStrSink out) {
@@ -779,6 +839,9 @@ bool api_player_action(PierPlayerSel sel, int32_t action, PierStr sarg,
     p->setSelectedSlot(slot);
     return true;
   }
+  case PIER_PACT_SWAP_INVENTORY_SLOTS:
+  case PIER_PACT_REQUEST_INVENTORY_SWAP:
+    return swapInventorySlots(*p, a, b, action == PIER_PACT_REQUEST_INVENTORY_SWAP);
   case PIER_PACT_GIVE_ITEM: {
     auto opt = bridge::itemFromSnbt(sv(sarg));
     if (!opt)
@@ -923,9 +986,10 @@ bool api_player_action(PierPlayerSel sel, int32_t action, PierStr sarg,
     p->playEmote(toString(sarg), false);
     return true;
   case PIER_PACT_RESEND_ALL_CHUNKS:
-    // Inlined away. It walked the chunk publisher's sent set and cleared
-    // it, which is not reachable from here.
-    return false;
+    if (!p->mChunkPublisherView.get())
+      return false;
+    p->mChunkPublisherView->clearRegion();
+    return true;
   case PIER_PACT_OPEN_INVENTORY:
     p->openInventory();
     return true;
@@ -1138,6 +1202,9 @@ bool api_player_action(PierPlayerSel sel, int32_t action, PierStr sarg,
       return false;
     p->causeFoodExhaustion(static_cast<float>(a));
     return true;
+  case PIER_PACT_SYNC_ABILITIES:
+    UpdateAbilitiesPacket(p->getOrCreateUniqueID(), p->getAbilities()).sendTo(*p);
+    return true;
   case PIER_PACT_EAT: {
     auto const food = bridge::itemFromSnbt(sv(sarg));
     if (!food || food->isNull())
@@ -1165,7 +1232,20 @@ bool api_player_action(PierPlayerSel sel, int32_t action, PierStr sarg,
   PIER_API_GUARD_END
 }
 
+bool api_player_send_time_scale(PierPlayerSel player, float scale) {
+  PIER_API_GUARD_BEGIN
+  auto *p = bridge::resolvePlayer(player);
+  if (!p || !std::isfinite(scale) || scale < 0) return false;
+  LevelEventPacket packet{};
+  packet.mEventId = static_cast<int>(SharedTypes::Legacy::LevelEvent::SimTimeScale);
+  packet.mPos = Vec3{scale, 0, 0};
+  packet.sendTo(*p);
+  return true;
+  PIER_API_GUARD_END
+}
+
 void fill(PierApi &api) {
+  api.player_send_time_scale = &api_player_send_time_scale;
   api.list_players = &api_list_players;
   api.player_resolve = &api_player_resolve;
   api.player_send_message = &api_player_send_message;

@@ -20,6 +20,7 @@
 
 namespace pier::hooks {
 namespace {
+extern HookEventDef changed;
 HookEventDef &gameModeDef(); // Forward declaration
 
 /** The no-self-trigger rule from the file header. Re-entering during a dispatch
@@ -43,7 +44,7 @@ LL_TYPE_INSTANCE_HOOK(PlayerChangeGameModeHook,
                       &ServerPlayer::$setPlayerGameType, void,
                       ::GameType gameType) {
   auto &def = gameModeDef();
-  if (!def.live() || gDispatching) {
+  if ((!def.live() && !changed.live()) || gDispatching) {
     return origin(gameType);
   }
 
@@ -52,14 +53,12 @@ LL_TYPE_INSTANCE_HOOK(PlayerChangeGameModeHook,
 
   // Nothing changed, so nothing is asked. The engine sets the current mode
   // again on every respawn and every dimension change.
-  if (from == to) {
-    return origin(gameType);
-  }
+
 
   std::string snbt = buildSnbt(*this, from, to);
 
   bool cancelled = false;
-  {
+  if (def.live() && from != to) {
     gDispatching = true;
     struct Reset {
       ~Reset() { gDispatching = false; }
@@ -71,30 +70,14 @@ LL_TYPE_INSTANCE_HOOK(PlayerChangeGameModeHook,
     // does not move and the server sends no change packet.
     return;
   }
-  return origin(gameType);
+  origin(gameType);
+  if (changed.live()) dispatchHookEvent(changed, "{" + playerRefSnbt(*this) + ",dim:" +
+      snbtNum(static_cast<int>(getDimensionId())) + ",mode:" + snbtNum(static_cast<int>(getPlayerGameType())) + "}");
 }
 
-HookEventDef gDef{
-    "PlayerChangeGameModeEvent", [] {
-      int const r = PlayerChangeGameModeHook::hook();
-      auto &log = hostLogger();
-      log.debug("[hooks/GameModeEvent] installing detour: "
-                "PlayerChangeGameModeHook={} (code={})",
-                r == 0 ? "ok" : "failed", r);
-      if (r != 0) {
-        log.error(
-            "[hooks/GameModeEvent] the native detour failed to install with a "
-            "non-zero status. The usual cause is a mismatch between the BDS or "
-            "LeviLamina version this host was linked against and the one the "
-            "server runs, so the symbol address of "
-            "ServerPlayer::$setPlayerGameType "
-            "resolved wrongly. Game mode enforcement now applies only at the "
-            "moment of entering the world, a player can bypass it with "
-            "/gamemode afterwards, and nothing is logged. Rebuild this host "
-            "against the version the server actually runs.");
-      }
-      return r == 0;
-    }};
+HookEventDef gDef{"PlayerChangeGameModeEvent", installHookSet<PlayerChangeGameModeHook>};
+HookEventDef changed{"PlayerModeChangedEvent", installHookSet<PlayerChangeGameModeHook>};
+HookEventRegistrar regChanged{changed};
 HookEventDef &gameModeDef() { return gDef; }
 
 HookEventRegistrar gReg{gDef};

@@ -44,7 +44,7 @@ const PPropCanJump int32 = 12
 // PPropIsEmoting is PIER_PPROP_IS_EMOTING: (G) Player::isEmoting
 const PPropIsEmoting int32 = 13
 
-// PPropIsInRaid is PIER_PPROP_IS_IN_RAID: (G) Player::isInRaid
+// PPropIsInRaid is PIER_PPROP_IS_IN_RAID: (G) Player feet inside the bounds of an ongoing raid
 const PPropIsInRaid int32 = 14
 
 // PPropIsHurt is PIER_PPROP_IS_HURT: (G) Player::isHurt
@@ -158,7 +158,7 @@ const PStrNetworkStatus int32 = 8
 // PStrPlatformOnlineId is PIER_PSTR_PLATFORM_ONLINE_ID: Player::getPlatformOnlineId
 const PStrPlatformOnlineId int32 = 9
 
-// PStrRespawnPos is PIER_PSTR_RESPAWN_POS: SNBT {x,y,z,dim}: where this player would respawn. Never empty; a player with no bed reports the world spawn, and the two are not distinguishable.
+// PStrRespawnPos is PIER_PSTR_RESPAWN_POS: Expected respawn location as SNBT {x,y,z,dim}. Players without a personal respawn position use the world spawn. See PIER_PPROP_HAS_RESPAWN_POSITION.
 const PStrRespawnPos int32 = 10
 
 // PStrSelectedItem is PIER_PSTR_SELECTED_ITEM: Player::getSelectedItem as item SNBT
@@ -256,6 +256,15 @@ const PActCauseExhaustion int32 = 28
 
 // PActEat is PIER_PACT_EAT: sarg: item SNBT. Player::eat, the food value of that item
 const PActEat int32 = 29
+
+// PActSyncAbilities is PIER_PACT_SYNC_ABILITIES: Sends the current ability layers and permissions to this player.
+const PActSyncAbilities int32 = 30
+
+// PActSwapInventorySlots is PIER_PACT_SWAP_INVENTORY_SLOTS: a, b: integral main inventory slots. Applies the native exchange on the server. Refresh the inventory to send the contents to its owner.
+const PActSwapInventorySlots int32 = 31
+
+// PActRequestInventorySwap is PIER_PACT_REQUEST_INVENTORY_SWAP: a, b: integral main inventory slots. On a client host, sends a normal inventory transaction for the local player, using these slots as read from the selected player. Returns false without a local player or for a different player.
+const PActRequestInventorySwap int32 = 32
 
 // APropPosX is PIER_APROP_POS_X: (G) Actor::getPosition().x (feet: getFeetPos for players; POS_* uses getPosition)
 const APropPosX int32 = 0
@@ -392,7 +401,7 @@ const APropIsInThunderstorm int32 = 43
 // APropIsFrozen is PIER_APROP_IS_FROZEN: (G) Actor::isFrozen
 const APropIsFrozen int32 = 44
 
-// APropIsInLove is PIER_APROP_IS_IN_LOVE: (G) unsupported since BDS 1.26.40: Actor::isInLove is gone
+// APropIsInLove is PIER_APROP_IS_IN_LOVE: (G) Actor::isInLove
 const APropIsInLove int32 = 45
 
 // APropDeathTime is PIER_APROP_DEATH_TIME: (G) Actor::getDeathTime
@@ -431,13 +440,16 @@ const APropEntityType int32 = 56
 // APropCanFly is PIER_APROP_CAN_FLY: Actor::canFly
 const APropCanFly int32 = 57
 
+// APropIsSurfaceMob is PIER_APROP_IS_SURFACE_MOB: Surface classification recorded by the spawner.
+const APropIsSurfaceMob int32 = 58
+
 // AStrTypeName is PIER_ASTR_TYPE_NAME: Actor::getTypeName
 const AStrTypeName int32 = 0
 
 // AStrNameTag is PIER_ASTR_NAME_TAG: Actor::getNameTag
 const AStrNameTag int32 = 1
 
-// AStrScoreTag is PIER_ASTR_SCORE_TAG: Actor::getScoreTag
+// AStrScoreTag is PIER_ASTR_SCORE_TAG: Only actors with synchronized Score data.
 const AStrScoreTag int32 = 2
 
 // AStrFilteredName is PIER_ASTR_FILTERED_NAME: Actor::getFilteredNameTag
@@ -530,7 +542,7 @@ const AActSetVelocity int32 = 25
 // AActApplyImpulse is PIER_AACT_APPLY_IMPULSE: a,b,c=impulse Actor::applyImpulse
 const AActApplyImpulse int32 = 26
 
-// AActSetScoreTag is PIER_AACT_SET_SCORE_TAG: sarg=text Actor::setScoreTag
+// AActSetScoreTag is PIER_AACT_SET_SCORE_TAG: sarg=text; fails if the actor has no Score field
 const AActSetScoreTag int32 = 27
 
 // AActSetSkinId is PIER_AACT_SET_SKIN_ID: a=skin id Actor::setSkinID
@@ -605,7 +617,7 @@ const BPropFriction int32 = 10
 // BPropIsContainer is PIER_BPROP_IS_CONTAINER: Block::isContainerBlock
 const BPropIsContainer int32 = 11
 
-// BPropIsDoor is PIER_BPROP_IS_DOOR: unsupported since BDS 1.26.40: BlockType::isDoorBlock is gone
+// BPropIsDoor is PIER_BPROP_IS_DOOR: BlockProperty::Door
 const BPropIsDoor int32 = 12
 
 // BPropIsFence is PIER_BPROP_IS_FENCE: Block::isFenceBlock
@@ -617,7 +629,7 @@ const BPropIsRail int32 = 14
 // BPropIsSlab is PIER_BPROP_IS_SLAB: Block::isSlabBlock
 const BPropIsSlab int32 = 15
 
-// BPropIsStair is PIER_BPROP_IS_STAIR: unsupported since BDS 1.26.40: BlockType::isStairBlock is gone
+// BPropIsStair is PIER_BPROP_IS_STAIR: BlockProperty::Stair
 const BPropIsStair int32 = 16
 
 // BPropIsWall is PIER_BPROP_IS_WALL: Block::isWallBlock
@@ -671,6 +683,18 @@ const BPropCanInstatick int32 = 32
 // BPropMapColor is PIER_BPROP_MAP_COLOR: BlockType::getMapColor as 0xRRGGBB
 const BPropMapColor int32 = 33
 
+// BPropSupportsTop is PIER_BPROP_SUPPORTS_TOP: Top face supplies any block support.
+const BPropSupportsTop int32 = 34
+
+// BPropNetworkId is PIER_BPROP_NETWORK_ID: Unsigned network ID of the current block permutation.
+const BPropNetworkId int32 = 35
+
+// BPropRawBrightness is PIER_BPROP_RAW_BRIGHTNESS: Cell brightness with the current sky darkening applied.
+const BPropRawBrightness int32 = 36
+
+// BPropHasComparatorSignal is PIER_BPROP_HAS_COMPARATOR_SIGNAL: Whether the block provides comparator output.
+const BPropHasComparatorSignal int32 = 37
+
 // BStrTypeName is PIER_BSTR_TYPE_NAME: Block::getTypeName
 const BStrTypeName int32 = 0
 
@@ -707,7 +731,7 @@ const BActGetState int32 = 1
 // BActPopResource is PIER_BACT_POP_RESOURCE: sarg=item SNBT → pop resource at pos Block::popResource
 const BActPopResource int32 = 2
 
-// BActAsItem is PIER_BACT_AS_ITEM: → out item SNBT Block::asItemInstance
+// BActAsItem is PIER_BACT_AS_ITEM: Item SNBT. sarg="without_data" omits block actor data.
 const BActAsItem int32 = 3
 
 // IPropCount is PIER_IPROP_COUNT: ItemStackBase::mCount
@@ -866,16 +890,16 @@ const IStrEffectName int32 = 9
 // IStrColor is PIER_ISTR_COLOR: SNBT {r,g,b} ItemStackBase::getColor
 const IStrColor int32 = 10
 
-// SrvBdsVersion is PIER_SRV_BDS_VERSION: Common::getGameVersionString
+// SrvBdsVersion is PIER_SRV_BDS_VERSION: Version string of the running game.
 const SrvBdsVersion int32 = 0
 
-// SrvProtocolVersion is PIER_SRV_PROTOCOL_VERSION: LevelData::mNetworkVersion: the protocol the level was last written by. Says how old the save is, not what the server speaks.
+// SrvProtocolVersion is PIER_SRV_PROTOCOL_VERSION: Network protocol of the running host, independent of the save.
 const SrvProtocolVersion int32 = 1
 
-// SrvLevelProtocolVersion is PIER_SRV_LEVEL_PROTOCOL_VERSION: "major.minor.patch" of the running build, from CurrentGameSemVersion. Lets a mod carry its own version→protocol table instead of waiting for a Pier release.
+// SrvLevelProtocolVersion is PIER_SRV_LEVEL_PROTOCOL_VERSION: Network protocol last written to the save.
 const SrvLevelProtocolVersion int32 = 2
 
-// SrvGameSemVersion is PIER_SRV_GAME_SEM_VERSION: PIER_SRV_GAME_SEM_VERSION
+// SrvGameSemVersion is PIER_SRV_GAME_SEM_VERSION: Game version of the running host as major.minor.patch.
 const SrvGameSemVersion int32 = 3
 
 // SrvLoaderVersion is PIER_SRV_LOADER_VERSION: ll::getLoaderVersion, the running LeviLamina
@@ -892,6 +916,9 @@ const SrvWorldStartCount int32 = 7
 
 // SrvEducationFeatures is PIER_SRV_EDUCATION_FEATURES: LevelData::mEducationFeaturesEnabled, "1" or "0"
 const SrvEducationFeatures int32 = 8
+
+// SrvCurrentServerTick is PIER_SRV_CURRENT_SERVER_TICK: Decimal tick ID from the authoritative Level::getCurrentServerTick.
+const SrvCurrentServerTick int32 = 9
 
 // SysOsName is PIER_SYS_OS_NAME: sys_utils::getSystemName
 const SysOsName int32 = 0
@@ -1214,6 +1241,9 @@ const CActSetClipboard int32 = 23
 // CActNavigateHowToPlay is PIER_CACT_NAVIGATE_HOW_TO_PLAY: sarg: the topic, empty allowed. IClientInstance::navigateToHowToPlayScreen
 const CActNavigateHowToPlay int32 = 24
 
+// CActSendCommand is PIER_CACT_SEND_COMMAND: sarg: command requested by the local player.
+const CActSendCommand int32 = 25
+
 // GameType reads PIER_PPROP_GAME_TYPE: (G) Player::getPlayerGameType; write via player_set_gamemode
 func (p Player) GameType() (float64, error) {
 	v, ok, err := Raw.PlayerGetNum(p.Sel, PPropGameType)
@@ -1442,7 +1472,7 @@ func (p Player) IsEmoting() (bool, error) {
 	return v != 0, nil
 }
 
-// IsInRaid reads PIER_PPROP_IS_IN_RAID: (G) Player::isInRaid
+// IsInRaid reads PIER_PPROP_IS_IN_RAID: (G) Player feet inside the bounds of an ongoing raid
 func (p Player) IsInRaid() (bool, error) {
 	v, ok, err := Raw.PlayerGetNum(p.Sel, PPropIsInRaid)
 	if err != nil {
@@ -1898,7 +1928,7 @@ func (p Player) PlatformOnlineId() (string, error) {
 	return out[len(out)-1], nil
 }
 
-// RespawnPos reads PIER_PSTR_RESPAWN_POS: SNBT {x,y,z,dim}: where this player would respawn. Never empty; a player with no bed reports the world spawn, and the two are not distinguishable.
+// RespawnPos reads PIER_PSTR_RESPAWN_POS: Expected respawn location as SNBT {x,y,z,dim}. Players without a personal respawn position use the world spawn. See PIER_PPROP_HAS_RESPAWN_POSITION.
 func (p Player) RespawnPos() (string, error) {
 	out, ok, err := Raw.PlayerGetStr(p.Sel, PStrRespawnPos)
 	if err != nil {
@@ -2437,6 +2467,57 @@ func (p Player) Eat(sarg string, a, b, c float64) (string, error) {
 	}
 	if !ok {
 		return "", refused("PIER_PACT_EAT")
+	}
+	if len(out) == 0 {
+		return "", nil
+	}
+	return out[len(out)-1], nil
+}
+
+// SyncAbilities runs PIER_PACT_SYNC_ABILITIES: Sends the current ability layers and permissions to this player.
+//
+// The output, when the verb has one, is returned; abi.h names each argument.
+func (p Player) SyncAbilities(sarg string, a, b, c float64) (string, error) {
+	out, ok, err := Raw.PlayerAction(p.Sel, PActSyncAbilities, sarg, a, b, c)
+	if err != nil {
+		return "", err
+	}
+	if !ok {
+		return "", refused("PIER_PACT_SYNC_ABILITIES")
+	}
+	if len(out) == 0 {
+		return "", nil
+	}
+	return out[len(out)-1], nil
+}
+
+// SwapInventorySlots runs PIER_PACT_SWAP_INVENTORY_SLOTS: a, b: integral main inventory slots. Applies the native exchange on the server. Refresh the inventory to send the contents to its owner.
+//
+// The output, when the verb has one, is returned; abi.h names each argument.
+func (p Player) SwapInventorySlots(sarg string, a, b, c float64) (string, error) {
+	out, ok, err := Raw.PlayerAction(p.Sel, PActSwapInventorySlots, sarg, a, b, c)
+	if err != nil {
+		return "", err
+	}
+	if !ok {
+		return "", refused("PIER_PACT_SWAP_INVENTORY_SLOTS")
+	}
+	if len(out) == 0 {
+		return "", nil
+	}
+	return out[len(out)-1], nil
+}
+
+// RequestInventorySwap runs PIER_PACT_REQUEST_INVENTORY_SWAP: a, b: integral main inventory slots. On a client host, sends a normal inventory transaction for the local player, using these slots as read from the selected player. Returns false without a local player or for a different player.
+//
+// The output, when the verb has one, is returned; abi.h names each argument.
+func (p Player) RequestInventorySwap(sarg string, a, b, c float64) (string, error) {
+	out, ok, err := Raw.PlayerAction(p.Sel, PActRequestInventorySwap, sarg, a, b, c)
+	if err != nil {
+		return "", err
+	}
+	if !ok {
+		return "", refused("PIER_PACT_REQUEST_INVENTORY_SWAP")
 	}
 	if len(out) == 0 {
 		return "", nil
@@ -2984,9 +3065,7 @@ func (e Entity) IsFrozen() (bool, error) {
 	return v != 0, nil
 }
 
-// IsInLove reads PIER_APROP_IS_IN_LOVE: (G) unsupported since BDS 1.26.40: Actor::isInLove is gone
-//
-// The host answers no on every current engine version: (G) unsupported since BDS 1.26.40: Actor::isInLove is gone
+// IsInLove reads PIER_APROP_IS_IN_LOVE: (G) Actor::isInLove
 func (e Entity) IsInLove() (bool, error) {
 	v, ok, err := Raw.ActorGetNum(e.ID, APropIsInLove)
 	if err != nil {
@@ -3142,6 +3221,18 @@ func (e Entity) CanFly() (bool, error) {
 	return v != 0, nil
 }
 
+// IsSurfaceMob reads PIER_APROP_IS_SURFACE_MOB: Surface classification recorded by the spawner.
+func (e Entity) IsSurfaceMob() (bool, error) {
+	v, ok, err := Raw.ActorGetNum(e.ID, APropIsSurfaceMob)
+	if err != nil {
+		return false, err
+	}
+	if !ok {
+		return false, noAnswer("PIER_APROP_IS_SURFACE_MOB")
+	}
+	return v != 0, nil
+}
+
 // TypeName reads PIER_ASTR_TYPE_NAME: Actor::getTypeName
 func (e Entity) TypeName() (string, error) {
 	out, ok, err := Raw.ActorGetStr(e.ID, AStrTypeName)
@@ -3166,7 +3257,7 @@ func (e Entity) NameTag() (string, error) {
 	return out[len(out)-1], nil
 }
 
-// ScoreTag reads PIER_ASTR_SCORE_TAG: Actor::getScoreTag
+// ScoreTag reads PIER_ASTR_SCORE_TAG: Only actors with synchronized Score data.
 func (e Entity) ScoreTag() (string, error) {
 	out, ok, err := Raw.ActorGetStr(e.ID, AStrScoreTag)
 	if err != nil {
@@ -3673,7 +3764,7 @@ func (e Entity) ApplyImpulse(sarg string, a, b, c float64) (string, error) {
 	return out[len(out)-1], nil
 }
 
-// SetScoreTag runs PIER_AACT_SET_SCORE_TAG: sarg=text Actor::setScoreTag
+// SetScoreTag runs PIER_AACT_SET_SCORE_TAG: sarg=text; fails if the actor has no Score field
 //
 // The output, when the verb has one, is returned; abi.h names each argument.
 func (e Entity) SetScoreTag(sarg string, a, b, c float64) (string, error) {
@@ -4038,9 +4129,7 @@ func (b BlockAt) IsContainer() (bool, error) {
 	return v != 0, nil
 }
 
-// IsDoor reads PIER_BPROP_IS_DOOR: unsupported since BDS 1.26.40: BlockType::isDoorBlock is gone
-//
-// The host answers no on every current engine version: unsupported since BDS 1.26.40: BlockType::isDoorBlock is gone
+// IsDoor reads PIER_BPROP_IS_DOOR: BlockProperty::Door
 func (b BlockAt) IsDoor() (bool, error) {
 	v, ok, err := Raw.BlockGetNum(b.Dim, b.X, b.Y, b.Z, BPropIsDoor)
 	if err != nil {
@@ -4088,9 +4177,7 @@ func (b BlockAt) IsSlab() (bool, error) {
 	return v != 0, nil
 }
 
-// IsStair reads PIER_BPROP_IS_STAIR: unsupported since BDS 1.26.40: BlockType::isStairBlock is gone
-//
-// The host answers no on every current engine version: unsupported since BDS 1.26.40: BlockType::isStairBlock is gone
+// IsStair reads PIER_BPROP_IS_STAIR: BlockProperty::Stair
 func (b BlockAt) IsStair() (bool, error) {
 	v, ok, err := Raw.BlockGetNum(b.Dim, b.X, b.Y, b.Z, BPropIsStair)
 	if err != nil {
@@ -4306,6 +4393,54 @@ func (b BlockAt) MapColor() (float64, error) {
 	return v, nil
 }
 
+// SupportsTop reads PIER_BPROP_SUPPORTS_TOP: Top face supplies any block support.
+func (b BlockAt) SupportsTop() (float64, error) {
+	v, ok, err := Raw.BlockGetNum(b.Dim, b.X, b.Y, b.Z, BPropSupportsTop)
+	if err != nil {
+		return 0, err
+	}
+	if !ok {
+		return 0, noAnswer("PIER_BPROP_SUPPORTS_TOP")
+	}
+	return v, nil
+}
+
+// NetworkId reads PIER_BPROP_NETWORK_ID: Unsigned network ID of the current block permutation.
+func (b BlockAt) NetworkId() (float64, error) {
+	v, ok, err := Raw.BlockGetNum(b.Dim, b.X, b.Y, b.Z, BPropNetworkId)
+	if err != nil {
+		return 0, err
+	}
+	if !ok {
+		return 0, noAnswer("PIER_BPROP_NETWORK_ID")
+	}
+	return v, nil
+}
+
+// RawBrightness reads PIER_BPROP_RAW_BRIGHTNESS: Cell brightness with the current sky darkening applied.
+func (b BlockAt) RawBrightness() (float64, error) {
+	v, ok, err := Raw.BlockGetNum(b.Dim, b.X, b.Y, b.Z, BPropRawBrightness)
+	if err != nil {
+		return 0, err
+	}
+	if !ok {
+		return 0, noAnswer("PIER_BPROP_RAW_BRIGHTNESS")
+	}
+	return v, nil
+}
+
+// HasComparatorSignal reads PIER_BPROP_HAS_COMPARATOR_SIGNAL: Whether the block provides comparator output.
+func (b BlockAt) HasComparatorSignal() (bool, error) {
+	v, ok, err := Raw.BlockGetNum(b.Dim, b.X, b.Y, b.Z, BPropHasComparatorSignal)
+	if err != nil {
+		return false, err
+	}
+	if !ok {
+		return false, noAnswer("PIER_BPROP_HAS_COMPARATOR_SIGNAL")
+	}
+	return v != 0, nil
+}
+
 // TypeName reads PIER_BSTR_TYPE_NAME: Block::getTypeName
 func (b BlockAt) TypeName() (string, error) {
 	out, ok, err := Raw.BlockGetStr(b.Dim, b.X, b.Y, b.Z, BStrTypeName)
@@ -4465,7 +4600,7 @@ func (b BlockAt) PopResource(sarg string) (string, error) {
 	return out[len(out)-1], nil
 }
 
-// AsItem runs PIER_BACT_AS_ITEM: → out item SNBT Block::asItemInstance
+// AsItem runs PIER_BACT_AS_ITEM: Item SNBT. sarg="without_data" omits block actor data.
 //
 // The output, when the verb has one, is returned; abi.h names each argument.
 func (b BlockAt) AsItem(sarg string) (string, error) {
@@ -5106,7 +5241,7 @@ func (i Item) Color() (string, error) {
 	return out[len(out)-1], nil
 }
 
-// ServerBdsVersion reads PIER_SRV_BDS_VERSION: Common::getGameVersionString
+// ServerBdsVersion reads PIER_SRV_BDS_VERSION: Version string of the running game.
 func ServerBdsVersion() (string, error) {
 	out, ok, err := Raw.ServerInfoStr(SrvBdsVersion)
 	if err != nil {
@@ -5118,7 +5253,7 @@ func ServerBdsVersion() (string, error) {
 	return out[len(out)-1], nil
 }
 
-// ServerProtocolVersion reads PIER_SRV_PROTOCOL_VERSION: LevelData::mNetworkVersion: the protocol the level was last written by. Says how old the save is, not what the server speaks.
+// ServerProtocolVersion reads PIER_SRV_PROTOCOL_VERSION: Network protocol of the running host, independent of the save.
 func ServerProtocolVersion() (string, error) {
 	out, ok, err := Raw.ServerInfoStr(SrvProtocolVersion)
 	if err != nil {
@@ -5130,7 +5265,7 @@ func ServerProtocolVersion() (string, error) {
 	return out[len(out)-1], nil
 }
 
-// ServerLevelProtocolVersion reads PIER_SRV_LEVEL_PROTOCOL_VERSION: "major.minor.patch" of the running build, from CurrentGameSemVersion. Lets a mod carry its own version→protocol table instead of waiting for a Pier release.
+// ServerLevelProtocolVersion reads PIER_SRV_LEVEL_PROTOCOL_VERSION: Network protocol last written to the save.
 func ServerLevelProtocolVersion() (string, error) {
 	out, ok, err := Raw.ServerInfoStr(SrvLevelProtocolVersion)
 	if err != nil {
@@ -5142,7 +5277,7 @@ func ServerLevelProtocolVersion() (string, error) {
 	return out[len(out)-1], nil
 }
 
-// ServerGameSemVersion reads PIER_SRV_GAME_SEM_VERSION: PIER_SRV_GAME_SEM_VERSION
+// ServerGameSemVersion reads PIER_SRV_GAME_SEM_VERSION: Game version of the running host as major.minor.patch.
 func ServerGameSemVersion() (string, error) {
 	out, ok, err := Raw.ServerInfoStr(SrvGameSemVersion)
 	if err != nil {
@@ -5210,6 +5345,18 @@ func ServerEducationFeatures() (string, error) {
 	}
 	if !ok || len(out) == 0 {
 		return "", noAnswer("PIER_SRV_EDUCATION_FEATURES")
+	}
+	return out[len(out)-1], nil
+}
+
+// ServerCurrentServerTick reads PIER_SRV_CURRENT_SERVER_TICK: Decimal tick ID from the authoritative Level::getCurrentServerTick.
+func ServerCurrentServerTick() (string, error) {
+	out, ok, err := Raw.ServerInfoStr(SrvCurrentServerTick)
+	if err != nil {
+		return "", err
+	}
+	if !ok || len(out) == 0 {
+		return "", noAnswer("PIER_SRV_CURRENT_SERVER_TICK")
 	}
 	return out[len(out)-1], nil
 }
@@ -6544,6 +6691,20 @@ func ClientNavigateHowToPlay(sarg string, a, b, c float64) error {
 	}
 	if !ok {
 		return refused("PIER_CACT_NAVIGATE_HOW_TO_PLAY")
+	}
+	return nil
+}
+
+// ClientSendCommand runs PIER_CACT_SEND_COMMAND: sarg: command requested by the local player.
+//
+// abi.h names each argument; an unused one is ignored.
+func ClientSendCommand(sarg string, a, b, c float64) error {
+	ok, err := Raw.ClientAction(CActSendCommand, sarg, a, b, c)
+	if err != nil {
+		return err
+	}
+	if !ok {
+		return refused("PIER_CACT_SEND_COMMAND")
 	}
 	return nil
 }

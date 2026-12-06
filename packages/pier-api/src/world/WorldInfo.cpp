@@ -1,18 +1,4 @@
-/** world/WorldInfo.cpp: read-only world data queries, walking villages and
- * hardcoded spawn areas (HSA). Separate from World.cpp, which reads and writes
- * blocks, so that walking an internal manager and serializing it stays away
- * from the per-block hot path. Both entry points stream SNBT objects through a
- * sink, one per village or per area, the same pattern list_players and
- * scan_region use. Everything is read-only, changes no game state, and is
- * server thread only. Version note: the fields below were checked against the
- * BDS 26.32.2 headers. Village exposes mBounds and mUniqueID as fields and no
- * accessor, and the per-chunk HSA lives in LevelChunk::mSpawningAreas with the
- * shape {aabb, type}. Villager enumeration is deliberately omitted: villagers
- * hang off POIInstance weak_ptr arrays keyed by role, and walking them is both
- * fragile and version sensitive, while the POI count is the stable signal. A
- * version that needs villagers adds them here without touching the ABI shape,
- * since the payload is data and not layout. */
-#ifndef PIER_BUILD_CLIENT
+/** WorldInfo.cpp: village summaries and hardcoded spawning areas in loaded chunks. */
 
 #include <cmath>
 #include <cstddef>
@@ -63,10 +49,10 @@ std::string hsaTypeName(HardcodedSpawnAreaType t) {
 
 void api_villages(int32_t dimension, void *ctx, PierStrSink snbtSink) {
   PIER_API_GUARD_BEGIN
-  auto *level = bridge::levelReady();
+  auto *level = bridge::serverLevelReady();
   if (!level || !snbtSink)
     return;
-  auto dim = level->getDimension(DimensionType{dimension}).lock();
+  auto dim = bridge::loadedDimension(dimension, level);
   if (!dim)
     return;
 
@@ -85,12 +71,7 @@ void api_villages(int32_t dimension, void *ctx, PierStrSink snbtSink) {
     if (!villagePtr)
       continue;
     Village &v = *villagePtr;
-    // The four Village accessors this used are inlined away in 26.32.
-    // mBounds and mUniqueID are the fields two of them returned; the
-    // center is the midpoint of the bounds, which is what getCenter
-    // computed. getPOICount summed the claimed and unclaimed stacks, and
-    // the unclaimed ones are all that is reachable here, so the count is a
-    // floor rather than the total.
+    // The summary counts unclaimed slots. Claimed owners are available on demand.
     AABB const &b = v.mBounds.get();
     Vec3 const c{(b.min.x + b.max.x) * 0.5f, (b.min.y + b.max.y) * 0.5f,
                  (b.min.z + b.max.z) * 0.5f};
@@ -113,7 +94,7 @@ void api_villages(int32_t dimension, void *ctx, PierStrSink snbtSink) {
 void api_structures_near(int32_t dimension, int32_t x, int32_t y, int32_t z,
                          int32_t radius, void *ctx, PierStrSink snbtSink) {
   PIER_API_GUARD_BEGIN
-  auto *level = bridge::levelReady();
+  auto *level = bridge::serverLevelReady();
   if (!level || !snbtSink)
     return;
   if (radius < 0)
@@ -123,7 +104,7 @@ void api_structures_near(int32_t dimension, int32_t x, int32_t y, int32_t z,
   // the square into a negative range.
   if (radius > 1024)
     return;
-  auto dim = level->getDimension(DimensionType{dimension}).lock();
+  auto dim = bridge::loadedDimension(dimension, level);
   if (!dim)
     return;
 
@@ -172,5 +153,3 @@ void fill(PierApi &api) {
 spi::SlotPackReg reg{{"world-info", &fill}};
 } // namespace
 } // namespace pier::api_impl
-
-#endif // !PIER_BUILD_CLIENT

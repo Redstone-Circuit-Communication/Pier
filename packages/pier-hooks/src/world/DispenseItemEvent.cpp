@@ -14,16 +14,17 @@
 
 #include "pier/hooks/hook_events.h"
 
-#include <cmath>
 #include <string>
 
 #include "ll/api/memory/Hook.h"
 
 #include "mc/deps/core/math/Vec3.h"
+#include "mc/deps/shared_types/legacy/ContainerType.h"
 #include "mc/world/Container.h"
 #include "mc/world/item/ItemStack.h"
 #include "mc/world/level/BlockSource.h"
 #include "mc/world/level/block/DispenserBlock.h"
+#include "mc/world/level/block/actor/DispenserBlockActor.h"
 #include "mc/world/level/dimension/DimensionType.h"
 
 #include "pier/support/snbt.h"
@@ -31,8 +32,6 @@
 namespace pier::hooks {
 namespace {
 HookEventDef &dispenseDef(); // Forward declaration
-
-int cell(float v) { return static_cast<int>(std::floor(v)); }
 
 // ejectItem has two overloads. The argument list below names the one with a
 // container, which is the one the dispenser calls.
@@ -42,7 +41,9 @@ LL_TYPE_STATIC_HOOK(DispenserEjectHook, ll::memory::HookPriority::Normal,
                     ::ItemStack const &item, ::Container &container, int slot,
                     int countLimit) {
   auto &def = dispenseDef();
-  if (!def.live())
+  using Type = SharedTypes::Legacy::ContainerType;
+  if (!def.live() || (container.mContainerType != Type::Dispenser &&
+                      container.mContainerType != Type::Dropper))
     return origin(region, pos, face, item, container, slot, countLimit);
 
   std::string name;
@@ -57,11 +58,13 @@ LL_TYPE_STATIC_HOOK(DispenserEjectHook, ll::memory::HookPriority::Normal,
     name.clear();
     readFailed = true;
   }
+  // Bedrock passes the ejection point in front of the machine.
+  auto const &source = static_cast<DispenserBlockActor &>(container).getPosition();
   std::string const snbt =
       "{\"eventId\":\"DispenseItemEvent\""
       ",\"x\":" +
-      snbtNum(cell(pos.x)) + ",\"y\":" + snbtNum(cell(pos.y)) +
-      ",\"z\":" + snbtNum(cell(pos.z)) +
+      snbtNum(source.x) + ",\"y\":" + snbtNum(source.y) +
+      ",\"z\":" + snbtNum(source.z) +
       ",\"dim\":" + snbtNum(static_cast<int>(region.getDimensionId())) +
       ",\"item\":\"" + snbtEscape(name) + "\"" +
       ",\"count\":" + snbtNum(count) + ",\"slot\":" + snbtNum(slot) +

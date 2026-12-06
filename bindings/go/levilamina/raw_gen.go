@@ -1367,9 +1367,9 @@ func (RawAPI) ItemGetEnchants(itemSnbt string) ([]string, bool, error) {
 
 // ItemSetEnchants calls the item_set_enchants slot.
 //
-// enchants_snbt = [{id, level},…]; out = new item SNBT. NULL on every
-// current host: writing enchantments is not implemented, and
-// item_get_enchants is the read side.
+// Replace the enchantments on a snapshot. Input is [{id,level},…], with
+// unique names or numeric IDs and positive vanilla levels. An empty list
+// clears the set. On failure no output is emitted.
 func (RawAPI) ItemSetEnchants(itemSnbt string, enchantsSnbt string) ([]string, bool, error) {
 	if api == nil || !bool(C.piergo_has_item_set_enchants(api)) {
 		return nil, false, notProvided("item_set_enchants")
@@ -1382,6 +1382,9 @@ func (RawAPI) ItemSetEnchants(itemSnbt string, enchantsSnbt string) ([]string, b
 }
 
 // ItemMatches calls the item_matches slot.
+//
+// Compares two item snapshots with Bedrock's matchesItem, ignoring stack count. Returns
+// false for an unreadable snapshot or a mismatch. Server thread only.
 func (RawAPI) ItemMatches(a string, b string) (bool, error) {
 	if api == nil || !bool(C.piergo_has_item_matches(api)) {
 		return false, notProvided("item_matches")
@@ -1471,8 +1474,9 @@ func (RawAPI) LevelUpdateWeather(rainLevel float32, rainTime int32, lightningLev
 
 // LevelFindPath calls the level_find_path slot.
 //
-// SNBT {nodes:[{x,y,z},…], reached:1b/0b}. NULL on every current host:
-// pathfinding is not implemented.
+// Preview a route without moving the actor. SNBT {nodes:[{x,y,z},…],
+// reached:1b/0b}; partial or empty routes report false in reached.
+// The slot itself returns false for actors without navigation.
 func (RawAPI) LevelFindPath(id ActorID, x int32, y int32, z int32) ([]string, bool, error) {
 	if api == nil || !bool(C.piergo_has_level_find_path(api)) {
 		return nil, false, notProvided("level_find_path")
@@ -1859,9 +1863,6 @@ func (RawAPI) EditSetBlockEntity(dim int32, x int32, y int32, z int32, snbt stri
 // Spawn an entity from full NBT (the inverse of actor_snapshot). When
 // use_pos is true, (x,y,z) overrides the Pos tag; the UniqueID is
 // reassigned by the engine and returned via out.
-// NULL on every current host: the engine helper that gives a loaded
-// actor a fresh UniqueID is inlined, and reusing the snapshot's own id
-// makes the engine treat two actors as one.
 func (RawAPI) EditSpawnEntityNbt(dim int32, snbt string, usePos bool, x float64, y float64, z float64) (ActorID, bool, error) {
 	if api == nil || !bool(C.piergo_has_edit_spawn_entity_nbt(api)) {
 		return 0, false, notProvided("edit_spawn_entity_nbt")
@@ -1874,7 +1875,9 @@ func (RawAPI) EditSpawnEntityNbt(dim int32, snbt string, usePos bool, x float64,
 // EditTraceRay calls the edit_trace_ray slot.
 //
 // Ray trace yielding the BLOCK coordinate and hit face:
-// {type, block:[x,y,z], facing, pos:[x,y,z], entity}.
+// {type, block:[x,y,z], facing, pos:[x,y,z], entity}. Type is 0 for a block,
+// 1 for an actor, 2 for an out-of-range actor, or 3 for a miss. On block hits, new hosts
+// also supply block_name.
 func (RawAPI) EditTraceRay(id ActorID, maxDist float32, includeActors bool, includeBlocks bool) ([]string, bool, error) {
 	if api == nil || !bool(C.piergo_has_edit_trace_ray(api)) {
 		return nil, false, notProvided("edit_trace_ray")
@@ -1944,8 +1947,9 @@ func (RawAPI) MdListDimensions() ([]string, error) {
 
 // LevelDeleteChunkKeys calls the level_delete_chunk_keys slot.
 //
-// Delete every save-file key belonging to one chunk, so the engine
-// regenerates it from the generator on next load.
+// Delete the persisted keys of one unloaded chunk. Returns the number of
+// deleted keys, zero for an absent chunk, or -1 if the chunk is loaded
+// or storage is unavailable.
 func (RawAPI) LevelDeleteChunkKeys(dim int32, chunkX int32, chunkZ int32) (int32, error) {
 	if api == nil || !bool(C.piergo_has_level_delete_chunk_keys(api)) {
 		return 0, notProvided("level_delete_chunk_keys")
@@ -1979,7 +1983,9 @@ func (RawAPI) PlayerConnId(who PlayerSel) (uint64, error) {
 
 // LevelChunkKeys calls the level_chunk_keys slot.
 //
-// List every save-file key belonging to one chunk. One callback per key.
+// Report each full binary save key for one chunk and dimension. The
+// view is borrowed for the duration of the sink call. Returns the number
+// of keys reported, or -1 if the save layer is unavailable.
 func (RawAPI) LevelChunkKeys(dim int32, chunkX int32, chunkZ int32) ([]string, int32, error) {
 	if api == nil || !bool(C.piergo_has_level_chunk_keys(api)) {
 		return nil, 0, notProvided("level_chunk_keys")
@@ -2355,4 +2361,566 @@ func (RawAPI) ListLoadedMods() ([]string, bool, error) {
 	defer h.Delete()
 	r := C.piergo_call_list_loaded_mods(api, handle(uintptr(h)), C.piergo_str_sink())
 	return col.items, bool(r), nil
+}
+
+// ChunkTicks calls the chunk_ticks slot.
+//
+// The next scheduled or random block ticks in a loaded chunk, in heap order, including removed
+// entries. Each JSON entry has pos, block, due, priority and removed.
+func (RawAPI) ChunkTicks(dim int32, chunkX int32, chunkZ int32, random bool) ([]string, bool, error) {
+	if api == nil || !bool(C.piergo_has_chunk_ticks(api)) {
+		return nil, false, notProvided("chunk_ticks")
+	}
+	col := &collector{}
+	h := cgo.NewHandle(col)
+	defer h.Delete()
+	r := C.piergo_call_chunk_ticks(api, C.int32_t(dim), C.int32_t(chunkX), C.int32_t(chunkZ), C.bool(random), handle(uintptr(h)), C.piergo_str_sink())
+	return col.items, bool(r), nil
+}
+
+// ChunkStructures calls the chunk_structures slot.
+//
+// Structure spawn positions and structure-piece boxes in one loaded chunk. The JSON fields are
+// spawn_positions and pieces. Box corners are inclusive block coordinates.
+func (RawAPI) ChunkStructures(dim int32, chunkX int32, chunkZ int32) ([]string, bool, error) {
+	if api == nil || !bool(C.piergo_has_chunk_structures(api)) {
+		return nil, false, notProvided("chunk_structures")
+	}
+	col := &collector{}
+	h := cgo.NewHandle(col)
+	defer h.Delete()
+	r := C.piergo_call_chunk_structures(api, C.int32_t(dim), C.int32_t(chunkX), C.int32_t(chunkZ), handle(uintptr(h)), C.piergo_str_sink())
+	return col.items, bool(r), nil
+}
+
+// CircuitComponent calls the circuit_component slot.
+//
+// The live circuit component at a loaded block, or JSON null for no component. Includes its
+// flags, upstream sources and associated positions.
+func (RawAPI) CircuitComponent(dim int32, x int32, y int32, z int32) ([]string, bool, error) {
+	if api == nil || !bool(C.piergo_has_circuit_component(api)) {
+		return nil, false, notProvided("circuit_component")
+	}
+	col := &collector{}
+	h := cgo.NewHandle(col)
+	defer h.Delete()
+	r := C.piergo_call_circuit_component(api, C.int32_t(dim), C.int32_t(x), C.int32_t(y), C.int32_t(z), handle(uintptr(h)), C.piergo_str_sink())
+	return col.items, bool(r), nil
+}
+
+// ChunkCircuits calls the chunk_circuits slot.
+//
+// Block positions of the active redstone components in one loaded chunk.
+func (RawAPI) ChunkCircuits(dim int32, chunkX int32, chunkZ int32) ([]string, bool, error) {
+	if api == nil || !bool(C.piergo_has_chunk_circuits(api)) {
+		return nil, false, notProvided("chunk_circuits")
+	}
+	col := &collector{}
+	h := cgo.NewHandle(col)
+	defer h.Delete()
+	r := C.piergo_call_chunk_circuits(api, C.int32_t(dim), C.int32_t(chunkX), C.int32_t(chunkZ), handle(uintptr(h)), C.piergo_str_sink())
+	return col.items, bool(r), nil
+}
+
+// VillageDetails calls the village_details slot.
+//
+// One village by UUID, or JSON null if it no longer exists. Contains raid_bounds, dwellers and
+// points_of_interest including owner links.
+func (RawAPI) VillageDetails(dim int32, uuid string) ([]string, bool, error) {
+	if api == nil || !bool(C.piergo_has_village_details(api)) {
+		return nil, false, notProvided("village_details")
+	}
+	col := &collector{}
+	h := cgo.NewHandle(col)
+	defer h.Delete()
+	r := C.piergo_call_village_details(api, C.int32_t(dim), str(uuid), handle(uintptr(h)), C.piergo_str_sink())
+	return col.items, bool(r), nil
+}
+
+// PortalRecords calls the portal_records slot.
+//
+// The portal manager records as an array of {dimension, pos, span, x_step, z_step}.
+func (RawAPI) PortalRecords() ([]string, bool, error) {
+	if api == nil || !bool(C.piergo_has_portal_records(api)) {
+		return nil, false, notProvided("portal_records")
+	}
+	col := &collector{}
+	h := cgo.NewHandle(col)
+	defer h.Delete()
+	r := C.piergo_call_portal_records(api, handle(uintptr(h)), C.piergo_str_sink())
+	return col.items, bool(r), nil
+}
+
+// SimulationSetScale calls the simulation_set_scale slot.
+//
+// Sets the engine simulation multiplier. Zero stops simulation time. The pause switch is
+// independent.
+func (RawAPI) SimulationSetScale(scale float32) (bool, error) {
+	if api == nil || !bool(C.piergo_has_simulation_set_scale(api)) {
+		return false, notProvided("simulation_set_scale")
+	}
+	r := C.piergo_call_simulation_set_scale(api, C.float(scale))
+	return bool(r), nil
+}
+
+// SimulationSetPaused calls the simulation_set_paused slot.
+//
+// Sets the engine simulation pause switch.
+func (RawAPI) SimulationSetPaused(paused bool) (bool, error) {
+	if api == nil || !bool(C.piergo_has_simulation_set_paused(api)) {
+		return false, notProvided("simulation_set_paused")
+	}
+	r := C.piergo_call_simulation_set_paused(api, C.bool(paused))
+	return bool(r), nil
+}
+
+// SimulationStep calls the simulation_step slot.
+//
+// Replaces the simulation timer stepping count with a positive number of ticks.
+func (RawAPI) SimulationStep(ticks int32) (bool, error) {
+	if api == nil || !bool(C.piergo_has_simulation_step(api)) {
+		return false, notProvided("simulation_step")
+	}
+	r := C.piergo_call_simulation_step(api, C.int32_t(ticks))
+	return bool(r), nil
+}
+
+// PlayerSendTimeScale calls the player_send_time_scale slot.
+//
+// Sends one SimTimeScale level event to the selected player. The server timer and abilities
+// are unchanged.
+func (RawAPI) PlayerSendTimeScale(player PlayerSel, scale float32) (bool, error) {
+	if api == nil || !bool(C.piergo_has_player_send_time_scale(api)) {
+		return false, notProvided("player_send_time_scale")
+	}
+	r := C.piergo_call_player_send_time_scale(api, player.c(), C.float(scale))
+	return bool(r), nil
+}
+
+// SpawnDensity calls the spawn_density slot.
+//
+// Refreshes natural spawning counters for a loaded chunk and sinks one JSON snapshot with
+// surface and underground counts and caps.
+func (RawAPI) SpawnDensity(dim int32, chunkX int32, chunkZ int32) ([]string, bool, error) {
+	if api == nil || !bool(C.piergo_has_spawn_density(api)) {
+		return nil, false, notProvided("spawn_density")
+	}
+	col := &collector{}
+	h := cgo.NewHandle(col)
+	defer h.Delete()
+	r := C.piergo_call_spawn_density(api, C.int32_t(dim), C.int32_t(chunkX), C.int32_t(chunkZ), handle(uintptr(h)), C.piergo_str_sink())
+	return col.items, bool(r), nil
+}
+
+// SpawnConditions calls the spawn_conditions slot.
+//
+// Evaluates biome spawn rules at this ground block. Sinks JSON null for a column without a
+// matching spawn floor.
+func (RawAPI) SpawnConditions(dim int32, x int32, y int32, z int32) ([]string, bool, error) {
+	if api == nil || !bool(C.piergo_has_spawn_conditions(api)) {
+		return nil, false, notProvided("spawn_conditions")
+	}
+	col := &collector{}
+	h := cgo.NewHandle(col)
+	defer h.Delete()
+	r := C.piergo_call_spawn_conditions(api, C.int32_t(dim), C.int32_t(x), C.int32_t(y), C.int32_t(z), handle(uintptr(h)), C.piergo_str_sink())
+	return col.items, bool(r), nil
+}
+
+// DrawGeometry calls the draw_geometry slot.
+//
+// Creates a group from a JSON array of line, box, arrow, cylinder or text primitives. Zero
+// indicates failure. The calling mod owns the group.
+func (RawAPI) DrawGeometry(dim int32, shapes string) (uint64, error) {
+	if api == nil || !bool(C.piergo_has_draw_geometry(api)) {
+		return 0, notProvided("draw_geometry")
+	}
+	r := C.piergo_call_draw_geometry(api, self, C.int32_t(dim), str(shapes))
+	return uint64(r), nil
+}
+
+// RemoveGeometry calls the remove_geometry slot.
+//
+// Removes a geometry group owned by the caller and all of its primitives. Remaining groups
+// are removed on mod unload.
+func (RawAPI) RemoveGeometry(id uint64) (bool, error) {
+	if api == nil || !bool(C.piergo_has_remove_geometry(api)) {
+		return false, notProvided("remove_geometry")
+	}
+	r := C.piergo_call_remove_geometry(api, self, C.uint64_t(id))
+	return bool(r), nil
+}
+
+// ProfileBeginDetailed calls the profile_begin_detailed slot.
+//
+// Starts a profile window with per-tick times, chunk and queue attribution, actor names and
+// subsystem totals. Consumes the same report as profile_take.
+func (RawAPI) ProfileBeginDetailed(ticks uint32) (bool, error) {
+	if api == nil || !bool(C.piergo_has_profile_begin_detailed(api)) {
+		return false, notProvided("profile_begin_detailed")
+	}
+	r := C.piergo_call_profile_begin_detailed(api, C.uint32_t(ticks))
+	return bool(r), nil
+}
+
+// SetBlockTickLimit calls the set_block_tick_limit slot.
+//
+// Overrides the maximum entries drained per block queue call. A nonnegative limit has one
+// owner. Pass -1 to restore vanilla or unload the owner.
+func (RawAPI) SetBlockTickLimit(limit int32) (bool, error) {
+	if api == nil || !bool(C.piergo_has_set_block_tick_limit(api)) {
+		return false, notProvided("set_block_tick_limit")
+	}
+	r := C.piergo_call_set_block_tick_limit(api, self, C.int32_t(limit))
+	return bool(r), nil
+}
+
+// DecorationWatch calls the decoration_watch slot.
+//
+// Starts or stops collecting completed Nether and End decoration passes for this mod.
+// Worker threads only record owned data. Stopping discards unread passes.
+func (RawAPI) DecorationWatch(enable bool) (bool, error) {
+	if api == nil || !bool(C.piergo_has_decoration_watch(api)) {
+		return false, notProvided("decoration_watch")
+	}
+	r := C.piergo_call_decoration_watch(api, self, C.bool(enable))
+	return bool(r), nil
+}
+
+// DecorationTake calls the decoration_take slot.
+//
+// Drains completed decoration batches as one JSON array on the server thread. Each includes
+// dimension, chunk, saved neighbors and feature placements in order. After 4096 unread
+// passes, a failed read discards the incomplete window and collection resumes.
+func (RawAPI) DecorationTake() ([]string, bool, error) {
+	if api == nil || !bool(C.piergo_has_decoration_take(api)) {
+		return nil, false, notProvided("decoration_take")
+	}
+	col := &collector{}
+	h := cgo.NewHandle(col)
+	defer h.Delete()
+	r := C.piergo_call_decoration_take(api, self, handle(uintptr(h)), C.piergo_str_sink())
+	return col.items, bool(r), nil
+}
+
+// ChunkSaved calls the chunk_saved slot.
+//
+// Reads the storage-backed saved flag without loading or generating the chunk.
+func (RawAPI) ChunkSaved(dim int32, chunkX int32, chunkZ int32) (bool, bool, error) {
+	if api == nil || !bool(C.piergo_has_chunk_saved(api)) {
+		return false, false, notProvided("chunk_saved")
+	}
+	var o0 C.bool
+	r := C.piergo_call_chunk_saved(api, C.int32_t(dim), C.int32_t(chunkX), C.int32_t(chunkZ), &o0)
+	return bool(o0), bool(r), nil
+}
+
+// PlayerViewMode calls the player_view_mode slot.
+//
+// Sends a client-only game mode. Pass -1 to restore the authoritative mode and
+// resynchronize abilities.
+func (RawAPI) PlayerViewMode(player PlayerSel, mode int32) (bool, error) {
+	if api == nil || !bool(C.piergo_has_player_view_mode(api)) {
+		return false, notProvided("player_view_mode")
+	}
+	r := C.piergo_call_player_view_mode(api, player.c(), C.int32_t(mode))
+	return bool(r), nil
+}
+
+// PlayerCreateReplica calls the player_create_replica slot.
+//
+// Shows a client-only replica of the source to the viewer with fresh identities, current
+// appearance and skin. Returns a mod-owned handle, zero on failure.
+func (RawAPI) PlayerCreateReplica(viewer PlayerSel, source PlayerSel) (uint64, error) {
+	if api == nil || !bool(C.piergo_has_player_create_replica(api)) {
+		return 0, notProvided("player_create_replica")
+	}
+	r := C.piergo_call_player_create_replica(api, self, viewer.c(), source.c())
+	return uint64(r), nil
+}
+
+// PlayerRemoveReplica calls the player_remove_replica slot.
+//
+// Removes a replica created by this mod. A disconnected viewer also releases the handle.
+func (RawAPI) PlayerRemoveReplica(id uint64) (bool, error) {
+	if api == nil || !bool(C.piergo_has_player_remove_replica(api)) {
+		return false, notProvided("player_remove_replica")
+	}
+	r := C.piergo_call_player_remove_replica(api, self, C.uint64_t(id))
+	return bool(r), nil
+}
+
+// SpawnCluster calls the spawn_cluster slot.
+//
+// Attempts an explicit natural herd at or below a loaded block. Applies biome, herd and
+// density rules without the natural player-distance exclusion. Returns the identifiers of
+// spawned mobs.
+func (RawAPI) SpawnCluster(dim int32, x int32, y int32, z int32, globalCap uint32) ([]string, bool, error) {
+	if api == nil || !bool(C.piergo_has_spawn_cluster(api)) {
+		return nil, false, notProvided("spawn_cluster")
+	}
+	col := &collector{}
+	h := cgo.NewHandle(col)
+	defer h.Delete()
+	r := C.piergo_call_spawn_cluster(api, C.int32_t(dim), C.int32_t(x), C.int32_t(y), C.int32_t(z), C.uint32_t(globalCap), handle(uintptr(h)), C.piergo_str_sink())
+	return col.items, bool(r), nil
+}
+
+// SpawnSetGlobalCap calls the spawn_set_global_cap slot.
+//
+// Overrides the natural global spawning limit after each mob-count update. Pass -1 or
+// unload the owner to restore the vanilla budget.
+func (RawAPI) SpawnSetGlobalCap(capArg int32) (bool, error) {
+	if api == nil || !bool(C.piergo_has_spawn_set_global_cap(api)) {
+		return false, notProvided("spawn_set_global_cap")
+	}
+	r := C.piergo_call_spawn_set_global_cap(api, self, C.int32_t(capArg))
+	return bool(r), nil
+}
+
+// ReplaceBlockPreservingEntity calls the replace_block_preserving_entity slot.
+//
+// Replaces the block at a loaded position and retains its compatible block actor. Refuses
+// an incompatible replacement before changing the cell.
+func (RawAPI) ReplaceBlockPreservingEntity(dim int32, x int32, y int32, z int32, block string, flags int32) (bool, error) {
+	if api == nil || !bool(C.piergo_has_replace_block_preserving_entity(api)) {
+		return false, notProvided("replace_block_preserving_entity")
+	}
+	r := C.piergo_call_replace_block_preserving_entity(api, C.int32_t(dim), C.int32_t(x), C.int32_t(y), C.int32_t(z), str(block), C.int32_t(flags))
+	return bool(r), nil
+}
+
+// LastServerTickNs calls the last_server_tick_ns slot.
+//
+// Last server tick duration recorded by the engine profiler, in nanoseconds.
+func (RawAPI) LastServerTickNs() (uint64, error) {
+	if api == nil || !bool(C.piergo_has_last_server_tick_ns(api)) {
+		return 0, notProvided("last_server_tick_ns")
+	}
+	r := C.piergo_call_last_server_tick_ns(api)
+	return uint64(r), nil
+}
+
+// SpawnNaturalMob calls the spawn_natural_mob slot.
+//
+// Spawns one mob above a loaded floor position with the natural-spawn flag. The engine's
+// aquatic spawn pools use the block corner. Other pools use a 0.49 offset on X and Z.
+// Returns the new actor ID through out or false if the mob cannot be created.
+func (RawAPI) SpawnNaturalMob(dim int32, typeName string, x int32, y int32, z int32) (ActorID, bool, error) {
+	if api == nil || !bool(C.piergo_has_spawn_natural_mob(api)) {
+		return 0, false, notProvided("spawn_natural_mob")
+	}
+	var o0 C.PierActorId
+	r := C.piergo_call_spawn_natural_mob(api, C.int32_t(dim), str(typeName), C.int32_t(x), C.int32_t(y), C.int32_t(z), &o0)
+	return ActorID(o0), bool(r), nil
+}
+
+// KvdbOpenWorld calls the kvdb_open_world slot.
+//
+// Opens a database under this mod's data directory for the current world. Returns NULL
+// without an active local world or when the relative path cannot be opened. The caller
+// closes the handle with kvdb_close. Call from the server thread.
+func (RawAPI) KvdbOpenWorld(path string, createIfMissing bool) (KvDbHandle, error) {
+	if api == nil || !bool(C.piergo_has_kvdb_open_world(api)) {
+		return KvDbHandle{}, notProvided("kvdb_open_world")
+	}
+	r := C.piergo_call_kvdb_open_world(api, self, str(path), C.bool(createIfMissing))
+	return KvDbHandle{p: unsafe.Pointer(r)}, nil
+}
+
+// ProfileBeginDetailedWith calls the profile_begin_detailed_with slot.
+//
+// Starts detailed sampling for 1 to 12000 server ticks. A busy sampler or an invalid window
+// returns false. If omit_first_chunk_spawn is true, the first spawner call in each sampled
+// chunk tick is skipped and block work is timed from that call to the next queue drain.
+// Normal spawning resumes at the end of the window or on caller unload. A completed
+// report includes queue_peaks with dim, x, z and entries for the first pending block.
+// Read the result with profile_take on the server thread.
+func (RawAPI) ProfileBeginDetailedWith(ticks uint32, omitFirstChunkSpawn bool) (bool, error) {
+	if api == nil || !bool(C.piergo_has_profile_begin_detailed_with(api)) {
+		return false, notProvided("profile_begin_detailed_with")
+	}
+	r := C.piergo_call_profile_begin_detailed_with(api, self, C.uint32_t(ticks), C.bool(omitFirstChunkSpawn))
+	return bool(r), nil
+}
+
+// BlockEntitiesInBox calls the block_entities_in_box slot.
+//
+// Lists the [x,y,z] positions returned by the block source for a world-space search box.
+// The engine can include positions outside the box from the same chunks. Its order is kept
+// and preserved entities are excluded. The synchronous sink receives an array, empty for no
+// matches. Returns false for an unloaded dimension, invalid bounds or an absent sink.
+func (RawAPI) BlockEntitiesInBox(dim int32, minX float64, minY float64, minZ float64, maxX float64, maxY float64, maxZ float64) ([]string, bool, error) {
+	if api == nil || !bool(C.piergo_has_block_entities_in_box(api)) {
+		return nil, false, notProvided("block_entities_in_box")
+	}
+	col := &collector{}
+	h := cgo.NewHandle(col)
+	defer h.Delete()
+	r := C.piergo_call_block_entities_in_box(api, C.int32_t(dim), C.double(minX), C.double(minY), C.double(minZ), C.double(maxX), C.double(maxY), C.double(maxZ), handle(uintptr(h)), C.piergo_str_sink())
+	return col.items, bool(r), nil
+}
+
+// NbtDisplay calls the nbt_display slot.
+//
+// Formats a live tag for display in chat, with engine colors and indentation. Server thread.
+// source 0 reads block serialization, 1 reads its block entity at (dim,x,y,z), 2 saves actor,
+// and 3 saves that player's selected item. Only block sources use the coordinates.
+// path is a JSON array of compound keys (strings) and list indices (unsigned integers);
+// [] selects the whole tag. The synchronous sink receives the text once. Returns false for
+// an unavailable source, a missing or invalid path, a failed save or an absent sink.
+func (RawAPI) NbtDisplay(source int32, actor ActorID, dim int32, x int32, y int32, z int32, path string) ([]string, bool, error) {
+	if api == nil || !bool(C.piergo_has_nbt_display(api)) {
+		return nil, false, notProvided("nbt_display")
+	}
+	col := &collector{}
+	h := cgo.NewHandle(col)
+	defer h.Delete()
+	r := C.piergo_call_nbt_display(api, C.int32_t(source), C.PierActorId(actor), C.int32_t(dim), C.int32_t(x), C.int32_t(y), C.int32_t(z), str(path), handle(uintptr(h)), C.piergo_str_sink())
+	return col.items, bool(r), nil
+}
+
+// ActorTraceWithoutLiquids calls the actor_trace_without_liquids slot.
+//
+// Traces the actor's line of sight against blocks whose material is not liquid.
+// When include_actors is true, actors can be hit before the first matching block.
+// Returns the same hit record as edit_trace_ray. A miss is a successful query.
+// Server thread; returns false for a missing actor or sink, or an invalid distance.
+func (RawAPI) ActorTraceWithoutLiquids(actor ActorID, maxDist float32, includeActors bool) ([]string, bool, error) {
+	if api == nil || !bool(C.piergo_has_actor_trace_without_liquids(api)) {
+		return nil, false, notProvided("actor_trace_without_liquids")
+	}
+	col := &collector{}
+	h := cgo.NewHandle(col)
+	defer h.Delete()
+	r := C.piergo_call_actor_trace_without_liquids(api, C.PierActorId(actor), C.float(maxDist), C.bool(includeActors), handle(uintptr(h)), C.piergo_str_sink())
+	return col.items, bool(r), nil
+}
+
+// DecorationWatchAll calls the decoration_watch_all slot.
+//
+// Collects every completed decoration pass for this mod until drained or stopped.
+// Retained memory grows with pending passes. Read them with decoration_take and stop with
+// decoration_watch(mod, false). Returns false if this mod already has a watch.
+func (RawAPI) DecorationWatchAll() (bool, error) {
+	if api == nil || !bool(C.piergo_has_decoration_watch_all(api)) {
+		return false, notProvided("decoration_watch_all")
+	}
+	r := C.piergo_call_decoration_watch_all(api, self)
+	return bool(r), nil
+}
+
+// ClientRegisterCommandEnum calls the client_register_command_enum slot.
+//
+// Uses the local client registry with the arguments and return value of
+// register_command_enum. Client thread.
+func (RawAPI) ClientRegisterCommandEnum(name string, valuesSnbt string) (bool, error) {
+	if api == nil || !bool(C.piergo_has_client_register_command_enum(api)) {
+		return false, notProvided("client_register_command_enum")
+	}
+	r := C.piergo_call_client_register_command_enum(api, str(name), str(valuesSnbt))
+	return bool(r), nil
+}
+
+// ClientRegisterCommandSoftEnum calls the client_register_command_soft_enum slot.
+//
+// Uses the local client registry with the arguments and return value of
+// register_command_soft_enum. Client thread.
+func (RawAPI) ClientRegisterCommandSoftEnum(name string, valuesSnbt string) (bool, error) {
+	if api == nil || !bool(C.piergo_has_client_register_command_soft_enum(api)) {
+		return false, notProvided("client_register_command_soft_enum")
+	}
+	r := C.piergo_call_client_register_command_soft_enum(api, str(name), str(valuesSnbt))
+	return bool(r), nil
+}
+
+// ClientUpdateCommandSoftEnum calls the client_update_command_soft_enum slot.
+//
+// Uses the local client registry with the arguments and return value of
+// update_command_soft_enum. Client thread.
+func (RawAPI) ClientUpdateCommandSoftEnum(name string, op int32, valuesSnbt string) (bool, error) {
+	if api == nil || !bool(C.piergo_has_client_update_command_soft_enum(api)) {
+		return false, notProvided("client_update_command_soft_enum")
+	}
+	r := C.piergo_call_client_update_command_soft_enum(api, str(name), C.int32_t(op), str(valuesSnbt))
+	return bool(r), nil
+}
+
+// EngineUnlisten calls the engine_unlisten slot.
+//
+// Releases an owned engine registration. In-flight callbacks may complete. Returns false
+// for an unknown ID.
+func (RawAPI) EngineUnlisten(id uint64) (bool, error) {
+	if api == nil || !bool(C.piergo_has_engine_unlisten(api)) {
+		return false, notProvided("engine_unlisten")
+	}
+	r := C.piergo_call_engine_unlisten(api, self, C.uint64_t(id))
+	return bool(r), nil
+}
+
+// ChunkCacheLimits calls the chunk_cache_limits slot.
+//
+// Reads both native cache entry limits. Returns false when the host cannot identify both
+// limits.
+func (RawAPI) ChunkCacheLimits() (uint32, uint32, bool, error) {
+	if api == nil || !bool(C.piergo_has_chunk_cache_limits(api)) {
+		return 0, 0, false, notProvided("chunk_cache_limits")
+	}
+	var o0 C.uint32_t
+	var o1 C.uint32_t
+	r := C.piergo_call_chunk_cache_limits(api, &o0, &o1)
+	return uint32(o0), uint32(o1), bool(r), nil
+}
+
+// ChunkCacheOverride calls the chunk_cache_override slot.
+//
+// Overrides both limits together. Restore releases the owner and reinstates the previous
+// limits. Returns false for unavailable limits, a conflicting owner or an invalid
+// request.
+func (RawAPI) ChunkCacheOverride(blending uint32, existence uint32, restore bool) (bool, error) {
+	if api == nil || !bool(C.piergo_has_chunk_cache_override(api)) {
+		return false, notProvided("chunk_cache_override")
+	}
+	r := C.piergo_call_chunk_cache_override(api, self, C.uint32_t(blending), C.uint32_t(existence), C.bool(restore))
+	return bool(r), nil
+}
+
+// WorkerBacklogOverride calls the worker_backlog_override slot.
+//
+// Sets a finite nonnegative backlog threshold or restores the owned override. Unload
+// releases ownership. Returns false if the pool or ownership is unavailable.
+func (RawAPI) WorkerBacklogOverride(seconds float32, restore bool) (bool, error) {
+	if api == nil || !bool(C.piergo_has_worker_backlog_override(api)) {
+		return false, notProvided("worker_backlog_override")
+	}
+	r := C.piergo_call_worker_backlog_override(api, self, C.float(seconds), C.bool(restore))
+	return bool(r), nil
+}
+
+// MapEntityTrackers calls the map_entity_trackers slot.
+//
+// Lists entity tracker keys as JSON pairs of map ID and actor ID. Returns false without
+// a server level or sink.
+func (RawAPI) MapEntityTrackers() ([]string, bool, error) {
+	if api == nil || !bool(C.piergo_has_map_entity_trackers(api)) {
+		return nil, false, notProvided("map_entity_trackers")
+	}
+	col := &collector{}
+	h := cgo.NewHandle(col)
+	defer h.Delete()
+	r := C.piergo_call_map_entity_trackers(api, handle(uintptr(h)), C.piergo_str_sink())
+	return col.items, bool(r), nil
+}
+
+// MapRemoveEntityTrackers calls the map_remove_entity_trackers slot.
+//
+// Removes matching entity tracker keys through the map data manager. With single_map
+// set, searches only map_id. Returns the count removed or -1 when the level is
+// unavailable.
+func (RawAPI) MapRemoveEntityTrackers(actor ActorID, singleMap bool, mapId int64) (int64, error) {
+	if api == nil || !bool(C.piergo_has_map_remove_entity_trackers(api)) {
+		return 0, notProvided("map_remove_entity_trackers")
+	}
+	r := C.piergo_call_map_remove_entity_trackers(api, C.PierActorId(actor), C.bool(singleMap), C.int64_t(mapId))
+	return int64(r), nil
 }

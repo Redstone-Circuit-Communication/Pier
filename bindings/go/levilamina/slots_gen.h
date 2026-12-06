@@ -2237,4 +2237,514 @@ static inline bool piergo_call_list_loaded_mods(const PierApi* api, void* a0, Pi
     return api->list_loaded_mods(a0, a1);
 }
 
+static inline bool piergo_has_chunk_ticks(const PierApi* api)
+{
+    return api != NULL && api->struct_size >= offsetof(PierApi, chunk_ticks) + sizeof(api->chunk_ticks)
+        && api->chunk_ticks != NULL;
+}
+static inline bool piergo_call_chunk_ticks(const PierApi* api, int32_t a0, int32_t a1, int32_t a2, bool a3, void* a4, PierStrSink a5)
+{
+    return api->chunk_ticks(a0, a1, a2, a3, a4, a5);
+}
+
+static inline bool piergo_has_chunk_structures(const PierApi* api)
+{
+    return api != NULL && api->struct_size >= offsetof(PierApi, chunk_structures) + sizeof(api->chunk_structures)
+        && api->chunk_structures != NULL;
+}
+static inline bool piergo_call_chunk_structures(const PierApi* api, int32_t a0, int32_t a1, int32_t a2, void* a3, PierStrSink a4)
+{
+    return api->chunk_structures(a0, a1, a2, a3, a4);
+}
+
+static inline bool piergo_has_circuit_component(const PierApi* api)
+{
+    return api != NULL && api->struct_size >= offsetof(PierApi, circuit_component) + sizeof(api->circuit_component)
+        && api->circuit_component != NULL;
+}
+static inline bool piergo_call_circuit_component(const PierApi* api, int32_t a0, int32_t a1, int32_t a2, int32_t a3, void* a4, PierStrSink a5)
+{
+    return api->circuit_component(a0, a1, a2, a3, a4, a5);
+}
+
+static inline bool piergo_has_chunk_circuits(const PierApi* api)
+{
+    return api != NULL && api->struct_size >= offsetof(PierApi, chunk_circuits) + sizeof(api->chunk_circuits)
+        && api->chunk_circuits != NULL;
+}
+static inline bool piergo_call_chunk_circuits(const PierApi* api, int32_t a0, int32_t a1, int32_t a2, void* a3, PierStrSink a4)
+{
+    return api->chunk_circuits(a0, a1, a2, a3, a4);
+}
+
+static inline bool piergo_has_village_details(const PierApi* api)
+{
+    return api != NULL && api->struct_size >= offsetof(PierApi, village_details) + sizeof(api->village_details)
+        && api->village_details != NULL;
+}
+static inline bool piergo_call_village_details(const PierApi* api, int32_t a0, PierStr a1, void* a2, PierStrSink a3)
+{
+    return api->village_details(a0, a1, a2, a3);
+}
+
+static inline bool piergo_has_portal_records(const PierApi* api)
+{
+    return api != NULL && api->struct_size >= offsetof(PierApi, portal_records) + sizeof(api->portal_records)
+        && api->portal_records != NULL;
+}
+static inline bool piergo_call_portal_records(const PierApi* api, void* a0, PierStrSink a1)
+{
+    return api->portal_records(a0, a1);
+}
+
+static inline bool piergo_has_simulation_clock(const PierApi* api)
+{
+    return api != NULL && api->struct_size >= offsetof(PierApi, simulation_clock) + sizeof(api->simulation_clock)
+        && api->simulation_clock != NULL;
+}
+static inline bool piergo_call_simulation_clock(const PierApi* api, float* a0, float* a1)
+{
+    return api->simulation_clock(a0, a1);
+}
+
+static inline bool piergo_has_simulation_set_scale(const PierApi* api)
+{
+    return api != NULL && api->struct_size >= offsetof(PierApi, simulation_set_scale) + sizeof(api->simulation_set_scale)
+        && api->simulation_set_scale != NULL;
+}
+static inline bool piergo_call_simulation_set_scale(const PierApi* api, float a0)
+{
+    return api->simulation_set_scale(a0);
+}
+
+static inline bool piergo_has_simulation_set_paused(const PierApi* api)
+{
+    return api != NULL && api->struct_size >= offsetof(PierApi, simulation_set_paused) + sizeof(api->simulation_set_paused)
+        && api->simulation_set_paused != NULL;
+}
+static inline bool piergo_call_simulation_set_paused(const PierApi* api, bool a0)
+{
+    return api->simulation_set_paused(a0);
+}
+
+static inline bool piergo_has_simulation_step(const PierApi* api)
+{
+    return api != NULL && api->struct_size >= offsetof(PierApi, simulation_step) + sizeof(api->simulation_step)
+        && api->simulation_step != NULL;
+}
+static inline bool piergo_call_simulation_step(const PierApi* api, int32_t a0)
+{
+    return api->simulation_step(a0);
+}
+
+static inline bool piergo_has_player_send_time_scale(const PierApi* api)
+{
+    return api != NULL && api->struct_size >= offsetof(PierApi, player_send_time_scale) + sizeof(api->player_send_time_scale)
+        && api->player_send_time_scale != NULL;
+}
+static inline bool piergo_call_player_send_time_scale(const PierApi* api, PierPlayerSel a0, float a1)
+{
+    return api->player_send_time_scale(a0, a1);
+}
+
+static inline bool piergo_has_spawn_density(const PierApi* api)
+{
+    return api != NULL && api->struct_size >= offsetof(PierApi, spawn_density) + sizeof(api->spawn_density)
+        && api->spawn_density != NULL;
+}
+static inline bool piergo_call_spawn_density(const PierApi* api, int32_t a0, int32_t a1, int32_t a2, void* a3, PierStrSink a4)
+{
+    return api->spawn_density(a0, a1, a2, a3, a4);
+}
+
+static inline bool piergo_has_spawn_conditions(const PierApi* api)
+{
+    return api != NULL && api->struct_size >= offsetof(PierApi, spawn_conditions) + sizeof(api->spawn_conditions)
+        && api->spawn_conditions != NULL;
+}
+static inline bool piergo_call_spawn_conditions(const PierApi* api, int32_t a0, int32_t a1, int32_t a2, int32_t a3, void* a4, PierStrSink a5)
+{
+    return api->spawn_conditions(a0, a1, a2, a3, a4, a5);
+}
+
+static inline bool piergo_has_spawn_set_density_caps(const PierApi* api)
+{
+    return api != NULL && api->struct_size >= offsetof(PierApi, spawn_set_density_caps) + sizeof(api->spawn_set_density_caps)
+        && api->spawn_set_density_caps != NULL;
+}
+static inline bool piergo_call_spawn_set_density_caps(const PierApi* api, int32_t a0, bool a1, const float* a2, size_t a3)
+{
+    return api->spawn_set_density_caps(a0, a1, a2, a3);
+}
+
+static inline bool piergo_has_draw_geometry(const PierApi* api)
+{
+    return api != NULL && api->struct_size >= offsetof(PierApi, draw_geometry) + sizeof(api->draw_geometry)
+        && api->draw_geometry != NULL;
+}
+static inline uint64_t piergo_call_draw_geometry(const PierApi* api, PierModHandle a0, int32_t a1, PierStr a2)
+{
+    return api->draw_geometry(a0, a1, a2);
+}
+
+static inline bool piergo_has_remove_geometry(const PierApi* api)
+{
+    return api != NULL && api->struct_size >= offsetof(PierApi, remove_geometry) + sizeof(api->remove_geometry)
+        && api->remove_geometry != NULL;
+}
+static inline bool piergo_call_remove_geometry(const PierApi* api, PierModHandle a0, uint64_t a1)
+{
+    return api->remove_geometry(a0, a1);
+}
+
+static inline bool piergo_has_profile_begin_detailed(const PierApi* api)
+{
+    return api != NULL && api->struct_size >= offsetof(PierApi, profile_begin_detailed) + sizeof(api->profile_begin_detailed)
+        && api->profile_begin_detailed != NULL;
+}
+static inline bool piergo_call_profile_begin_detailed(const PierApi* api, uint32_t a0)
+{
+    return api->profile_begin_detailed(a0);
+}
+
+static inline bool piergo_has_set_block_tick_limit(const PierApi* api)
+{
+    return api != NULL && api->struct_size >= offsetof(PierApi, set_block_tick_limit) + sizeof(api->set_block_tick_limit)
+        && api->set_block_tick_limit != NULL;
+}
+static inline bool piergo_call_set_block_tick_limit(const PierApi* api, PierModHandle a0, int32_t a1)
+{
+    return api->set_block_tick_limit(a0, a1);
+}
+
+static inline bool piergo_has_decoration_watch(const PierApi* api)
+{
+    return api != NULL && api->struct_size >= offsetof(PierApi, decoration_watch) + sizeof(api->decoration_watch)
+        && api->decoration_watch != NULL;
+}
+static inline bool piergo_call_decoration_watch(const PierApi* api, PierModHandle a0, bool a1)
+{
+    return api->decoration_watch(a0, a1);
+}
+
+static inline bool piergo_has_decoration_take(const PierApi* api)
+{
+    return api != NULL && api->struct_size >= offsetof(PierApi, decoration_take) + sizeof(api->decoration_take)
+        && api->decoration_take != NULL;
+}
+static inline bool piergo_call_decoration_take(const PierApi* api, PierModHandle a0, void* a1, PierStrSink a2)
+{
+    return api->decoration_take(a0, a1, a2);
+}
+
+static inline bool piergo_has_chunk_saved(const PierApi* api)
+{
+    return api != NULL && api->struct_size >= offsetof(PierApi, chunk_saved) + sizeof(api->chunk_saved)
+        && api->chunk_saved != NULL;
+}
+static inline bool piergo_call_chunk_saved(const PierApi* api, int32_t a0, int32_t a1, int32_t a2, bool* a3)
+{
+    return api->chunk_saved(a0, a1, a2, a3);
+}
+
+static inline bool piergo_has_player_view_mode(const PierApi* api)
+{
+    return api != NULL && api->struct_size >= offsetof(PierApi, player_view_mode) + sizeof(api->player_view_mode)
+        && api->player_view_mode != NULL;
+}
+static inline bool piergo_call_player_view_mode(const PierApi* api, PierPlayerSel a0, int32_t a1)
+{
+    return api->player_view_mode(a0, a1);
+}
+
+static inline bool piergo_has_player_create_replica(const PierApi* api)
+{
+    return api != NULL && api->struct_size >= offsetof(PierApi, player_create_replica) + sizeof(api->player_create_replica)
+        && api->player_create_replica != NULL;
+}
+static inline uint64_t piergo_call_player_create_replica(const PierApi* api, PierModHandle a0, PierPlayerSel a1, PierPlayerSel a2)
+{
+    return api->player_create_replica(a0, a1, a2);
+}
+
+static inline bool piergo_has_player_remove_replica(const PierApi* api)
+{
+    return api != NULL && api->struct_size >= offsetof(PierApi, player_remove_replica) + sizeof(api->player_remove_replica)
+        && api->player_remove_replica != NULL;
+}
+static inline bool piergo_call_player_remove_replica(const PierApi* api, PierModHandle a0, uint64_t a1)
+{
+    return api->player_remove_replica(a0, a1);
+}
+
+static inline bool piergo_has_item_mining_speed(const PierApi* api)
+{
+    return api != NULL && api->struct_size >= offsetof(PierApi, item_mining_speed) + sizeof(api->item_mining_speed)
+        && api->item_mining_speed != NULL;
+}
+static inline bool piergo_call_item_mining_speed(const PierApi* api, PierStr a0, PierStr a1, int32_t a2, int32_t a3, int32_t a4, int32_t a5, float* a6)
+{
+    return api->item_mining_speed(a0, a1, a2, a3, a4, a5, a6);
+}
+
+static inline bool piergo_has_spawn_cluster(const PierApi* api)
+{
+    return api != NULL && api->struct_size >= offsetof(PierApi, spawn_cluster) + sizeof(api->spawn_cluster)
+        && api->spawn_cluster != NULL;
+}
+static inline bool piergo_call_spawn_cluster(const PierApi* api, int32_t a0, int32_t a1, int32_t a2, int32_t a3, uint32_t a4, void* a5, PierStrSink a6)
+{
+    return api->spawn_cluster(a0, a1, a2, a3, a4, a5, a6);
+}
+
+static inline bool piergo_has_spawn_set_global_cap(const PierApi* api)
+{
+    return api != NULL && api->struct_size >= offsetof(PierApi, spawn_set_global_cap) + sizeof(api->spawn_set_global_cap)
+        && api->spawn_set_global_cap != NULL;
+}
+static inline bool piergo_call_spawn_set_global_cap(const PierApi* api, PierModHandle a0, int32_t a1)
+{
+    return api->spawn_set_global_cap(a0, a1);
+}
+
+static inline bool piergo_has_replace_block_preserving_entity(const PierApi* api)
+{
+    return api != NULL && api->struct_size >= offsetof(PierApi, replace_block_preserving_entity) + sizeof(api->replace_block_preserving_entity)
+        && api->replace_block_preserving_entity != NULL;
+}
+static inline bool piergo_call_replace_block_preserving_entity(const PierApi* api, int32_t a0, int32_t a1, int32_t a2, int32_t a3, PierStr a4, int32_t a5)
+{
+    return api->replace_block_preserving_entity(a0, a1, a2, a3, a4, a5);
+}
+
+static inline bool piergo_has_last_server_tick_ns(const PierApi* api)
+{
+    return api != NULL && api->struct_size >= offsetof(PierApi, last_server_tick_ns) + sizeof(api->last_server_tick_ns)
+        && api->last_server_tick_ns != NULL;
+}
+static inline uint64_t piergo_call_last_server_tick_ns(const PierApi* api)
+{
+    return api->last_server_tick_ns();
+}
+
+static inline bool piergo_has_spawn_natural_mob(const PierApi* api)
+{
+    return api != NULL && api->struct_size >= offsetof(PierApi, spawn_natural_mob) + sizeof(api->spawn_natural_mob)
+        && api->spawn_natural_mob != NULL;
+}
+static inline bool piergo_call_spawn_natural_mob(const PierApi* api, int32_t a0, PierStr a1, int32_t a2, int32_t a3, int32_t a4, PierActorId* a5)
+{
+    return api->spawn_natural_mob(a0, a1, a2, a3, a4, a5);
+}
+
+static inline bool piergo_has_spawn_override_caps(const PierApi* api)
+{
+    return api != NULL && api->struct_size >= offsetof(PierApi, spawn_override_caps) + sizeof(api->spawn_override_caps)
+        && api->spawn_override_caps != NULL;
+}
+static inline bool piergo_call_spawn_override_caps(const PierApi* api, PierModHandle a0, int32_t a1, bool a2, uint32_t a3, float const* a4)
+{
+    return api->spawn_override_caps(a0, a1, a2, a3, a4);
+}
+
+static inline bool piergo_has_schedule_on_server_for(const PierApi* api)
+{
+    return api != NULL && api->struct_size >= offsetof(PierApi, schedule_on_server_for) + sizeof(api->schedule_on_server_for)
+        && api->schedule_on_server_for != NULL;
+}
+static inline uint64_t piergo_call_schedule_on_server_for(const PierApi* api, PierModHandle a0, PierTaskCb a1, void* a2)
+{
+    return api->schedule_on_server_for(a0, a1, a2);
+}
+
+static inline bool piergo_has_kvdb_open_world(const PierApi* api)
+{
+    return api != NULL && api->struct_size >= offsetof(PierApi, kvdb_open_world) + sizeof(api->kvdb_open_world)
+        && api->kvdb_open_world != NULL;
+}
+static inline PierKvDbHandle piergo_call_kvdb_open_world(const PierApi* api, PierModHandle a0, PierStr a1, bool a2)
+{
+    return api->kvdb_open_world(a0, a1, a2);
+}
+
+static inline bool piergo_has_profile_begin_detailed_with(const PierApi* api)
+{
+    return api != NULL && api->struct_size >= offsetof(PierApi, profile_begin_detailed_with) + sizeof(api->profile_begin_detailed_with)
+        && api->profile_begin_detailed_with != NULL;
+}
+static inline bool piergo_call_profile_begin_detailed_with(const PierApi* api, PierModHandle a0, uint32_t a1, bool a2)
+{
+    return api->profile_begin_detailed_with(a0, a1, a2);
+}
+
+static inline bool piergo_has_block_entities_in_box(const PierApi* api)
+{
+    return api != NULL && api->struct_size >= offsetof(PierApi, block_entities_in_box) + sizeof(api->block_entities_in_box)
+        && api->block_entities_in_box != NULL;
+}
+static inline bool piergo_call_block_entities_in_box(const PierApi* api, int32_t a0, double a1, double a2, double a3, double a4, double a5, double a6, void* a7, PierStrSink a8)
+{
+    return api->block_entities_in_box(a0, a1, a2, a3, a4, a5, a6, a7, a8);
+}
+
+static inline bool piergo_has_nbt_display(const PierApi* api)
+{
+    return api != NULL && api->struct_size >= offsetof(PierApi, nbt_display) + sizeof(api->nbt_display)
+        && api->nbt_display != NULL;
+}
+static inline bool piergo_call_nbt_display(const PierApi* api, int32_t a0, PierActorId a1, int32_t a2, int32_t a3, int32_t a4, int32_t a5, PierStr a6, void* a7, PierStrSink a8)
+{
+    return api->nbt_display(a0, a1, a2, a3, a4, a5, a6, a7, a8);
+}
+
+static inline bool piergo_has_actor_trace_without_liquids(const PierApi* api)
+{
+    return api != NULL && api->struct_size >= offsetof(PierApi, actor_trace_without_liquids) + sizeof(api->actor_trace_without_liquids)
+        && api->actor_trace_without_liquids != NULL;
+}
+static inline bool piergo_call_actor_trace_without_liquids(const PierApi* api, PierActorId a0, float a1, bool a2, void* a3, PierStrSink a4)
+{
+    return api->actor_trace_without_liquids(a0, a1, a2, a3, a4);
+}
+
+static inline bool piergo_has_decoration_watch_all(const PierApi* api)
+{
+    return api != NULL && api->struct_size >= offsetof(PierApi, decoration_watch_all) + sizeof(api->decoration_watch_all)
+        && api->decoration_watch_all != NULL;
+}
+static inline bool piergo_call_decoration_watch_all(const PierApi* api, PierModHandle a0)
+{
+    return api->decoration_watch_all(a0);
+}
+
+static inline bool piergo_has_client_register_command(const PierApi* api)
+{
+    return api != NULL && api->struct_size >= offsetof(PierApi, client_register_command) + sizeof(api->client_register_command)
+        && api->client_register_command != NULL;
+}
+static inline bool piergo_call_client_register_command(const PierApi* api, PierModHandle a0, PierStr a1, PierStr a2, int32_t a3, PierCommandCb a4, void* a5)
+{
+    return api->client_register_command(a0, a1, a2, a3, a4, a5);
+}
+
+static inline bool piergo_has_client_register_command_ex(const PierApi* api)
+{
+    return api != NULL && api->struct_size >= offsetof(PierApi, client_register_command_ex) + sizeof(api->client_register_command_ex)
+        && api->client_register_command_ex != NULL;
+}
+static inline bool piergo_call_client_register_command_ex(const PierApi* api, PierModHandle a0, PierStr a1, PierStr a2, int32_t a3, PierStr a4, PierCommandCb a5, void* a6)
+{
+    return api->client_register_command_ex(a0, a1, a2, a3, a4, a5, a6);
+}
+
+static inline bool piergo_has_client_register_command_enum(const PierApi* api)
+{
+    return api != NULL && api->struct_size >= offsetof(PierApi, client_register_command_enum) + sizeof(api->client_register_command_enum)
+        && api->client_register_command_enum != NULL;
+}
+static inline bool piergo_call_client_register_command_enum(const PierApi* api, PierStr a0, PierStr a1)
+{
+    return api->client_register_command_enum(a0, a1);
+}
+
+static inline bool piergo_has_client_register_command_soft_enum(const PierApi* api)
+{
+    return api != NULL && api->struct_size >= offsetof(PierApi, client_register_command_soft_enum) + sizeof(api->client_register_command_soft_enum)
+        && api->client_register_command_soft_enum != NULL;
+}
+static inline bool piergo_call_client_register_command_soft_enum(const PierApi* api, PierStr a0, PierStr a1)
+{
+    return api->client_register_command_soft_enum(a0, a1);
+}
+
+static inline bool piergo_has_client_update_command_soft_enum(const PierApi* api)
+{
+    return api != NULL && api->struct_size >= offsetof(PierApi, client_update_command_soft_enum) + sizeof(api->client_update_command_soft_enum)
+        && api->client_update_command_soft_enum != NULL;
+}
+static inline bool piergo_call_client_update_command_soft_enum(const PierApi* api, PierStr a0, int32_t a1, PierStr a2)
+{
+    return api->client_update_command_soft_enum(a0, a1, a2);
+}
+
+static inline bool piergo_has_engine_listen(const PierApi* api)
+{
+    return api != NULL && api->struct_size >= offsetof(PierApi, engine_listen) + sizeof(api->engine_listen)
+        && api->engine_listen != NULL;
+}
+static inline uint64_t piergo_call_engine_listen(const PierApi* api, PierModHandle a0, int32_t a1, PierEngineCb a2, void* a3)
+{
+    return api->engine_listen(a0, a1, a2, a3);
+}
+
+static inline bool piergo_has_engine_unlisten(const PierApi* api)
+{
+    return api != NULL && api->struct_size >= offsetof(PierApi, engine_unlisten) + sizeof(api->engine_unlisten)
+        && api->engine_unlisten != NULL;
+}
+static inline bool piergo_call_engine_unlisten(const PierApi* api, PierModHandle a0, uint64_t a1)
+{
+    return api->engine_unlisten(a0, a1);
+}
+
+static inline bool piergo_has_chunk_cache_limits(const PierApi* api)
+{
+    return api != NULL && api->struct_size >= offsetof(PierApi, chunk_cache_limits) + sizeof(api->chunk_cache_limits)
+        && api->chunk_cache_limits != NULL;
+}
+static inline bool piergo_call_chunk_cache_limits(const PierApi* api, uint32_t* a0, uint32_t* a1)
+{
+    return api->chunk_cache_limits(a0, a1);
+}
+
+static inline bool piergo_has_chunk_cache_override(const PierApi* api)
+{
+    return api != NULL && api->struct_size >= offsetof(PierApi, chunk_cache_override) + sizeof(api->chunk_cache_override)
+        && api->chunk_cache_override != NULL;
+}
+static inline bool piergo_call_chunk_cache_override(const PierApi* api, PierModHandle a0, uint32_t a1, uint32_t a2, bool a3)
+{
+    return api->chunk_cache_override(a0, a1, a2, a3);
+}
+
+static inline bool piergo_has_worker_backlog(const PierApi* api)
+{
+    return api != NULL && api->struct_size >= offsetof(PierApi, worker_backlog) + sizeof(api->worker_backlog)
+        && api->worker_backlog != NULL;
+}
+static inline bool piergo_call_worker_backlog(const PierApi* api, float* a0)
+{
+    return api->worker_backlog(a0);
+}
+
+static inline bool piergo_has_worker_backlog_override(const PierApi* api)
+{
+    return api != NULL && api->struct_size >= offsetof(PierApi, worker_backlog_override) + sizeof(api->worker_backlog_override)
+        && api->worker_backlog_override != NULL;
+}
+static inline bool piergo_call_worker_backlog_override(const PierApi* api, PierModHandle a0, float a1, bool a2)
+{
+    return api->worker_backlog_override(a0, a1, a2);
+}
+
+static inline bool piergo_has_map_entity_trackers(const PierApi* api)
+{
+    return api != NULL && api->struct_size >= offsetof(PierApi, map_entity_trackers) + sizeof(api->map_entity_trackers)
+        && api->map_entity_trackers != NULL;
+}
+static inline bool piergo_call_map_entity_trackers(const PierApi* api, void* a0, PierStrSink a1)
+{
+    return api->map_entity_trackers(a0, a1);
+}
+
+static inline bool piergo_has_map_remove_entity_trackers(const PierApi* api)
+{
+    return api != NULL && api->struct_size >= offsetof(PierApi, map_remove_entity_trackers) + sizeof(api->map_remove_entity_trackers)
+        && api->map_remove_entity_trackers != NULL;
+}
+static inline int64_t piergo_call_map_remove_entity_trackers(const PierApi* api, PierActorId a0, bool a1, int64_t a2)
+{
+    return api->map_remove_entity_trackers(a0, a1, a2);
+}
+
 #endif /* PIERGO_SLOTS_GEN_H */

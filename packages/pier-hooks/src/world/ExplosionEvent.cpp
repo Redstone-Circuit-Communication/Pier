@@ -10,7 +10,6 @@
  * blocks alike. Keeping the damage while saving the blocks uses the dimension
  * rule PIER_DIMRULE_EXPLODE_BLOCKS, or a replay on the mod side with
  * explode(..., breaks_blocks=false). */
-#ifndef PIER_BUILD_CLIENT
 
 #include "pier/hooks/hook_events.h"
 
@@ -99,5 +98,3 @@ HookEventDef &explosionDef() { return gDef; }
 HookEventRegistrar gReg{gDef};
 } // namespace
 } // namespace pier::hooks
-
-#endif // !PIER_BUILD_CLIENT

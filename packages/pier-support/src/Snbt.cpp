@@ -8,6 +8,10 @@
 #include "mc/deps/nbt/StringTag.h"
 
 namespace pier {
+std::string wireSnbt(Tag const &tag) {
+  return tag.toSnbt(SnbtFormat::Minimize | SnbtFormat::ForceQuote);
+}
+
 namespace {
 /** Length of the valid UTF-8 sequence starting at `i`, from 1 to 4.
  *  Returns 0 when the sequence is invalid. */
@@ -64,7 +68,7 @@ std::string validUtf8(std::string_view s) {
 
 std::string quoted(std::string_view s) {
   StringTag tag{validUtf8(s)};
-  return tag.toSnbt(SnbtFormat::Minimize | SnbtFormat::ForceQuote);
+  return wireSnbt(tag);
 }
 } // namespace
 

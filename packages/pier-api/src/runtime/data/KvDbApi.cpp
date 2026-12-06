@@ -21,6 +21,7 @@
 
 #include "sdk/abi.h"
 
+#include "pier/api/bridge.h"
 #include "pier/host/hosted_mod.h"
 #include "pier/host/spi.h"
 #include "pier/support/guard.h"
@@ -56,7 +57,7 @@ std::shared_ptr<KvEntry> entryOf(PierKvDbHandle h) {
 
 /** Confines `rel` to the mod data directory. An escape attempt yields an
  *  empty path. */
-std::filesystem::path confinedPath(HostedMod *mod, std::string_view rel) {
+std::filesystem::path confinedPath(std::filesystem::path const &root, std::string_view rel) {
   if (rel.empty())
     return {};
   std::filesystem::path p{std::u8string{rel.begin(), rel.end()}};
@@ -74,8 +75,8 @@ std::filesystem::path confinedPath(HostedMod *mod, std::string_view rel) {
   }
   // A prefix check as a backstop. After normalization it must still lie
   // inside the data directory.
-  auto const base = mod->getDataDir().lexically_normal();
-  auto const full = (mod->getDataDir() / p).lexically_normal();
+  auto const base = root.lexically_normal();
+  auto const full = (base / p).lexically_normal();
   auto const baseStr = base.generic_u8string();
   auto const fullStr = full.generic_u8string();
   if (fullStr.size() <= baseStr.size() ||
@@ -88,13 +89,9 @@ std::filesystem::path confinedPath(HostedMod *mod, std::string_view rel) {
   return full;
 }
 
-PierKvDbHandle api_kvdb_open(PierModHandle modHandle, PierStr path,
-                             bool createIfMissing) {
-  PIER_API_GUARD_BEGIN
-  auto *mod = asMod(modHandle);
-  if (!mod)
-    return nullptr;
-  auto full = confinedPath(mod, sv(path));
+PierKvDbHandle openDatabase(HostedMod *mod, std::filesystem::path const &root,
+                            PierStr path, bool createIfMissing) {
+  auto full = confinedPath(root, sv(path));
   if (full.empty()) {
     mod->getLogger().error("[kvdb] open refused, the path must be relative and "
                            "stay inside the mod data directory");
@@ -119,6 +116,22 @@ PierKvDbHandle api_kvdb_open(PierModHandle modHandle, PierStr path,
     ll::error_utils::printCurrentException(hostLogger());
     return nullptr;
   }
+}
+
+PierKvDbHandle api_kvdb_open(PierModHandle handle, PierStr path, bool create) {
+  PIER_API_GUARD_BEGIN
+  auto *mod = asMod(handle);
+  return mod ? openDatabase(mod, mod->getDataDir(), path, create) : nullptr;
+  PIER_API_GUARD_END
+}
+
+PierKvDbHandle api_kvdb_open_world(PierModHandle handle, PierStr path, bool create) {
+  PIER_API_GUARD_BEGIN
+  auto *mod = asMod(handle);
+  if (!mod || !bridge::serverLevelReady())
+    return nullptr;
+  auto root = mod->getWorldDataDir();
+  return root ? openDatabase(mod, *root, path, create) : nullptr;
   PIER_API_GUARD_END
 }
 
@@ -250,6 +263,7 @@ void teardown(HostedMod *mod) {
 
 void fill(PierApi &api) {
   api.kvdb_open = &api_kvdb_open;
+  api.kvdb_open_world = &api_kvdb_open_world;
   api.kvdb_close = &api_kvdb_close;
   api.kvdb_get = &api_kvdb_get;
   api.kvdb_set = &api_kvdb_set;

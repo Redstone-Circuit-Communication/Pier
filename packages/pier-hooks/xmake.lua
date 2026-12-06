@@ -1,8 +1,8 @@
--- pier-hooks: events synthesized with native detours.
+-- pier-hooks: synthetic events backed by native hook sources.
 --
--- Neither LeviLamina nor vanilla offers a subscribable counterpart for these. One event
--- per .cpp, each self-registering as an entry of one EventProvider, so adding an event
--- changes no table. Server only.
+-- Neither LeviLamina nor vanilla offers a subscribable counterpart for these. Each TU
+-- self-registers with one EventProvider; events sharing a detour call one cached installer.
+-- Adding an event changes no table.
 target("pier-hooks")
     pier_common()
     set_kind("object")
@@ -18,10 +18,15 @@ target("pier-hooks")
     -- here.
     add_deps("pier-abi", "pier-support", "pier-host")
     add_includedirs("include", {public = true})
-    -- Detours use ll/api/memory/Hook.h and event payloads read mc/ types, and this
-    -- package brings in the includedirs for both. Without it not one TU here compiles.
     add_packages("levilamina")
-    if not is_config("target_type", "client") then
+    if is_config("target_type", "client") then
+        add_files("src/engine/HookEvents.cpp", "src/engine/Profiler.cpp", "src/engine/TickControl.cpp",
+                  "src/engine/TickStats.cpp", "src/player/GameModeEvent.cpp", "src/player/PlayerActions.cpp",
+                  "src/world/BlockDestroyEvent.cpp", "src/world/BlockMotionEvents.cpp",
+                  "src/world/Decoration.cpp", "src/world/ExplosionEvent.cpp", "src/world/HopperEvents.cpp",
+                  "src/world/InteractionChecks.cpp", "src/world/MachineItemCostEvent.cpp",
+                  "src/world/PortalPigZombieEvent.cpp", "src/world/VillageTickEvent.cpp")
+    else
         add_files("src/engine/*.cpp", "src/player/*.cpp",
                   "src/protect/*.cpp", "src/world/*.cpp")
     end

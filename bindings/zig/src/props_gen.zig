@@ -178,7 +178,7 @@ pub const Player = struct {
         return out_value != 0;
     }
 
-    /// PIER_PPROP_IS_IN_RAID: (G) Player::isInRaid
+    /// PIER_PPROP_IS_IN_RAID: (G) Player feet inside the bounds of an ongoing raid
     pub fn isInRaid(self: Player) core.Error!bool {
         const slot_fn = core.slot("player_get_num") orelse return error.NotProvided;
         var out_value: f64 = 0;
@@ -492,7 +492,7 @@ pub const Player = struct {
         return col.take();
     }
 
-    /// PIER_PSTR_RESPAWN_POS: SNBT {x,y,z,dim}: where this player would respawn. Never empty; a player with no bed reports the world spawn, and the two are not distinguishable.
+    /// PIER_PSTR_RESPAWN_POS: Expected respawn location as SNBT {x,y,z,dim}. Players without a personal respawn position use the world spawn. See PIER_PPROP_HAS_RESPAWN_POSITION.
     pub fn respawnPos(self: Player, allocator: std.mem.Allocator) core.Error![]u8 {
         const slot_fn = core.slot("player_get_str") orelse return error.NotProvided;
         var col = core.Collector.init(allocator);
@@ -846,6 +846,39 @@ pub const Player = struct {
         var col = core.Collector.init(allocator);
         defer col.deinit();
         if (!slot_fn(self.cSel(), core.c.PIER_PACT_EAT, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
+        return col.takeOrEmpty();
+    }
+
+    /// PIER_PACT_SYNC_ABILITIES: Sends the current ability layers and permissions to this player.
+    ///
+    /// The output, when the verb has one, is returned; abi.h names each argument.
+    pub fn syncAbilities(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
+        const slot_fn = core.slot("player_action") orelse return error.NotProvided;
+        var col = core.Collector.init(allocator);
+        defer col.deinit();
+        if (!slot_fn(self.cSel(), core.c.PIER_PACT_SYNC_ABILITIES, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
+        return col.takeOrEmpty();
+    }
+
+    /// PIER_PACT_SWAP_INVENTORY_SLOTS: a, b: integral main inventory slots. Applies the native exchange on the server. Refresh the inventory to send the contents to its owner.
+    ///
+    /// The output, when the verb has one, is returned; abi.h names each argument.
+    pub fn swapInventorySlots(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
+        const slot_fn = core.slot("player_action") orelse return error.NotProvided;
+        var col = core.Collector.init(allocator);
+        defer col.deinit();
+        if (!slot_fn(self.cSel(), core.c.PIER_PACT_SWAP_INVENTORY_SLOTS, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
+        return col.takeOrEmpty();
+    }
+
+    /// PIER_PACT_REQUEST_INVENTORY_SWAP: a, b: integral main inventory slots. On a client host, sends a normal inventory transaction for the local player, using these slots as read from the selected player. Returns false without a local player or for a different player.
+    ///
+    /// The output, when the verb has one, is returned; abi.h names each argument.
+    pub fn requestInventorySwap(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
+        const slot_fn = core.slot("player_action") orelse return error.NotProvided;
+        var col = core.Collector.init(allocator);
+        defer col.deinit();
+        if (!slot_fn(self.cSel(), core.c.PIER_PACT_REQUEST_INVENTORY_SWAP, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
         return col.takeOrEmpty();
     }
 
@@ -1373,7 +1406,7 @@ pub const Entity = struct {
         return out_value != 0;
     }
 
-    /// PIER_APROP_IS_IN_LOVE: (G) unsupported since BDS 1.26.40: Actor::isInLove is gone
+    /// PIER_APROP_IS_IN_LOVE: (G) Actor::isInLove
     pub fn isInLove(self: Entity) core.Error!bool {
         const slot_fn = core.slot("actor_get_num") orelse return error.NotProvided;
         var out_value: f64 = 0;
@@ -1477,6 +1510,14 @@ pub const Entity = struct {
         return out_value != 0;
     }
 
+    /// PIER_APROP_IS_SURFACE_MOB: Surface classification recorded by the spawner.
+    pub fn isSurfaceMob(self: Entity) core.Error!bool {
+        const slot_fn = core.slot("actor_get_num") orelse return error.NotProvided;
+        var out_value: f64 = 0;
+        if (!slot_fn(self.actor_id, core.c.PIER_APROP_IS_SURFACE_MOB, &out_value)) return error.NoAnswer;
+        return out_value != 0;
+    }
+
     /// PIER_ASTR_TYPE_NAME: Actor::getTypeName
     pub fn typeName(self: Entity, allocator: std.mem.Allocator) core.Error![]u8 {
         const slot_fn = core.slot("actor_get_str") orelse return error.NotProvided;
@@ -1495,7 +1536,7 @@ pub const Entity = struct {
         return col.take();
     }
 
-    /// PIER_ASTR_SCORE_TAG: Actor::getScoreTag
+    /// PIER_ASTR_SCORE_TAG: Only actors with synchronized Score data.
     pub fn scoreTag(self: Entity, allocator: std.mem.Allocator) core.Error![]u8 {
         const slot_fn = core.slot("actor_get_str") orelse return error.NotProvided;
         var col = core.Collector.init(allocator);
@@ -1828,7 +1869,7 @@ pub const Entity = struct {
         return col.takeOrEmpty();
     }
 
-    /// PIER_AACT_SET_SCORE_TAG: sarg=text Actor::setScoreTag
+    /// PIER_AACT_SET_SCORE_TAG: sarg=text; fails if the actor has no Score field
     ///
     /// The output, when the verb has one, is returned; abi.h names each argument.
     pub fn setScoreTag(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
@@ -2235,7 +2276,7 @@ pub const BlockAt = struct {
         return out_value != 0;
     }
 
-    /// PIER_BPROP_IS_DOOR: unsupported since BDS 1.26.40: BlockType::isDoorBlock is gone
+    /// PIER_BPROP_IS_DOOR: BlockProperty::Door
     pub fn isDoor(self: BlockAt) core.Error!bool {
         const slot_fn = core.slot("block_get_num") orelse return error.NotProvided;
         var out_value: f64 = 0;
@@ -2267,7 +2308,7 @@ pub const BlockAt = struct {
         return out_value != 0;
     }
 
-    /// PIER_BPROP_IS_STAIR: unsupported since BDS 1.26.40: BlockType::isStairBlock is gone
+    /// PIER_BPROP_IS_STAIR: BlockProperty::Stair
     pub fn isStair(self: BlockAt) core.Error!bool {
         const slot_fn = core.slot("block_get_num") orelse return error.NotProvided;
         var out_value: f64 = 0;
@@ -2411,6 +2452,38 @@ pub const BlockAt = struct {
         return out_value;
     }
 
+    /// PIER_BPROP_SUPPORTS_TOP: Top face supplies any block support.
+    pub fn supportsTop(self: BlockAt) core.Error!f64 {
+        const slot_fn = core.slot("block_get_num") orelse return error.NotProvided;
+        var out_value: f64 = 0;
+        if (!slot_fn(self.dim_id, self.pos_x, self.pos_y, self.pos_z, core.c.PIER_BPROP_SUPPORTS_TOP, &out_value)) return error.NoAnswer;
+        return out_value;
+    }
+
+    /// PIER_BPROP_NETWORK_ID: Unsigned network ID of the current block permutation.
+    pub fn networkId(self: BlockAt) core.Error!f64 {
+        const slot_fn = core.slot("block_get_num") orelse return error.NotProvided;
+        var out_value: f64 = 0;
+        if (!slot_fn(self.dim_id, self.pos_x, self.pos_y, self.pos_z, core.c.PIER_BPROP_NETWORK_ID, &out_value)) return error.NoAnswer;
+        return out_value;
+    }
+
+    /// PIER_BPROP_RAW_BRIGHTNESS: Cell brightness with the current sky darkening applied.
+    pub fn rawBrightness(self: BlockAt) core.Error!f64 {
+        const slot_fn = core.slot("block_get_num") orelse return error.NotProvided;
+        var out_value: f64 = 0;
+        if (!slot_fn(self.dim_id, self.pos_x, self.pos_y, self.pos_z, core.c.PIER_BPROP_RAW_BRIGHTNESS, &out_value)) return error.NoAnswer;
+        return out_value;
+    }
+
+    /// PIER_BPROP_HAS_COMPARATOR_SIGNAL: Whether the block provides comparator output.
+    pub fn hasComparatorSignal(self: BlockAt) core.Error!bool {
+        const slot_fn = core.slot("block_get_num") orelse return error.NotProvided;
+        var out_value: f64 = 0;
+        if (!slot_fn(self.dim_id, self.pos_x, self.pos_y, self.pos_z, core.c.PIER_BPROP_HAS_COMPARATOR_SIGNAL, &out_value)) return error.NoAnswer;
+        return out_value != 0;
+    }
+
     /// PIER_BSTR_TYPE_NAME: Block::getTypeName
     pub fn typeName(self: BlockAt, allocator: std.mem.Allocator) core.Error![]u8 {
         const slot_fn = core.slot("block_get_str") orelse return error.NotProvided;
@@ -2525,7 +2598,7 @@ pub const BlockAt = struct {
         return col.takeOrEmpty();
     }
 
-    /// PIER_BACT_AS_ITEM: → out item SNBT Block::asItemInstance
+    /// PIER_BACT_AS_ITEM: Item SNBT. sarg="without_data" omits block actor data.
     ///
     /// The output, when the verb has one, is returned; abi.h names each argument.
     pub fn asItem(self: BlockAt, allocator: std.mem.Allocator, s_arg: []const u8) core.Error![]u8 {
@@ -3150,7 +3223,7 @@ pub const Item = struct {
     }
 };
 
-/// PIER_SRV_BDS_VERSION: Common::getGameVersionString
+/// PIER_SRV_BDS_VERSION: Version string of the running game.
 pub fn srvBdsVersion(allocator: std.mem.Allocator) core.Error![]u8 {
     const slot_fn = core.slot("server_info_str") orelse return error.NotProvided;
     var col = core.Collector.init(allocator);
@@ -3159,7 +3232,7 @@ pub fn srvBdsVersion(allocator: std.mem.Allocator) core.Error![]u8 {
     return col.take();
 }
 
-/// PIER_SRV_PROTOCOL_VERSION: LevelData::mNetworkVersion: the protocol the level was last written by. Says how old the save is, not what the server speaks.
+/// PIER_SRV_PROTOCOL_VERSION: Network protocol of the running host, independent of the save.
 pub fn srvProtocolVersion(allocator: std.mem.Allocator) core.Error![]u8 {
     const slot_fn = core.slot("server_info_str") orelse return error.NotProvided;
     var col = core.Collector.init(allocator);
@@ -3168,7 +3241,7 @@ pub fn srvProtocolVersion(allocator: std.mem.Allocator) core.Error![]u8 {
     return col.take();
 }
 
-/// PIER_SRV_LEVEL_PROTOCOL_VERSION: "major.minor.patch" of the running build, from CurrentGameSemVersion. Lets a mod carry its own version→protocol table instead of waiting for a Pier release.
+/// PIER_SRV_LEVEL_PROTOCOL_VERSION: Network protocol last written to the save.
 pub fn srvLevelProtocolVersion(allocator: std.mem.Allocator) core.Error![]u8 {
     const slot_fn = core.slot("server_info_str") orelse return error.NotProvided;
     var col = core.Collector.init(allocator);
@@ -3177,7 +3250,7 @@ pub fn srvLevelProtocolVersion(allocator: std.mem.Allocator) core.Error![]u8 {
     return col.take();
 }
 
-/// PIER_SRV_GAME_SEM_VERSION: PIER_SRV_GAME_SEM_VERSION
+/// PIER_SRV_GAME_SEM_VERSION: Game version of the running host as major.minor.patch.
 pub fn srvGameSemVersion(allocator: std.mem.Allocator) core.Error![]u8 {
     const slot_fn = core.slot("server_info_str") orelse return error.NotProvided;
     var col = core.Collector.init(allocator);
@@ -3228,6 +3301,15 @@ pub fn srvEducationFeatures(allocator: std.mem.Allocator) core.Error![]u8 {
     var col = core.Collector.init(allocator);
     defer col.deinit();
     if (!slot_fn(core.c.PIER_SRV_EDUCATION_FEATURES, &col, &core.Collector.sink)) return error.NoAnswer;
+    return col.take();
+}
+
+/// PIER_SRV_CURRENT_SERVER_TICK: Decimal tick ID from the authoritative Level::getCurrentServerTick.
+pub fn srvCurrentServerTick(allocator: std.mem.Allocator) core.Error![]u8 {
+    const slot_fn = core.slot("server_info_str") orelse return error.NotProvided;
+    var col = core.Collector.init(allocator);
+    defer col.deinit();
+    if (!slot_fn(core.c.PIER_SRV_CURRENT_SERVER_TICK, &col, &core.Collector.sink)) return error.NoAnswer;
     return col.take();
 }
 

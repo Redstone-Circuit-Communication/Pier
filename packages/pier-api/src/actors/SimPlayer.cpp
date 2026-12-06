@@ -1,18 +1,6 @@
-/** actors/SimPlayer.cpp: simulated players.
- * Two main ABI entry points. sim_spawn(name, dim, x, y, z) goes through
- * SimulatedPlayer::create and produces a real ServerPlayer under that name, so
- * every existing per-player API reaches it through the ordinary name selector.
- * sim_do(sel, action, args_snbt) dispatches verbs over the simulate* family. A
- * new verb is added on this side and does not grow the ABI table, since the
- * verb list is data and not layout. Actor::isSimulatedPlayer() gates it, a real
- * player is never driven, and args is SNBT.
- *
- * Verbs, with parameters in braces and defaults after '=':
- *   despawn | stop | jump | attack | interact | use_item | drop | respawn
- *   move_to{x,y,z,speed=1,face_target=1}   navigate_to{x,y,z,speed=4.3}
- *   look_at{x,y,z}   interact_block{x,y,z,face=1}   chat{msg}
- *   destroy_block{x,y,z,face=1} | destroy_look{hand=5.5} | stop_destroy
- *   sneak{on=1} | fly{on=1}
+/** Server-side simulated players share the online player table and selectors.
+ * sim_do accepts a verb and optional SNBT arguments. The selected hotbar slot supplies
+ * the item for use_item and use_item_on. Block faces use the engine's indices 0 through 5.
  */
 #ifndef PIER_BUILD_CLIENT
 
@@ -76,7 +64,7 @@ BlockPos argBlockPos(CompoundTag const &t) {
 bool api_sim_spawn(PierStr name, int32_t dimension, double x, double y,
                    double z) {
   PIER_API_GUARD_BEGIN
-  if (!bridge::levelReady())
+  if (name.len == 0 || !bridge::levelReady())
     return false;
   // The target dimension must be buildable through the dimension
   // bridge, as in player_teleport.
@@ -90,7 +78,14 @@ bool api_sim_spawn(PierStr name, int32_t dimension, double x, double y,
   auto sp = SimulatedPlayer::create(toString(name),
                                     Vec3{(float)x, (float)y, (float)z},
                                     DimensionType{dimension});
-  return static_cast<bool>(sp);
+  if (!sp)
+    return false;
+  // A disconnecting player can still reserve the name until the next tick.
+  if (sp->getRealName() != sv(name)) {
+    sp->simulateDisconnect();
+    return false;
+  }
+  return true;
   PIER_API_GUARD_END
 }
 
@@ -157,6 +152,22 @@ bool api_sim_do(PierPlayerSel sel, PierStr action, PierStr argsSnbt) {
     return sim->simulateInteract();
   if (verb == "use_item")
     return sim->simulateUseItem();
+  if (verb == "use_item_on") {
+    if (!args.contains("x", Tag::Int) || !args.contains("y", Tag::Int) ||
+        !args.contains("z", Tag::Int))
+      return false;
+    int face = 1;
+    if (args.contains("face")) {
+      if (!args.contains("face", Tag::Int))
+        return false;
+      face = args.at("face");
+      if (face < 0 || face > 5)
+        return false;
+    }
+    return sim->simulateUseItemInSlotOnBlock(
+        sim->getSelectedItemSlot(), argBlockPos(args),
+        static_cast<ScriptModuleMinecraft::ScriptFacing>(face), Vec3{0.5f, 0.5f, 0.5f});
+  }
   if (verb == "drop")
     return sim->simulateDropSelectedItem();
   if (verb == "respawn")

@@ -5,6 +5,7 @@
  * live player table; other stubs remain untouched.
  */
 #include "pier/api/bridge.h"
+#include "pier/support/snbt.h"
 
 #include <cmath>
 #include <cstdint>
@@ -14,6 +15,9 @@
 #include <unordered_set>
 #include <vector>
 
+#include "ll/api/event/player/PlayerInteractBlockEvent.h"
+#include "ll/api/event/player/PlayerUseItemEvent.h"
+#include "ll/api/event/world/SpawnMobEvent.h"
 #include "mc/common/Globals.h"
 #include "mc/deps/core/math/Vec3.h"
 #include "mc/deps/nbt/CompoundTag.h"
@@ -26,10 +30,12 @@
 #include "mc/world/actor/ActorDefinitionIdentifier.h"
 #include "mc/world/actor/player/Player.h"
 #include "mc/world/item/ItemStack.h"
+#include "mc/world/item/SaveContextFactory.h"
 #include "mc/world/level/BlockPos.h"
 #include "mc/world/level/BlockSource.h"
 #include "mc/world/level/Level.h"
 #include "mc/world/level/block/Block.h"
+#include "mc/world/level/block/BlockType.h"
 #include "mc/world/level/dimension/Dimension.h"
 
 namespace pier::bridge {
@@ -233,14 +239,22 @@ CompoundTag describeSource(ActorDamageSource const &src) {
 }
 } // namespace
 
-std::string enrichEventData(CompoundTag const &data) {
+std::string enrichEventData(CompoundTag const &data,
+                            ll::event::Event const &event) {
   auto stubs = findStubs(data);
   if (stubs.empty())
-    return data.toSnbt(SnbtFormat::Minimize);
+    return wireSnbt(data);
 
   CompoundTag copy = data;
   bool changed = false;
   bool haveDim = copy.contains("dim");
+  std::string_view id;
+  if (data.contains("eventId", Tag::Type::String))
+    id = std::string_view(data.at("eventId"));
+  bool const interact =
+      id == ll::event::getEventId<ll::event::PlayerInteractBlockEvent>.name;
+  bool const useItem =
+      id == ll::event::getEventId<ll::event::PlayerUseItemEvent>.name;
 
   // The live player table is built only when an Actor stub is actually present.
   // Most events have no player field at all and building it every time is pure
@@ -382,22 +396,66 @@ std::string enrichEventData(CompoundTag const &data) {
     }
 
     if (stub.type == "Block") {
+      if (interact && stub.key == "block")
+        continue;
       if (auto *b = reinterpret_cast<Block const *>(stub.addr)) {
-        copy["_" + stub.key] = CompoundTagVariant::object(
-            {{"name", CompoundTagVariant(b->getTypeName())}});
+        CompoundTag info;
+        info["name"] = b->getTypeName();
+        copy["_" + stub.key] = std::move(info);
         changed = true;
       }
       continue;
     }
 
     if (stub.type == "ItemStack" || stub.type == "ItemStackBase") {
-      if (auto *it = reinterpret_cast<ItemStack const *>(stub.addr)) {
-        copy["_" + stub.key] = CompoundTagVariant::object(
-            {{"name", CompoundTagVariant(it->getTypeName())}});
+      if ((interact || useItem) && stub.key == "item")
+        continue;
+      if (auto *it = reinterpret_cast<ItemStackBase const *>(stub.addr)) {
+        CompoundTag info;
+        info["name"] = it->getTypeName();
+        copy["_" + stub.key] = std::move(info);
         changed = true;
       }
       continue;
     }
+  }
+
+  ItemStack const *used = nullptr;
+  if (interact) {
+    if (auto *hit =
+            dynamic_cast<ll::event::PlayerInteractBlockEvent const *>(&event)) {
+      used = &hit->item();
+      CompoundTag target;
+      if (auto block = hit->block()) {
+        target["name"] = block->getTypeName();
+        target["display_name"] = block->buildDescriptionName();
+        target["variant"] = block->getBlockType().getVariant(*block);
+      }
+      copy["_block"] = std::move(target);
+      changed = true;
+    }
+  } else if (useItem) {
+    if (auto *use = dynamic_cast<ll::event::PlayerUseItemEvent const *>(&event))
+      used = &use->item();
+  } else if (id == ll::event::getEventId<ll::event::SpawnedMobEvent>.name) {
+    // LL publishes this event even when the engine returns a null mob.
+    if (auto *spawn =
+            dynamic_cast<ll::event::SpawnedMobEvent const *>(&event)) {
+      if (auto mob = spawn->mob())
+        copy["_spawned"] = describeActor(*mob);
+      else
+        copy["_spawned"] = CompoundTag{};
+      changed = true;
+    }
+  }
+
+  if (used) {
+    CompoundTag item;
+    item["name"] = used->getTypeName();
+    if (auto stack = used->save(*SaveContextFactory::createCloneSaveContext()))
+      item["stack"] = std::move(*stack);
+    copy["_item"] = std::move(item);
+    changed = true;
   }
 
   // A spawn names its entity as a reference stub in some LeviLamina builds and
@@ -453,6 +511,6 @@ std::string enrichEventData(CompoundTag const &data) {
     copy["_unresolved"] = std::move(list);
     changed = true;
   }
-  return (changed ? copy : data).toSnbt(SnbtFormat::Minimize);
+  return wireSnbt(changed ? copy : data);
 }
 } // namespace pier::bridge

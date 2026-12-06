@@ -112,11 +112,19 @@ bool api_scoreboard_op(int32_t op, PierStr a, PierStr b, int64_t n, void *ctx,
     if (!obj || !out)
       return false;
     auto const &id = board.getScoreboardId(sb);
-    if (id.mRawID == ScoreboardId::INVALID().mRawID)
-      return false;
+    // A missing participant and a participant without a score are both a valid
+    // empty result, distinct from a missing objective. The safe Rust facade
+    // exposes this as Ok(None), so the slot must still call its sink on that
+    // path rather than collapse it into an operation failure.
+    if (id.mRawID == ScoreboardId::INVALID().mRawID) {
+      out(ctx, ps(std::string_view{}));
+      return true;
+    }
     auto info = obj->getPlayerScore(id);
-    if (!info.mValid)
-      return false;
+    if (!info.mValid) {
+      out(ctx, ps(std::string_view{}));
+      return true;
+    }
     out(ctx, ps(snbtNum(info.mValue)));
     return true;
   }

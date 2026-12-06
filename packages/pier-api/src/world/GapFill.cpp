@@ -7,17 +7,20 @@
  * LL express directly is implemented in place; the rest stays a stub until the
  * matching BDS API is confirmed.
  */
-#ifndef PIER_BUILD_CLIENT
 
 #include <cmath>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
 
+#include "magic_enum.hpp"
 #include "mc/deps/core/math/Vec3.h"
 #include "mc/deps/core/string/HashedString.h"
+#include "mc/deps/nbt/CompoundTagVariant.h"
 #include "mc/deps/shared_types/legacy/EquipmentSlot.h"
 #include "mc/deps/shared_types/legacy/actor/ArmorSlot.h"
+#include "mc/entity/components_json_legacy/NavigationComponent.h"
 #include "mc/network/NetworkIdentifier.h"
 #include "mc/network/NetworkPeer.h"
 #include "mc/world/actor/Actor.h"
@@ -25,6 +28,7 @@
 #include "mc/world/actor/player/Inventory.h"
 #include "mc/world/actor/player/Player.h"
 #include "mc/world/actor/provider/SynchedActorDataAccess.h"
+#include "mc/world/effect/MobEffectIds.h"
 #include "mc/world/effect/MobEffectInstance.h"
 #include "mc/world/item/ItemStack.h"
 #include "mc/world/item/enchanting/EnchantmentInstance.h"
@@ -32,14 +36,18 @@
 #include "mc/world/level/BlockPos.h"
 #include "mc/world/level/BlockSource.h"
 #include "mc/world/level/Level.h"
+#include "mc/world/level/ChunkPos.h"
+#include "mc/world/level/chunk/LevelChunkTag.h"
+#include "mc/world/level/dimension/Dimension.h"
 #include "mc/world/level/PlayerSleepStatus.h"
 #include "mc/world/level/biome/Biome.h"
 #include "mc/world/level/block/Block.h"
+#include "mc/world/level/block/states/BlockState.h"
 #include "mc/world/level/block/BlockChangeContext.h"
+#include "mc/world/level/pathfinder/Path.h"
 #include "mc/world/level/storage/LevelStorage.h"
 #include "mc/world/level/storage/db_helpers/Category.h"
 #include "mc/world/phys/AABB.h"
-#include "mc/world/phys/HitResult.h"
 
 #include "sdk/abi.h"
 
@@ -83,7 +91,7 @@ ItemStack const &equippedSlot(Actor &a, int slot) {
 bool api_player_get_carried_item(PierPlayerSel sel, void *ctx,
                                  PierStrSink sink) {
   PIER_API_GUARD_BEGIN
-  Player *p = bridge::resolvePlayer(sel);
+  Player *p = bridge::resolvePlayer(sel, bridge::serverLevelReady());
   if (!p || !sink)
     return false;
   sink(ctx, ps(bridge::itemToSnbt(p->getCarriedItem())));
@@ -94,7 +102,7 @@ bool api_player_get_carried_item(PierPlayerSel sel, void *ctx,
 bool api_player_get_item(PierPlayerSel sel, int32_t slot, void *ctx,
                          PierStrSink sink) {
   PIER_API_GUARD_BEGIN
-  Player *p = bridge::resolvePlayer(sel);
+  Player *p = bridge::resolvePlayer(sel, bridge::serverLevelReady());
   if (!p || !sink || slot < 0)
     return false;
   auto &inv = p->getInventory();
@@ -107,7 +115,7 @@ bool api_player_get_item(PierPlayerSel sel, int32_t slot, void *ctx,
 
 bool api_player_set_item(PierPlayerSel sel, int32_t slot, PierStr item_snbt) {
   PIER_API_GUARD_BEGIN
-  Player *p = bridge::resolvePlayer(sel);
+  Player *p = bridge::resolvePlayer(sel, bridge::serverLevelReady());
   if (!p || slot < 0)
     return false;
   auto opt = bridge::itemFromSnbt(sv(item_snbt));
@@ -123,7 +131,7 @@ bool api_player_set_item(PierPlayerSel sel, int32_t slot, PierStr item_snbt) {
 
 bool api_player_get_equipment(PierPlayerSel sel, void *ctx, PierStrSink sink) {
   PIER_API_GUARD_BEGIN
-  Player *p = bridge::resolvePlayer(sel);
+  Player *p = bridge::resolvePlayer(sel, bridge::serverLevelReady());
   if (!p || !sink)
     return false;
   // slot is 0 main hand, 1 offhand, 2 head, 3 chest, 4 legs, 5 feet, all
@@ -144,7 +152,7 @@ bool api_player_get_equipment(PierPlayerSel sel, void *ctx, PierStrSink sink) {
 
 int32_t api_player_get_cooldown(PierPlayerSel sel, PierStr item_name) {
   PIER_API_GUARD_BEGIN
-  Player *p = bridge::resolvePlayer(sel);
+  Player *p = bridge::resolvePlayer(sel, bridge::serverLevelReady());
   if (!p)
     return -1;
   // getItemCooldownLeft takes a HashedString category and returns the
@@ -158,7 +166,7 @@ int32_t api_player_get_cooldown(PierPlayerSel sel, PierStr item_name) {
 bool api_player_start_cooldown(PierPlayerSel sel, PierStr item_name,
                                int32_t ticks) {
   PIER_API_GUARD_BEGIN
-  Player *p = bridge::resolvePlayer(sel);
+  Player *p = bridge::resolvePlayer(sel, bridge::serverLevelReady());
   if (!p)
     return false;
   // startItemCooldown(HashedString const&, int tickDuration, bool updateClient)
@@ -170,7 +178,7 @@ bool api_player_start_cooldown(PierPlayerSel sel, PierStr item_name,
 bool api_player_get_network_status(PierPlayerSel sel, void *ctx,
                                    PierStrSink sink) {
   PIER_API_GUARD_BEGIN
-  Player *p = bridge::resolvePlayer(sel);
+  Player *p = bridge::resolvePlayer(sel, bridge::serverLevelReady());
   if (!p || !sink)
     return false;
   // getNetworkStatus() returns optional<NetworkPeer::NetworkStatus>, and
@@ -195,7 +203,7 @@ bool api_player_get_network_status(PierPlayerSel sel, void *ctx,
 
 bool api_actor_get_vehicle(PierActorId id, PierActorId *out) {
   PIER_API_GUARD_BEGIN
-  Actor *a = bridge::resolveActor(id);
+  Actor *a = bridge::resolveActor(id, bridge::serverLevelReady());
   if (!a || !out)
     return false;
   auto *v = a->getVehicle();
@@ -208,7 +216,7 @@ bool api_actor_get_vehicle(PierActorId id, PierActorId *out) {
 
 bool api_actor_get_first_passenger(PierActorId id, PierActorId *out) {
   PIER_API_GUARD_BEGIN
-  Actor *a = bridge::resolveActor(id);
+  Actor *a = bridge::resolveActor(id, bridge::serverLevelReady());
   if (!a || !out)
     return false;
   // Actor has no getPassengers(). getFirstPassenger() yields the first
@@ -223,7 +231,7 @@ bool api_actor_get_first_passenger(PierActorId id, PierActorId *out) {
 
 bool api_actor_get_owner(PierActorId id, PierActorId *out) {
   PIER_API_GUARD_BEGIN
-  Actor *a = bridge::resolveActor(id);
+  Actor *a = bridge::resolveActor(id, bridge::serverLevelReady());
   if (!a || !out)
     return false;
   auto *owner = a->getOwner();
@@ -236,7 +244,7 @@ bool api_actor_get_owner(PierActorId id, PierActorId *out) {
 
 bool api_actor_get_target(PierActorId id, PierActorId *out) {
   PIER_API_GUARD_BEGIN
-  Actor *a = bridge::resolveActor(id);
+  Actor *a = bridge::resolveActor(id, bridge::serverLevelReady());
   if (!a || !out)
     return false;
   // getTarget is inlined away; mTargetId is the id it resolved from, and
@@ -252,7 +260,7 @@ bool api_actor_get_target(PierActorId id, PierActorId *out) {
 bool api_actor_get_equipped_item(PierActorId id, int32_t slot, void *ctx,
                                  PierStrSink sink) {
   PIER_API_GUARD_BEGIN
-  Actor *a = bridge::resolveActor(id);
+  Actor *a = bridge::resolveActor(id, bridge::serverLevelReady());
   if (!a || !sink || slot < 0 || slot > 5)
     return false;
   // slot is 0 main hand, 1 offhand, 2 head, 3 chest, 4 legs, 5 feet.
@@ -264,7 +272,7 @@ bool api_actor_get_equipped_item(PierActorId id, int32_t slot, void *ctx,
 bool api_actor_set_equipped_item(PierActorId id, int32_t slot,
                                  PierStr item_snbt) {
   PIER_API_GUARD_BEGIN
-  Actor *a = bridge::resolveActor(id);
+  Actor *a = bridge::resolveActor(id, bridge::serverLevelReady());
   if (!a || slot < 0 || slot > 5)
     return false;
   auto opt = bridge::itemFromSnbt(sv(item_snbt));
@@ -279,24 +287,20 @@ bool api_actor_set_equipped_item(PierActorId id, int32_t slot,
 
 bool api_actor_get_effects(PierActorId id, void *ctx, PierStrSink sink) {
   PIER_API_GUARD_BEGIN
-  Actor *a = bridge::resolveActor(id);
+  Actor *a = bridge::resolveActor(id, bridge::serverLevelReady());
   if (!a || !sink)
     return false;
-  // getAllEffects() returns vector<MobEffectInstance> const&. The three
-  // accessors it used to be read through are inlined away in 26.32; mId,
-  // mAmplifier and mDuration are the fields they returned. mDuration is a
-  // plain value now rather than an optional, so an infinite duration is no
-  // longer distinguishable and -1 is not reported.
   std::string out = "[";
-  bool first = true;
   for (auto const &e : a->getAllEffects()) {
-    if (!first)
-      out += ",";
-    first = false;
+    // The effect vector is indexed by id. Unused slots carry the Empty id.
+    if (e.mId == static_cast<unsigned>(MobEffectIds::Empty))
+      continue;
+    if (out.size() > 1)
+      out += ',';
     out += "{id:" + snbtNum(e.mId);
-    out += ",amp:" + snbtNum(e.mAmplifier);
-    out += ",duration:" + snbtNum(e.mDuration->mValue);
-    out += "}";
+    out += ",ticks:" + snbtNum(e.mDuration->mValue);
+    out += ",amplifier:" + snbtNum(e.mAmplifier);
+    out += e.mEffectVisible ? ",visible:1b}" : ",visible:0b}";
   }
   out += "]";
   sink(ctx, ps(out));
@@ -306,7 +310,7 @@ bool api_actor_get_effects(PierActorId id, void *ctx, PierStrSink sink) {
 
 bool api_actor_get_status_flag(PierActorId id, int32_t flag_index) {
   PIER_API_GUARD_BEGIN
-  Actor *a = bridge::resolveActor(id);
+  Actor *a = bridge::resolveActor(id, bridge::serverLevelReady());
   if (!a)
     return false;
   // An out-of-range index makes the engine's bitset read or write land
@@ -319,7 +323,7 @@ bool api_actor_get_status_flag(PierActorId id, int32_t flag_index) {
 
 bool api_actor_set_status_flag(PierActorId id, int32_t flag_index, bool value) {
   PIER_API_GUARD_BEGIN
-  Actor *a = bridge::resolveActor(id);
+  Actor *a = bridge::resolveActor(id, bridge::serverLevelReady());
   if (!a)
     return false;
   if (flag_index < 0 || flag_index >= static_cast<int32_t>(ActorFlags::Count))
@@ -332,32 +336,10 @@ bool api_actor_set_status_flag(PierActorId id, int32_t flag_index, bool value) {
   PIER_API_GUARD_END
 }
 
-bool api_actor_trace_ray(PierActorId id, float max_dist, bool include_actors,
-                         bool include_blocks, void *ctx, PierStrSink sink) {
-  PIER_API_GUARD_BEGIN
-  Actor *a = bridge::resolveActor(id);
-  if (!a || !sink)
-    return false;
-  // Actor::traceRay(tMax, includeActor, includeBlock, blockCheckFn)
-  // returns a HitResult carrying mType, one of Tile, Entity or NoHit,
-  // plus mPos and mEntity. Emitting only mPos is the established shape of
-  // this slot. The version carrying block coordinates and a face is
-  // edit_trace_ray in Edit.cpp, where a comment explains why floor(mPos)
-  // picks the wrong cell.
-  auto hr = a->traceRay(max_dist, include_actors, include_blocks);
-  std::string out = "{type:" + snbtNum(static_cast<int>(hr.mType));
-  out += ",pos:[" + snbtDouble(hr.mPos.x) + "," + snbtDouble(hr.mPos.y) + "," +
-         snbtDouble(hr.mPos.z) + "]";
-  out += "}";
-  sink(ctx, ps(out));
-  return true;
-  PIER_API_GUARD_END
-}
-
 bool api_actor_distance_to(PierActorId id, PierActorId other, double *out) {
   PIER_API_GUARD_BEGIN
-  Actor *a = bridge::resolveActor(id);
-  Actor *b = bridge::resolveActor(other);
+  Actor *a = bridge::resolveActor(id, bridge::serverLevelReady());
+  Actor *b = bridge::resolveActor(other, bridge::serverLevelReady());
   if (!a || !b || !out)
     return false;
   auto pa = a->getPosition();
@@ -370,7 +352,7 @@ bool api_actor_distance_to(PierActorId id, PierActorId other, double *out) {
 
 bool api_actor_get_aabb(PierActorId id, void *ctx, PierStrSink sink) {
   PIER_API_GUARD_BEGIN
-  Actor *a = bridge::resolveActor(id);
+  Actor *a = bridge::resolveActor(id, bridge::serverLevelReady());
   if (!a || !sink)
     return false;
   auto aabb = a->getAABB();
@@ -386,14 +368,14 @@ bool api_actor_get_aabb(PierActorId id, void *ctx, PierStrSink sink) {
 bool api_actor_clone(PierActorId id, int32_t dim, double x, double y, double z,
                      PierActorId *out) {
   PIER_API_GUARD_BEGIN
-  Actor *a = bridge::resolveActor(id);
+  Actor *a = bridge::resolveActor(id, bridge::serverLevelReady());
   if (!a || !out)
     return false;
   // The same gate player_teleport uses. The target dimension must be
   // buildable through the dimension bridge with a matching id, otherwise
   // the engine throws an uncaught exception on a chunk thread and
   // fastfails.
-  if (!bridge::blockSourceOf(dim))
+  if (!bridge::blockSourceOf(dim, bridge::serverLevelReady()))
     return false;
   // Actor::clone(Vec3 const& pos, optional<DimensionType>) returns
   // optional_ref<Actor>. The clone inherits NBT state such as health,
@@ -408,51 +390,34 @@ bool api_actor_clone(PierActorId id, int32_t dim, double x, double y, double z,
 
 /*  Blocks: state reads and writes, collision shape  */
 
-bool api_block_get_state(int32_t dim, int32_t x, int32_t y, int32_t z,
-                         PierStr state_name, void *ctx, PierStrSink sink) {
-  PIER_API_GUARD_BEGIN
-  auto *bs = bridge::blockSourceOf(dim);
-  if (!bs || !sink)
-    return false;
-  auto const &block = bs->getBlock(BlockPos{x, y, z});
-  // Looks up the BlockState by name through BlockType and reads its
-  // value. getState<T> is templated on the value type, and int is the
-  // common denominator here, because every state value in the BDS state
-  // model is an integer, with booleans, enums and integers all collapsing
-  // to int.
-  auto const *state =
-      block.getBlockType().getBlockState(HashedString{toString(state_name)});
-  if (!state)
-    return false;
-  auto v = block.getState<int>(*state);
-  if (!v)
-    return false;
-  sink(ctx, ps(snbtNum(*v)));
-  return true;
-  PIER_API_GUARD_END
-}
-
 bool api_block_set_state(int32_t dim, int32_t x, int32_t y, int32_t z,
                          PierStr state_name, PierStr value) {
   PIER_API_GUARD_BEGIN
-  auto *bs = bridge::blockSourceOf(dim);
+  auto *bs = bridge::blockSourceOf(dim, bridge::serverLevelReady());
   if (!bs)
     return false;
   auto const &block = bs->getBlock(BlockPos{x, y, z});
-  // setState returns optional_ref<Block const>, the new permutation, and
-  // is empty when the state or value is invalid. The caller must write it
-  // back to the world through BlockSource::setBlock.
+  // The stored integer is an internal permutation index, not the value a
+  // caller names in SNBT. Parse the supplied scalar as SNBT and let the
+  // BlockState codec validate and translate it (for example, "x" to 1).
   auto const *state =
       block.getBlockType().getBlockState(HashedString{toString(state_name)});
   if (!state)
     return false;
-  int v;
-  try {
-    v = std::stoi(toString(value));
-  } catch (...) {
+  // LL needs a delimiter after a bare scalar. PierStr is not NUL-terminated.
+  auto raw = toString(value);
+  raw.push_back(' ');
+  size_t consumed = 0;
+  auto tag = CompoundTagVariant::parse(raw, consumed);
+  if (!tag || consumed != raw.size())
     return false;
-  }
-  auto opt = block.setState(*state, v);
+  auto v = state->_fromNBT(tag->get());
+  if (!v)
+    return false;
+  // setState returns optional_ref<Block const>, the new permutation, and
+  // is empty when the state or value is invalid. The caller must write it
+  // back to the world through BlockSource::setBlock.
+  auto opt = block.setState(*state, *v);
   if (!opt)
     return false;
   // The new permutation has to be written back here.
@@ -472,7 +437,7 @@ bool api_block_set_state(int32_t dim, int32_t x, int32_t y, int32_t z,
 bool api_block_get_collision_shape(int32_t dim, int32_t x, int32_t y, int32_t z,
                                    void *ctx, PierStrSink sink) {
   PIER_API_GUARD_BEGIN
-  auto *bs = bridge::blockSourceOf(dim);
+  auto *bs = bridge::blockSourceOf(dim, bridge::serverLevelReady());
   if (!bs || !sink)
     return false;
   BlockPos pos{x, y, z};
@@ -520,8 +485,7 @@ bool api_item_get_enchants(PierStr item_snbt, void *ctx, PierStrSink sink) {
       out += ",";
     first = false;
     // mEnchantType is Enchant::Type, a uchar enum, and mLevel is int.
-    out += "{type:" +
-           snbtNum(static_cast<int>(static_cast<uchar>(e.mEnchantType)));
+    out += "{id:" + snbtNum(static_cast<int>(static_cast<uchar>(e.mEnchantType)));
     out += ",level:" + snbtNum(e.mLevel) + "}";
   }
   out += "]";
@@ -536,10 +500,7 @@ bool api_item_matches(PierStr a, PierStr b) {
   auto ob = bridge::itemFromSnbt(sv(b));
   if (!oa || !ob)
     return false;
-  // ItemStackBase::matches is inlined away. LeviLamina implements
-  // operator== itself and it is the same comparison: same item, same aux
-  // value, same user data.
-  return *oa == *ob;
+  return oa->matchesItem(*ob);
   PIER_API_GUARD_END
 }
 
@@ -554,7 +515,7 @@ bool api_item_get_user_data(PierStr item_snbt, void *ctx, PierStrSink sink) {
     sink(ctx, ps(std::string_view{"{}"}));
     return true;
   }
-  sink(ctx, ps(ud->toSnbt(SnbtFormat::Minimize)));
+  sink(ctx, ps(wireSnbt(*ud)));
   return true;
   PIER_API_GUARD_END
 }
@@ -564,7 +525,7 @@ bool api_item_get_user_data(PierStr item_snbt, void *ctx, PierStrSink sink) {
 bool api_level_get_biome(int32_t dim, int32_t x, int32_t y, int32_t z,
                          void *ctx, PierStrSink sink) {
   PIER_API_GUARD_BEGIN
-  auto *bs = bridge::blockSourceOf(dim);
+  auto *bs = bridge::blockSourceOf(dim, bridge::serverLevelReady());
   if (!bs || !sink)
     return false;
   // tryGetBiome is inlined away, so the nullable read is gone and only the
@@ -583,9 +544,43 @@ bool api_level_get_biome(int32_t dim, int32_t x, int32_t y, int32_t z,
   PIER_API_GUARD_END
 }
 
+bool api_level_find_path(PierActorId id, int32_t x, int32_t y, int32_t z,
+                         void *ctx, PierStrSink sink) {
+  PIER_API_GUARD_BEGIN
+  auto *actor = bridge::resolveActor(id, bridge::serverLevelReady());
+  if (!actor || !sink)
+    return false;
+  auto navigation =
+      actor->getEntityContext().tryGetComponent<NavigationComponent>();
+  if (!navigation)
+    return false;
+  auto path = actor->getLevel().findPath(*actor, x, y, z, *navigation);
+  std::string result = "{nodes:[";
+  bool reached = false;
+  if (path) {
+    auto const &nodes = path->mNodes.get();
+    // The engine also calls a path to a projected walkable cell Full.
+    reached = path->mCompletionType == PathCompletionType::Full &&
+              !nodes.empty() && nodes.back().pos.get() == BlockPos{x, y, z};
+    bool first = true;
+    for (auto const &node : nodes) {
+      auto const &p = node.pos.get();
+      if (!first)
+        result += ',';
+      first = false;
+      result += "{x:" + snbtNum(p.x) + ",y:" + snbtNum(p.y) +
+                ",z:" + snbtNum(p.z) + "}";
+    }
+  }
+  result += reached ? "],reached:1b}" : "],reached:0b}";
+  sink(ctx, ps(result));
+  return true;
+  PIER_API_GUARD_END
+}
+
 bool api_level_get_default_spawn(int32_t *x, int32_t *y, int32_t *z) {
   PIER_API_GUARD_BEGIN
-  auto *level = bridge::levelReady();
+  auto *level = bridge::serverLevelReady();
   if (!level || !x || !y || !z)
     return false;
   auto pos = level->getDefaultSpawn();
@@ -598,7 +593,7 @@ bool api_level_get_default_spawn(int32_t *x, int32_t *y, int32_t *z) {
 
 bool api_level_set_default_spawn(int32_t x, int32_t y, int32_t z) {
   PIER_API_GUARD_BEGIN
-  auto *level = bridge::levelReady();
+  auto *level = bridge::serverLevelReady();
   if (!level)
     return false;
   level->setDefaultSpawn(BlockPos{x, y, z});
@@ -608,7 +603,7 @@ bool api_level_set_default_spawn(int32_t x, int32_t y, int32_t z) {
 
 bool api_level_save() {
   PIER_API_GUARD_BEGIN
-  auto *level = bridge::levelReady();
+  auto *level = bridge::serverLevelReady();
   if (!level)
     return false;
   level->save();
@@ -640,87 +635,81 @@ std::string chunkKeyPrefix(int32_t dim, int32_t chunk_x, int32_t chunk_z) {
   return out;
 }
 
-/**
- * Retired. Always returns -1.
- *
- * This slot listed the keys of a chunk and deleted them in one step, and it
- * crashed the server on real hardware, in the destructor of the C++-side
- * `std::vector<std::string>`.
- *
- * The slot cannot be removed, because the ABI is append-only and removing one
- * shifts every slot after it, so it stays here explicitly disabled and the
- * functionality lives in level_chunk_keys plus level_delete_key.
- *
- * It returns -1 and not 0, because 0 means the chunk was empty to begin with
- * and would let a caller believe the erase succeeded.
- */
-int32_t api_level_delete_chunk_keys(int32_t, int32_t, int32_t) { return -1; }
-
-/**
- * Lists every save key of one chunk, one callback per key.
- *
- * Nothing is accumulated here. Collecting the keys into a
- * std::vector<std::string> and deleting them afterwards crashes when that
- * vector is destroyed on return, with the inline buffer of a string treated as
- * a heap pointer in the registers. The root cause concerns std::string
- * lifetime across a DLL boundary, and the shape producing it is accumulating a
- * string container here, crossing a virtual call and destroying it on this
- * stack, so each key is handed over as found and the container lives elsewhere.
- *
- * Keys are binary and contain zero bytes. PierStr is {ptr,len} and ps(k) wraps
- * only the pointer and the length, without copying and without looking for a
- * terminator, so no string here is owned on the C++ side. */
-/**
- * The layout of a chunk key is
- *   `<x:i32 LE><z:i32 LE>[<dim:i32 LE>]<tag:u8>[<subY:u8>]`
- * The overworld has no dim field and is 9 or 10 bytes; every other dimension
- * has one and is 13 or 14.
- *
- * That is the prefix-matching trap. The 8-byte overworld prefix for (x,z) is
- * also the common prefix of the chunk keys at the same coordinates in every
- * dimension, so listing by prefix alone and deleting key by key erases the
- * matching chunks in the nether, the end and any custom dimension too. Listing
- * therefore filters by length and dim field, and deletion accepts only keys
- * matching the layout.
- */
-bool isChunkKeyFor(std::string_view key, int32_t dim, std::string_view prefix) {
-  if (key.size() < prefix.size() || key.compare(0, prefix.size(), prefix) != 0)
+bool isChunkSuffix(std::string_view suffix) {
+  if (suffix.empty())
     return false;
-  size_t const expectMin = (dim == 0) ? 9 : 13;
-  return key.size() == expectMin || key.size() == expectMin + 1;
+  auto tag = static_cast<LevelChunkTag>(suffix.front());
+  return magic_enum::enum_contains(tag) &&
+         suffix.size() == (tag == LevelChunkTag::SubChunkPrefix ? 2 : 1);
 }
 
-/** Layout only, with no interpretation of the content. Only a length of 9,
- *  10, 13 or 14 can be a chunk key. */
+struct ChunkKeySuffix {
+  char tag;
+  std::optional<char> subchunk;
+};
+
+template <class Visitor>
+int32_t visitChunkKeys(LevelStorage &storage, std::string const &prefix,
+                       Visitor visit) {
+  std::vector<ChunkKeySuffix> suffixes;
+  // Bedrock strips the prefix in its callback. Longer suffixes in an overworld
+  // scan belong to other dimensions at the same chunk coordinates.
+  storage.forEachKeyWithPrefix(prefix, DBHelpers::Category::Chunk,
+                               [&](std::string_view suffix, std::string_view) {
+                                 if (isChunkSuffix(suffix)) {
+                                   auto y = suffix.size() == 2
+                                                ? std::optional{suffix[1]}
+                                                : std::nullopt;
+                                   suffixes.push_back({suffix[0], y});
+                                 }
+                               });
+  // End the storage iteration before a visitor can modify the database.
+  std::string key = prefix;
+  for (auto const &suffix : suffixes) {
+    key.resize(prefix.size());
+    key.push_back(suffix.tag);
+    if (suffix.subchunk)
+      key.push_back(*suffix.subchunk);
+    visit(key);
+  }
+  return static_cast<int32_t>(suffixes.size());
+}
+
+int32_t api_level_delete_chunk_keys(int32_t dim, int32_t chunk_x,
+                                    int32_t chunk_z) {
+  PIER_API_GUARD_BEGIN
+  auto *level = bridge::serverLevelReady();
+  if (!level || !level->hasLevelStorage())
+    return -1;
+  if (auto live = bridge::loadedDimension(dim, level);
+      live && live->getBlockSourceFromMainChunkSource().hasChunk(
+                  ChunkPos{chunk_x, chunk_z}, true))
+    return -1;
+  auto &storage = level->getLevelStorage();
+  return visitChunkKeys(storage, chunkKeyPrefix(dim, chunk_x, chunk_z),
+                        [&](std::string const &key) {
+                          storage.deleteData(key, DBHelpers::Category::Chunk);
+                        });
+  PIER_API_GUARD_END_VAL(-1)
+}
+
 bool looksLikeChunkKey(std::string_view key) {
-  return key.size() == 9 || key.size() == 10 || key.size() == 13 ||
-         key.size() == 14;
+  if (key.size() == 9 || key.size() == 10)
+    return isChunkSuffix(key.substr(8));
+  if (key.size() == 13 || key.size() == 14)
+    return isChunkSuffix(key.substr(12));
+  return false;
 }
 
 int32_t api_level_chunk_keys(int32_t dim, int32_t chunk_x, int32_t chunk_z,
                              void *ctx, PierStrSink sink) {
   PIER_API_GUARD_BEGIN
-  auto *level = bridge::levelReady();
+  auto *level = bridge::serverLevelReady();
   if (!level || !level->hasLevelStorage() || !sink)
     return -1;
-  auto &storage = level->getLevelStorage();
-  std::string const prefix = chunkKeyPrefix(dim, chunk_x, chunk_z);
-
-  int32_t n = 0;
-  storage.forEachKeyWithPrefix(
-      prefix, ::DBHelpers::Category::Chunk,
-      [ctx, sink, &n, dim, &prefix](std::string_view k, std::string_view) {
-        // Filters out keys sharing the prefix that belong to another
-        // dimension, or whose tag byte happens to collide with a
-        // dimension number.
-        if (!isChunkKeyFor(k, dim, prefix))
-          return;
-        sink(ctx, ps(k));
-        ++n;
-      });
-  return n;
-  // -1 is the agreed failure value of this family. 0 would be read
-  // as a real answer.
+  return visitChunkKeys(level->getLevelStorage(),
+                        chunkKeyPrefix(dim, chunk_x, chunk_z),
+                        [&](std::string const &key) { sink(ctx, ps(key)); });
   PIER_API_GUARD_END_VAL(-1)
 }
 
@@ -733,7 +722,7 @@ int32_t api_level_chunk_keys(int32_t dim, int32_t chunk_x, int32_t chunk_z,
  */
 bool api_level_delete_key(PierStr key) {
   PIER_API_GUARD_BEGIN
-  auto *level = bridge::levelReady();
+  auto *level = bridge::serverLevelReady();
   if (!level || !level->hasLevelStorage() || key.len == 0)
     return false;
   // Only keys matching the chunk key layout are accepted. Accepting any
@@ -770,7 +759,7 @@ bool api_level_delete_key(PierStr key) {
 int32_t api_level_chunks_loaded(int32_t dim, int32_t min_x, int32_t min_z,
                                 int32_t max_x, int32_t max_z) {
   PIER_API_GUARD_BEGIN
-  auto *bs = bridge::blockSourceOf(dim);
+  auto *bs = bridge::blockSourceOf(dim, bridge::serverLevelReady());
   if (!bs)
     return -1;
   int32_t cx = (min_x + max_x) / 2;
@@ -802,7 +791,7 @@ int32_t api_level_chunks_loaded(int32_t dim, int32_t min_x, int32_t min_z,
  */
 uint64_t api_player_conn_id(PierPlayerSel who) {
   PIER_API_GUARD_BEGIN
-  Player *p = bridge::resolvePlayer(who);
+  Player *p = bridge::resolvePlayer(who, bridge::serverLevelReady());
   if (!p)
     return 0;
   return static_cast<uint64_t>(p->getNetworkIdentifier().getHash());
@@ -811,16 +800,21 @@ uint64_t api_player_conn_id(PierPlayerSel who) {
 
 bool api_level_get_sleep_status(void *ctx, PierStrSink sink) {
   PIER_API_GUARD_BEGIN
-  auto *level = bridge::levelReady();
+  auto *level = bridge::serverLevelReady();
   if (!level || !sink)
     return false;
-  // The fields of PlayerSleepStatus are mSleepingPlayerCount,
-  // mRequiredSleepingPlayerCount and mAbleToSleep, all scalars, so
-  // TypedStorage collapses them to a bare int, int and bool.
-  auto ss = level->getSleepStatus();
-  std::string snbt = "{sleeping:" + snbtNum(ss.mSleepingPlayerCount);
-  snbt += ",required:" + snbtNum(ss.mRequiredSleepingPlayerCount);
-  snbt += ",able_to_sleep:" + snbtNum(ss.mAbleToSleep ? 1 : 0) + "}";
+  // PlayerSleepStatus carries the current sleeping count, the required count,
+  // and the engine's result for whether the sleep condition is met. The ABI
+  // exposes that result plus the total and sleeping player counts.
+  auto const ss = level->getSleepStatus();
+  int const totalPlayers = level->getActivePlayerCount();
+  int const activeSleeping = ss.mSleepingPlayerCount;
+  // An empty world has a zero-player quorum, so mAbleToSleep alone can be true
+  // even though nobody is sleeping. Do not report that as a sleeping world.
+  bool const sleeping = totalPlayers > 0 && ss.mAbleToSleep;
+  std::string snbt = "{sleeping:" + std::string(sleeping ? "1b" : "0b");
+  snbt += ",total_players:" + snbtNum(totalPlayers);
+  snbt += ",active_sleeping:" + snbtNum(activeSleeping) + "}";
   sink(ctx, ps(snbt));
   return true;
   PIER_API_GUARD_END
@@ -829,7 +823,7 @@ bool api_level_get_sleep_status(void *ctx, PierStrSink sink) {
 bool api_level_update_weather(float rain_level, int32_t rain_time,
                               float lightning_level, int32_t lightning_time) {
   PIER_API_GUARD_BEGIN
-  auto *level = bridge::levelReady();
+  auto *level = bridge::serverLevelReady();
   if (!level)
     return false;
   level->updateWeather(rain_level, rain_time, lightning_level, lightning_time);
@@ -854,17 +848,16 @@ void fill(PierApi &api) {
   api.actor_get_effects = &api_actor_get_effects;
   api.actor_get_status_flag = &api_actor_get_status_flag;
   api.actor_set_status_flag = &api_actor_set_status_flag;
-  api.actor_trace_ray = &api_actor_trace_ray;
   api.actor_distance_to = &api_actor_distance_to;
   api.actor_get_aabb = &api_actor_get_aabb;
   api.actor_clone = &api_actor_clone;
-  api.block_get_state = &api_block_get_state;
   api.block_set_state = &api_block_set_state;
   api.block_get_collision_shape = &api_block_get_collision_shape;
   api.item_get_enchants = &api_item_get_enchants;
   api.item_matches = &api_item_matches;
   api.item_get_user_data = &api_item_get_user_data;
   api.level_get_biome = &api_level_get_biome;
+  api.level_find_path = &api_level_find_path;
   api.level_get_default_spawn = &api_level_get_default_spawn;
   api.level_set_default_spawn = &api_level_set_default_spawn;
   api.level_save = &api_level_save;
@@ -880,5 +873,3 @@ void fill(PierApi &api) {
 spi::SlotPackReg reg{{"gap-fill", &fill}};
 } // namespace
 } // namespace pier::api_impl
-
-#endif // !PIER_BUILD_CLIENT

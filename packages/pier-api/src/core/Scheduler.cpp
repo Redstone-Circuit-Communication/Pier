@@ -7,6 +7,10 @@
 #include <unordered_map>
 
 #include "sdk/abi.h"
+#include "ll/api/service/Bedrock.h"
+#include "mc/server/ServerInstance.h"
+#include "mc/deps/core/utility/NonOwnerPointer.h"
+#include "ll/api/thread/ServerThreadExecutor.h"
 
 // The server build schedules onto the server thread and the client build onto
 // the client thread. Both executors share the same interface, execute and
@@ -15,7 +19,6 @@
 #include "ll/api/thread/ClientThreadExecutor.h"
 #define PIER_THREAD_EXEC ll::thread::ClientThreadExecutor
 #else
-#include "ll/api/thread/ServerThreadExecutor.h"
 #define PIER_THREAD_EXEC ll::thread::ServerThreadExecutor
 #endif
 
@@ -142,9 +145,9 @@ void submitLegacy(PierTaskCb cb, void *user, bool delayed, uint64_t delayMs) {
   }
 }
 
-/** Shared body of the two entry points. */
+/** The server queue belongs to one world session. Default tasks use the platform executor. */
 uint64_t submit(PierModHandle modHandle, PierTaskCb cb, void *user,
-                bool delayed, uint64_t delayMs) {
+                bool delayed, uint64_t delayMs, ServerInstance *server = nullptr) {
   if (!cb || !modHandle)
     return 0;
   auto *raw = asMod(modHandle);
@@ -161,7 +164,17 @@ uint64_t submit(PierModHandle modHandle, PierTaskCb cb, void *user,
   uint64_t id = registerTask(raw, cb, user);
   auto fire = [weakMod, id] { runTask(weakMod, id); };
 
-  if (delayed) {
+  if (server) {
+    ll::thread::ServerThreadExecutor::getDefault().execute(
+        [weakMod, id, session = Bedrock::NonOwnerPointer<ServerInstance>(*server)] {
+          if (session && session.get() == ll::service::getServerInstance().as_ptr()) {
+            runTask(weakMod, id);
+          } else {
+            std::lock_guard lock(gTaskMutex);
+            gPendingTasks.erase(id);
+          }
+        });
+  } else if (delayed) {
     // Executor::Duration is steady_clock::duration and milliseconds
     // convert implicitly.
     (void)PIER_THREAD_EXEC::getDefault().executeAfter(
@@ -202,6 +215,13 @@ uint64_t api_schedule_after_for(PierModHandle mod, PierTaskCb cb, void *user,
   PIER_API_GUARD_BEGIN
   return submit(mod, cb, user, true, delayMs);
   PIER_API_GUARD_END
+}
+
+uint64_t api_schedule_on_server_for(PierModHandle mod, PierTaskCb cb, void *user) {
+  PIER_API_GUARD_BEGIN
+  auto server = ll::service::getServerInstance();
+  return server ? submit(mod, cb, user, false, 0, server.as_ptr()) : 0;
+  PIER_API_GUARD_END_VAL(0)
 }
 
 bool api_schedule_cancel(PierModHandle mod, uint64_t taskId) {
@@ -270,6 +290,7 @@ void fill(PierApi &api) {
   api.schedule = &api_schedule;
   api.schedule_after = &api_schedule_after;
   api.schedule_for = &api_schedule_for;
+  api.schedule_on_server_for = &api_schedule_on_server_for;
   api.schedule_after_for = &api_schedule_after_for;
   api.schedule_cancel = &api_schedule_cancel;
   api.schedule_pending_count = &api_schedule_pending_count;

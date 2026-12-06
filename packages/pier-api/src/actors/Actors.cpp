@@ -3,8 +3,10 @@
  * Level::fetchEntity on every call. */
 #include <charconv>
 #include <cmath>
+#include <limits>
 #include <span>
 #include <string>
+#include <utility>
 
 #include "mc/deps/core/math/Vec2.h"
 #include "mc/deps/core/math/Vec3.h"
@@ -12,6 +14,10 @@
 #include "mc/deps/nbt/CompoundTag.h"
 #include "mc/deps/vanilla_components/StateVectorComponent.h"
 #include "mc/entity/components/ActorRotationComponent.h"
+#include "mc/entity/components/FreezingComponent.h"
+#include "mc/entity/components/PersistentComponent.h"
+#include "mc/entity/components/SynchedActorDataComponent.h"
+#include "mc/entity/utilities/ActorMobilityUtils.h"
 #include "mc/legacy/ActorUniqueID.h"
 #include "mc/util/VariantParameterList.h"
 #include "mc/world/actor/Actor.h"
@@ -29,6 +35,7 @@
 #include "mc/world/attribute/SharedAttributes.h"
 #include "mc/world/effect/MobEffect.h"
 #include "mc/world/effect/MobEffectInstance.h"
+#include "mc/world/item/ItemStack.h"
 #include "mc/world/level/BlockSource.h"
 #include "mc/world/level/Level.h"
 #include "mc/world/level/Spawner.h"
@@ -66,7 +73,7 @@ bool api_actor_snapshot(PierActorId id, void *ctx, PierStrSink snbtSink) {
   CompoundTag tag;
   if (!actor->save(tag))
     return false;
-  snbtSink(ctx, ps(tag.toSnbt(SnbtFormat::Minimize)));
+  snbtSink(ctx, ps(wireSnbt(tag)));
   return true;
   PIER_API_GUARD_END
 }
@@ -111,9 +118,9 @@ bool api_actor_get_num(PierActorId id, int32_t prop, double *out) {
     *out = actor->isInWater() ? 1.0 : 0.0;
     return true;
   case PIER_APROP_IS_IN_LAVA:
-    // Inlined away. It tested a liquid-contact flag that is not one of the
-    // ActorFlags reachable through SynchedActorDataAccess.
-    return false;
+    *out = ActorMobilityUtils::shouldApplyLava(actor->getDimensionBlockSource(),
+                                            actor->getEntityContext());
+    return true;
   case PIER_APROP_IS_ON_FIRE:
     *out = actor->isOnFire() ? 1.0 : 0.0;
     return true;
@@ -185,17 +192,14 @@ bool api_actor_get_num(PierActorId id, int32_t prop, double *out) {
     *out = static_cast<double>(actor->getFallDistance());
     return true;
   case PIER_APROP_IS_PERSISTENT:
-    // Inlined away with no reachable field; setPersistent still works, so
-    // the flag can be written but not read back.
-    return false;
+    *out = actor->getEntityContext().hasComponent<PersistentComponent>();
+    return true;
   case PIER_APROP_IS_LEASHED:
     *out = actor->isLeashed() ? 1.0 : 0.0;
     return true;
   case PIER_APROP_IS_INVULNERABLE:
-    // Actor offers only isInvulnerableTo(ActorDamageSource const&),
-    // there is no argument-free form, and ActorFlags::Invulnerable does
-    // not exist. Reported as unsupported.
-    return false;
+    *out = actor->mInvulnerable;
+    return true;
   case PIER_APROP_VARIANT:
     *out = static_cast<double>(actor->getVariant());
     return true;
@@ -203,9 +207,8 @@ bool api_actor_get_num(PierActorId id, int32_t prop, double *out) {
     *out = static_cast<double>(actor->getMarkVariant());
     return true;
   case PIER_APROP_SCALE:
-    // getScaleFactor(float) sits behind #ifdef LL_PLAT_C and is
-    // unavailable.
-    return false;
+    *out = actor->mScale;
+    return true;
   case PIER_APROP_BRIGHTNESS: {
     // The no-argument overload is inlined away. The virtual survives and
     // wants the region to read the light from, which is the one this actor
@@ -223,9 +226,8 @@ bool api_actor_get_num(PierActorId id, int32_t prop, double *out) {
         2.0f);
     return true;
   case PIER_APROP_HAS_TOTEM:
-    // Inlined away. It walked the hand containers looking for the item,
-    // which needs an item identity this side cannot name.
-    return false;
+    *out = !actor->getEquippedTotem().isNull();
+    return true;
   case PIER_APROP_IS_IN_RAIN:
     *out = actor->isInRain() ? 1.0 : 0.0;
     return true;
@@ -235,18 +237,14 @@ bool api_actor_get_num(PierActorId id, int32_t prop, double *out) {
   case PIER_APROP_IS_IN_THUNDERSTORM:
     *out = actor->isInThunderstorm() ? 1.0 : 0.0;
     return true;
-  case PIER_APROP_IS_FROZEN:
-    // Actor has no isFrozen() and ActorFlags::Frozen does not exist.
-    // isImmobile() covers too many reasons for being unable to move and
-    // would produce false positives, so it is not used. Reported as
-    // unsupported.
-    return false;
+  case PIER_APROP_IS_FROZEN: {
+    auto const freezing = actor->getEntityContext().tryGetComponent<FreezingComponent>();
+    *out = freezing && freezing->mFreezingEffectStrength >= 1.0f;
+    return true;
+  }
   case PIER_APROP_IS_IN_LOVE:
-    // Actor::isInLove is gone in 26.40 and nothing replaces it. The
-    // mInLovePartner field survives, and reading it would be a guess at
-    // what the accessor tested, so the property is reported as
-    // unsupported instead of answering with a value that may be wrong.
-    return false;
+    *out = actor->isInLove();
+    return true;
   case PIER_APROP_DEATH_TIME:
     *out = static_cast<double>(actor->getDeathTime());
     return true;
@@ -271,6 +269,9 @@ bool api_actor_get_num(PierActorId id, int32_t prop, double *out) {
   case PIER_APROP_IS_SIMULATED_PLAYER:
     *out = actor->isSimulatedPlayer() ? 1.0 : 0.0;
     return true;
+  case PIER_APROP_IS_SURFACE_MOB:
+    *out=actor->isSurfaceMob();
+    return true;
   case PIER_APROP_CAN_FLY:
     *out = actor->canFly() ? 1.0 : 0.0;
     return true;
@@ -290,6 +291,35 @@ bool api_actor_get_num(PierActorId id, int32_t prop, double *out) {
   PIER_API_GUARD_END
 }
 
+DataItem *metadataItem(Actor const &actor, ActorDataIDs field) {
+  auto const &items = actor.mEntityData->mData.get()->mData->mItemsArray.get();
+  auto id = static_cast<ushort>(field);
+  return id < items.size() ? items[id].get() : nullptr;
+}
+
+optional_ref<std::string const> scoreTag(Actor const &actor) {
+  auto *item = metadataItem(actor, ActorDataIDs::Score);
+  return item ? std::as_const(*item).getData<std::string>() : nullptr;
+}
+
+bool setMetadataInt(Actor &actor, ActorDataIDs field, double value) {
+  if (!(value >= std::numeric_limits<int>::min() && value <= std::numeric_limits<int>::max()) ||
+      std::trunc(value) != value)
+    return false;
+  auto *item = metadataItem(actor, field);
+  if (!item)
+    return false;
+  auto data = item->getData<int>();
+  if (!data)
+    return false;
+  auto next = static_cast<int>(value);
+  if (*data != next) {
+    *data = next;
+    actor.mEntityData->mData.get()->mData->mDirtyFlags->set(static_cast<ushort>(field));
+  }
+  return true;
+}
+
 bool api_actor_get_str(PierActorId id, int32_t prop, void *ctx,
                        PierStrSink sink) {
   PIER_API_GUARD_BEGIN
@@ -304,10 +334,13 @@ bool api_actor_get_str(PierActorId id, int32_t prop, void *ctx,
     sink(ctx, ps(actor->getNameTag()));
     return true;
   /*  Appended  */
-  case PIER_ASTR_SCORE_TAG:
-    // getScoreTag() sits behind #ifdef LL_PLAT_C and is unavailable on
-    // the server. setScoreTag() exists, but the getter is client only.
-    return false;
+  case PIER_ASTR_SCORE_TAG: {
+    auto score = scoreTag(*actor);
+    if (!score)
+      return false;
+    sink(ctx, ps(*score));
+    return true;
+  }
   case PIER_ASTR_TAGS: {
     std::string out = "[";
     for (auto const &tag : actor->getTags()) {
@@ -513,18 +546,10 @@ bool api_actor_action(PierActorId id, int32_t action, PierStr sarg, double a,
     return true;
   }
   /*  Appended  */
-  /*
-   * The synched-data writes below reach the field the removed setters wrote.
-   * set is a template declared MCAPI with no explicit instantiation, so which
-   * specializations exist is decided by what the engine binary happens to
-   * export, not by the header. set<std::string> is exported and set<int> is
-   * not, so the score tag is written and the three ids that are integers are
-   * refused.
-   */
   case PIER_AACT_SET_VARIANT:
+    return setMetadataInt(*actor, ActorDataIDs::Variant, a);
   case PIER_AACT_SET_MARK_VARIANT:
-    // Both want set<int>, which the engine does not export.
-    return false;
+    return setMetadataInt(*actor, ActorDataIDs::MarkVariant, a);
   case PIER_AACT_SET_PERSISTENT:
     actor->setPersistent();
     return true;
@@ -579,11 +604,12 @@ bool api_actor_action(PierActorId id, int32_t action, PierStr sarg, double a,
     return true;
   }
   case PIER_AACT_SET_SCORE_TAG:
+    if (!scoreTag(*actor))
+      return false;
     actor->setScoreTag(toString(sarg));
     return true;
   case PIER_AACT_SET_SKIN_ID:
-    // set<int> again.
-    return false;
+    return setMetadataInt(*actor, ActorDataIDs::SkinId, a);
   case PIER_AACT_SET_STRENGTH:
     actor->setStrength(static_cast<int>(a));
     return true;
@@ -627,7 +653,8 @@ bool api_actor_action(PierActorId id, int32_t action, PierStr sarg, double a,
   case PIER_AACT_ATTRIBUTE_SET_MAX:
   case PIER_AACT_ATTRIBUTE_SET_DEFAULT: {
     auto const *attribute = attributeNamed(sv(sarg));
-    if (!attribute || !instanceOf(*actor, *attribute))
+    auto const *instance = attribute ? instanceOf(*actor, *attribute) : nullptr;
+    if (!instance)
       return false;
     // The server headers declare only the const overload of
     // Actor::getAttributes; the mutable one sits behind LL_PLAT_C. The map
@@ -639,7 +666,7 @@ bool api_actor_action(PierActorId id, int32_t action, PierStr sarg, double a,
       return map->setCurrentValue(*attribute, value);
     if (action == PIER_AACT_ATTRIBUTE_SET_MAX)
       return map->setMaxValue(*attribute, value);
-    return map->setDefaultValue(*attribute, value);
+    return instance->mDefaultValue == value || map->setDefaultValue(*attribute, value);
   }
   case PIER_AACT_ATTRIBUTE_LIST: {
     std::string json = "[";

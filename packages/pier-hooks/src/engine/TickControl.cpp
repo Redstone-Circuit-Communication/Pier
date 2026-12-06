@@ -35,6 +35,8 @@ constexpr uint32_t kStepsPerFrame = 100;
 
 LL_TYPE_INSTANCE_HOOK(LevelTickHook, ll::memory::HookPriority::Normal, Level,
                       &Level::$tick, void) {
+  if (isClientSide())
+    return origin();
   auto &st = gTick;
   if (st.frozen) {
     // Frozen: only explicitly queued step ticks run, at most kStepsPerFrame

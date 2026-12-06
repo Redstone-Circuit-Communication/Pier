@@ -498,6 +498,110 @@ pub struct PierApi {
     pub world_get_num: Option<unsafe extern "C" fn(i32, i32, *mut f64) -> bool>,
     pub get_mods_root: Option<unsafe extern "C" fn(*mut c_void, PierStrSink) -> bool>,
     pub list_loaded_mods: Option<unsafe extern "C" fn(*mut c_void, PierStrSink) -> bool>,
+    pub chunk_ticks:
+        Option<unsafe extern "C" fn(i32, i32, i32, bool, *mut c_void, PierStrSink) -> bool>,
+    pub chunk_structures:
+        Option<unsafe extern "C" fn(i32, i32, i32, *mut c_void, PierStrSink) -> bool>,
+    pub circuit_component:
+        Option<unsafe extern "C" fn(i32, i32, i32, i32, *mut c_void, PierStrSink) -> bool>,
+    pub chunk_circuits:
+        Option<unsafe extern "C" fn(i32, i32, i32, *mut c_void, PierStrSink) -> bool>,
+    pub village_details:
+        Option<unsafe extern "C" fn(i32, PierStr, *mut c_void, PierStrSink) -> bool>,
+    pub portal_records: Option<unsafe extern "C" fn(*mut c_void, PierStrSink) -> bool>,
+    pub simulation_clock: Option<unsafe extern "C" fn(*mut f32, *mut f32) -> bool>,
+    pub simulation_set_scale: Option<unsafe extern "C" fn(f32) -> bool>,
+    pub simulation_set_paused: Option<unsafe extern "C" fn(bool) -> bool>,
+    pub simulation_step: Option<unsafe extern "C" fn(i32) -> bool>,
+    pub player_send_time_scale: Option<unsafe extern "C" fn(PierPlayerSel, f32) -> bool>,
+    pub spawn_density:
+        Option<unsafe extern "C" fn(i32, i32, i32, *mut c_void, PierStrSink) -> bool>,
+    pub spawn_conditions:
+        Option<unsafe extern "C" fn(i32, i32, i32, i32, *mut c_void, PierStrSink) -> bool>,
+    pub spawn_set_density_caps: Option<unsafe extern "C" fn(i32, bool, *const f32, usize) -> bool>,
+    pub draw_geometry: Option<unsafe extern "C" fn(PierModHandle, i32, PierStr) -> u64>,
+    pub remove_geometry: Option<unsafe extern "C" fn(PierModHandle, u64) -> bool>,
+    pub profile_begin_detailed: Option<unsafe extern "C" fn(u32) -> bool>,
+    pub set_block_tick_limit: Option<unsafe extern "C" fn(PierModHandle, i32) -> bool>,
+    pub decoration_watch: Option<unsafe extern "C" fn(PierModHandle, bool) -> bool>,
+    pub decoration_take:
+        Option<unsafe extern "C" fn(PierModHandle, *mut c_void, PierStrSink) -> bool>,
+    pub chunk_saved: Option<unsafe extern "C" fn(i32, i32, i32, *mut bool) -> bool>,
+    pub player_view_mode: Option<unsafe extern "C" fn(PierPlayerSel, i32) -> bool>,
+    pub player_create_replica:
+        Option<unsafe extern "C" fn(PierModHandle, PierPlayerSel, PierPlayerSel) -> u64>,
+    pub player_remove_replica: Option<unsafe extern "C" fn(PierModHandle, u64) -> bool>,
+    pub item_mining_speed:
+        Option<unsafe extern "C" fn(PierStr, PierStr, i32, i32, i32, i32, *mut f32) -> bool>,
+    pub spawn_cluster:
+        Option<unsafe extern "C" fn(i32, i32, i32, i32, u32, *mut c_void, PierStrSink) -> bool>,
+    pub spawn_set_global_cap: Option<unsafe extern "C" fn(PierModHandle, i32) -> bool>,
+    pub replace_block_preserving_entity:
+        Option<unsafe extern "C" fn(i32, i32, i32, i32, PierStr, i32) -> bool>,
+    pub last_server_tick_ns: Option<unsafe extern "C" fn() -> u64>,
+    pub spawn_natural_mob:
+        Option<unsafe extern "C" fn(i32, PierStr, i32, i32, i32, *mut PierActorId) -> bool>,
+    pub spawn_override_caps:
+        Option<unsafe extern "C" fn(PierModHandle, i32, bool, u32, *const f32) -> bool>,
+    pub schedule_on_server_for:
+        Option<unsafe extern "C" fn(PierModHandle, PierTaskCb, *mut c_void) -> u64>,
+    pub kvdb_open_world:
+        Option<unsafe extern "C" fn(PierModHandle, PierStr, bool) -> PierKvDbHandle>,
+    pub profile_begin_detailed_with: Option<unsafe extern "C" fn(PierModHandle, u32, bool) -> bool>,
+    pub block_entities_in_box: Option<
+        unsafe extern "C" fn(i32, f64, f64, f64, f64, f64, f64, *mut c_void, PierStrSink) -> bool,
+    >,
+    pub nbt_display: Option<
+        unsafe extern "C" fn(
+            i32,
+            PierActorId,
+            i32,
+            i32,
+            i32,
+            i32,
+            PierStr,
+            *mut c_void,
+            PierStrSink,
+        ) -> bool,
+    >,
+    pub actor_trace_without_liquids:
+        Option<unsafe extern "C" fn(PierActorId, f32, bool, *mut c_void, PierStrSink) -> bool>,
+    pub decoration_watch_all: Option<unsafe extern "C" fn(PierModHandle) -> bool>,
+    pub client_register_command: Option<
+        unsafe extern "C" fn(
+            PierModHandle,
+            PierStr,
+            PierStr,
+            i32,
+            PierCommandCb,
+            *mut c_void,
+        ) -> bool,
+    >,
+    pub client_register_command_ex: Option<
+        unsafe extern "C" fn(
+            PierModHandle,
+            PierStr,
+            PierStr,
+            i32,
+            PierStr,
+            PierCommandCb,
+            *mut c_void,
+        ) -> bool,
+    >,
+    pub client_register_command_enum: Option<unsafe extern "C" fn(PierStr, PierStr) -> bool>,
+    pub client_register_command_soft_enum: Option<unsafe extern "C" fn(PierStr, PierStr) -> bool>,
+    pub client_update_command_soft_enum:
+        Option<unsafe extern "C" fn(PierStr, i32, PierStr) -> bool>,
+    // ── §I NBT binary, KvDb (thread-safe), system & server info
+    pub engine_listen:
+        Option<unsafe extern "C" fn(PierModHandle, i32, PierEngineCb, *mut c_void) -> u64>,
+    pub engine_unlisten: Option<unsafe extern "C" fn(PierModHandle, u64) -> bool>,
+    pub chunk_cache_limits: Option<unsafe extern "C" fn(*mut u32, *mut u32) -> bool>,
+    pub chunk_cache_override: Option<unsafe extern "C" fn(PierModHandle, u32, u32, bool) -> bool>,
+    pub worker_backlog: Option<unsafe extern "C" fn(*mut f32) -> bool>,
+    pub worker_backlog_override: Option<unsafe extern "C" fn(PierModHandle, f32, bool) -> bool>,
+    pub map_entity_trackers: Option<unsafe extern "C" fn(*mut c_void, PierStrSink) -> bool>,
+    pub map_remove_entity_trackers: Option<unsafe extern "C" fn(PierActorId, bool, i64) -> i64>,
 }
 
 impl PierApi {

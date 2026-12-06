@@ -17,6 +17,8 @@
 #include <unordered_set>
 
 #include "ll/api/command/CommandRegistrar.h"
+#include "ll/api/event/EventBus.h"
+#include "ll/api/event/server/ServerStoppingEvent.h"
 #include "ll/api/memory/Hook.h"
 #include "ll/api/memory/Memory.h"
 #include "ll/api/service/Bedrock.h"
@@ -530,6 +532,14 @@ struct CustomDimensionManager::Impl {
 
 CustomDimensionManager::CustomDimensionManager()
     : impl(std::make_unique<Impl>()) {
+  // The level must still exist when the last dimension owner is released.
+  if (!ll::event::EventBus::getInstance()
+           .emplaceListener<ll::event::ServerStoppingEvent>(
+               [](auto &) { native::forgetAllInstances(); },
+               ll::event::EventPriority::Lowest)) {
+    throw std::runtime_error(
+        "cannot attach dimension cleanup to ServerStoppingEvent");
+  }
   std::lock_guard lock{impl->mMapMutex};
   CustomDimensionConfig::setDimensionConfigPath();
   CustomDimensionConfig::loadConfigFile();
@@ -608,9 +618,6 @@ CustomDimensionManager::~CustomDimensionManager() {
   unregisterDimensionRuleHooks();
   unregisterChunkTraceHooks();
   hook_list::HookReg::unhook();
-  // Before the static destructors, whose order against the level is not
-  // defined.
-  native::forgetAllInstances();
 }
 
 CustomDimensionManager &CustomDimensionManager::getInstance() {

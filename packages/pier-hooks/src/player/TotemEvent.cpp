@@ -1,20 +1,17 @@
-/** player/TotemEvent.cpp: the synthetic, cancellable "PlayerConsumeTotemEvent".
- * A totem of undying saves a player from a death that another rule may want to
- * stand: a game where a hit is final, an arena that counts deaths, a duel with
- * no revives. ActorHurtEvent sees the damage and not the totem, so a rule that
- * refuses only the revive has no event of its own to hang on.
- * Player::consumeTotem is the engine's own question of whether a totem saves
- * the player. Returning false answers no without calling origin, so no totem is
- * spent and the death proceeds. Payload {eventId, x, y, z, dim, _player}. */
+/** Cancellable player totem protection. Cancelling skips recovery before the
+ * engine consumes the item or applies the revival effects. */
 #ifndef PIER_BUILD_CLIENT
 
 #include "pier/hooks/hook_events.h"
 
+#include <optional>
 #include <string>
 
 #include "ll/api/memory/Hook.h"
 
+#include "mc/world/actor/Mob.h"
 #include "mc/world/actor/player/Player.h"
+#include "mc/world/item/ItemStack.h"
 #include "mc/world/level/dimension/DimensionType.h"
 
 #include "pier/support/snbt.h"
@@ -24,10 +21,11 @@ namespace {
 HookEventDef &totemDef(); // Forward declaration
 
 LL_TYPE_INSTANCE_HOOK(PlayerConsumeTotemHook, ll::memory::HookPriority::Normal,
-                      Player, &Player::$consumeTotem, bool) {
+                      Mob, &Mob::checkTotemDeathProtection, std::optional<float>,
+                      ActorDamageSource const &source) {
   auto &def = totemDef();
-  if (!def.live())
-    return origin();
+  if (!def.live() || !this->isPlayer() || this->getEquippedTotem().isNull())
+    return origin(source);
 
   auto const &pos = this->getPosition();
   std::string const snbt =
@@ -37,12 +35,12 @@ LL_TYPE_INSTANCE_HOOK(PlayerConsumeTotemHook, ll::memory::HookPriority::Normal,
       ",\"y\":" + snbtNum(static_cast<int>(pos.y)) +
       ",\"z\":" + snbtNum(static_cast<int>(pos.z)) +
       ",\"dim\":" + snbtNum(static_cast<int>(this->getDimensionId())) + "," +
-      playerRefSnbt(*this) + "}";
+      playerRefSnbt(static_cast<Player &>(static_cast<Mob &>(*this))) + "}";
 
   if (dispatchHookEventCancellable(def, snbt)) {
-    return false;
+    return std::nullopt;
   }
-  return origin();
+  return origin(source);
 }
 
 HookEventDef gDef{"PlayerConsumeTotemEvent",

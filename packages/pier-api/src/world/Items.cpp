@@ -4,10 +4,17 @@
  * rebuilds a temporary ItemStack through ItemStack::fromTag, queries or
  * modifies it, and a transforming operation serializes it back the same way. No
  * ownership crosses the boundary. */
+#include "WorldSnapshot.h"
+#ifndef PIER_BUILD_CLIENT
+#include <charconv>
+#include "mc/world/item/enchanting/EnchantUtils.h"
+#include "mc/world/item/enchanting/ItemEnchants.h"
+#endif
 #include <string>
 #include <vector>
 
 #include "mc/deps/core/math/Color.h"
+#include "mc/deps/core/string/HashedString.h"
 #include "mc/deps/nbt/CompoundTag.h"
 #include "mc/safety/RedactableString.h"
 #include "mc/world/item/Item.h"
@@ -76,26 +83,21 @@ bool api_item_get_num(PierStr itemSnbt, int32_t prop, double *out) {
     *out = static_cast<double>(item->mItem->getMaxDamage());
     return true;
   case PIER_IPROP_IS_UNBREAKABLE:
-    // Inlined away. It read a tag out of the user data rather than a
-    // field, and reproducing that read means guessing the key.
-    return false;
+    *out = item->mUserData && item->mUserData->contains("Unbreakable", Tag::Byte) &&
+           static_cast<bool>(item->mUserData->at("Unbreakable"));
+    return true;
   case PIER_IPROP_HAS_DURABILITY:
-    // hasDurability is inlined away with no field left to read. It asked
-    // whether the item wears out at all, which mMaxDamage alone does not
-    // answer: a stack of an item with a max damage is still not damageable
-    // when it is not an equipment item.
-    return false;
+    *out = item->mItem && item->mItem->getMaxDamage() > 0;
+    return true;
   case PIER_IPROP_IS_POTION:
     *out = item->isPotionItem() ? 1.0 : 0.0;
     return true;
   case PIER_IPROP_IS_THROWABLE:
-    // isThrowable() sits behind #ifdef LL_PLAT_C and is unavailable on
-    // the server.
-    return false;
+    *out = item->mItem && item->mItem->isThrowable();
+    return true;
   case PIER_IPROP_IS_FIRE_RESISTANT:
-    // Inlined away; the FireResistantItemComponent it consulted is not
-    // reachable from here.
-    return false;
+    *out = item->mItem && item->mItem->mFireResistant;
+    return true;
   case PIER_IPROP_ATTACK_DAMAGE:
     if (!item->mItem)
       return false;
@@ -113,11 +115,11 @@ bool api_item_get_num(PierStr itemSnbt, int32_t prop, double *out) {
     *out = item->isStackable() ? 1.0 : 0.0;
     return true;
   case PIER_IPROP_IS_MUSIC_DISC:
-    // Inlined away with nothing left to read.
-    return false;
+    *out = item->mItem && item->mItem->isMusicDisk();
+    return true;
   case PIER_IPROP_IS_OFFHAND:
-    // Inlined away with nothing left to read.
-    return false;
+    *out = item->mItem && item->mItem->mAllowOffhand == Item::OffhandAllowed::Yes;
+    return true;
   case PIER_IPROP_USE_DURATION:
     if (!item->mItem)
       return false;
@@ -128,10 +130,11 @@ bool api_item_get_num(PierStr itemSnbt, int32_t prop, double *out) {
       return false;
     *out = item->mItem->isGlint(*item) ? 1.0 : 0.0;
     return true;
-  case PIER_IPROP_IS_BUNDLE:
-    // isBundle() sits behind #ifdef LL_PLAT_C and is unavailable on the
-    // server.
-    return false;
+  case PIER_IPROP_IS_BUNDLE: {
+    static HashedString const component{"minecraft:bundle_interaction"};
+    *out = item->mItem && item->mItem->getComponent(component) != nullptr;
+    return true;
+  }
   case PIER_IPROP_HAS_USER_DATA:
     // hasUserData read exactly this pointer.
     *out = item->mUserData ? 1.0 : 0.0;
@@ -244,39 +247,18 @@ bool api_item_get_str(PierStr itemSnbt, int32_t prop, void *ctx,
     sink(ctx, ps(out));
     return true;
   }
-  case PIER_ISTR_CAN_DESTROY: {
-    // getCanDestroy is inlined away; mCanDestroy is the vector it returned.
-    auto const &list = item->mCanDestroy;
-    std::string out = "[";
-    for (size_t i = 0; i < list.size(); ++i) {
-      if (!list[i])
-        continue;
-      if (out.size() > 1)
-        out += ",";
-      // BlockType::getRawNameId is inlined away; mNameInfo.mRawName is
-      // the HashedString it returned.
-      out +=
-          "\"" + snbtEscape(list[i]->mNameInfo->mRawName->getString()) + "\"";
-    }
-    out += "]";
-    sink(ctx, ps(out));
-    return true;
-  }
+  case PIER_ISTR_CAN_DESTROY:
   case PIER_ISTR_CAN_PLACE_ON: {
-    // getCanPlaceOn is inlined away; mCanPlaceOn is the vector it returned.
-    auto const &list = item->mCanPlaceOn;
+    auto const &list = prop == PIER_ISTR_CAN_DESTROY ? item->mCanDestroy : item->mCanPlaceOn;
     std::string out = "[";
-    for (size_t i = 0; i < list.size(); ++i) {
-      if (!list[i])
+    for (auto const *block : list) {
+      if (!block)
         continue;
       if (out.size() > 1)
-        out += ",";
-      // BlockType::getRawNameId is inlined away; mNameInfo.mRawName is
-      // the HashedString it returned.
-      out +=
-          "\"" + snbtEscape(list[i]->mNameInfo->mRawName->getString()) + "\"";
+        out += ',';
+      out += "\"" + snbtEscape(block->mNameInfo->mFullName->getString()) + "\"";
     }
-    out += "]";
+    out += ']';
     sink(ctx, ps(out));
     return true;
   }
@@ -287,7 +269,7 @@ bool api_item_get_str(PierStr itemSnbt, int32_t prop, void *ctx,
       sink(ctx, ps(std::string_view{"{}"}));
       return true;
     }
-    sink(ctx, ps(ud->toSnbt(SnbtFormat::Minimize)));
+    sink(ctx, ps(wireSnbt(*ud)));
     return true;
   }
   case PIER_ISTR_HOVER_NAME:
@@ -297,9 +279,10 @@ bool api_item_get_str(PierStr itemSnbt, int32_t prop, void *ctx,
     sink(ctx, ps(item->getName()));
     return true;
   case PIER_ISTR_EFFECT_NAME:
-    // Inlined away. It built the potion effect line out of the item's
-    // components, which are not reachable from a stack here.
-    return false;
+    if (!item->mItem)
+      return false;
+    sink(ctx, ps(item->mItem->buildEffectDescriptionName(*item, false)));
+    return true;
   case PIER_ISTR_COLOR: {
     // ItemStackBase::getColor is inlined away. The Item override survives
     // and takes the two things the stack version passed it.
@@ -318,6 +301,101 @@ bool api_item_get_str(PierStr itemSnbt, int32_t prop, void *ctx,
   }
   PIER_API_GUARD_END
 }
+
+#ifndef PIER_BUILD_CLIENT
+Enchant const *enchantById(int64_t id) {
+  auto const &registry = Enchant::mEnchants();
+  return id >= 0 && static_cast<size_t>(id) < registry.size()
+             ? registry[id].get()
+             : nullptr;
+}
+
+Enchant const *resolveEnchant(std::string_view name) {
+  if (name.empty())
+    return nullptr;
+  int id;
+  auto [end, ec] = std::from_chars(name.data(), name.data() + name.size(), id);
+  if (ec == std::errc{} && end == name.data() + name.size())
+    return enchantById(id);
+  if (name.starts_with("minecraft:"))
+    name.remove_prefix(sizeof("minecraft:") - 1);
+  return Enchant::getEnchantFromName(HashedString{name});
+}
+
+bool applyEnchant(ItemStack &item, Enchant const &enchant, int64_t level) {
+  if (level < 1 || level > enchant.getMaxLevel())
+    return false;
+  EnchantmentInstance instance{};
+  instance.mEnchantType = enchant.mEnchantType;
+  instance.mLevel = static_cast<int>(level);
+  return EnchantUtils::applyEnchant(item, instance, false);
+}
+
+bool editEnchant(ItemStack &item, std::string_view spec) {
+  auto colon = spec.rfind(':');
+  if (colon == spec.npos)
+    return false;
+  int level;
+  auto [end, ec] = std::from_chars(spec.data() + colon + 1,
+                                   spec.data() + spec.size(), level);
+  auto *enchant = resolveEnchant(spec.substr(0, colon));
+  if (ec != std::errc{} || end != spec.data() + spec.size() || !enchant)
+    return false;
+  if (level != 0)
+    return applyEnchant(item, *enchant, level);
+
+  auto current = item.constructItemEnchantsFromUserData();
+  auto slots = current.getEnchantInstances();
+  bool any = false;
+  for (auto &slot : slots) {
+    std::erase_if(slot, [&](auto const &e) {
+      return e.mEnchantType == enchant->mEnchantType;
+    });
+    any |= !slot.empty();
+  }
+  if (any) {
+    current.setEnchantInstances(std::move(slots));
+    item.saveEnchantsToUserData(current);
+  } else {
+    (void)item.removeEnchants();
+  }
+  return true;
+}
+
+bool api_item_set_enchants(PierStr itemSnbt, PierStr enchantsSnbt, void *ctx,
+                           PierStrSink out) {
+  PIER_API_GUARD_BEGIN
+  auto item = bridge::itemFromSnbt(sv(itemSnbt));
+  if (!out || !item || item->isNull())
+    return false;
+  size_t used = 0;
+  auto list = CompoundTagVariant::parse(sv(enchantsSnbt), used);
+  if (!list || used != enchantsSnbt.len || !list->is_array())
+    return false;
+  (void)item->removeEnchants();
+  for (auto const &entry : list->get<ListTag>()) {
+    if (!entry.is_object())
+      return false;
+    auto const &fields = entry.get<CompoundTag>();
+    if (!fields.contains("id") || !fields.contains("level"))
+      return false;
+    auto const &id = fields.at("id");
+    auto const &level = fields.at("level");
+    Enchant const *enchant = nullptr;
+    if (id.is_string())
+      enchant = resolveEnchant(id.get<StringTag>());
+    else if (id.is_number_integer())
+      enchant = enchantById(id.get<int64_t>());
+    if (!enchant || !level.is_number_integer() ||
+        EnchantUtils::hasEnchant(enchant->mEnchantType, *item) ||
+        !applyEnchant(*item, *enchant, level.get<int64_t>()))
+      return false;
+  }
+  out(ctx, ps(bridge::itemToSnbt(*item)));
+  return true;
+  PIER_API_GUARD_END
+}
+#endif
 
 bool api_item_transform(PierStr itemSnbt, int32_t op, PierStr sarg, double narg,
                         void *ctx, PierStrSink out) {
@@ -344,9 +422,11 @@ bool api_item_transform(PierStr itemSnbt, int32_t op, PierStr sarg, double narg,
     break;
   }
   case PIER_IOP_SET_LORE: {
-    // sarg is SNBT wrapped one level for easier parsing:
-    // {lore:["l1","l2"]}.
-    auto tag = CompoundTag::fromSnbt(sv(sarg));
+    // The ABI accepts the caller's SNBT list directly. CompoundTag::fromSnbt
+    // needs a compound root, so wrap the list under a temporary key before
+    // reading its string elements.
+    std::string wrapped = "{lore:" + toString(sarg) + "}";
+    auto tag = CompoundTag::fromSnbt(wrapped);
     if (!tag || !tag->contains("lore") || !tag->at("lore").is_array())
       return false;
     std::vector<std::string> lore;
@@ -369,13 +449,14 @@ bool api_item_transform(PierStr itemSnbt, int32_t op, PierStr sarg, double narg,
   case PIER_IOP_SET_REPAIR_COST:
     item->setRepairCost(static_cast<int>(narg));
     break;
-  case PIER_IOP_ADD_ENCHANT: {
-    // sarg is "enchant_name:level". A full implementation needs
-    // EnchantUtils::applyEnchant. The stub reports failure honestly
-    // rather than returning the item unchanged and claiming success
-    // (contract §5.1).
+  case PIER_IOP_ADD_ENCHANT:
+#ifndef PIER_BUILD_CLIENT
+    if (!editEnchant(*item, sv(sarg)))
+      return false;
+    break;
+#else
     return false;
-  }
+#endif
   case PIER_IOP_REMOVE_ENCHANTS:
     (void)item->removeEnchants();
     break;
@@ -385,41 +466,29 @@ bool api_item_transform(PierStr itemSnbt, int32_t op, PierStr sarg, double narg,
   case PIER_IOP_RESET_NAME:
     item->resetHoverName();
     break;
-  case PIER_IOP_SET_CAN_DESTROY: {
-    // sarg is an SNBT list wrapped as {v:["minecraft:stone",...]},
-    // the same pattern SET_LORE uses. CompoundTag::fromSnbt parses
-    // compound tags only, so a bare [..] list cannot be fed to it.
-    auto tag = CompoundTag::fromSnbt(sv(sarg));
-    if (!tag || !tag->contains("v") || !tag->at("v").is_array())
-      return false;
-    std::vector<std::string> list;
-    for (auto const &p : tag->at("v").get<ListTag>()) {
-      if (!p || p->getId() != Tag::Type::String)
-        continue;
-      list.emplace_back(
-          static_cast<std::string const &>(static_cast<StringTag const &>(*p)));
-    }
-    // setCanDestroy is inlined away. mCanDestroy holds BlockType
-    // pointers and a hash beside it, so writing it means resolving every
-    // id and reproducing the hash the engine compares against; a wrong
-    // hash silently stops the restriction from applying.
-    (void)list;
-    return false;
-  }
+  case PIER_IOP_SET_CAN_DESTROY:
   case PIER_IOP_SET_CAN_PLACE_ON: {
-    auto tag = CompoundTag::fromSnbt(sv(sarg));
-    if (!tag || !tag->contains("v") || !tag->at("v").is_array())
+#ifndef PIER_BUILD_CLIENT
+    size_t used = 0;
+    auto names = CompoundTagVariant::parse(sv(sarg), used);
+    if (!names || used != sarg.len || !names->is_array())
       return false;
-    std::vector<std::string> list;
-    for (auto const &p : tag->at("v").get<ListTag>()) {
-      if (!p || p->getId() != Tag::Type::String)
-        continue;
-      list.emplace_back(
-          static_cast<std::string const &>(static_cast<StringTag const &>(*p)));
+    auto &blocks =
+        op == PIER_IOP_SET_CAN_DESTROY ? item->mCanDestroy : item->mCanPlaceOn;
+    blocks.clear();
+    // Vanilla can expand one legacy name into several block types. Only a
+    // snapshot is serialized here; a live stack reconstructs its hashes when
+    // the snapshot loads.
+    for (auto const &name : names->get<ListTag>()) {
+      if (!name.is_string() ||
+          !ItemStackBase::_loadBlocksForCanPlaceOnCanDestroy(
+              blocks, name.get<StringTag>()))
+        return false;
     }
-    // Same shape as set_can_destroy above.
-    (void)list;
+    break;
+#else
     return false;
+#endif
   }
   default:
     return false;
@@ -429,10 +498,24 @@ bool api_item_transform(PierStr itemSnbt, int32_t op, PierStr sarg, double narg,
   PIER_API_GUARD_END
 }
 
+bool api_item_mining_speed(PierStr tool,PierStr context,int32_t dim,int32_t x,int32_t y,int32_t z,float *speed) {
+  PIER_API_GUARD_BEGIN
+  auto *region=bridge::blockSourceOf(dim, bridge::serverLevelReady()); BlockPos pos{x,y,z};
+  if(!speed||!region||!snapshot::loadedChunk(*region,ChunkPos(pos))) return false;
+  auto item=bridge::itemFromSnbt(sv(tool)); auto stack=bridge::itemFromSnbt(sv(context));
+  if(!item||!item->mItem.get()||!stack) return false;
+  *speed=item->mItem.get()->getDestroySpeed(*stack,region->getBlock(pos));return true;
+  PIER_API_GUARD_END
+}
+
 void fill(PierApi &api) {
   api.item_get_num = &api_item_get_num;
   api.item_get_str = &api_item_get_str;
   api.item_transform = &api_item_transform;
+  api.item_mining_speed = &api_item_mining_speed;
+#ifndef PIER_BUILD_CLIENT
+  api.item_set_enchants = &api_item_set_enchants;
+#endif
 }
 
 spi::SlotPackReg reg{{"items", &fill}};

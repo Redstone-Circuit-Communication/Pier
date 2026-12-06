@@ -8,7 +8,12 @@
 #include <string_view>
 #include <type_traits>
 
+class Tag;
+
 namespace pier {
+/** Quotes string tags in transit so a literal such as "true" stays a string when read back. */
+[[nodiscard]] std::string wireSnbt(Tag const &tag);
+
 /** Escapes the content of an SNBT string literal through LL's StringTag
  * serializer. Invalid UTF-8 is replaced before serialization so a malformed
  * name cannot make the payload parser discard later fields. */

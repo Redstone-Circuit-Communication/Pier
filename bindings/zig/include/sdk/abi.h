@@ -751,6 +751,7 @@ enum PierClientAction
     PIER_CACT_SET_CLIPBOARD = 23, /* sarg: text, empty allowed. AppPlatform::setClipboard */
     PIER_CACT_NAVIGATE_HOW_TO_PLAY = 24, /* sarg: the topic, empty allowed.
                                             IClientInstance::navigateToHowToPlayScreen */
+    PIER_CACT_SEND_COMMAND = 25, /* sarg: command requested by the local player. */
 };
 
 /*  Native escape hatch
@@ -830,7 +831,7 @@ enum PierPlayerNumProp
     PIER_PPROP_IS_FLYING = 11, /* (G) Player::isFlying */
     PIER_PPROP_CAN_JUMP = 12, /* (G) Player::canJump */
     PIER_PPROP_IS_EMOTING = 13, /* (G) Player::isEmoting */
-    PIER_PPROP_IS_IN_RAID = 14, /* (G) Player::isInRaid */
+    PIER_PPROP_IS_IN_RAID = 14, /* (G) Player feet inside the bounds of an ongoing raid */
     PIER_PPROP_IS_HURT = 15, /* (G) Player::isHurt */
     PIER_PPROP_IS_SCOPING = 16, /* (G) Player::isScoping */
     PIER_PPROP_CAN_SLEEP = 17, /* (G) Player::canSleep */
@@ -877,9 +878,9 @@ enum PierPlayerStrProp
     PIER_PSTR_LAST_DEATH_DIMENSION = 7, /* dimension id as string */
     PIER_PSTR_NETWORK_STATUS = 8, /* SNBT {ping,avg_ping,packet_loss,max_ping} */
     PIER_PSTR_PLATFORM_ONLINE_ID = 9, /* Player::getPlatformOnlineId */
-    PIER_PSTR_RESPAWN_POS = 10, /* SNBT {x,y,z,dim}: where this player would respawn.
-                                   Never empty; a player with no bed reports the world
-                                   spawn, and the two are not distinguishable. */
+    PIER_PSTR_RESPAWN_POS = 10, /* Expected respawn location as SNBT {x,y,z,dim}. Players without
+                                   a personal respawn position use the world spawn. See
+                                   PIER_PPROP_HAS_RESPAWN_POSITION. */
     PIER_PSTR_SELECTED_ITEM = 11, /* Player::getSelectedItem as item SNBT */
     PIER_PSTR_DEVICE_MODEL = 12, /* ConnectionRequest::getDeviceModel; fails for a player with no
                                     connection request */
@@ -940,6 +941,12 @@ enum PierPlayerAction
                                      when not asleep */
     PIER_PACT_CAUSE_EXHAUSTION = 28, /* a: amount, positive. Player::causeFoodExhaustion */
     PIER_PACT_EAT = 29, /* sarg: item SNBT. Player::eat, the food value of that item */
+    PIER_PACT_SYNC_ABILITIES = 30, /* Sends the current ability layers and permissions to this player. */
+    PIER_PACT_SWAP_INVENTORY_SLOTS = 31, /* a, b: integral main inventory slots. Applies the native
+        exchange on the server. Refresh the inventory to send the contents to its owner. */
+    PIER_PACT_REQUEST_INVENTORY_SWAP = 32, /* a, b: integral main inventory slots. On a client host,
+        sends a normal inventory transaction for the local player, using these slots as read from
+        the selected player. Returns false without a local player or for a different player. */
 };
 
 /** actor_get_num / actor_set_num keys. (S)=settable via actor_set_num. */
@@ -991,7 +998,7 @@ enum PierActorNumProp
     PIER_APROP_IS_IN_SNOW = 42, /* (G) Actor::isInSnow */
     PIER_APROP_IS_IN_THUNDERSTORM = 43, /* (G) Actor::isInThunderstorm */
     PIER_APROP_IS_FROZEN = 44, /* (G) Actor::isFrozen */
-    PIER_APROP_IS_IN_LOVE = 45, /* (G) unsupported since BDS 1.26.40: Actor::isInLove is gone */
+    PIER_APROP_IS_IN_LOVE = 45, /* (G) Actor::isInLove */
     PIER_APROP_DEATH_TIME = 46, /* (G) Actor::getDeathTime */
     PIER_APROP_HAS_PASSENGER = 47, /* (G) Actor::hasPassenger */
     PIER_APROP_IS_SPRINTING = 48, /* Actor::isSprinting */
@@ -1005,6 +1012,7 @@ enum PierActorNumProp
     PIER_APROP_ENTITY_TYPE = 56, /* Actor::getEntityTypeId, the bits of an entity entry of
                                     registry_list */
     PIER_APROP_CAN_FLY = 57, /* Actor::canFly */
+    PIER_APROP_IS_SURFACE_MOB = 58, /* Surface classification recorded by the spawner. */
 };
 
 /** actor_get_str keys. */
@@ -1013,7 +1021,7 @@ enum PierActorStrProp
     PIER_ASTR_TYPE_NAME = 0, /* Actor::getTypeName */
     PIER_ASTR_NAME_TAG = 1, /* Actor::getNameTag */
     /*  Appended  */
-    PIER_ASTR_SCORE_TAG = 2, /* Actor::getScoreTag */
+    PIER_ASTR_SCORE_TAG = 2, /* Only actors with synchronized Score data. */
     PIER_ASTR_FILTERED_NAME = 3, /* Actor::getFilteredNameTag */
     PIER_ASTR_TAGS = 4, /* Actor::getTags as a JSON array of strings */
     PIER_ASTR_OWNER_ID = 5, /* Actor::getOwnerId as a decimal actor id, -1 when it has none */
@@ -1051,7 +1059,7 @@ enum PierActorAction
     PIER_AACT_STOP_FIRE = 24, /*                       Actor::extinguishFire */
     PIER_AACT_SET_VELOCITY = 25, /* a,b,c=vel             Actor::setVelocity */
     PIER_AACT_APPLY_IMPULSE = 26, /* a,b,c=impulse         Actor::applyImpulse */
-    PIER_AACT_SET_SCORE_TAG = 27, /* sarg=text             Actor::setScoreTag */
+    PIER_AACT_SET_SCORE_TAG = 27, /* sarg=text; fails if the actor has no Score field */
     PIER_AACT_SET_SKIN_ID = 28, /* a=skin id             Actor::setSkinID */
     PIER_AACT_SET_STRENGTH = 29, /* a=strength            Actor::setStrength */
     PIER_AACT_REMOVE_ALL_PASSENGERS = 30, /*                       Actor::removeAllPassengers */
@@ -1087,11 +1095,11 @@ enum PierBlockNumProp
     PIER_BPROP_EXPLOSION_RESISTANCE = 9, /* Block::getExplosionResistance */
     PIER_BPROP_FRICTION = 10, /* Block::getFriction */
     PIER_BPROP_IS_CONTAINER = 11, /* Block::isContainerBlock */
-    PIER_BPROP_IS_DOOR = 12, /* unsupported since BDS 1.26.40: BlockType::isDoorBlock is gone */
+    PIER_BPROP_IS_DOOR = 12, /* BlockProperty::Door */
     PIER_BPROP_IS_FENCE = 13, /* Block::isFenceBlock */
     PIER_BPROP_IS_RAIL = 14, /* Block::isRailBlock */
     PIER_BPROP_IS_SLAB = 15, /* Block::isSlabBlock */
-    PIER_BPROP_IS_STAIR = 16, /* unsupported since BDS 1.26.40: BlockType::isStairBlock is gone */
+    PIER_BPROP_IS_STAIR = 16, /* BlockProperty::Stair */
     PIER_BPROP_IS_WALL = 17, /* Block::isWallBlock */
     PIER_BPROP_IS_CROP = 18, /* Block::isCropBlock */
     PIER_BPROP_IS_UNBREAKABLE = 19, /* Block::isUnbreakable */
@@ -1109,6 +1117,10 @@ enum PierBlockNumProp
     PIER_BPROP_IS_STEM = 31, /* BlockType::isStemBlock */
     PIER_BPROP_CAN_INSTATICK = 32, /* BlockType::canInstatick */
     PIER_BPROP_MAP_COLOR = 33, /* BlockType::getMapColor as 0xRRGGBB */
+    PIER_BPROP_SUPPORTS_TOP = 34, /* Top face supplies any block support. */
+    PIER_BPROP_NETWORK_ID = 35, /* Unsigned network ID of the current block permutation. */
+    PIER_BPROP_RAW_BRIGHTNESS = 36, /* Cell brightness with the current sky darkening applied. */
+    PIER_BPROP_HAS_COMPARATOR_SIGNAL = 37, /* Whether the block provides comparator output. */
 };
 
 /** block_get_str keys. */
@@ -1133,7 +1145,7 @@ enum PierBlockAction
     /*  Appended  */
     PIER_BACT_GET_STATE = 1, /* sarg=state name → out value string  Block::getState */
     PIER_BACT_POP_RESOURCE = 2, /* sarg=item SNBT → pop resource at pos  Block::popResource */
-    PIER_BACT_AS_ITEM = 3, /* → out item SNBT   Block::asItemInstance */
+    PIER_BACT_AS_ITEM = 3, /* Item SNBT. sarg="without_data" omits block actor data. */
 };
 
 /** item_get_num keys (query a transient ItemStack rebuilt from SNBT). */
@@ -1305,27 +1317,17 @@ enum PierSysInfoProp
 /** server_info_str keys. */
 enum PierServerInfoProp
 {
-    PIER_SRV_BDS_VERSION = 0, /* Common::getGameVersionString */
-    /* Protocol the running server speaks, looked up from CurrentGameSemVersion in a
-     * table of versions this host knows. FAILS (returns false) on a version missing
-     * from the table and on any pre-release build, which shares its triple with the
-     * retail one but not its protocol. Treat false as "cannot be determined": a mod
-     * that needs an answer for a newer server reads PIER_SRV_GAME_SEM_VERSION and
-     * carries its own table. The save file's tag is PIER_SRV_LEVEL_PROTOCOL_VERSION,
-     * which answers a different question. */
-    PIER_SRV_PROTOCOL_VERSION = 1,
-    /* LevelData::mNetworkVersion: the protocol the level was last written by. Says how
-     * old the save is, not what the server speaks. */
-    PIER_SRV_LEVEL_PROTOCOL_VERSION = 2,
-    /* "major.minor.patch" of the running build, from CurrentGameSemVersion. Lets a mod
-     * carry its own version→protocol table instead of waiting for a Pier release. */
-    PIER_SRV_GAME_SEM_VERSION = 3,
+    PIER_SRV_BDS_VERSION = 0, /* Version string of the running game. */
+    PIER_SRV_PROTOCOL_VERSION = 1, /* Network protocol of the running host, independent of the save. */
+    PIER_SRV_LEVEL_PROTOCOL_VERSION = 2, /* Network protocol last written to the save. */
+    PIER_SRV_GAME_SEM_VERSION = 3, /* Game version of the running host as major.minor.patch. */
     PIER_SRV_LOADER_VERSION = 4, /* ll::getLoaderVersion, the running LeviLamina */
     PIER_SRV_LEVEL_NAME = 5, /* LevelData::mLevelName, the world name */
     PIER_SRV_IS_HARDCORE = 6, /* LevelData::mIsHardcore, "1" or "0" */
     PIER_SRV_WORLD_START_COUNT = 7, /* LevelData::mWorldStartCount, how many times the world was
                                        opened */
     PIER_SRV_EDUCATION_FEATURES = 8, /* LevelData::mEducationFeaturesEnabled, "1" or "0" */
+    PIER_SRV_CURRENT_SERVER_TICK = 9, /* Decimal tick ID from the authoritative Level::getCurrentServerTick. */
 };
 
 /**
@@ -1376,6 +1378,169 @@ typedef enum PierMoneyEvent
  * any callback returns false.
  */
 typedef bool (*PierMoneyCb)(PierMoneyEvent type, PierStr from, PierStr to, int64_t value);
+
+#define PIER_ENGINE_PUSH 1
+#define PIER_ENGINE_VISIBILITY 2
+#define PIER_ENGINE_CIRCUIT 3
+#define PIER_ENGINE_RECIPIENTS 4
+#define PIER_ENGINE_NETWORKING 5
+#define PIER_ENGINE_PLAYERS 6
+#define PIER_ENGINE_CHUNK_CHOICE 7
+#define PIER_ENGINE_RANDOM_TICKS 8
+#define PIER_ENGINE_PUBLISHER 9
+#define PIER_ENGINE_WAYPOINT_GROUP 10
+#define PIER_ENGINE_WAYPOINT_STYLE 11
+#define PIER_ENGINE_LOCATOR 12
+#define PIER_ENGINE_FRAME 13
+
+/** World-space coordinates carried by engine callbacks. */
+typedef struct PierEngineVec3
+{
+    float x, y, z;
+} PierEngineVec3;
+/** Horizontal chunk coordinates. */
+typedef struct PierChunkPos
+{
+    int32_t x, z;
+} PierChunkPos;
+/** Integer block coordinates. */
+typedef struct PierEngineCell
+{
+    int32_t x, y, z;
+} PierEngineCell;
+/** An entity push. With vector_push set, delta is the applied impulse. Otherwise other is valid. */
+typedef struct PierEnginePush
+{
+    PierActorId owner, other;
+    PierEngineVec3 delta;
+    bool vector_push, owner_is_player, other_is_player, self_only;
+} PierEnginePush;
+/** A visibility query. result is negative before lookup and holds the native answer afterward. */
+typedef struct PierVisibilityQuery
+{
+    int32_t dimension;
+    PierEngineVec3 center, min, max;
+    float result;
+} PierVisibilityQuery;
+/** A pending circuit update and an associated component at target. */
+typedef struct PierCircuitLink
+{
+    PierEngineCell source, target;
+    bool present, pending_add;
+} PierCircuitLink;
+/** A potential packet recipient. Excluded players are omitted before this callback. */
+typedef struct PierPacketRecipient
+{
+    PierActorId actor, player;
+    int32_t dimension, packet_id;
+    uint32_t subclient;
+    bool is_actor, tracking;
+} PierPacketRecipient;
+/** One player iteration or count. dimension is used only during iteration. */
+typedef struct PierPlayerIteration
+{
+    int32_t dimension;
+    bool counting;
+} PierPlayerIteration;
+/** A chunk choice. Source identifies a live source and may be reused after world shutdown.
+ * copy_keys writes up to capacity positions and returns the live map size. next_index draws
+ * from the native generator. Call either function only within this callback on its thread. */
+typedef struct PierChunkChoice
+{
+    uint64_t source, count;
+    void* context;
+    size_t (*copy_keys)(void* context, PierChunkPos* output, size_t capacity);
+    uint64_t (*next_index)(void* context);
+} PierChunkChoice;
+/** action 0 retains engine selection, 1 returns an empty result, 2 resolves a loaded chunk. */
+typedef struct PierChunkSelection
+{
+    int32_t action;
+    PierChunkPos position;
+} PierChunkSelection;
+/** One local block index to prefetch. index packs x, z and y in three four-bit fields. */
+typedef struct PierTickLocation
+{
+    uint32_t subchunk;
+    uint16_t index;
+} PierTickLocation;
+/** A chunk after its spawn callback. The seed is sampled without advancing it. prefetch reads
+ * the supplied local indices in stages. Both the context and function expire on return. */
+typedef struct PierRandomTickAccess
+{
+    uint32_t seed, layers, speed;
+    void* context;
+    void (*prefetch)(void* context, const PierTickLocation* locations, size_t count);
+} PierRandomTickAccess;
+/** A publisher's live or parked chunk. state 0 is outside the view, 1 loading, 2 sendable. */
+typedef struct PierPublishedChunk
+{
+    PierActorId player;
+    PierChunkPos center, position;
+    int32_t dimension, chunk_dimension, state;
+    uint32_t radius;
+    bool parked, view_changed, biome_override;
+} PierPublishedChunk;
+/** The manager's current locator bar and whether a live player still needs a waypoint. */
+typedef struct PierWaypointGroup
+{
+    PierActorId viewer;
+    bool unchanged, missing_player;
+} PierWaypointGroup;
+/** One distance band and its native icon size. A missing upper bound leaves the band open. */
+typedef struct PierWaypointTexture
+{
+    int32_t lower, upper;
+    bool bounded;
+    float width, height;
+} PierWaypointTexture;
+/** A waypoint update for one viewer. Textures are borrowed during the callback. */
+typedef struct PierWaypointView
+{
+    PierActorId viewer;
+    float distance;
+    bool visible;
+    const PierWaypointTexture* textures;
+    size_t count;
+} PierWaypointView;
+/** action 0 preserves native behavior, 1 clears the texture, 2 selects index. When handled,
+ * visibility is applied and the selected texture supplies the icon size. */
+typedef struct PierWaypointStyle
+{
+    int32_t action;
+    size_t index;
+    bool visible;
+} PierWaypointStyle;
+/** kind 0 has no entry, 1 is a hidden entry, 2 contains a position. */
+typedef struct PierSentLocation
+{
+    int32_t kind;
+    PierEngineVec3 position;
+} PierSentLocation;
+/** Locator phases are 0 check, 1 hide, 2 hide complete and 3 gameplay user removed.
+ * The last two carry no callable context. For a pair, should_send runs the native movement
+ * test and run calls the native action once with an isolated sent-position entry. It restores
+ * the original sent map before returning the new entry. All pointers expire on return. */
+typedef struct PierLocatorPair
+{
+    int32_t phase, viewer_dimension, observed_dimension;
+    uint64_t sender;
+    PierActorId viewer, observed;
+    bool has_data, spectator, has_position;
+    void* context;
+    bool (*should_send)(void* context, const PierSentLocation* previous);
+    bool (*run)(void* context, const PierSentLocation* previous, PierSentLocation* result);
+} PierLocatorPair;
+/** Frame boundaries use a monotonic clock. phase 0 starts an update, 1 starts a world tick,
+ * 2 completes it and 3 ends the update. A frame with zero ticks has only phases 0 and 3. */
+typedef struct PierFrameBoundary
+{
+    uint64_t frame, time_ns;
+    uint32_t phase;
+} PierFrameBoundary;
+/** Synchronous engine callback. Input and decision types are selected by engine_listen.
+ * All objects and nested functions are borrowed for the dynamic extent of this call. */
+typedef void (*PierEngineCb)(void* user, const void* input, void* decision);
 
 /** registry_list kinds: which of the engine's registries to list. */
 #define PIER_REGISTRY_BLOCKS 0   /* every block type */
@@ -1681,7 +1846,8 @@ typedef struct PierApi
      *   {overloads:[[{name:"target",kind:"player",optional:0b},…],…]}
      * kinds: int|bool|float|string|enum|soft_enum|actor|player|block_pos|vec3|
      *        raw_text|message|json|item|block_name|effect|actor_type|command|
-     *        relative_float|file_path (enum/soft_enum also need "enum":"Name").
+     *        relative_float|file_path|dimension (enum/soft_enum also need "enum":"Name").
+     * A dimension yields its numeric ID. A literal uses kind "text" and a "text" field.
      * The callback's `args` receives the parse result as SNBT
      *   {overload:N, args:{<name>:…}}   and `origin_name` becomes origin SNBT
      *   {name,type,dim,x,y,z}.
@@ -1945,10 +2111,12 @@ typedef struct PierApi
     /*  Item: enchants, matching, NBT (dedicated fns)  */
     /** SNBT [{id, level},…] */
     bool (*item_get_enchants)(PierStr item_snbt, void* ctx, PierStrSink sink);
-    /** enchants_snbt = [{id, level},…]; out = new item SNBT. NULL on every
-     *  current host: writing enchantments is not implemented, and
-     *  item_get_enchants is the read side. */
+    /** Replace the enchantments on a snapshot. Input is [{id,level},…], with
+     *  unique names or numeric IDs and positive vanilla levels. An empty list
+     *  clears the set. On failure no output is emitted. */
     bool (*item_set_enchants)(PierStr item_snbt, PierStr enchants_snbt, void* ctx, PierStrSink out);
+    /** Compares two item snapshots with Bedrock's matchesItem, ignoring stack count. Returns
+     *  false for an unreadable snapshot or a mismatch. Server thread only. */
     bool (*item_matches)(PierStr a, PierStr b);
     bool (*item_get_user_data)(PierStr item_snbt, void* ctx, PierStrSink sink);
 
@@ -1960,8 +2128,9 @@ typedef struct PierApi
     /** SNBT {sleeping, total_players, active_sleeping} */
     bool (*level_get_sleep_status)(void* ctx, PierStrSink sink);
     bool (*level_update_weather)(float rain_level, int32_t rain_time, float lightning_level, int32_t lightning_time);
-    /** SNBT {nodes:[{x,y,z},…], reached:1b/0b}. NULL on every current host:
-     *  pathfinding is not implemented. */
+    /** Preview a route without moving the actor. SNBT {nodes:[{x,y,z},…],
+     *  reached:1b/0b}; partial or empty routes report false in reached.
+     *  The slot itself returns false for actors without navigation. */
     bool (*level_find_path)(PierActorId id, int32_t x, int32_t y, int32_t z, void* ctx, PierStrSink sink);
 
     /*  Packet interception, appended and struct_size-gated.
@@ -2349,16 +2518,15 @@ typedef struct PierApi
 
     /** Spawn an entity from full NBT (the inverse of actor_snapshot). When
      *  use_pos is true, (x,y,z) overrides the Pos tag; the UniqueID is
-     *  reassigned by the engine and returned via out.
-     *  NULL on every current host: the engine helper that gives a loaded
-     *  actor a fresh UniqueID is inlined, and reusing the snapshot's own id
-     *  makes the engine treat two actors as one. */
+     *  reassigned by the engine and returned via out. */
     bool (*edit_spawn_entity_nbt)(
         int32_t dim, PierStr snbt, bool use_pos, double x, double y, double z,
         PierActorId* out);
 
     /** Ray trace yielding the BLOCK coordinate and hit face:
-     *  {type, block:[x,y,z], facing, pos:[x,y,z], entity}. */
+     *  {type, block:[x,y,z], facing, pos:[x,y,z], entity}. Type is 0 for a block,
+     *  1 for an actor, 2 for an out-of-range actor, or 3 for a miss. On block hits, new hosts
+     *  also supply block_name. */
     bool (*edit_trace_ray)(
         PierActorId id, float max_dist, bool include_actors, bool include_blocks, void* ctx,
         PierStrSink sink);
@@ -2447,41 +2615,9 @@ typedef struct PierApi
      */
     void (*md_list_dimensions)(void* ctx, PierStrSink sink);
 
-    /**
-     * Delete every save-file key belonging to one chunk, so the engine
-     * regenerates it from the generator on next load.
-     *
-     * Restoring an area by writing every cell with set_block is the wrong
-     * approach: a 32x32 plot times the world height is hundreds of thousands of
-     * cells and as many FFI crossings, and it still misses things, because block
-     * entities, actors and pending ticks (redstone, crop growth) are not block
-     * data. After such a rewrite the chests are still there and the redstone is
-     * still running.
-     *
-     * Erasing the save keys has neither problem: one forEachKeyWithPrefix yields
-     * every key of the chunk (all tags, all subchunks, actors, block entities,
-     * pending ticks), one pass deletes them, and the engine regenerates from the
-     * generator on next load.
-     *
-     * Key shape: a BDS chunk key is prefixed with
-     * <chunkX:i32 LE><chunkZ:i32 LE>, followed by <dimension:i32 LE> outside the
-     * overworld. After the prefix come a tag byte and a subchunk index, which
-     * this slot does not interpret; deleting everything with the prefix is
-     * exactly "everything in this chunk".
-     *
-     * The chunk must be unloaded. A loaded chunk has a LevelChunk in memory that
-     * the engine writes back on unload, recreating the deleted keys verbatim, so
-     * the deletion is silently undone. The caller is responsible for getting the
-     * chunk unloaded first (move players away, wait for it to leave tick range).
-     * This slot does not do that: deciding who is nearby and when unloading is
-     * acceptable needs the caller's domain knowledge, which this layer must not
-     * have.
-     *
-     * @return number of keys deleted; -1 if the save layer is unavailable. 0 is
-     *         a normal result, meaning that chunk was never generated.
-     *
-     * Pure append: PIER_ABI_VERSION is unchanged, struct_size is the gate.
-     */
+    /** Delete the persisted keys of one unloaded chunk. Returns the number of
+     *  deleted keys, zero for an absent chunk, or -1 if the chunk is loaded
+     *  or storage is unavailable. */
     int32_t (*level_delete_chunk_keys)(int32_t dim, int32_t chunk_x, int32_t chunk_z);
 
     /**
@@ -2521,19 +2657,9 @@ typedef struct PierApi
      */
     uint64_t (*player_conn_id)(PierPlayerSel who);
 
-    /**
-     * List every save-file key belonging to one chunk. One callback per key.
-     *
-     * Listing and deleting are two slots: the host accumulates no container of
-     * keys across a call, so the caller keeps the keys it wants and deletes each
-     * through level_delete_key. A host-side string container held across the
-     * engine's virtual calls is the shape that corrupts the heap here.
-     *
-     * Keys are binary and contain 0 bytes, hence PierStr with an explicit length
-     * rather than a C string.
-     *
-     * @return how many keys were reported; -1 if the save layer is unavailable.
-     */
+    /** Report each full binary save key for one chunk and dimension. The
+     *  view is borrowed for the duration of the sink call. Returns the number
+     *  of keys reported, or -1 if the save layer is unavailable. */
     int32_t (*level_chunk_keys)(int32_t dim, int32_t chunk_x, int32_t chunk_z, void* ctx, PierStrSink sink);
 
     /**
@@ -3030,6 +3156,234 @@ typedef struct PierApi
      *  containing {name:"mod_name",version:"1.0.0",dir:"C:/BDS/mods/mod_name"}.
      *  Returns false for a null sink. */
     bool (*list_loaded_mods)(void* ctx, PierStrSink sink);
+
+    /* World snapshots. Server thread. A successful call sinks one UTF-8 JSON value.
+     * False indicates an unavailable world or chunk, invalid arguments, or a null sink.
+     * Chunk queries never load a chunk. The snapshot is independent of later world changes. */
+
+    /** The next scheduled or random block ticks in a loaded chunk, in heap order, including removed
+     * entries. Each JSON entry has pos, block, due, priority and removed. */
+    bool (*chunk_ticks)(int32_t dim, int32_t chunk_x, int32_t chunk_z, bool random, void* ctx, PierStrSink sink);
+
+    /** Structure spawn positions and structure-piece boxes in one loaded chunk. The JSON fields are
+     * spawn_positions and pieces. Box corners are inclusive block coordinates. */
+    bool (*chunk_structures)(int32_t dim, int32_t chunk_x, int32_t chunk_z, void* ctx, PierStrSink sink);
+
+    /** The live circuit component at a loaded block, or JSON null for no component. Includes its
+     * flags, upstream sources and associated positions. */
+    bool (*circuit_component)(int32_t dim, int32_t x, int32_t y, int32_t z, void* ctx, PierStrSink sink);
+
+    /** Block positions of the active redstone components in one loaded chunk. */
+    bool (*chunk_circuits)(int32_t dim, int32_t chunk_x, int32_t chunk_z, void* ctx, PierStrSink sink);
+
+    /** One village by UUID, or JSON null if it no longer exists. Contains raid_bounds, dwellers and
+     * points_of_interest including owner links. */
+    bool (*village_details)(int32_t dim, PierStr uuid, void* ctx, PierStrSink sink);
+
+    /** The portal manager records as an array of {dimension, pos, span, x_step, z_step}. */
+    bool (*portal_records)(void* ctx, PierStrSink sink);
+
+    /** Reads the engine simulation timer scale and remaining stepping ticks on the server
+     * thread. */
+    bool (*simulation_clock)(float* scale, float* stepping);
+
+    /** Sets the engine simulation multiplier. Zero stops simulation time. The pause switch is
+     * independent. */
+    bool (*simulation_set_scale)(float scale);
+
+    /** Sets the engine simulation pause switch. */
+    bool (*simulation_set_paused)(bool paused);
+
+    /** Replaces the simulation timer stepping count with a positive number of ticks. */
+    bool (*simulation_step)(int32_t ticks);
+
+    /** Sends one SimTimeScale level event to the selected player. The server timer and abilities
+     * are unchanged. */
+    bool (*player_send_time_scale)(PierPlayerSel player, float scale);
+
+    /** Refreshes natural spawning counters for a loaded chunk and sinks one JSON snapshot with
+     * surface and underground counts and caps. */
+    bool (*spawn_density)(int32_t dim, int32_t chunk_x, int32_t chunk_z, void* ctx, PierStrSink sink);
+
+    /** Evaluates biome spawn rules at this ground block. Sinks JSON null for a column without a
+     * matching spawn floor. */
+    bool (*spawn_conditions)(int32_t dim, int32_t x, int32_t y, int32_t z, void* ctx, PierStrSink sink);
+
+    /** Replaces the seven natural spawning caps for one side of a dimension. Fractional engine
+     * caps are preserved. Refused while a mod owns an override for this pool. */
+    bool (*spawn_set_density_caps)(int32_t dim, bool surface, const float* caps, size_t count);
+
+    /** Creates a group from a JSON array of line, box, arrow, cylinder or text primitives. Zero
+     * indicates failure. The calling mod owns the group. */
+    uint64_t (*draw_geometry)(PierModHandle mod, int32_t dim, PierStr shapes);
+
+    /** Removes a geometry group owned by the caller and all of its primitives. Remaining groups
+     * are removed on mod unload. */
+    bool (*remove_geometry)(PierModHandle mod, uint64_t id);
+
+    /** Starts a profile window with per-tick times, chunk and queue attribution, actor names and
+     * subsystem totals. Consumes the same report as profile_take. */
+    bool (*profile_begin_detailed)(uint32_t ticks);
+
+    /** Overrides the maximum entries drained per block queue call. A nonnegative limit has one
+     * owner. Pass -1 to restore vanilla or unload the owner. */
+    bool (*set_block_tick_limit)(PierModHandle mod, int32_t limit);
+
+    /** Starts or stops collecting completed Nether and End decoration passes for this mod.
+     * Worker threads only record owned data. Stopping discards unread passes. */
+    bool (*decoration_watch)(PierModHandle mod, bool enable);
+
+    /** Drains completed decoration batches as one JSON array on the server thread. Each includes
+     * dimension, chunk, saved neighbors and feature placements in order. After 4096 unread
+     * passes, a failed read discards the incomplete window and collection resumes. */
+    bool (*decoration_take)(PierModHandle mod, void* ctx, PierStrSink sink);
+
+    /** Reads the storage-backed saved flag without loading or generating the chunk. */
+    bool (*chunk_saved)(int32_t dim, int32_t chunk_x, int32_t chunk_z, bool* saved);
+
+    /** Sends a client-only game mode. Pass -1 to restore the authoritative mode and
+     * resynchronize abilities. */
+    bool (*player_view_mode)(PierPlayerSel player, int32_t mode);
+
+    /** Shows a client-only replica of the source to the viewer with fresh identities, current
+     * appearance and skin. Returns a mod-owned handle, zero on failure. */
+    uint64_t (*player_create_replica)(PierModHandle mod, PierPlayerSel viewer, PierPlayerSel source);
+
+    /** Removes a replica created by this mod. A disconnected viewer also releases the handle. */
+    bool (*player_remove_replica)(PierModHandle mod, uint64_t id);
+
+    /** Evaluates the tool definition against a concrete block and the supplied stack context on
+     * the server thread. */
+    bool (*item_mining_speed)(PierStr tool, PierStr stack, int32_t dim, int32_t x, int32_t y, int32_t z, float* speed);
+
+    /** Attempts an explicit natural herd at or below a loaded block. Applies biome, herd and
+     * density rules without the natural player-distance exclusion. Returns the identifiers of
+     * spawned mobs. */
+    bool (*spawn_cluster)(int32_t dim, int32_t x, int32_t y, int32_t z, uint32_t global_cap, void* ctx, PierStrSink sink);
+
+    /** Overrides the natural global spawning limit after each mob-count update. Pass -1 or
+     * unload the owner to restore the vanilla budget. */
+    bool (*spawn_set_global_cap)(PierModHandle mod, int32_t cap);
+
+    /** Replaces the block at a loaded position and retains its compatible block actor. Refuses
+     * an incompatible replacement before changing the cell. */
+    bool (*replace_block_preserving_entity)(int32_t dim, int32_t x, int32_t y, int32_t z, PierStr block, int32_t flags);
+
+    /** Last server tick duration recorded by the engine profiler, in nanoseconds. */
+    uint64_t (*last_server_tick_ns)(void);
+
+    /** Spawns one mob above a loaded floor position with the natural-spawn flag. The engine's
+     * aquatic spawn pools use the block corner. Other pools use a 0.49 offset on X and Z.
+     * Returns the new actor ID through out or false if the mob cannot be created. */
+    bool (*spawn_natural_mob)(int32_t dim, PierStr type_name, int32_t x, int32_t y, int32_t z, PierActorId* out);
+
+    /** Applies selected entries of a seven-float spawning pool on dimension initialization and
+     * immediately if already loaded. Each bit selects one category. A zero mask restores the
+     * original caps, as does unloading the owning mod. A different owner is refused. */
+    bool (*spawn_override_caps)(PierModHandle mod, int32_t dim, bool surface, uint32_t mask, float const* caps);
+    /** Queues a mod-owned task on the current dedicated or integrated server thread. Callable
+     * from either game thread. Returns zero if no local server exists. The ticket can be
+     * canceled with schedule_cancel, and cannot execute in a later server instance. */
+    uint64_t (*schedule_on_server_for)(PierModHandle mod, PierTaskCb cb, void* user);
+    /** Opens a database under this mod's data directory for the current world. Returns NULL
+     * without an active local world or when the relative path cannot be opened. The caller
+     * closes the handle with kvdb_close. Call from the server thread. */
+    PierKvDbHandle (*kvdb_open_world)(PierModHandle mod, PierStr path, bool create_if_missing);
+    /** Starts detailed sampling for 1 to 12000 server ticks. A busy sampler or an invalid window
+     * returns false. If omit_first_chunk_spawn is true, the first spawner call in each sampled
+     * chunk tick is skipped and block work is timed from that call to the next queue drain.
+     * Normal spawning resumes at the end of the window or on caller unload. A completed
+     * report includes queue_peaks with dim, x, z and entries for the first pending block.
+     * Read the result with profile_take on the server thread. */
+    bool (*profile_begin_detailed_with)(PierModHandle mod, uint32_t ticks, bool omit_first_chunk_spawn);
+    /** Lists the [x,y,z] positions returned by the block source for a world-space search box.
+     * The engine can include positions outside the box from the same chunks. Its order is kept
+     * and preserved entities are excluded. The synchronous sink receives an array, empty for no
+     * matches. Returns false for an unloaded dimension, invalid bounds or an absent sink. */
+    bool (*block_entities_in_box)(int32_t dim, double min_x, double min_y, double min_z, double max_x, double max_y, double max_z, void* ctx, PierStrSink sink);
+
+    /** Formats a live tag for display in chat, with engine colors and indentation. Server thread.
+     * source 0 reads block serialization, 1 reads its block entity at (dim,x,y,z), 2 saves actor,
+     * and 3 saves that player's selected item. Only block sources use the coordinates.
+     * path is a JSON array of compound keys (strings) and list indices (unsigned integers);
+     * [] selects the whole tag. The synchronous sink receives the text once. Returns false for
+     * an unavailable source, a missing or invalid path, a failed save or an absent sink. */
+    bool (*nbt_display)(int32_t source, PierActorId actor, int32_t dim, int32_t x, int32_t y, int32_t z, PierStr path, void* ctx, PierStrSink sink);
+    /** Traces the actor's line of sight against blocks whose material is not liquid.
+     * When include_actors is true, actors can be hit before the first matching block.
+     * Returns the same hit record as edit_trace_ray. A miss is a successful query.
+     * Server thread; returns false for a missing actor or sink, or an invalid distance. */
+    bool (*actor_trace_without_liquids)(PierActorId actor, float max_dist, bool include_actors, void* ctx, PierStrSink sink);
+    /** Collects every completed decoration pass for this mod until drained or stopped.
+     * Retained memory grows with pending passes. Read them with decoration_take and stop with
+     * decoration_watch(mod, false). Returns false if this mod already has a watch. */
+    bool (*decoration_watch_all)(PierModHandle mod);
+    /** Uses the local client registry with the arguments and return value of
+     * register_command. Client thread. */
+    bool (*client_register_command)(
+        PierModHandle mod,
+        PierStr name,
+        PierStr description,
+        int32_t permission,
+        PierCommandCb cb,
+        void* user
+    );
+    /** Uses the local client registry with the arguments and return value of
+     * register_command_ex. Client thread. */
+    bool (*client_register_command_ex)(
+        PierModHandle mod,
+        PierStr name,
+        PierStr description,
+        int32_t permission,
+        PierStr overloads_snbt,
+        PierCommandCb cb,
+        void* user
+    );
+    /** Uses the local client registry with the arguments and return value of
+     * register_command_enum. Client thread. */
+    bool (*client_register_command_enum)(PierStr name, PierStr values_snbt);
+    /** Uses the local client registry with the arguments and return value of
+     * register_command_soft_enum. Client thread. */
+    bool (*client_register_command_soft_enum)(PierStr name, PierStr values_snbt);
+    /** Uses the local client registry with the arguments and return value of
+     * update_command_soft_enum. Client thread. */
+    bool (*client_update_command_soft_enum)(PierStr name, int32_t op, PierStr values_snbt);
+    /** Claims one engine interception point until unlisten or unload. Zero means unavailable
+     * or busy. Each point has one owner. Unhandled calls use the engine. Point, input and
+     * decision types are 1 push (PierEnginePush, bool allow), 2 visibility
+     * (PierVisibilityQuery, float override), 3 circuit (PierCircuitLink, bool keep), 4
+     * recipients (PierPacketRecipient, bool include), 5 networking (uint64_t policy identity,
+     * bool defer within this batch), 6 player iteration (PierPlayerIteration, bool use
+     * validated snapshot), 7 chunk choice (PierChunkChoice, PierChunkSelection), 8 random
+     * tick (PierRandomTickAccess, no decision), 9 publication (PierPublishedChunk, bool
+     * park), 10 waypoint group (PierWaypointGroup, bool run), 11 waypoint style
+     * (PierWaypointView, PierWaypointStyle), 12 locator (PierLocatorPair, bool skip), and 13
+     * frame (PierFrameBoundary, no decision). Native engine threads may invoke callbacks
+     * concurrently. Use only the borrowed operations off the server thread. */
+    uint64_t (*engine_listen)(PierModHandle mod, int32_t point, PierEngineCb callback, void* user);
+    /** Releases an owned engine registration. In-flight callbacks may complete. Returns false
+     * for an unknown ID. */
+    bool (*engine_unlisten)(PierModHandle mod, uint64_t id);
+    /** Reads both native cache entry limits. Returns false when the host cannot identify both
+     * limits. */
+    bool (*chunk_cache_limits)(uint32_t* blending, uint32_t* existence);
+    /** Overrides both limits together. Restore releases the owner and reinstates the previous
+     * limits. Returns false for unavailable limits, a conflicting owner or an invalid
+     * request. */
+    bool (*chunk_cache_override)(PierModHandle mod, uint32_t blending, uint32_t existence, bool restore);
+    /** Reads the async worker pool backlog threshold in seconds. Returns false without a live
+     * pool. */
+    bool (*worker_backlog)(float* seconds);
+    /** Sets a finite nonnegative backlog threshold or restores the owned override. Unload
+     * releases ownership. Returns false if the pool or ownership is unavailable. */
+    bool (*worker_backlog_override)(PierModHandle mod, float seconds, bool restore);
+    /** Lists entity tracker keys as JSON pairs of map ID and actor ID. Returns false without
+     * a server level or sink. */
+    bool (*map_entity_trackers)(void* ctx, PierStrSink sink);
+    /** Removes matching entity tracker keys through the map data manager. With single_map
+     * set, searches only map_id. Returns the count removed or -1 when the level is
+     * unavailable. */
+    int64_t (*map_remove_entity_trackers)(PierActorId actor, bool single_map, int64_t map_id);
 } PierApi;
 
 /**

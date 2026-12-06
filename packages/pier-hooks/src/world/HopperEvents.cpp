@@ -1,86 +1,90 @@
-/** hooks/world/HopperEvents.cpp: "HopperTransferEvent", fired on every slot
- * write of a hopper through HopperBlockActor::setItem, which is every moment an
- * item enters or leaves one. The payload carries the stack before and after and
- * a subscriber computes the difference itself, where an increase means an
- * inflow. There is no dimension field, because the scope of setItem holds no
- * BlockSource, and an observer keys on the position it registered. The lifetime
- * rules are in hook_events.h. */
+/** Hopper inventory changes and item consumption during an active transfer. */
 #include "pier/hooks/hook_events.h"
 
-#include <atomic>
 #include <string>
 
+#include "ll/api/base/ScopedValue.h"
 #include "ll/api/memory/Hook.h"
 
+#include "mc/deps/shared_types/legacy/ContainerType.h"
 #include "mc/world/Container.h"
 #include "mc/world/item/ItemStack.h"
 #include "mc/world/level/BlockPos.h"
-#include "mc/world/level/block/actor/BlockActorType.h"
+#include "mc/world/level/BlockSource.h"
 #include "mc/world/level/block/actor/HopperBlockActor.h"
+#include "mc/world/level/dimension/DimensionType.h"
 
-#include "pier/support/log.h"
 #include "pier/support/snbt.h"
 
 namespace pier::hooks {
 namespace {
 HookEventDef &hopperDef(); // Forward declaration, used by the hook body
 
+extern HookEventDef write;
+struct Transfer {
+  Hopper *hopper;
+  BlockSource *region;
+  int face;
+};
+thread_local Transfer *transfer = nullptr;
+LL_TYPE_INSTANCE_HOOK(HopperMoveHook, ll::memory::HookPriority::Normal, Hopper,
+                      &Hopper::_tryMoveItems, bool, BlockSource &region,
+                      Container &container, Vec3 const &pos, int face,
+                      bool push) {
+  if (!write.live())
+    return origin(region, container, pos, face, push);
+  Transfer here{this, &region, face};
+  ll::ScopedValue scope(transfer, &here);
+  return origin(region, container, pos, face, push);
+}
+
 LL_TYPE_INSTANCE_HOOK(HopperSetItemHook, ll::memory::HookPriority::Normal,
                       HopperBlockActor, &HopperBlockActor::$setItem, void,
                       int slot, ::ItemStack const &item) {
   auto &def = hopperDef();
-  if (!def.live()) {
+  if (!def.live() && (!write.live() || !transfer)) {
     origin(slot, item); // Installed but idle
     return;
   }
 
-  // This guard must run before any virtual dispatch through this->. The body of
-  // Container::setItem is trivial and the MSVC ICF very likely folds it onto
-  // the same address as the identically shaped setItem of a chest or a furnace,
-  // so this detour is entered for those block entities too. this is then a
-  // ChestBlockActor*, a virtual call through it reads the vptr at the hopper's
-  // Container subobject offset, and jumping through that garbage vptr crashes
-  // on DEP. mType is a plain field of BlockActor, means the same for every
-  // block entity, and stays safe under folding.
-  if (this->mType != ::BlockActorType::Hopper) {
-    // The discriminator. If the crash really came from ICF folding, this
-    // fires for chests and furnaces, which means the guard fixed it. If the
-    // this-adjustor did not match, getType() reads garbage, this fires with a
-    // meaningless value while the counter receives no events, which means the
-    // hook point has to change.
-    static std::atomic<bool> logged{false};
-    if (!logged.exchange(true)) {
-      hostLogger().debug(
-          "[hooks/HopperEvents] the guard refused a non-hopper block entity "
-          "(getType={}); that is expected under ICF folding, and a counter "
-          "that "
-          "stays empty means the hook point has to change",
-          static_cast<int>(this->mType));
-    }
-    origin(slot, item);
-    return;
-  }
-  if (slot < 0 || slot >= 5) // A hopper has exactly 5 slots; hardened anyway
-  {
-    origin(slot, item);
-    return;
+  // The virtual entry receives the Container base subobject.
+  auto *hopper = thisFor<Container>();
+  if (hopper->mContainerType != SharedTypes::Legacy::ContainerType::Hopper ||
+      slot < 0 || slot >= 5) {
+    return origin(slot, item);
   }
 
-  // Read the state before the write, let the write happen, then report.
+  auto const &pos = hopper->getPosition();
+  bool consume = false;
+  if (write.live() && transfer &&
+      transfer->hopper == static_cast<Hopper *>(hopper) && !item.isNull()) {
+    auto payload =
+        "{\"dim\":" +
+        snbtNum(static_cast<int>(transfer->region->getDimensionId())) +
+        ",\"x\":" + snbtNum(pos.x) + ",\"y\":" + snbtNum(pos.y) +
+        ",\"z\":" + snbtNum(pos.z) + ",\"face\":" + snbtNum(transfer->face) +
+        ",\"slot\":" + snbtNum(slot) + ",\"count\":" + snbtNum(item.mCount) +
+        ",\"item\":\"" + snbtEscape(item.getTypeName()) +
+        "\",\"custom_name\":\"" + snbtEscape(item.getCustomName()) +
+        "\",\"display_name\":\"" + snbtEscape(item.getName()) + "\"}";
+    consume = dispatchHookAction(write, payload) == "consume";
+  }
+  auto const &replacement = consume ? ItemStack::EMPTY_ITEM() : item;
+  if (!def.live())
+    return origin(slot, replacement);
   int oldCount = 0;
   std::string oldName;
   {
-    // $getItem is the non-virtual implementation and skips the vtable.
-    ItemStack const &prev = this->$getItem(slot);
+    ItemStack const &prev = hopper->mItems[slot];
     oldCount = prev.mCount;
     if (oldCount > 0)
       oldName = prev.getTypeName();
   }
-  origin(slot, item);
+  origin(slot, replacement);
 
-  int newCount = item.mCount;
-  std::string newName = newCount > 0 ? item.getTypeName() : std::string{};
-  BlockPos const &pos = this->mPosition.get();
+  ItemStack const &now = hopper->mItems[slot];
+  int newCount = now.mCount;
+  std::string newName = newCount > 0 ? now.getTypeName() : std::string{};
 
   std::string snbt =
       "{\"eventId\":\"HopperTransferEvent\""
@@ -92,8 +96,17 @@ LL_TYPE_INSTANCE_HOOK(HopperSetItemHook, ll::memory::HookPriority::Normal,
   dispatchHookEvent(def, snbt);
 }
 
-HookEventDef gDef{"HopperTransferEvent",
-                  [] { return HopperSetItemHook::hook() == 0; }};
+bool installSlotWrite() {
+  static bool installed = false;
+  if (!installed)
+    installed = HopperSetItemHook::hook() == 0;
+  return installed;
+}
+HookEventDef gDef{"HopperTransferEvent", installSlotWrite};
+HookEventDef write{"HopperSlotWriteEvent", [] {
+                     return installSlotWrite() && HopperMoveHook::hook() == 0;
+                   }};
+HookEventRegistrar regWrite{write};
 HookEventDef &hopperDef() { return gDef; }
 
 HookEventRegistrar gReg{gDef};

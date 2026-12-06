@@ -1,17 +1,23 @@
-/** runtime/data/NbtApi.cpp: binary NBT encoding and decoding.
- *
- * The whole SNBT object model lives on the SDK side. Only the binary format
- * needs the engine codec, so these two calls are all that cross the boundary.
- */
+/** Binary NBT codecs and chat display of live tags. */
 #include <string>
 #include <string_view>
 
-#include "mc/deps/nbt/CompoundTag.h"
+#include "mc/deps/nbt/CompoundTagVariant.h"
+#include "mc/world/actor/player/Player.h"
+#include "mc/world/item/ItemStack.h"
+#include "mc/world/item/SaveContextFactory.h"
+#include "mc/world/level/BlockSource.h"
+#include "mc/world/level/block/Block.h"
+#include "mc/world/level/block/actor/BlockActor.h"
+#include "mc/world/level/dimension/Dimension.h"
+#include "nlohmann/json.hpp"
+#include "pier/api/bridge.h"
 
 #include "sdk/abi.h"
 
 #include "pier/host/spi.h"
 #include "pier/support/guard.h"
+#include "pier/support/snbt.h"
 #include "pier/support/str.h"
 
 namespace pier::api_impl {
@@ -45,18 +51,81 @@ bool api_nbt_binary_to_snbt(uint8_t const *data, size_t len, int32_t fmt,
     auto tag = CompoundTag::fromNetworkNbt(std::string{view});
     if (!tag)
       return false;
-    sink(ctx, ps(tag->toSnbt(SnbtFormat::Minimize)));
+    sink(ctx, ps(wireSnbt(*tag)));
     return true;
   }
   auto tag = CompoundTag::fromBinaryNbt(view, /*isLittleEndian*/ true);
   if (!tag)
     return false;
-  sink(ctx, ps(tag->toSnbt(SnbtFormat::Minimize)));
+  sink(ctx, ps(wireSnbt(*tag)));
   return true;
   PIER_API_GUARD_END
 }
 
+bool displayTag(Tag const &root, nlohmann::json const &path, void *ctx, PierStrSink sink) {
+  auto const *tag = &root;
+  for (auto const &part : path) {
+    if (part.is_string() && tag->getId() == Tag::Compound) {
+      auto const &fields = tag->as<CompoundTag>().mTags;
+      auto it = fields.find(part.get_ref<std::string const &>());
+      if (it == fields.end())
+        return false;
+      tag = &it->second.get();
+    } else if (part.is_number_unsigned() && tag->getId() == Tag::List) {
+      auto const &list = tag->as<ListTag>();
+      auto index = part.get<uint64_t>();
+      if (index >= list.size() || !list[index])
+        return false;
+      tag = list[index].get();
+    } else {
+      return false;
+    }
+  }
+  sink(ctx, ps(tag->toSnbt(SnbtFormat::PrettyChatPrint)));
+  return true;
+}
+
+bool api_nbt_display(int32_t source, PierActorId id, int32_t dim, int32_t x, int32_t y,
+                     int32_t z, PierStr route, void *ctx, PierStrSink sink) {
+  PIER_API_GUARD_BEGIN
+  if (!sink || !route.ptr || !route.len)
+    return false;
+  auto path = nlohmann::json::parse(sv(route), nullptr, false);
+  auto *level = bridge::serverLevelReady();
+  if (!path.is_array() || !level)
+    return false;
+  CompoundTag saved;
+  if (source == 0 || source == 1) {
+    auto dimension = bridge::loadedDimension(dim, level);
+    if (!dimension)
+      return false;
+    auto &region = dimension->getBlockSourceFromMainChunkSource();
+    BlockPos pos{x, y, z};
+    if (!region.getChunkAt(pos))
+      return false;
+    if (source == 0)
+      return displayTag(region.getBlock(pos).mSerializationId.get(), path, ctx, sink);
+    auto *entity = region.getBlockEntity(pos);
+    if (!entity || !entity->save(saved, *SaveContextFactory::createCloneSaveContext()))
+      return false;
+  } else {
+    auto *actor = bridge::resolveActor(id, level);
+    if (!actor)
+      return false;
+    if (source == 3 && actor->isPlayer()) {
+      auto item = static_cast<Player *>(actor)->getSelectedItem().save(
+          *SaveContextFactory::createCloneSaveContext());
+      return item && displayTag(*item, path, ctx, sink);
+    }
+    if (source != 2 || !actor->save(saved))
+      return false;
+  }
+  return displayTag(saved, path, ctx, sink);
+  PIER_API_GUARD_END
+}
+
 void fill(PierApi &api) {
+  api.nbt_display = &api_nbt_display;
   api.nbt_snbt_to_binary = &api_nbt_snbt_to_binary;
   api.nbt_binary_to_snbt = &api_nbt_binary_to_snbt;
 }

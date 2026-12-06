@@ -8,6 +8,7 @@
  * and each slot degrades on its own null level check.
  */
 #include <cctype>
+#include <limits>
 #include <string>
 #include <string_view>
 #include <variant>
@@ -22,6 +23,7 @@
 #include "mc/common/StringConstants.h"
 #include "mc/deps/core/sem_ver/SemVersionConstant.h"
 #include "mc/world/level/Level.h"
+#include "mc/world/level/Tick.h"
 #include "mc/world/level/LevelSeed64.h"
 #include "mc/world/level/storage/GameRule.h"
 #include "mc/world/level/storage/GameRuleId.h"
@@ -219,48 +221,18 @@ bool api_game_rule_set(PierStr name, PierStr value) {
   PIER_API_GUARD_END
 }
 
-/** major.minor.patch of a BDS build to the network protocol it speaks.
- *
- * Matched on the exact triple: Bedrock bumps the protocol on patch releases, so
- * major.minor would answer from the wrong end of a release line.
- *
- * An unlisted version fails the slot. Do not interpolate and do not take the
- * nearest row: a nearly right protocol is a client that nearly connects, and
- * that surfaces as a handshake error with nothing pointing back here.
- * PIER_SRV_GAME_SEM_VERSION lets a mod carry its own table instead of waiting
- * on this one.
- */
-bool protocolForGameVersion(int major, int minor, int patch, int32_t *out) {
-  struct Row {
-    int major;
-    int minor;
-    int patch;
-    int32_t protocol;
-  };
-  // Rows come from a server's own startup banner, never from a published
-  // table: 1.26.40 was entered as 2169 from one of those, and a consumer
-  // mapped it back and announced the server as 1.26.45 on a clean boot.
-  // 2168 is reported to cover 1.26.40 through 1.26.44 and 2169 to be 1.26.45,
-  // but only 1.26.40 is listed, because only it has been seen on a banner
-  // here and a second-hand range is the evidence that produced the bad row.
-  static constexpr Row kKnown[] = {
-      {1, 26, 40, 2168},
-  };
-  for (auto const &row : kKnown) {
-    if (row.major == major && row.minor == minor && row.patch == patch) {
-      if (out)
-        *out = row.protocol;
-      return true;
-    }
-  }
-  return false;
-}
-
 bool api_server_info_str(int32_t prop, void *ctx, PierStrSink sink) {
   PIER_API_GUARD_BEGIN
   if (!sink)
     return false;
   switch (prop) {
+  case PIER_SRV_CURRENT_SERVER_TICK: {
+    auto *level = bridge::serverLevelReady();
+    if (!level)
+      return false;
+    sink(ctx, ps(std::to_string(level->getCurrentServerTick().tickID)));
+    return true;
+  }
   case PIER_SRV_BDS_VERSION: {
     // 26.51 dropped Common::getGameVersionString; its string lives in
     // StringConstants.
@@ -269,29 +241,9 @@ bool api_server_info_str(int32_t prop, void *ctx, PierStrSink sink) {
     sink(ctx, ps(version));
     return true;
   }
-  case PIER_SRV_PROTOCOL_VERSION: {
-    // The protocol the running server speaks, not the one the level was
-    // written by. NetworkProtocolVersion is under #ifdef LL_PLAT_C and
-    // unreadable here; CurrentGameSemVersion is not gated. An unknown
-    // version fails rather than guesses: a caller given nothing says so,
-    // a caller given a plausible number acts on it.
-    auto const &sem = SharedConstants::CurrentGameSemVersion();
-    // A version that did not parse has zeroed fields, and 0.0.0 would
-    // miss every row anyway; refusing here says why instead.
-    if (!sem.mValidVersion)
-      return false;
-    // A pre-release shares its triple with the retail build but not its
-    // protocol, so it is refused rather than answered from a retail row.
-    if (!sem.mPreRelease.empty())
-      return false;
-    int32_t protocol = 0;
-    if (!protocolForGameVersion(sem.mMajor, sem.mMinor, sem.mPatch,
-                                &protocol)) {
-      return false;
-    }
-    sink(ctx, ps(snbtNum(protocol)));
+  case PIER_SRV_PROTOCOL_VERSION:
+    sink(ctx, ps(snbtNum(ll::getNetworkProtocolVersion())));
     return true;
-  }
   case PIER_SRV_LEVEL_PROTOCOL_VERSION: {
     // LevelData::mNetworkVersion, under the name it actually deserves.
     // Kept because it answers a real question — how old is this save —
@@ -319,17 +271,16 @@ bool api_server_info_str(int32_t prop, void *ctx, PierStrSink sink) {
     else if (prop == PIER_SRV_IS_HARDCORE)
       value = static_cast<bool>(data.mIsHardcore) ? "1" : "0";
     else if (prop == PIER_SRV_WORLD_START_COUNT)
-      value = std::to_string(static_cast<uint>(data.mWorldStartCount));
+      // Bedrock counts down from UINT32_MAX; the first open stores UINT32_MAX
+      // - 1.
+      value = std::to_string(std::numeric_limits<uint32_t>::max() -
+                             data.mWorldStartCount);
     else
       value = static_cast<bool>(data.mEducationFeaturesEnabled) ? "1" : "0";
     sink(ctx, ps(value));
     return true;
   }
   case PIER_SRV_GAME_SEM_VERSION: {
-    // major.minor.patch of the running build, so a mod can carry its own
-    // table and stop depending on this one being current. A Pier release
-    // should not be on the critical path for a mod supporting a BDS that
-    // shipped yesterday.
     auto const &sem = SharedConstants::CurrentGameSemVersion();
     if (!sem.mValidVersion)
       return false;

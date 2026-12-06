@@ -1,29 +1,21 @@
-/** hooks/protect/ProjectileEvent.cpp: the synthetic, cancellable
- * "PlayerSpawnProjectileEvent". A vanilla projectile is an item component and
- * throwing goes through ThrowableItemComponent::_doThrow, then
- * ProjectileItemComponent::shootProjectile, then Item::createProjectileActor.
- * BedrockSpawner::spawnProjectile is no longer on the player path and serves
- * only as a backstop, and PlayerUseItemEvent does not cover the
- * charge-and-release path of bows, crossbows and tridents. The five hook points
- * are ordered by coverage and do nest, and gDispatching collapses one launch
- * into one decision. Cancelling stops the projectile and does not refund
- * ammunition: by the time the hook runs the arrow has already left the
- * inventory, and the client realigns within a tick. Payload {eventId, x, y, z,
- * dim, projectile, _player:{name,xuid,uuid}}. At hook points 2 and 4 the entity
- * type is not resolved yet, so projectile may be empty and is informational
- * only. */
+/** hooks/protect/ProjectileEvent.cpp: the cancellable
+ * "PlayerSpawnProjectileEvent". Vanilla projectiles use
+ * ProjectileItemComponent::shootProjectile; bows, crossbows and tridents need
+ * separate release hooks. Spawner::spawnProjectile is a backstop shared with
+ * ProjectileCreatedEvent through one cached installer. Cancelling stops the
+ * projectile. The release hook for a bow reports the shooter item, while the
+ * component and spawner report the projectile entity identifier. */
 #include "pier/hooks/hook_events.h"
 
+#include "ProjectileEvent.h"
+
 #include <string>
+#include <utility>
 
 #include "ll/api/memory/Hook.h"
 
-#include "mc/common/Globals.h"
 #include "mc/deps/core/math/Vec3.h"
-#include "mc/deps/core/string/HashedString.h"
 #include "mc/world/actor/Actor.h"
-#include "mc/world/actor/ActorDefinitionIdentifier.h"
-#include "mc/world/actor/ActorType.h"
 #include "mc/world/actor/player/Player.h"
 #include "mc/world/item/CrossbowItem.h"
 #include "mc/world/item/ItemInstance.h"
@@ -32,27 +24,21 @@
 #include "mc/world/item/components/ProjectileItemComponent.h"
 #include "mc/world/item/components/ShooterItemComponent.h"
 #include "mc/world/level/BlockSource.h"
-#include "mc/world/level/Spawner.h"
 
 #include "pier/support/log.h"
 #include "pier/support/snbt.h"
 
 namespace pier::hooks {
 namespace {
-HookEventDef &projectileDef(); // Forward declaration
+HookEventDef &projectileDef();
 
-/**
- * The in-progress flag a nested hook point checks so it does not ask again.
- *
- * thread_local and not global: a global flag would let two concurrent launches
- * swallow each other's decision, and that kind of leak is silent. DispatchGuard
- * restores it as each hook exits.
- */
-thread_local bool gDispatching = false;
+// A single launch can reach both an item hook and the spawner before returning.
+thread_local Player const *launchOwner = nullptr;
 
-struct DispatchGuard {
-  DispatchGuard() { gDispatching = true; }
-  ~DispatchGuard() { gDispatching = false; }
+struct LaunchScope {
+  Player const *previous;
+  explicit LaunchScope(Player const &player) : previous(std::exchange(launchOwner, &player)) {}
+  ~LaunchScope() { launchOwner = previous; }
 };
 
 /** Shared payload assembly, so all five hook points report the same event
@@ -84,7 +70,6 @@ template <class Fn> std::string safeName(Fn &&fn) {
 /** Asks once. Returns true when this launch must be refused. */
 bool refuseLaunch(Player &p, std::string const &projectile, ::Vec3 const &at,
                   int dim) {
-  DispatchGuard guard;
   return dispatchHookEventCancellable(projectileDef(),
                                       buildSnbt(p, projectile, at, dim));
 }
@@ -100,11 +85,13 @@ LL_TYPE_INSTANCE_HOOK(ShootProjectileHook, ll::memory::HookPriority::Normal,
                       ::BlockSource &region, ::Vec3 const &aimPos,
                       ::Vec3 const &aimDir, float power, ::Player *player) {
   auto &def = projectileDef();
-  if (!def.live() || gDispatching || player == nullptr) {
+  if (!def.live() || player == nullptr || launchOwner == player) {
     return origin(region, aimPos, aimDir, power, player);
   }
 
-  if (refuseLaunch(*player, {}, aimPos,
+  LaunchScope launch(*player);
+  auto name = safeName([&] { return mActorIdentifier->mCanonicalName->getString(); });
+  if (refuseLaunch(*player, name, aimPos,
                    static_cast<int>(region.getDimensionId()))) {
     return nullptr;
   }
@@ -120,7 +107,7 @@ LL_TYPE_INSTANCE_HOOK(ShooterReleaseHook, ll::memory::HookPriority::Normal,
                       ::ItemStack &shooterStack, ::Player *player,
                       int durationLeft) {
   auto &def = projectileDef();
-  if (!def.live() || gDispatching || player == nullptr) {
+  if (!def.live() || player == nullptr || launchOwner == player) {
     return origin(shooterStack, player, durationLeft);
   }
 
@@ -129,6 +116,7 @@ LL_TYPE_INSTANCE_HOOK(ShooterReleaseHook, ll::memory::HookPriority::Normal,
     shooterName = safeName([&] { return shooterStack.getTypeName(); });
   }
 
+  LaunchScope launch(*player);
   if (refuseLaunch(*player, shooterName, player->getPosition(),
                    static_cast<int>(player->getDimensionId()))) {
     return;
@@ -143,7 +131,7 @@ LL_TYPE_INSTANCE_HOOK(TridentReleaseHook, ll::memory::HookPriority::Normal,
                       TridentItem, &TridentItem::$releaseUsing, void,
                       ::ItemStack &item, ::Player *player, int durationLeft) {
   auto &def = projectileDef();
-  if (!def.live() || gDispatching || player == nullptr) {
+  if (!def.live() || player == nullptr || launchOwner == player) {
     return origin(item, player, durationLeft);
   }
 
@@ -152,6 +140,7 @@ LL_TYPE_INSTANCE_HOOK(TridentReleaseHook, ll::memory::HookPriority::Normal,
   // yielded, which keeps a server's existing rules matching.
   std::string const projName{"trident"};
 
+  LaunchScope launch(*player);
   if (refuseLaunch(*player, projName, player->getPosition(),
                    static_cast<int>(player->getDimensionId()))) {
     return;
@@ -172,7 +161,7 @@ LL_TYPE_INSTANCE_HOOK(CrossbowFireworkHook, ll::memory::HookPriority::Normal,
                       CrossbowItem, &CrossbowItem::$releaseUsing, void,
                       ::ItemStack &item, ::Player *player, int durationLeft) {
   auto &def = projectileDef();
-  if (!def.live() || gDispatching || player == nullptr) {
+  if (!def.live() || player == nullptr || launchOwner == player) {
     return origin(item, player, durationLeft);
   }
 
@@ -187,6 +176,7 @@ LL_TYPE_INSTANCE_HOOK(CrossbowFireworkHook, ll::memory::HookPriority::Normal,
     return origin(item, player, durationLeft);
   }
 
+  LaunchScope launch(*player);
   if (refuseLaunch(*player, projName, player->getPosition(),
                    static_cast<int>(player->getDimensionId()))) {
     return;
@@ -194,88 +184,69 @@ LL_TYPE_INSTANCE_HOOK(CrossbowFireworkHook, ll::memory::HookPriority::Normal,
   origin(item, player, durationLeft);
 }
 
-// 5. The older spawner path, a backstop for add-on entities and the code around
-//    dispensers. Spawner and not BedrockSpawner: the level owns a
-//    BedrockSpawner, which overrides spawnItem but inherits this function, so
-//    the Spawner implementation is the one that runs.
-LL_TYPE_INSTANCE_HOOK(SpawnProjectileHook, ll::memory::HookPriority::Normal,
-                      Spawner, &Spawner::$spawnProjectile, ::Actor *,
-                      ::BlockSource &region,
-                      ::ActorDefinitionIdentifier const &id, ::Actor *spawner,
-                      ::Vec3 const &position, ::Vec3 const &direction) {
-  auto &def = projectileDef();
-  if (!def.live() || gDispatching || spawner == nullptr ||
-      !spawner->isPlayer()) {
-    return origin(region, id, spawner, position, direction);
-  }
-
-  // Tridents belong to TridentReleaseHook, and reporting one here as well would
-  // fire the event twice for a single throw.
-  static auto &tridentName = EntityCanonicalName(::ActorType::Trident);
-  if (*id.mCanonicalName == tridentName) {
-    return origin(region, id, spawner, position, direction);
-  }
-
-  auto &p = *static_cast<Player *>(spawner);
-
-  std::string projName =
-      safeName([&] { return id.mCanonicalName->getString(); });
-
-  if (refuseLaunch(p, projName, position,
-                   static_cast<int>(region.getDimensionId()))) {
-    return nullptr;
-  }
-  return origin(region, id, spawner, position, direction);
+/** Installs the player-launch interception points; the spawner hook is shared.
+ */
+bool installPlayerSpawnHooks() {
+  static bool const result = [] {
+    // Each status is reported separately, where 0 is success. The hook points
+    // cover different things, so with only 1 failing every snowball and arrow
+    // gets through while tridents are still blocked, and the symptom is
+    // protection that works sometimes. One combined log line could not tell
+    // such a partial failure apart.
+    int r1 = ShootProjectileHook::hook();
+    int r2 = ShooterReleaseHook::hook();
+    int r3 = TridentReleaseHook::hook();
+    int r4 = CrossbowFireworkHook::hook();
+    int r5 = installSpawnerProjectileHook();
+    auto &log = hostLogger();
+    log.debug("[hooks/ProjectileEvent] installing detours: shootProjectile={}, "
+              "_shootProjectiles={}, "
+              "trident.releaseUsing={}, _shootFirework={}, spawnProjectile={} "
+              "(codes: {} {} {} {} {})",
+              r1 == 0 ? "ok" : "failed", r2 == 0 ? "ok" : "failed",
+              r3 == 0 ? "ok" : "failed", r4 == 0 ? "ok" : "failed",
+              r5 == 0 ? "ok" : "failed", r1, r2, r3, r4, r5);
+    if (r1 != 0) {
+      log.error(
+          "[hooks/ProjectileEvent] the primary hook point "
+          "ProjectileItemComponent::shootProjectile failed to install with "
+          "code={}, so component-driven projectiles such as snowballs, eggs, "
+          "ender pearls, potions and arrows are entirely unprotected; the "
+          "remaining hook points cover only tridents, crossbow fireworks and "
+          "the older path. The usual cause is a mismatch between the BDS or "
+          "LeviLamina version this host was linked against and the one the "
+          "server runs.",
+          r1);
+    }
+    if (r2 != 0 || r3 != 0 || r4 != 0 || r5 != 0) {
+      log.warn(
+          "[hooks/ProjectileEvent] a secondary hook point failed to install "
+          "(codes: {} {} {} {}), so interception is missing on the "
+          "corresponding paths: the whole-shot decision for bows and "
+          "crossbows, tridents, crossbow fireworks and the older spawner "
+          "path",
+          r2, r3, r4, r5);
+    }
+    // This event is served by shootProjectile; failed secondary paths only
+    // degrade coverage, as reported above.
+    return r1 == 0;
+  }();
+  return result;
 }
 
-HookEventDef gDef{
-    "PlayerSpawnProjectileEvent", [] {
-      // Each status is reported separately, where 0 is success. The hook points
-      // cover different things, so with only 1 failing every snowball and arrow
-      // gets through while tridents are still blocked, and the symptom is
-      // protection that works sometimes. One combined log line could not tell
-      // such a partial failure apart.
-      int r1 = ShootProjectileHook::hook();
-      int r2 = ShooterReleaseHook::hook();
-      int r3 = TridentReleaseHook::hook();
-      int r4 = CrossbowFireworkHook::hook();
-      int r5 = SpawnProjectileHook::hook();
-      auto &log = hostLogger();
-      log.debug(
-          "[hooks/ProjectileEvent] installing detours: shootProjectile={}, "
-          "_shootProjectiles={}, "
-          "trident.releaseUsing={}, _shootFirework={}, spawnProjectile={} "
-          "(codes: {} {} {} {} {})",
-          r1 == 0 ? "ok" : "failed", r2 == 0 ? "ok" : "failed",
-          r3 == 0 ? "ok" : "failed", r4 == 0 ? "ok" : "failed",
-          r5 == 0 ? "ok" : "failed", r1, r2, r3, r4, r5);
-      if (r1 != 0) {
-        log.error(
-            "[hooks/ProjectileEvent] the primary hook point "
-            "ProjectileItemComponent::shootProjectile failed to install with "
-            "code={}, so component-driven projectiles such as snowballs, eggs, "
-            "ender pearls, potions and arrows are entirely unprotected; the "
-            "remaining hook points cover only tridents, crossbow fireworks and "
-            "the older path. The usual cause is a mismatch between the BDS or "
-            "LeviLamina version this host was linked against and the one the "
-            "server runs.",
-            r1);
-      }
-      if (r2 != 0 || r3 != 0 || r4 != 0 || r5 != 0) {
-        log.warn(
-            "[hooks/ProjectileEvent] a secondary hook point failed to install "
-            "(codes: {} {} {} {}), so interception is missing on the "
-            "corresponding paths: the whole-shot decision for bows and "
-            "crossbows, tridents, crossbow fireworks and the older spawner "
-            "path",
-            r2, r3, r4, r5);
-      }
-      // The primary hook point is required; a missing secondary one only
-      // degrades, and that was warned about above.
-      return r1 == 0;
-    }};
+HookEventDef gDef{"PlayerSpawnProjectileEvent",
+                  [] { return installPlayerSpawnHooks(); }};
 HookEventDef &projectileDef() { return gDef; }
 
 HookEventRegistrar gReg{gDef};
 } // namespace
+
+bool refusePlayerSpawnProjectile(::Player &player,
+                                 std::string const &projectile,
+                                 ::Vec3 const &position, int dimension) {
+  if (!projectileDef().live() || launchOwner == &player)
+    return false;
+  LaunchScope launch(player);
+  return refuseLaunch(player, projectile, position, dimension);
+}
 } // namespace pier::hooks

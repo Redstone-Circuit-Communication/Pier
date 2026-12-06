@@ -19,10 +19,10 @@
 #include <string_view>
 #include <unordered_set>
 #include <utility>
-#include <vector>
 
-#include "ll/api/event/DynamicListener.h"
+#include "ll/api/event/Event.h"
 #include "ll/api/event/EventBus.h"
+#include "ll/api/event/Listener.h"
 
 #include "mc/deps/nbt/CompoundTag.h"
 
@@ -130,33 +130,31 @@ ll::event::EventPriority mapPriority(int32_t priority) {
   }
 }
 
-/** Shadowing warning for a purely synthetic provider, one with
- *  covers_registry=false. It fires when the registry holds a real event that
- *  idMatches against one of the provider's canonical names. Once per pair:
- *  shadowing must be visible, but not on every subscription. */
+/** Report each registry name shadowed by the requested synthetic event once. */
 void warnIfShadowing(HostedMod *mod, spi::EventProvider const &provider,
                      std::string_view wanted) {
   static std::unordered_set<std::string> warned; // Server thread only
-
-  std::vector<std::string> canon;
-  provider.list(&canon, [](void *ctx, PierStr s) {
-    static_cast<std::vector<std::string> *>(ctx)->push_back(toString(s));
+  struct Match {
+    std::string_view wanted;
+    std::string canonical;
+  } match{wanted, {}};
+  provider.list(&match, [](void *ctx, PierStr id) {
+    auto &m = *static_cast<Match *>(ctx);
+    if (spi::idMatches(m.wanted, sv(id)))
+      m.canonical = sv(id);
   });
+  if (match.canonical.empty())
+    return;
 
   for (auto &&[modName, id] : ll::event::EventBus::getInstance().events()) {
     std::string_view name = id.name;
-    for (auto const &c : canon) {
-      if (name != c && !spi::idMatches(name, c))
-        continue;
-      std::string key = std::string(name) + "|" + c;
-      if (!warned.insert(key).second)
-        continue;
+    if (!spi::idMatches(name, match.canonical))
+      continue;
+    if (warned.insert(std::string(name) + "|" + match.canonical).second) {
       mod->getLogger().warn(
-          "[api] subscribe_event('{}'): synthetic event '{}' from provider "
-          "{} shadows '{}' in the registry, which means upstream introduced "
-          "a real event of that name; this subscription still binds the "
-          "synthetic one, and the real event needs its full id",
-          wanted, c, provider.name, name);
+          "[api] subscribe_event('{}'): synthetic event '{}' from provider {} "
+          "shadows '{}' in the registry",
+          wanted, match.canonical, provider.name, name);
     }
   }
 }
@@ -202,7 +200,7 @@ PierListenerHandle api_subscribe_event(PierModHandle modHandle, PierStr eventId,
     return h;
   }
 
-  //  2. Registry plus DynamicListener
+  //  2. Registry
   auto resolved = resolveEventId(wanted);
   if (!resolved) {
     mod->getLogger().error(
@@ -213,8 +211,8 @@ PierListenerHandle api_subscribe_event(PierModHandle modHandle, PierStr eventId,
 
   std::string idName = resolved->name;
   std::weak_ptr<HostedMod> weakMod = mod->shared_from_this();
-  auto listener = ll::event::DynamicListener::create(
-      [cb, user, idName, weakMod](CompoundTag &data) {
+  auto listener = ll::event::Listener<ll::event::Event>::create(
+      [cb, user, idName, weakMod](ll::event::Event &event) {
         // Recheck plus callback count. If the mod is already unloaded
         // the listener should have been removed, and this is the last
         // gate. If it is alive, an unload is held off until the
@@ -224,12 +222,15 @@ PierListenerHandle api_subscribe_event(PierModHandle modHandle, PierStr eventId,
           return;
         CallbackScope scope{owner.get(), "event"};
 
-        std::string snbt = bridge::enrichEventData(data);
+        CompoundTag data;
+        event.serialize(data);
+        std::string snbt = bridge::enrichEventData(data, event);
 
         struct WriteCtx {
           CompoundTag *data;
           HostedMod *mod;
           std::string const *eventId;
+          bool changed = false;
         } wctx{&data, owner.get(), &idName};
 
         cb(user, ps(idName), ps(snbt), &wctx, [](void *c, PierStr newSnbt) {
@@ -261,10 +262,13 @@ PierListenerHandle api_subscribe_event(PierModHandle modHandle, PierStr eventId,
             if (it == w->data->mTags.end()) {
               bool const enrichment =
                   !key.empty() && (key[0] == '_' || key == "dim");
-              if (!enrichment)
+              if (!enrichment) {
                 w->data->mTags[key] = value;
+                w->changed = true;
+              }
             } else if (!(it->second == value)) {
               it->second = value;
+              w->changed = true;
             }
           }
           // A key present in the snapshot and absent from the
@@ -276,6 +280,10 @@ PierListenerHandle api_subscribe_event(PierModHandle modHandle, PierStr eventId,
           // such as {cancelled:1b} would lose even the cancel bit.
           // Deleting a key is never a valid event edit.
         });
+        // Some providers omit fields their deserializer requires. A read-only
+        // callback must never replay a partial snapshot into the live event.
+        if (wctx.changed)
+          event.deserialize(data);
       },
       mapPriority(priority), mod->shared_from_this());
 

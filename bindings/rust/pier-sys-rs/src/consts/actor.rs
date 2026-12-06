@@ -124,6 +124,7 @@ pub const PIER_APROP_IS_PLAYER: i32 = 54;
 pub const PIER_APROP_IS_SIMULATED_PLAYER: i32 = 55;
 pub const PIER_APROP_ENTITY_TYPE: i32 = 56;
 pub const PIER_APROP_CAN_FLY: i32 = 57;
+pub const PIER_APROP_IS_SURFACE_MOB: i32 = 58;
 
 // ── PierActorStrProp ──────────────────────────────────────────
 

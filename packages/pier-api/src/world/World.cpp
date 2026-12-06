@@ -27,8 +27,11 @@
 #include "mc/world/level/ChunkBlockPos.h"
 #include "mc/world/level/Level.h"
 #include "mc/world/level/block/Block.h"
+#include "mc/world/level/block/BlockSupportType.h"
 #include "mc/world/level/block/BlockChangeContext.h"
+#include "mc/world/level/block/BlockProperty.h"
 #include "mc/world/level/block/actor/BlockActor.h"
+#include "mc/world/level/block/states/BlockState.h"
 #include "mc/world/level/chunk/LevelChunk.h"
 #include "mc/world/level/dimension/Dimension.h"
 #include "mc/world/phys/AABB.h"
@@ -51,7 +54,7 @@ bool api_spawn_particle(int32_t dimension, PierStr effectName, double x,
   auto *level = bridge::levelReady();
   if (!level)
     return false;
-  auto dim = level->getDimension(DimensionType{dimension}).lock();
+  auto dim = bridge::loadedDimension(dimension, level);
   if (!dim)
     return false;
   level->spawnParticleEffect(toString(effectName),
@@ -159,7 +162,7 @@ bool api_scan_region_indexed(int32_t dimension, int32_t x1, int32_t y1,
           auto const index = static_cast<uint32_t>(indexOf.size());
           it = indexOf.emplace(&block, index).first;
           std::string const snbt =
-              block.mSerializationId.get().toSnbt(SnbtFormat::Minimize);
+              wireSnbt(block.mSerializationId.get());
           paletteSink(ctx, index, ps(block.getTypeName()), ps(snbt));
         }
         cellSink(ctx, x, y, z, it->second);
@@ -210,8 +213,7 @@ bool api_scan_region(int32_t dimension, int32_t x1, int32_t y1, int32_t z1,
             // so the public member mSerializationId is read
             // directly. It is the same tag: {name, states, version}.
             it = snbtByBlock
-                     .emplace(&block, block.mSerializationId.get().toSnbt(
-                                          SnbtFormat::Minimize))
+                     .emplace(&block, wireSnbt(block.mSerializationId.get()))
                      .first;
           }
           blocksSink(ctx, x, y, z, ps(block.getTypeName()), ps(it->second));
@@ -235,7 +237,7 @@ bool api_scan_region(int32_t dimension, int32_t x1, int32_t y1, int32_t z1,
         continue;
       CompoundTag tag;
       actor->save(tag);
-      std::string snbt = tag.toSnbt(SnbtFormat::Minimize);
+      std::string snbt = wireSnbt(tag);
       entitiesSink(ctx, ex, ey, ez, ps(actor->getTypeName()), ps(snbt));
     }
   }
@@ -252,7 +254,7 @@ bool api_get_block(int32_t dim, int32_t x, int32_t y, int32_t z, void *ctx,
   if (!bs || !sink)
     return false;
   auto const &block = bs->getBlock(BlockPos{x, y, z});
-  std::string snbt = block.mSerializationId.get().toSnbt(SnbtFormat::Minimize);
+  std::string snbt = wireSnbt(block.mSerializationId.get());
   sink(ctx, x, y, z, ps(block.getTypeName()), ps(snbt));
   return true;
   PIER_API_GUARD_END
@@ -304,6 +306,31 @@ Block const *blockAt(int32_t dim, int32_t x, int32_t y, int32_t z,
   return &bs->getBlock(BlockPos{x, y, z});
 }
 
+bool readBlockState(Block const &block, PierStr name, void *ctx, PierStrSink sink) {
+  if (!sink)
+    return false;
+  // The engine stores permutation indices. Its codec returns the public typed value.
+  auto const *state = block.getBlockType().getBlockState(HashedString{toString(name)});
+  if (!state)
+    return false;
+  auto value = block.getState<int>(*state);
+  if (!value)
+    return false;
+  auto tag = state->_toNBT(*value);
+  if (!tag)
+    return false;
+  sink(ctx, ps(tag->toSnbt(SnbtFormat::Minimize)));
+  return true;
+}
+
+bool api_block_get_state(int32_t dim, int32_t x, int32_t y, int32_t z, PierStr name,
+                         void *ctx, PierStrSink sink) {
+  PIER_API_GUARD_BEGIN
+  auto const *block = blockAt(dim, x, y, z);
+  return block && readBlockState(*block, name, ctx, sink);
+  PIER_API_GUARD_END
+}
+
 bool api_block_get_num(int32_t dim, int32_t x, int32_t y, int32_t z,
                        int32_t prop, double *out) {
   PIER_API_GUARD_BEGIN
@@ -322,14 +349,11 @@ bool api_block_get_num(int32_t dim, int32_t x, int32_t y, int32_t z,
     *out = static_cast<double>(block->getBlockItemId());
     return true;
   case PIER_BPROP_IS_CRAFTING_BLOCK:
+    *out = block->getBlockType().isCraftingBlock();
+    return true;
   case PIER_BPROP_IS_INTERACTIVE_BLOCK:
-    // Block::isCraftingBlock() and isInteractiveBlock() are not present
-    // in the generated headers of every BDS 26.20.x point release. They
-    // follow the Mojang export symbols and moved between 26.20.0 and
-    // 26.20.2. This reports unsupported instead of failing to compile,
-    // and the safety layer turns that into an error for these two
-    // properties only.
-    return false;
+    *out = block->getBlockType().isInteractiveBlock();
+    return true;
   case PIER_BPROP_HAS_BLOCK_ENTITY:
     *out = (bs->getBlockEntity(BlockPos{x, y, z}) != nullptr) ? 1.0 : 0.0;
     return true;
@@ -359,12 +383,11 @@ bool api_block_get_num(int32_t dim, int32_t x, int32_t y, int32_t z,
     *out = block->getBlockType().isContainerBlock() ? 1.0 : 0.0;
     return true;
   case PIER_BPROP_IS_DOOR:
+    *out = block->hasProperty(BlockProperty::Door);
+    return true;
   case PIER_BPROP_IS_STAIR:
-    // BlockType::isDoorBlock and isStairBlock are gone in 26.40 and no
-    // accessor replaces them. A block tag would be a guess at which name
-    // the engine files carry, so both are reported as unsupported rather
-    // than answered with a value that may be wrong.
-    return false;
+    *out = block->hasProperty(BlockProperty::Stair);
+    return true;
   case PIER_BPROP_IS_FENCE:
     *out = block->getBlockType().isFenceBlock() ? 1.0 : 0.0;
     return true;
@@ -381,11 +404,8 @@ bool api_block_get_num(int32_t dim, int32_t x, int32_t y, int32_t z,
     *out = block->isCropBlock() ? 1.0 : 0.0;
     return true;
   case PIER_BPROP_IS_UNBREAKABLE:
-    // isUnbreakable is inlined away and its source is not a single field:
-    // it compared the destroy speed against a sentinel that is not
-    // reachable from here, so the answer is refused rather than guessed
-    // from mDestroySpeed alone.
-    return false;
+    *out = block->mDirectData->mDestroySpeed < 0.0f;
+    return true;
   case PIER_BPROP_REDSTONE_SIGNAL:
     *out = static_cast<double>(bs->getBlock(BlockPos{x, y, z})
                                    .getBlockType()
@@ -418,6 +438,18 @@ bool api_block_get_num(int32_t dim, int32_t x, int32_t y, int32_t z,
     // needs the context.
     *out = static_cast<double>(
         block->getBlockType().getBounciness(*bs, BlockPos{x, y, z}));
+    return true;
+  case PIER_BPROP_NETWORK_ID:
+    *out=block->mNetworkId;
+    return true;
+  case PIER_BPROP_RAW_BRIGHTNESS:
+    *out=bs->_getRawBrightness({x,y,z},bs->getDimension().mSkyDarken,true).mValue;
+    return true;
+  case PIER_BPROP_HAS_COMPARATOR_SIGNAL:
+    *out=block->getBlockType().hasComparatorSignal();
+    return true;
+  case PIER_BPROP_SUPPORTS_TOP:
+    *out = block->getBlockType().canProvideSupport(*block, 1, BlockSupportType::Any);
     return true;
   case PIER_BPROP_IS_SOLID:
     *out = block->_isSolid() ? 1.0 : 0.0;
@@ -467,7 +499,7 @@ bool api_block_get_str(int32_t dim, int32_t x, int32_t y, int32_t z,
     sink(ctx, ps(block->getTypeName()));
     return true;
   case PIER_BSTR_SNBT:
-    sink(ctx, ps(block->mSerializationId.get().toSnbt(SnbtFormat::Minimize)));
+    sink(ctx, ps(wireSnbt(block->mSerializationId.get())));
     return true;
   case PIER_BSTR_DESCRIPTION_ID:
     sink(ctx, ps(block->getDescriptionId()));
@@ -489,7 +521,7 @@ bool api_block_get_str(int32_t dim, int32_t x, int32_t y, int32_t z,
   /*  Appended  */
   case PIER_BSTR_STATE: {
     // Emits every block state as SNBT of the form {name:value,...}.
-    sink(ctx, ps(block->mSerializationId.get().toSnbt(SnbtFormat::Minimize)));
+    sink(ctx, ps(wireSnbt(block->mSerializationId.get())));
     return true;
   }
   case PIER_BSTR_COLLISION_SHAPE: {
@@ -529,9 +561,7 @@ bool api_block_get_str(int32_t dim, int32_t x, int32_t y, int32_t z,
     return true;
   }
   case PIER_BSTR_DISPLAY_NAME:
-    // getDisplayName is inlined away. getDescriptionId survives and is the
-    // string it resolved, before the client's language pass.
-    sink(ctx, ps(block->getDescriptionId()));
+    sink(ctx, ps(block->buildDescriptionName()));
     return true;
   default:
     return false;
@@ -555,12 +585,8 @@ bool api_block_action(int32_t dim, int32_t x, int32_t y, int32_t z,
     return true;
   }
   /*  Appended  */
-  case PIER_BACT_GET_STATE: {
-    // Reading a single block state by name. This LL version has no
-    // point getState(name), so it reports unsupported until a proper
-    // BlockState API is available.
-    return false;
-  }
+  case PIER_BACT_GET_STATE:
+    return readBlockState(*block, sarg, ctx, out);
   case PIER_BACT_POP_RESOURCE: {
     // Native drops rather than `/setblock ... air destroy`.
     // Level::destroyBlock is what the command does underneath, and it
@@ -576,16 +602,8 @@ bool api_block_action(int32_t dim, int32_t x, int32_t y, int32_t z,
   case PIER_BACT_AS_ITEM: {
     if (!out)
       return false;
-    // asItemInstance(BlockSource&, BlockPos const&) returns an
-    // ItemInstance and not an ItemStack. ItemInstance has no SNBT
-    // serializer compatible with the itemToSnbt signature, so its
-    // user-data CompoundTag is serialized instead.
-    // The two-argument asItemInstance is inlined away; the three-argument
-    // one survives and true is the data-carrying behavior the short one
-    // had. getUserData is gone too, and mUserData is the pointer it read.
-    auto item = block->asItemInstance(*bs, BlockPos{x, y, z}, true);
-    auto *ud = item.mUserData.get();
-    out(ctx, ps(ud ? ud->toSnbt(SnbtFormat::Minimize) : std::string{"{}"}));
+    auto item = block->asItemInstance(*bs, BlockPos{x, y, z}, sv(sarg) != "without_data");
+    out(ctx, ps(bridge::itemToSnbt(item)));
     return true;
   }
   default:
@@ -607,7 +625,7 @@ bool api_block_entity_snbt(int32_t dim, int32_t x, int32_t y, int32_t z,
   auto saveCtx = SaveContextFactory::createCloneSaveContext();
   if (!be->save(tag, *saveCtx))
     return false;
-  sink(ctx, ps(tag.toSnbt(SnbtFormat::Minimize)));
+  sink(ctx, ps(wireSnbt(tag)));
   return true;
   PIER_API_GUARD_END
 }
@@ -643,6 +661,7 @@ void fill(PierApi &api) {
   api.block_get_num = &api_block_get_num;
   api.block_get_str = &api_block_get_str;
   api.block_action = &api_block_action;
+  api.block_get_state = &api_block_get_state;
   api.block_entity_snbt = &api_block_entity_snbt;
   api.explode = &api_explode;
 }

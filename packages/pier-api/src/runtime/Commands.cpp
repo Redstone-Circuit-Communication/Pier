@@ -8,6 +8,7 @@
  * CommandRegistrar is available on the client as well.
  */
 #include <algorithm>
+#include <array>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -69,21 +70,8 @@
 
 namespace pier::api_impl {
 namespace {
-/** Whether the engine has a command registry to register into yet.
- *
- *  Every entry point below reaches CommandRegistrar::getServerInstance(), which
- *  resolves the registry without checking that it exists. Called before the
- *  server has built one, that read is an access violation, and an access
- *  violation is SEH rather than a C++ exception: the `catch (...)` these
- *  functions are wrapped in does not see it, PIER_API_GUARD does not see it,
- * and the process leaves with no log line from either side. A caller that
- * registers a moment too early gets a silent exit and nothing to read.
- *
- *  getCommandRegistry is asked rather than levelReady because it is the thing
- *  actually needed: a level can be up while the registry is not.
- */
-bool commandRegistryReady(char const *what, std::string_view name) {
-  if (ll::service::getCommandRegistry())
+bool commandRegistryReady(bool client, char const *what, std::string_view name) {
+  if (ll::service::getCommandRegistry(client))
     return true;
   hostLogger().error("[cmd] {}", pier::trf("api.commands.1", what, name));
   return false;
@@ -111,7 +99,7 @@ void sinkCommandOutput(CommandOutput const &output, void *ctx,
 
 bool api_execute_command(PierStr cmd, void *ctx, PierCmdOutputSink sink) {
   PIER_API_GUARD_BEGIN
-  auto *level = bridge::levelReady();
+  auto *level = bridge::serverLevelReady();
   if (!level)
     return false;
 
@@ -132,9 +120,7 @@ bool api_execute_command(PierStr cmd, void *ctx, PierCmdOutputSink sink) {
 bool api_player_execute_command(PierPlayerSel sel, PierStr cmd, void *ctx,
                                 PierCmdOutputSink sink) {
   PIER_API_GUARD_BEGIN
-  if (!bridge::levelReady())
-    return false;
-  Player *player = bridge::resolvePlayer(sel);
+  Player *player = bridge::resolvePlayer(sel, bridge::serverLevelReady());
   if (!player)
     return false;
 
@@ -172,51 +158,54 @@ struct CommandBinding {
 };
 
 std::mutex gCmdMutex;
-std::unordered_map<std::string, std::shared_ptr<CommandBinding>> gCommands;
+// Native executors own the binding. Rebuilding a registry releases its old commands.
+using CommandMap = std::unordered_map<std::string, std::weak_ptr<CommandBinding>>;
+std::array<CommandMap, 2> gCommands;
 
-/** Claims `cmdName` for `mod`. Returns nullptr when a live mod already holds
- *  it. `freshlyRegistered` means the Bedrock command has not been built yet,
- *  so this is the first time the name is seen. */
-std::shared_ptr<CommandBinding> claimBinding(std::string const &cmdName,
+std::shared_ptr<CommandBinding> claimBinding(bool client, std::string const &cmdName,
                                              HostedMod *mod, PierCommandCb cb,
                                              void *user, int32_t permission,
                                              std::string const &shape,
                                              bool &freshlyRegistered) {
   std::lock_guard lock(gCmdMutex);
-  auto [it, inserted] =
-      gCommands.try_emplace(cmdName, std::make_shared<CommandBinding>());
-  auto binding = it->second;
-  bool rebind = !inserted && (binding->mod == nullptr || binding->mod == mod);
-  if (!inserted && !rebind)
-    return nullptr; // Held by another live mod
-  if (!inserted && binding->bedrockPermission >= 0) {
-    // A Bedrock command can neither be unregistered nor have its level or
-    // shape changed. When a re-registration declares a different level or
-    // overload set, keeping the first declaration silently would make a
-    // hot fix for a wrong permission fail without any sign of it.
+  auto &slot = gCommands[client][cmdName];
+  auto binding = slot.lock();
+  freshlyRegistered = !binding;
+  if (binding) {
+    if (binding->mod && binding->mod != mod)
+      return nullptr;
     if (binding->bedrockPermission != permission || binding->shape != shape) {
-      if (mod) {
-        mod->getLogger().error(
-            "[api] register_command('{}') disagrees with the first "
-            "registration of this session, level {} to {}, shape {}; a "
-            "Bedrock command cannot change once built, so the rebind is "
-            "refused, restart the server to adopt the new declaration",
-            cmdName, binding->bedrockPermission, permission,
-            binding->shape == shape ? "same" : "different");
-      }
+      mod->getLogger().error(
+          "[api] register_command('{}') disagrees with the existing "
+          "declaration in this registry (level {} to {}, shape {})",
+          cmdName, binding->bedrockPermission, permission,
+          binding->shape == shape ? "same" : "different");
       return nullptr;
     }
+  } else {
+    binding = std::make_shared<CommandBinding>();
+    binding->bedrockPermission = permission;
+    binding->shape = shape;
+    slot = binding;
   }
   binding->mod = mod;
   binding->cb = cb;
   binding->user = user;
   binding->permission = permission;
-  if (inserted) {
-    binding->bedrockPermission = permission;
-    binding->shape = shape;
-  }
-  freshlyRegistered = inserted;
   return binding;
+}
+
+void discardBinding(bool client, std::string const &name,
+                    std::shared_ptr<CommandBinding> const &binding) {
+  std::lock_guard lock(gCmdMutex);
+  // A successfully built prefix of a failed declaration can still be invoked.
+  binding->mod = nullptr;
+  binding->cb = nullptr;
+  binding->user = nullptr;
+  auto &commands = gCommands[client];
+  auto it = commands.find(name);
+  if (it != commands.end() && it->second.lock() == binding)
+    commands.erase(it);
 }
 
 /** Rechecks the origin permission against the currently declared level before
@@ -247,7 +236,7 @@ std::string originSnbt(CommandOrigin const &origin) {
   return out;
 }
 
-bool api_register_command(PierModHandle modHandle, PierStr name,
+template <bool Client> bool api_register_command(PierModHandle modHandle, PierStr name,
                           PierStr description, int32_t permission,
                           PierCommandCb cb, void *user) {
   PIER_API_GUARD_BEGIN
@@ -255,12 +244,12 @@ bool api_register_command(PierModHandle modHandle, PierStr name,
   if (!mod || !cb)
     return false;
   std::string cmdName = toString(name);
-  if (!commandRegistryReady("registering the command", cmdName))
+  if (!commandRegistryReady(Client, "registering the command", cmdName))
     return false;
 
   int32_t const perm = std::clamp<int32_t>(permission, 0, 4);
   bool fresh = false;
-  auto binding = claimBinding(cmdName, mod, cb, user, perm, "raw", fresh);
+  auto binding = claimBinding(Client, cmdName, mod, cb, user, perm, "raw", fresh);
   if (!binding)
     return false;
   // Already built on the Bedrock side. A rebind after a reload, with the
@@ -275,7 +264,7 @@ bool api_register_command(PierModHandle modHandle, PierStr name,
     // be unregistered, so the executor must outlive any mod. Muting it
     // through the binding table makes post-unload behavior
     // predictable.
-    auto &handle = CommandRegistrar::getServerInstance().getOrCreateCommand(
+    auto &handle = CommandRegistrar::getInstance(Client).getOrCreateCommand(
         cmdName, toString(description),
         static_cast<CommandPermissionLevel>(
             std::clamp<int32_t>(permission, 0, 4)));
@@ -285,11 +274,14 @@ bool api_register_command(PierModHandle modHandle, PierStr name,
                                     CommandOutput &output,
                                     RuntimeCommand const &rt) {
           CommandBinding local;
+          std::shared_ptr<HostedMod> owner;
           {
             std::lock_guard lock(gCmdMutex);
             local = *binding;
+            if (local.mod) owner = local.mod->shared_from_this();
           }
-          if (!local.mod || local.mod->commandsMuted || !local.cb) {
+          CallbackScope scope{owner.get(), "command"};
+          if (!owner || scope.revoked() || !owner->acceptsCallbacks() || !local.cb) {
             output.error("command '" + cmdName +
                          "' is currently unavailable, its mod is disabled");
             return;
@@ -304,8 +296,6 @@ bool api_register_command(PierModHandle modHandle, PierStr name,
             args = p.get<ParamKind::RawText>().mText;
           }
           std::string originName = originIdentity(origin);
-          // Vetoes an unload during the callback.
-          CallbackScope scope{local.mod, "command"};
           local.cb(
               local.user, ps(args), ps(originName), &output,
               [](void *c, PierStr s) {
@@ -318,8 +308,7 @@ bool api_register_command(PierModHandle modHandle, PierStr name,
     return true;
   } catch (...) {
     ll::error_utils::printCurrentException(mod->getLogger());
-    std::lock_guard lock(gCmdMutex);
-    gCommands.erase(cmdName);
+    discardBinding(Client, cmdName, binding);
     return false;
   }
   PIER_API_GUARD_END
@@ -573,7 +562,7 @@ void appendParsedParam(std::string &out, ParamDecl const &decl,
   }
 }
 
-bool api_register_command_ex(PierModHandle modHandle, PierStr name,
+template <bool Client> bool api_register_command_ex(PierModHandle modHandle, PierStr name,
                              PierStr description, int32_t permission,
                              PierStr overloadsSnbt, PierCommandCb cb,
                              void *user) {
@@ -582,7 +571,7 @@ bool api_register_command_ex(PierModHandle modHandle, PierStr name,
   if (!mod || !cb)
     return false;
   std::string cmdName = toString(name);
-  if (!commandRegistryReady("registering the command", cmdName))
+  if (!commandRegistryReady(Client, "registering the command", cmdName))
     return false;
 
   // The whole {overloads:[[{name,kind,enum?,optional?},...],...]} is
@@ -648,26 +637,24 @@ bool api_register_command_ex(PierModHandle modHandle, PierStr name,
     return false;
   }
 
-  // The overload shape digest: the "name:kind[?]" sequence of each
-  // overload.
   std::string shape;
+  auto appendField = [&](std::string const &value) {
+    shape += std::to_string(value.size()) + ':' + value;
+  };
   for (auto const &decls : overloads) {
     shape += '[';
     for (auto const &d : decls) {
-      // The literal is part of the shape. Two overloads differing only
-      // by their literal are two different commands to the client, and a
-      // digest that could not tell them apart would let a reload rebind
-      // one onto the other.
-      shape += d.name + ':' +
-               (isLiteral(d) ? "text=" + d.literal
-                             : std::to_string(static_cast<int>(d.kind))) +
-               (d.optional ? "?" : "") + ',';
+      appendField(d.name);
+      shape += isLiteral(d) ? "text:" : std::to_string(static_cast<int>(d.kind)) + ':';
+      appendField(d.literal);
+      appendField(d.enumName);
+      shape += d.optional ? '?' : '!';
     }
     shape += ']';
   }
   int32_t const perm = std::clamp<int32_t>(permission, 0, 4);
   bool fresh = false;
-  auto binding = claimBinding(cmdName, mod, cb, user, perm, shape, fresh);
+  auto binding = claimBinding(Client, cmdName, mod, cb, user, perm, shape, fresh);
   if (!binding)
     return false;
   // Already exists on the Bedrock side. A rebind after a reload, with the
@@ -677,7 +664,7 @@ bool api_register_command_ex(PierModHandle modHandle, PierStr name,
 
   try {
     using namespace ll::command;
-    auto &handle = CommandRegistrar::getServerInstance().getOrCreateCommand(
+    auto &handle = CommandRegistrar::getInstance(Client).getOrCreateCommand(
         cmdName, toString(description),
         static_cast<CommandPermissionLevel>(
             std::clamp<int32_t>(permission, 0, 4)));
@@ -717,11 +704,14 @@ bool api_register_command_ex(PierModHandle modHandle, PierStr name,
                                                  CommandOutput &output,
                                                  RuntimeCommand const &rt) {
         CommandBinding local;
+        std::shared_ptr<HostedMod> owner;
         {
           std::lock_guard lock(gCmdMutex);
           local = *binding;
+          if (local.mod) owner = local.mod->shared_from_this();
         }
-        if (!local.mod || local.mod->commandsMuted || !local.cb) {
+        CallbackScope scope{owner.get(), "command"};
+        if (!owner || scope.revoked() || !owner->acceptsCallbacks() || !local.cb) {
           output.error("command '" + cmdName +
                        "' is currently unavailable, its mod is disabled");
           return;
@@ -731,8 +721,6 @@ bool api_register_command_ex(PierModHandle modHandle, PierStr name,
                        "' requires a higher permission level");
           return;
         }
-        // Vetoes an unload during the callback.
-        CallbackScope scope{local.mod, "command"};
         std::string args = "{overload:" + snbtNum(idx) + ",args:{";
         for (auto const &d : decls) {
           appendParsedParam(args, d, rt, origin);
@@ -754,8 +742,7 @@ bool api_register_command_ex(PierModHandle modHandle, PierStr name,
     return true;
   } catch (...) {
     ll::error_utils::printCurrentException(mod->getLogger());
-    std::lock_guard lock(gCmdMutex);
-    gCommands.erase(cmdName);
+    discardBinding(Client, cmdName, binding);
     return false;
   }
   PIER_API_GUARD_END
@@ -776,9 +763,9 @@ std::optional<std::vector<std::string>> decodeStringValues(PierStr snbt) {
   return out;
 }
 
-bool api_register_command_enum(PierStr name, PierStr valuesSnbt) {
+template <bool Client> bool api_register_command_enum(PierStr name, PierStr valuesSnbt) {
   PIER_API_GUARD_BEGIN
-  if (!commandRegistryReady("registering the command enum", sv(name)))
+  if (!commandRegistryReady(Client, "registering the command enum", sv(name)))
     return false;
   // {values:[["name",1L],...]} is a list of (display name, ordinal) pairs.
   auto tag = CompoundTag::fromSnbt(sv(valuesSnbt));
@@ -805,7 +792,7 @@ bool api_register_command_enum(PierStr name, PierStr valuesSnbt) {
   if (values.empty())
     return false;
   try {
-    return ll::command::CommandRegistrar::getServerInstance()
+    return ll::command::CommandRegistrar::getInstance(Client)
         .tryRegisterRuntimeEnum(toString(name), std::move(values));
   } catch (...) {
     // The caller only sees false; the reason goes to the log.
@@ -815,15 +802,15 @@ bool api_register_command_enum(PierStr name, PierStr valuesSnbt) {
   PIER_API_GUARD_END
 }
 
-bool api_register_command_soft_enum(PierStr name, PierStr valuesSnbt) {
+template <bool Client> bool api_register_command_soft_enum(PierStr name, PierStr valuesSnbt) {
   PIER_API_GUARD_BEGIN
-  if (!commandRegistryReady("registering the soft enum", sv(name)))
+  if (!commandRegistryReady(Client, "registering the soft enum", sv(name)))
     return false;
   auto values = decodeStringValues(valuesSnbt);
   if (!values)
     return false;
   try {
-    return ll::command::CommandRegistrar::getServerInstance()
+    return ll::command::CommandRegistrar::getInstance(Client)
         .tryRegisterSoftEnum(toString(name), std::move(*values));
   } catch (...) {
     // The caller only sees false; the reason goes to the log.
@@ -833,16 +820,16 @@ bool api_register_command_soft_enum(PierStr name, PierStr valuesSnbt) {
   PIER_API_GUARD_END
 }
 
-bool api_update_command_soft_enum(PierStr name, int32_t op,
+template <bool Client> bool api_update_command_soft_enum(PierStr name, int32_t op,
                                   PierStr valuesSnbt) {
   PIER_API_GUARD_BEGIN
-  if (!commandRegistryReady("updating the soft enum", sv(name)))
+  if (!commandRegistryReady(Client, "updating the soft enum", sv(name)))
     return false;
   auto values = decodeStringValues(valuesSnbt);
   if (!values)
     return false;
   try {
-    auto &reg = ll::command::CommandRegistrar::getServerInstance();
+    auto &reg = ll::command::CommandRegistrar::getInstance(Client);
     switch (op) {
     case 0:
       return reg.setSoftEnumValues(toString(name), std::move(*values));
@@ -867,23 +854,36 @@ bool api_update_command_soft_enum(PierStr name, int32_t op,
  *  instead of jumping into a freed dylib. */
 void teardown(HostedMod *mod) {
   std::lock_guard lock(gCmdMutex);
-  for (auto &[name, binding] : gCommands) {
-    if (binding->mod == mod) {
-      binding->mod = nullptr;
-      binding->cb = nullptr;
-      binding->user = nullptr;
-    }
+  for (auto &registry : gCommands) {
+    std::erase_if(registry, [mod](auto const &entry) {
+      auto binding = entry.second.lock();
+      if (!binding)
+        return true;
+      if (binding->mod == mod) {
+        binding->mod = nullptr;
+        binding->cb = nullptr;
+        binding->user = nullptr;
+      }
+      return false;
+    });
   }
 }
 
 void fill(PierApi &api) {
   api.execute_command = &api_execute_command;
   api.player_execute_command = &api_player_execute_command;
-  api.register_command = &api_register_command;
-  api.register_command_ex = &api_register_command_ex;
-  api.register_command_enum = &api_register_command_enum;
-  api.register_command_soft_enum = &api_register_command_soft_enum;
-  api.update_command_soft_enum = &api_update_command_soft_enum;
+  api.register_command = &api_register_command<false>;
+  api.register_command_ex = &api_register_command_ex<false>;
+  api.register_command_enum = &api_register_command_enum<false>;
+  api.register_command_soft_enum = &api_register_command_soft_enum<false>;
+  api.update_command_soft_enum = &api_update_command_soft_enum<false>;
+#ifdef PIER_BUILD_CLIENT
+  api.client_register_command = &api_register_command<true>;
+  api.client_register_command_ex = &api_register_command_ex<true>;
+  api.client_register_command_enum = &api_register_command_enum<true>;
+  api.client_register_command_soft_enum = &api_register_command_soft_enum<true>;
+  api.client_update_command_soft_enum = &api_update_command_soft_enum<true>;
+#endif
 }
 
 spi::SlotPackReg regSlots{{"commands", &fill}};

@@ -8,7 +8,7 @@ target("pier-api")
     add_deps("pier-abi", "pier-support", "pier-host")
     add_includedirs("include")            -- Private. No other package may include it.
     add_files("src/**.cpp")
-    add_packages("levilamina")
+    add_packages("levilamina", "bsci-headers", "magic_enum")
     if not is_config("target_type", "client") then
         add_packages("legacymoney", "bedrockdata")
     end

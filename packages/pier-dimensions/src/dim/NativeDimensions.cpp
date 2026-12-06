@@ -200,20 +200,22 @@ std::string dimensionCensus(bool *overworldPresent, Dimension const *lookFor,
   return out.empty() ? std::string{"(none)"} : out;
 }
 
-/** Dimensions that were built and initialized and that the registry then
- * refused.
- *
- *  initializeDimension is where the engine wires a Dimension into the level,
- * and what it hands out there it does not own. Dropping the last OwnerPtr after
- * that step leaves those references pointing at freed memory, and the level
- * tick reached one a second later and took the process down with an abort.
- * Holding the object costs a dimension's worth of memory until the server
- * stops, which is the cheaper of the two. */
-void quarantine(::OwnerPtr<::Dimension> d) {
-  static std::mutex mtx;
-  static std::vector<::OwnerPtr<::Dimension>> held;
-  std::lock_guard lock{mtx};
-  held.push_back(std::move(d));
+struct DimensionOwners {
+  std::mutex mutex;
+  std::map<int, ::OwnerPtr<::Dimension>> active;
+  // Initialized dimensions can still have engine borrowers after retirement or refusal.
+  std::vector<::OwnerPtr<::Dimension>> retired;
+};
+
+DimensionOwners &owners() {
+  static DimensionOwners state;
+  return state;
+}
+
+void quarantine(::OwnerPtr<::Dimension> dimension) {
+  auto &state = owners();
+  std::lock_guard lock{state.mutex};
+  state.retired.push_back(std::move(dimension));
 }
 
 /** A counter that moves one step every time a dimension becomes available.
@@ -662,33 +664,10 @@ registerCustomDimension(std::string const &rawName, int minY, int maxY,
  *  Unknown:   the engine could not be asked, so building is not safe either. */
 enum class Registered { Present, Absent, Unknown };
 
-/** The instances this host registered, by id.
- *
- *  The engine cannot find them: DimensionManager::getDimension resolves a
- *  DimensionType through the engine name table, and nothing exported writes a
- * row there for a dimension registered from outside, so it answers empty for
- * one that is registered and running. Without a memory of its own every
- * resolution reported the dimension as absent and built another, and
- * registerDimension assigns into its map: the new instance replaced the one the
- * level, the players and the chunk threads were holding, and a chunk worker
- * fastfailed seconds later on a call through a pointer in the destroyed object.
- * A live server built the same dimension six times in three seconds this way.
- *
- *  A WeakRef and not a raw pointer, so a dimension the engine does drop is seen
- * to be gone and built again rather than handed out after the fact. */
-std::mutex &instanceMutex() {
-  static std::mutex m;
-  return m;
-}
-
-std::map<int, ::OwnerPtr<::Dimension>> &instanceLedger() {
-  static std::map<int, ::OwnerPtr<::Dimension>> ledger;
-  return ledger;
-}
-
 void rememberInstance(int id, ::OwnerPtr<::Dimension> owner) {
-  std::lock_guard lock{instanceMutex()};
-  instanceLedger().insert_or_assign(id, std::move(owner));
+  auto &state = owners();
+  std::lock_guard lock{state.mutex};
+  state.active.insert_or_assign(id, std::move(owner));
 }
 
 /** The dimension this host registered under an id, null when there is none.
@@ -701,15 +680,17 @@ void rememberInstance(int id, ::OwnerPtr<::Dimension> owner) {
  * stays until it is retired, and answering Present for one that is really gone
  * is the safer of the two mistakes, because the other one ends the process. */
 Dimension *rememberedPointer(int id) {
-  std::lock_guard lock{instanceMutex()};
-  auto it = instanceLedger().find(id);
-  return it == instanceLedger().end() ? nullptr : it->second.get();
+  auto &state = owners();
+  std::lock_guard lock{state.mutex};
+  auto it = state.active.find(id);
+  return it == state.active.end() ? nullptr : it->second.get();
 }
 
 ::WeakRef<::Dimension> rememberedInstance(int id) {
-  std::lock_guard lock{instanceMutex()};
-  auto it = instanceLedger().find(id);
-  if (it == instanceLedger().end())
+  auto &state = owners();
+  std::lock_guard lock{state.mutex};
+  auto it = state.active.find(id);
+  if (it == state.active.end())
     return {};
   return ::WeakRef<::Dimension>{it->second};
 }
@@ -962,33 +943,24 @@ bool hasInstance(int dimId) {
 }
 
 void forgetInstance(int dimId) {
-  ::OwnerPtr<::Dimension> released;
-  {
-    std::lock_guard lock{instanceMutex()};
-    auto it = instanceLedger().find(dimId);
-    if (it == instanceLedger().end())
-      return;
-    released = std::move(it->second);
-    instanceLedger().erase(it);
+  auto &state = owners();
+  std::lock_guard lock{state.mutex};
+  auto it = state.active.find(dimId);
+  if (it != state.active.end()) {
+    state.retired.push_back(std::move(it->second));
+    state.active.erase(it);
   }
-  // Handed to the quarantine rather than dropped. This host is the one holding
-  // the dimension, and a player may be standing in it at this moment; the
-  // engine keeps references it does not own, so releasing the last one here
-  // would leave them pointing into freed memory.
-  quarantine(std::move(released));
 }
 
 void forgetAllInstances() {
-  std::map<int, ::OwnerPtr<::Dimension>> released;
+  DimensionOwners released;
+  auto &state = owners();
   {
-    std::lock_guard lock{instanceMutex()};
-    released.swap(instanceLedger());
+    std::lock_guard lock{state.mutex};
+    released.active.swap(state.active);
+    released.retired.swap(state.retired);
   }
-  // Released while the mod is still loaded and the level is still standing,
-  // rather than at process exit among the static destructors, where the order
-  // against the level is not defined and a Dimension outliving it would run its
-  // destructor against a level that is already gone.
-  released.clear();
+  // Dimension destruction may call back into the registry. Release outside the lock.
 }
 
 Dimension *getOrCreateByName(std::string const &rawName) {

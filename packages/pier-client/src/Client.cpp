@@ -33,6 +33,8 @@
 #include "mc/client/gui/GuiData.h"
 #include "mc/client/options/IOptionRegistry.h"
 #include "mc/client/player/LocalPlayer.h"
+#include "mc/network/MinecraftPackets.h"
+#include "mc/network/packet/CommandRequestPacket.h"
 #include "mc/deps/application/AppPlatform.h"
 #include "mc/deps/input/enums/FocusImpact.h"
 #include "mc/options/option_types/Option.h"
@@ -539,6 +541,20 @@ bool api_client_action(int32_t action, PierStr sarg, double a, double b,
   case PIER_CACT_SHOW_MESSAGE:
   case PIER_CACT_SET_ACTION_BAR:
     return hudText(*ci, action, text);
+  case PIER_CACT_SEND_COMMAND: {
+    auto *player = ci->getLocalPlayer();
+    if (!player || text.empty() || text == "/") return false;
+    auto packet = MinecraftPackets::createPacket(MinecraftPacketIds::CommandRequest);
+    if (!packet) return false;
+    auto &request = static_cast<CommandRequestPacket &>(*packet);
+    request.mCommand = text.front() == '/' ? text : "/" + text;
+    request.mOrigin->mType = CommandOriginType::Player;
+    request.mOrigin->mUUID = player->getUuid();
+    request.mInternalSource = false;
+    request.mVersion = CurrentCmdVersion::Latest;
+    player->sendNetworkPacket(request);
+    return true;
+  }
   case PIER_CACT_PLAY_UI_SOUND:
     if (text.empty())
       return false;

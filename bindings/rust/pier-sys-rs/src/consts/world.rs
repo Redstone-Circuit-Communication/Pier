@@ -81,6 +81,11 @@ pub const PIER_BPROP_IS_LEVER: i32 = 30;
 pub const PIER_BPROP_IS_STEM: i32 = 31;
 pub const PIER_BPROP_CAN_INSTATICK: i32 = 32;
 pub const PIER_BPROP_MAP_COLOR: i32 = 33;
+/// Whether the upper face supplies any block support.
+pub const PIER_BPROP_SUPPORTS_TOP: i32 = 34;
+pub const PIER_BPROP_NETWORK_ID: i32 = 35;
+pub const PIER_BPROP_RAW_BRIGHTNESS: i32 = 36;
+pub const PIER_BPROP_HAS_COMPARATOR_SIGNAL: i32 = 37;
 
 // ── PierBlockStrProp ──────────────────────────────────────────
 
@@ -97,7 +102,7 @@ pub const PIER_BSTR_TAGS: i32 = 4;
 /// Appended.
 /// SNBT {state_name:value, …} all block states
 pub const PIER_BSTR_STATE: i32 = 5;
-/// SNBT [{min:[x,y,z],max:[x,y,z]}, …]
+/// SNBT: `[{min:[x,y,z],max:[x,y,z]}, …]`.
 pub const PIER_BSTR_COLLISION_SHAPE: i32 = 6;
 /// SNBT [{min,max}] render outline
 pub const PIER_BSTR_OUTLINE_SHAPE: i32 = 7;
@@ -378,6 +383,7 @@ pub const PIER_SRV_LEVEL_NAME: i32 = 5;
 pub const PIER_SRV_IS_HARDCORE: i32 = 6;
 pub const PIER_SRV_WORLD_START_COUNT: i32 = 7;
 pub const PIER_SRV_EDUCATION_FEATURES: i32 = 8;
+pub const PIER_SRV_CURRENT_SERVER_TICK: i32 = 9;
 
 /// `world_get_num` keys.
 pub const PIER_WPROP_RAIN_LEVEL: i32 = 0;
@@ -387,3 +393,17 @@ pub const PIER_WPROP_TARGET_LIGHTNING_LEVEL: i32 = 3;
 pub const PIER_WPROP_FOG_LEVEL: i32 = 4;
 pub const PIER_WPROP_SKY_FLASH_TIME: i32 = 5;
 pub const PIER_WPROP_WEATHER_TICK: i32 = 6;
+
+pub const PIER_ENGINE_PUSH: i32 = 1;
+pub const PIER_ENGINE_VISIBILITY: i32 = 2;
+pub const PIER_ENGINE_CIRCUIT: i32 = 3;
+pub const PIER_ENGINE_RECIPIENTS: i32 = 4;
+pub const PIER_ENGINE_NETWORKING: i32 = 5;
+pub const PIER_ENGINE_PLAYERS: i32 = 6;
+pub const PIER_ENGINE_CHUNK_CHOICE: i32 = 7;
+pub const PIER_ENGINE_RANDOM_TICKS: i32 = 8;
+pub const PIER_ENGINE_PUBLISHER: i32 = 9;
+pub const PIER_ENGINE_WAYPOINT_GROUP: i32 = 10;
+pub const PIER_ENGINE_WAYPOINT_STYLE: i32 = 11;
+pub const PIER_ENGINE_LOCATOR: i32 = 12;
+pub const PIER_ENGINE_FRAME: i32 = 13;

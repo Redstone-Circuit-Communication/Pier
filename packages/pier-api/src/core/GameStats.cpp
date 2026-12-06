@@ -1,6 +1,11 @@
 /** core/GameStats.cpp: read-only game state slots for gaming_status, tick,
  * player count and pause. */
+#include <cmath>
+
+#include "ll/api/service/Bedrock.h"
 #include "ll/api/service/GamingStatus.h"
+#include "mc/util/Timer.h"
+#include "mc/world/Minecraft.h"
 
 #include "mc/world/level/Level.h"
 #include "mc/world/level/Tick.h"
@@ -56,7 +61,49 @@ bool api_get_sim_paused() {
   PIER_API_GUARD_END
 }
 
+bool api_simulation_clock(float *scale, float *stepping) {
+  PIER_API_GUARD_BEGIN
+  auto mc = ll::service::getMinecraft();
+  if (!mc || !scale || !stepping) return false;
+  auto &timer = mc->mSimTimer;
+  *scale = timer.mTimeScale;
+  *stepping = timer.mSteppingTick;
+  return true;
+  PIER_API_GUARD_END
+}
+
+bool api_simulation_set_scale(float scale) {
+  PIER_API_GUARD_BEGIN
+  auto mc = ll::service::getMinecraft();
+  if (!mc || !std::isfinite(scale) || scale < 0) return false;
+  mc->setSimTimeScale(scale);
+  return true;
+  PIER_API_GUARD_END
+}
+
+bool api_simulation_set_paused(bool paused) {
+  PIER_API_GUARD_BEGIN
+  auto mc = ll::service::getMinecraft();
+  if (!mc) return false;
+  mc->setSimTimePause(paused);
+  return true;
+  PIER_API_GUARD_END
+}
+
+bool api_simulation_step(int32_t ticks) {
+  PIER_API_GUARD_BEGIN
+  auto mc = ll::service::getMinecraft();
+  if (!mc || ticks <= 0) return false;
+  mc->mSimTimer.mSteppingTick = static_cast<float>(ticks);
+  return true;
+  PIER_API_GUARD_END
+}
+
 void fill(PierApi &api) {
+  api.simulation_clock = &api_simulation_clock;
+  api.simulation_set_scale = &api_simulation_set_scale;
+  api.simulation_set_paused = &api_simulation_set_paused;
+  api.simulation_step = &api_simulation_step;
   api.gaming_status = &api_gaming_status;
   api.get_current_tick = &api_get_current_tick;
   api.get_tick_delta_time = &api_get_tick_delta_time;

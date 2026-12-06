@@ -45,7 +45,7 @@ pub const PIER_PPROP_IS_FLYING: i32 = 11;
 pub const PIER_PPROP_CAN_JUMP: i32 = 12;
 /// (G) Player::isEmoting
 pub const PIER_PPROP_IS_EMOTING: i32 = 13;
-/// (G) Player::isInRaid
+/// (G) Player feet inside the bounds of an ongoing raid
 pub const PIER_PPROP_IS_IN_RAID: i32 = 14;
 /// (G) Player::isHurt
 pub const PIER_PPROP_IS_HURT: i32 = 15;
@@ -190,3 +190,8 @@ pub const PIER_PACT_SET_PERMISSION_LEVEL: i32 = 26;
 pub const PIER_PACT_STOP_SLEEPING: i32 = 27;
 pub const PIER_PACT_CAUSE_EXHAUSTION: i32 = 28;
 pub const PIER_PACT_EAT: i32 = 29;
+pub const PIER_PACT_SYNC_ABILITIES: i32 = 30;
+/// Exchanges two main inventory slots on the authoritative player.
+pub const PIER_PACT_SWAP_INVENTORY_SLOTS: i32 = 31;
+/// Sends a normal inventory transaction for the local player from a client host.
+pub const PIER_PACT_REQUEST_INVENTORY_SWAP: i32 = 32;

@@ -6,6 +6,8 @@
 
 #include <algorithm>
 #include <atomic>
+#include <mutex>
+#include <optional>
 #include <string>
 #include <type_traits>
 // ll/api/utils/StacktraceUtils.h, reached through ErrorUtils.h below, names
@@ -16,6 +18,8 @@
 #include <vector>
 
 #include "ll/api/utils/ErrorUtils.h"
+#include "ll/api/service/Bedrock.h"
+#include "mc/server/ServerInstance.h"
 
 #include "mc/deps/nbt/ByteTag.h"
 #include "mc/deps/nbt/CompoundTag.h"
@@ -239,29 +243,38 @@ bool sameRedirect(Redirect const &a, Redirect const &b) {
          a.z == b.z;
 }
 
+std::mutex subscriptionMutex;
+
 /** A snapshot of the subscriptions taken before dispatch, since a callback may
  *  modify def.subs mid-dispatch and iterating it directly is undefined
  * behavior. subs itself stays ordered by priority (see subscribe), so the
  * snapshot order is the dispatch order. */
-struct SnapEntry {
-  PierEventCb cb;
-  void *user;
-  HostedMod *mod;
-};
-
-std::vector<SnapEntry> snapshot(HookEventDef &def) {
-  std::vector<SnapEntry> snap;
-  snap.reserve(def.subs.size());
-  for (auto &sub : def.subs)
-    snap.push_back({sub->cb, sub->user, sub->mod});
-  return snap;
+std::vector<std::weak_ptr<HookSub>> snapshot(HookEventDef const &def) {
+  std::lock_guard lock(subscriptionMutex);
+  return {def.subs.begin(), def.subs.end()};
+}
+// Do not retain the registration while calling user code: nested dispatch may unsubscribe it.
+std::optional<HookSub> liveSubscription(std::weak_ptr<HookSub> const &entry) {
+  if(auto sub=entry.lock()) return *sub;
+  return std::nullopt;
 }
 } // namespace
+
+std::string cellFields(int dim, int x, int y, int z) {
+  return "dim:" + snbtNum(dim) + ",x:" + snbtNum(x) + ",y:" + snbtNum(y) + ",z:" + snbtNum(z);
+}
 
 std::string playerRefSnbt(::Player const &p) {
   return "\"_player\":{\"name\":\"" + snbtEscape(p.getRealName()) +
          "\",\"xuid\":\"" + snbtEscape(p.getXuid()) + "\",\"uuid\":\"" +
          snbtEscape(p.getUuid().asString()) + "\"}";
+}
+
+bool HookEventDef::live() const {
+  if (!hasSubscribers.load(std::memory_order_acquire))
+    return false;
+  auto server = ll::service::getServerInstance();
+  return server && std::this_thread::get_id() == server->mServerInstanceThread->get_id();
 }
 
 HookEventRegistrar::HookEventRegistrar(HookEventDef &def) {
@@ -273,10 +286,50 @@ void dispatchHookEvent(HookEventDef &def, std::string const &snbt) {
   auto snap = snapshot(def);
   struct WCtx {
   } w; // Observation only: the write-back is a no-op
-  for (auto &[cb, user, mod] : snap) {
-    CallbackScope scope{mod, "hook"}; // Veto unload during the callback
+  for (auto const &entry : snap) {
+    auto sub = liveSubscription(entry);
+    if (!sub) continue;
+    auto const &[mod, cb, user, id, priority] = *sub;
+    CallbackScope scope{mod.get(), "hook"};
+    if (scope.revoked()) continue;
     callOne(cb, user, def.idText, snbt, &w, [](void *, PierStr) {});
   }
+}
+
+void dispatchHookReplies(
+    HookEventDef &def, std::string const &snbt,
+    std::function<void(CompoundTag const &)> const &receive) {
+  for (auto const &entry : snapshot(def)) {
+    auto sub = liveSubscription(entry);
+    if (!sub)
+      continue;
+    CallbackScope scope{sub->mod.get(), "hook"};
+    if (scope.revoked())
+      continue;
+    std::string reply;
+    callOne(sub->cb, sub->user, def.idText, snbt, &reply,
+            [](void *ctx, PierStr value) {
+              *static_cast<std::string *>(ctx) = toString(value);
+            });
+    if (reply.empty())
+      continue;
+    auto tag = CompoundTag::fromSnbt(reply);
+    if (tag)
+      receive(*tag);
+    else
+      hostLogger().error(
+          "[hooks] {}",
+          pier::trf("hooks.hook_events.2", def.idText, tag.error().message()));
+  }
+}
+
+std::string dispatchHookAction(HookEventDef &def, std::string const &snbt) {
+  std::string action;
+  dispatchHookReplies(def, snbt, [&](CompoundTag const &reply) {
+    if (action.empty() && reply.contains("action", Tag::Type::String))
+      action = std::string_view(reply.at("action"));
+  });
+  return action;
 }
 
 bool dispatchHookEventCancellable(HookEventDef &def, std::string const &snbt) {
@@ -285,8 +338,12 @@ bool dispatchHookEventCancellable(HookEventDef &def, std::string const &snbt) {
   // action.
   auto snap = snapshot(def);
   bool cancelled = false;
-  for (auto &[cb, user, mod] : snap) {
-    CallbackScope scope{mod, "hook"};
+  for (auto const &entry : snap) {
+    auto sub = liveSubscription(entry);
+    if (!sub) continue;
+    auto const &[mod, cb, user, id, priority] = *sub;
+    CallbackScope scope{mod.get(), "hook"};
+    if (scope.revoked()) continue;
     std::string reply;
     callOne(cb, user, def.idText, snbt, &reply, [](void *ctx, PierStr v) {
       if (ctx)
@@ -307,8 +364,12 @@ Decision dispatchHookEventDecided(HookEventDef &def, std::string const &snbt) {
   auto snap = snapshot(def);
   Decision decision;
   bool haveRedirect = false;
-  for (auto &[cb, user, mod] : snap) {
-    CallbackScope scope{mod, "hook"};
+  for (auto const &entry : snap) {
+    auto sub = liveSubscription(entry);
+    if (!sub) continue;
+    auto const &[mod, cb, user, id, priority] = *sub;
+    CallbackScope scope{mod.get(), "hook"};
+    if (scope.revoked()) continue;
     std::string reply;
     callOne(cb, user, def.idText, snbt, &reply, [](void *ctx, PierStr v) {
       if (ctx)
@@ -346,8 +407,12 @@ Keep dispatchHookEventKeeping(HookEventDef &def, std::string const &snbt) {
   // more thing out of each reply.
   auto snap = snapshot(def);
   Keep keep;
-  for (auto &[cb, user, mod] : snap) {
-    CallbackScope scope{mod, "hook"};
+  for (auto const &entry : snap) {
+    auto sub = liveSubscription(entry);
+    if (!sub) continue;
+    auto const &[mod, cb, user, id, priority] = *sub;
+    CallbackScope scope{mod.get(), "hook"};
+    if (scope.revoked()) continue;
     std::string reply;
     callOne(cb, user, def.idText, snbt, &reply, [](void *ctx, PierStr v) {
       if (ctx)
@@ -387,7 +452,7 @@ PierListenerHandle providerSubscribe(HostedMod *mod, std::string_view wanted,
                                      int32_t priority, PierEventCb cb,
                                      void *user) {
   auto *def = findDef(wanted);
-  if (!def || !cb)
+  if (!def || !mod || !cb)
     return nullptr;
   // Refused, not dropped. An operator turning an event off in hooks.disabled
   // is turning off a protection, and a mod handed a handle that never fires
@@ -397,6 +462,7 @@ PierListenerHandle providerSubscribe(HostedMod *mod, std::string_view wanted,
     hostLogger().warn("[hooks] {}", trf("hooks.disabled", def->name, who));
     return nullptr;
   }
+  std::lock_guard lock(subscriptionMutex);
   if (!def->installed) {
     // A detour that fails to install refuses the subscription, failing
     // closed. Logging an error and issuing a handle anyway would let a mod
@@ -409,24 +475,27 @@ PierListenerHandle providerSubscribe(HostedMod *mod, std::string_view wanted,
     def->installed = true;
   }
   std::uint64_t id = spi::nextListenerId();
-  auto sub = std::make_unique<HookSub>(HookSub{mod, cb, user, id, priority});
+  auto sub = std::make_shared<HookSub>(HookSub{mod->shared_from_this(), cb, user, id, priority});
   // Inserted in order: the lower value dispatches first, and equal priorities
   // keep arrival order, so the sort is stable.
   auto pos =
       std::find_if(def->subs.begin(), def->subs.end(),
                    [&](auto const &s) { return s->priority > priority; });
   def->subs.insert(pos, std::move(sub));
+  def->hasSubscribers.store(true, std::memory_order_release);
   return toHandle(id);
 }
 
 bool providerUnsubscribe(HostedMod *mod, PierListenerHandle handle) {
+  std::lock_guard lock(subscriptionMutex);
   auto wanted = fromHandle(handle);
   if (wanted == 0)
     return false;
   for (auto *def : table()) {
     for (auto it = def->subs.begin(); it != def->subs.end(); ++it) {
-      if ((*it)->id == wanted && (*it)->mod == mod) {
+      if ((*it)->id == wanted && (*it)->mod.get() == mod) {
         def->subs.erase(it);
+        def->hasSubscribers.store(!def->subs.empty(), std::memory_order_release);
         return true;
       }
     }
@@ -435,8 +504,10 @@ bool providerUnsubscribe(HostedMod *mod, PierListenerHandle handle) {
 }
 
 void providerDropMod(HostedMod *mod) {
+  std::lock_guard lock(subscriptionMutex);
   for (auto *def : table()) {
-    std::erase_if(def->subs, [&](auto &s) { return s->mod == mod; });
+    std::erase_if(def->subs, [&](auto &s) { return s->mod.get() == mod; });
+    def->hasSubscribers.store(!def->subs.empty(), std::memory_order_release);
   }
 }
 
