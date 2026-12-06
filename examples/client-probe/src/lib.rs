@@ -31,16 +31,17 @@ use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 use std::thread::ThreadId;
 use std::time::Duration;
 
-use levilamina::client::{self, KeyAction, KeyBinding};
-use levilamina::event;
-use levilamina::kvdb::KvDb;
-use levilamina::nbt::binary::{from_binary, to_binary};
-use levilamina::nbt::NbtFormat;
+use levilamina::plugin::client::{self, KeyAction, KeyBinding};
+use levilamina::plugin::event;
+use levilamina::integrations::kvdb::KvDb;
+use levilamina::data::nbt::binary::{from_binary, to_binary};
+use levilamina::data::nbt::NbtFormat;
 use levilamina::prelude::*;
 use levilamina::sys;
-use levilamina::types::Bounds;
-use levilamina::world::GameRuleValue;
-use levilamina::{bus, lane, registry};
+use levilamina::data::types::Bounds;
+use levilamina::game::world::GameRuleValue;
+use levilamina::game::registry;
+use levilamina::integrations::{bus, lane};
 
 /// Writes that put back exactly what was just read, plus harmless messages and particles.
 const NOOP_WRITES: bool = true;
@@ -1237,8 +1238,8 @@ fn run_client_surface_tests() {
         Ok(format!("{key} = {}", client::option(&key)?))
     });
     run_test("native-gate", || {
-        let enabled = levilamina::native::enabled();
-        let answer = levilamina::native::object(levilamina::native::NativeObject::ClientInstance);
+        let enabled = levilamina::integrations::native::enabled();
+        let answer = levilamina::integrations::native::object(levilamina::integrations::native::NativeObject::ClientInstance);
         match (enabled, answer) {
             (true, Ok(p)) => Ok(format!("enabled, ClientInstance at {p:p}")),
             (false, Err(e)) if e.to_string().contains("native_detour") => {

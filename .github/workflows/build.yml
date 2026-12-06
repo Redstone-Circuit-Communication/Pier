@@ -115,8 +115,13 @@ jobs:
       - run: cargo clippy --workspace --all-targets -- -D warnings
 
       - run: cargo build --workspace --verbose
-      # The client feature changes only mod_flags, but nothing compiled it until this step.
-      - run: cargo clippy --workspace --all-targets --features pier-rs/client -- -D warnings
+      - run: cargo clippy --workspace --all-targets --all-features -- -D warnings
+
+      - name: Test optional integrations independently on the server target
+        run: |
+          for features in llmoney ila lia llmoney,ila; do
+            cargo test -p pier-rs --no-default-features --features "$features"
+          done
 
       - run: cargo test --workspace --verbose
 

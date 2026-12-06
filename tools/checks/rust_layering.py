@@ -65,7 +65,10 @@ ALLOWED = {
     "packet": {"rt"},
     "kvdb": {"rt"},
     "money": {"rt"},
+    "ila": {"rt", "event"},
+    "geometry": {"rt"},
     "client": {"rt"},
+    "engine": {"rt"},
     "native": {"rt", "player", "entity"},
     "lane": {"rt"},
     "bus": {"rt"},
@@ -75,21 +78,22 @@ ALLOWED = {
     "registry": {"rt"},
     "command": {"rt", "nbt"},
     "server": {"rt", "nbt"},
-    "item": {"rt", "nbt"},
+    "item": {"rt", "nbt", "types"},
     # Selectors: where the identity discipline lands. The command name of a custom
     # dimension is asked of dimensions.
     "sel": {"rt", "dimensions"},
     # Composite domains
-    "event": {"rt", "nbt", "sel"},
+    "event": {"rt", "nbt", "sel", "item", "entity"},
     "container": {"rt", "sel", "item"},
-    "entity": {"rt", "nbt", "types", "item"},
+    # Old ray records identify a block cell but omit its name; entity resolves it through block.
+    "entity": {"rt", "nbt", "types", "item", "block"},
     "player": {"rt", "nbt", "types", "sel", "item", "container", "entity"},
     "gui": {"rt", "nbt", "player"},
     "sim": {"rt", "nbt", "sel", "player"},
     "block": {"rt", "nbt", "types", "item", "container"},
     # host sits below world and not above it: a convenience accessor such as
     # `Host::world()` would create a cycle, while world needing `execute_command` to
-    # assemble a /fill is a real dependency. See the end of host.rs.
+    # assemble a /fill is a real dependency. See the end of runtime/host.rs.
     "host": {"rt", "nbt", "types", "packet", "world", "server"},
     "world": {"rt", "nbt", "types", "sel", "block", "entity", "host"},
     # The facade for mod authors, aggregating the entry points of every domain. It sits
@@ -104,36 +108,83 @@ ALLOWED = {
 }
 
 
+# Logical domains are independent of physical group folders. This keeps the dependency
+# graph semantic while the source tree groups related public APIs.
+DOMAIN_PATHS = {
+    "rt": ("rt",), "types": ("data", "types"), "nbt": ("data", "nbt"),
+    "service": ("integrations", "service"), "packet": ("plugin", "packet"),
+    "kvdb": ("integrations", "kvdb"), "money": ("integrations", "money"),
+    "ila": ("integrations", "ila"),
+    "geometry": ("integrations", "geometry"),
+    "engine": ("game", "engine"),
+    "client": ("plugin", "client"), "native": ("integrations", "native"),
+    "lane": ("integrations", "lane"), "bus": ("integrations", "bus"),
+    "scoreboard": ("game", "scoreboard"), "dimensions": ("game", "dimensions"),
+    "registry": ("game", "registry"), "command": ("plugin", "command"),
+    "server": ("runtime", "server"), "item": ("game", "item"),
+    "sel": ("game", "selector"), "event": ("plugin", "event"),
+    "container": ("game", "container"), "entity": ("game", "entity"),
+    "player": ("game", "player"), "gui": ("plugin", "gui"),
+    "sim": ("game", "simulation"), "block": ("game", "block"),
+    "host": ("runtime", "host"), "world": ("game", "world"),
+    "context": ("runtime", "context"),
+}
+
+# These group-level re-exports are shortcuts to the runtime foundation. Domain type
+# re-exports are resolved through DOMAIN_PATHS.
+RUNTIME_REEXPORTS = {
+    "Error", "Result", "LogLevel", "Logger", "TaskId", "__init_runtime",
+    "__lifecycle", "__load", "LeviMod", "ModSlot",
+}
+
+
 def _modules():
     out = {}
-    for name in os.listdir(SRC):
-        p = os.path.join(SRC, name)
-        if name.endswith(".rs") and name != "lib.rs":
-            out[name[:-3]] = [p]
-        elif os.path.isdir(p):
+    for name, parts in DOMAIN_PATHS.items():
+        physical = ("runtime", "internal") if name == "rt" else parts
+        base = os.path.join(SRC, *physical)
+        if os.path.isfile(base + ".rs"):
+            files = [base + ".rs"]
+        elif os.path.isdir(base):
             files = []
-            for dp, _, fs in os.walk(p):
-                files += [os.path.join(dp, f) for f in fs if f.endswith(".rs")]
-            if files:
-                out[name] = sorted(files)
+            for dp, _, fs in os.walk(base):
+                files.extend(os.path.join(dp, f) for f in fs if f.endswith(".rs"))
+        else:
+            files = []
+        if files:
+            out[name] = sorted(files)
     return out
 
 
+def _resolve_domain(path):
+    path = path.removeprefix("crate::").strip(":")
+    if path == "runtime":
+        return "rt"
+    found = [(len(parts), name) for name, parts in DOMAIN_PATHS.items()
+             if tuple(path.split("::")[:len(parts)]) == parts]
+    return max(found)[1] if found else None
+
+
 def _reexport_owner():
-    """Which module a name such as `crate::Player` belongs to, from the re-export table of lib.rs."""
+    """Resolve root-level convenience re-exports back to their logical domain owner."""
     lib = open(os.path.join(SRC, "lib.rs"), encoding="utf-8").read()
     owner = {}
-    # Both shapes have to be taken: `pub use server::Server;` without braces and
-    # `pub use event::{A, B};`. An earlier version recognized only the latter, so
-    # `crate::Server` resolved to no owner and the `server` edges were judged declared but
-    # unused. A parser that fails on only some re-export spellings fools people more
-    # easily than no parser at all.
-    for m in re.finditer(r"^pub use (\w+)::(?:\{([^}]*)\}|(\w+));", lib, re.M):
-        names = m.group(2) if m.group(2) is not None else m.group(3)
-        for n in re.split(r"[,{}\s]+", names):
-            n = n.strip()
-            if n and n[0].isupper():
-                owner[n] = m.group(1)
+    pattern = re.compile(r"^pub use (crate::)?([\w:]+)::(?:\{([^}]*)\}|(\w+));", re.M)
+    for match in pattern.finditer(lib):
+        domain = _resolve_domain(match.group(2))
+        if not domain:
+            continue
+        names = match.group(3) if match.group(3) is not None else match.group(4)
+        for item in re.split(r"[,{}\s]+", names):
+            item = item.strip()
+            if not item:
+                continue
+            alias = item.rsplit(" as ", 1)[-1].strip()
+            name = alias.split("::")[-1]
+            if name and (name[0].isupper() or name.startswith("__")):
+                owner[name] = domain
+    for name in RUNTIME_REEXPORTS:
+        owner[name] = "rt"
     return owner
 
 
@@ -167,11 +218,14 @@ def run():
         deps = set()
         for f in files:
             code = _strip_comments(open(f, encoding="utf-8").read())
-            for other in mods:
-                if other != name and re.search(r"crate::" + other + r"\b", code):
+            for other, parts in DOMAIN_PATHS.items():
+                if other == name:
+                    continue
+                path = "::".join(parts)
+                if re.search(r"crate::" + re.escape(path) + r"\b", code):
                     deps.add(other)
             for sym, om in owner.items():
-                if om != name and re.search(r"crate::" + sym + r"\b", code):
+                if om != name and re.search(r"crate::" + re.escape(sym) + r"\b", code):
                     deps.add(om)
         actual[name] = deps
 

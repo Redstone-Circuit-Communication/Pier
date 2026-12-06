@@ -23,7 +23,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 from _abi import ROOT, Result  # noqa: E402
 
 HOOKS = os.path.join(ROOT, "packages", "pier-hooks", "src")
-NAMES = os.path.join(ROOT, "bindings", "rust", "pier-rs", "src", "event", "names.rs")
+NAMES = os.path.join(ROOT, "bindings", "rust", "pier-rs", "src", "plugin", "event", "names.rs")
 
 
 def run():

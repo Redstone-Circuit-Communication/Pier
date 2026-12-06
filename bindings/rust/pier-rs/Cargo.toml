@@ -1,9 +1,9 @@
 [package]
 name = "pier-rs"
-version = "2.3.1"
+version = "3.0.0"
 edition = "2021"
 license = "Apache-2.0"
-description = "Writing LeviLamina mods in safe Rust. Pier ABI v2 / BDS 1.26.60 / LeviLamina 26.60.7."
+description = "Writing LeviLamina mods in safe Rust. Rust API v3 on Pier ABI v2 / BDS 1.26.60 / LeviLamina 26.60.7."
 readme = "../../../README.md"
 repository = "https://github.com/Maskviva/Pier"
 keywords = ["levilamina", "minecraft", "bedrock", "mod", "bds"]
@@ -30,10 +30,15 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 pier-sys-rs = { version = "26.60.1-Pre", path = "../pier-sys-rs", default-features = false }
 
-# One feature, `client`, and it changes no layout: it makes `register_mod!` set bit 0 of the
-# vtable's `mod_flags`, on which the host refuses a mod loaded onto the wrong target. The
-# layout is the same on every target (contract §2.1): a client-only slot is NULL on a server
-# host and calling it returns an Err, and the dimension capability is decided at runtime.
+# `client` sets the target flag. Integration features expose Rust APIs only; they neither
+# install a native mod nor change the layout of the shared ABI table.
 [features]
 default = []
 client = ["pier-sys-rs/client"]
+llmoney = []
+bsci = []
+ila = []
+lia = ["ila"]
+
+[package.metadata.docs.rs]
+all-features = true
