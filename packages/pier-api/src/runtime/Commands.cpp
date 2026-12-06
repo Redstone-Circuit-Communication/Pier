@@ -162,6 +162,31 @@ std::mutex gCmdMutex;
 using CommandMap = std::unordered_map<std::string, std::weak_ptr<CommandBinding>>;
 std::array<CommandMap, 2> gCommands;
 
+/** Static enums registered through Pier survive mod reloads along with the Bedrock registry. */
+std::mutex gPierEnumMutex;
+using RuntimeEnumValues = std::vector<std::pair<std::string, uint64_t>>;
+std::array<std::unordered_map<std::string, RuntimeEnumValues>, 2> gPierRuntimeEnums;
+
+/** Reuses an enum only when Pier itself registered the exact same definition earlier. */
+bool registerPierRuntimeEnum(bool client, std::string const &name,
+                             RuntimeEnumValues values) {
+  std::lock_guard lock(gPierEnumMutex);
+  auto &registrar = ll::command::CommandRegistrar::getInstance(client);
+  auto &registry = gPierRuntimeEnums[client];
+  if (auto it = registry.find(name); it != registry.end()) {
+    if (it->second != values)
+      return false;
+    if (registrar.hasEnum(name))
+      return true;
+    registry.erase(it);
+  }
+
+  if (!registrar.tryRegisterRuntimeEnum(name, values))
+    return false;
+  registry.emplace(name, std::move(values));
+  return true;
+}
+
 std::shared_ptr<CommandBinding> claimBinding(bool client, std::string const &cmdName,
                                              HostedMod *mod, PierCommandCb cb,
                                              void *user, int32_t permission,
@@ -792,8 +817,7 @@ template <bool Client> bool api_register_command_enum(PierStr name, PierStr valu
   if (values.empty())
     return false;
   try {
-    return ll::command::CommandRegistrar::getInstance(Client)
-        .tryRegisterRuntimeEnum(toString(name), std::move(values));
+    return registerPierRuntimeEnum(Client, toString(name), std::move(values));
   } catch (...) {
     // The caller only sees false; the reason goes to the log.
     ll::error_utils::printCurrentException(hostLogger());
