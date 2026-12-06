@@ -14,12 +14,12 @@
  * pier-dimensions and pier-lane droppable, and a client build fills a different
  * set.
  *
- * The list covers every slot the contract declares and is generated from abi.h.
- * A hand-typed list has to be right about two hundred names, and a name that is
- * wrong but happens to exist elsewhere in the table compiles and reports the
- * wrong slot. The cost is that the list follows abi.h automatically and cannot
- * notice a slot the contract declares and no host ever fills; sources-are-built
- * and sys-mirrors-abi speak to that.
+ * The list mirrors the current field order in abi.h. C has no reflection to
+ * derive it, so every ABI addition must add its member here too. A hand-typed
+ * list has to be right about two hundred names, and a name that is wrong but
+ * happens to exist elsewhere in the table compiles and reports the wrong slot.
+ * The checks for host implementation and the Rust mirror live separately in
+ * sources-are-built and sys-mirrors-abi.
  */
 #include <cstddef>
 #include <cstdio>
@@ -244,6 +244,83 @@ std::vector<Entry> table(PierApi const *a) {
       ENT("dimensions", md_add_dimension_pack),
       ENT("dimensions", md_pack_inspect),
       ENT("dimensions", md_retire_dimension),
+      ENT("service", service_caller),
+      ENT("dimensions", md_add_dimension_generated),
+      ENT("dimensions", md_set_dimension_cells),
+      ENT("registry", registry_list),
+      ENT("player", player_execute_command),
+      ENT("client", client_get_num),
+      ENT("client", client_get_str),
+      ENT("client", client_action),
+      ENT("client", client_list_keys),
+      ENT("native", native_enabled),
+      ENT("native", native_resolve_symbol),
+      ENT("native", native_resolve_signature),
+      ENT("native", native_module_export),
+      ENT("native", native_object),
+      ENT("native", native_player),
+      ENT("native", native_actor),
+      ENT("native", native_dimension),
+      ENT("native", native_block_source),
+      ENT("native", native_hook_install),
+      ENT("native", native_hook_remove),
+      ENT("client", client_option_list),
+      ENT("client", client_option_get),
+      ENT("client", client_option_set),
+      ENT("world", world_get_num),
+      ENT("core", get_mods_root),
+      ENT("core", list_loaded_mods),
+      ENT("world", chunk_ticks),
+      ENT("world", chunk_structures),
+      ENT("world", circuit_component),
+      ENT("world", chunk_circuits),
+      ENT("world", village_details),
+      ENT("world", portal_records),
+      ENT("server", simulation_clock),
+      ENT("server", simulation_set_scale),
+      ENT("server", simulation_set_paused),
+      ENT("server", simulation_step),
+      ENT("player", player_send_time_scale),
+      ENT("world", spawn_density),
+      ENT("world", spawn_conditions),
+      ENT("world", spawn_set_density_caps),
+      ENT("world", draw_geometry),
+      ENT("world", remove_geometry),
+      ENT("server", profile_begin_detailed),
+      ENT("world", set_block_tick_limit),
+      ENT("world", decoration_watch),
+      ENT("world", decoration_take),
+      ENT("world", chunk_saved),
+      ENT("player", player_view_mode),
+      ENT("player", player_create_replica),
+      ENT("player", player_remove_replica),
+      ENT("item", item_mining_speed),
+      ENT("world", spawn_cluster),
+      ENT("world", spawn_set_global_cap),
+      ENT("world", replace_block_preserving_entity),
+      ENT("server", last_server_tick_ns),
+      ENT("world", spawn_natural_mob),
+      ENT("world", spawn_override_caps),
+      ENT("server", schedule_on_server_for),
+      ENT("data", kvdb_open_world),
+      ENT("server", profile_begin_detailed_with),
+      ENT("world", block_entities_in_box),
+      ENT("data", nbt_display),
+      ENT("entity", actor_trace_without_liquids),
+      ENT("world", decoration_watch_all),
+      ENT("client", client_register_command),
+      ENT("client", client_register_command_ex),
+      ENT("client", client_register_command_enum),
+      ENT("client", client_register_command_soft_enum),
+      ENT("client", client_update_command_soft_enum),
+      ENT("server", engine_listen),
+      ENT("server", engine_unlisten),
+      ENT("server", chunk_cache_limits),
+      ENT("server", chunk_cache_override),
+      ENT("server", worker_backlog),
+      ENT("server", worker_backlog_override),
+      ENT("server", map_entity_trackers),
+      ENT("server", map_remove_entity_trackers),
   };
 }
 #undef ENT

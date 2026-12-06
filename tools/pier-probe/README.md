@@ -73,3 +73,31 @@ each says which one it is.
 Only the slots that change nothing. Writing slots need a player, a loaded world and a
 place to put the damage, so they belong behind an explicit command rather than in a
 report that runs at startup.
+
+## Dedicated-server behavior checks
+
+Build the `server-live` mod from the repository root and install its manifest and DLL in
+`mods/pier-server-contracts` on a disposable dedicated server.
+
+```sh
+cargo build --manifest-path tools/pier-probe/server-live/Cargo.toml --release --target x86_64-pc-windows-msvc
+```
+
+Keep overworld chunk `(0, 0)` loaded, ticking and saved. Reserve the cells at `x=4..13`,
+`z=1..13`, heights 79 through 81 and 142 through 146. The walking test restores its floor,
+while the block, bed, bucket, piston, powder snow and redstone fixtures require empty space.
+Run `piercheckserver <protocol>` using the `ProtocolVersion` in the BDS startup banner.
+Look for `[server-contract] PASS` or `FAIL` for each case. Five results arrive on later ticks:
+`snapshot.cleanup`, `event.use_item_on_retry`, `event.snowball_retry`, `event.close_moved_chest`
+and `entity.powder_snow_freeze`. Freezing takes ten seconds.
+
+Enable the `commandblocksenabled` game rule for the machine checks. At the console run
+`piercheckmachines` with `arm`, then `power`. After the command block, dispenser, hopper and piston
+have ticked, run `check` to verify their state and unsubscribe. Wait one second, run `power`
+again, allow three seconds for the machines to tick, then run `verify` and `cleanup`.
+`cleanup` also removes an armed fixture if a check fails and can be repeated.
+
+For an active raid, run `piercheckraid <name> true` with the player inside its bounds.
+Teleport the same player well outside the village and check for `false`. Return to the
+same raid and check for `true` again. Repeat during a visible wave. Once the raid ends,
+the same position must report `false`.

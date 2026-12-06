@@ -1,0 +1,13 @@
+[workspace]
+
+[package]
+name = "pier-server-contracts"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+pier-rs = { path = "../../../bindings/rust/pier-rs" }
