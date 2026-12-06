@@ -21,7 +21,7 @@
 | [game::container · 容器](container.md) | 14 | 2 | 0 |
 | [plugin::event · 事件](event.md) | 46 | 9 | 0 |
 | [plugin::event::names · 事件名](event-names.md) | 2 | 0 | 132 |
-| [plugin::command · 命令](command.md) | 31 | 7 | 0 |
+| [plugin::command · 命令](command.md) | 32 | 8 | 0 |
 | [plugin::gui · 表单](gui.md) | 31 | 5 | 0 |
 | [game::scoreboard · 计分板](scoreboard.md) | 12 | 3 | 0 |
 | [plugin::packet · 数据包](packet.md) | 16 | 7 | 0 |

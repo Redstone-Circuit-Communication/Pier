@@ -3,7 +3,7 @@
     "entry": "Pier.dll",
     "type": "native",
     "platform": "${modPlatform}",
-    "version": "26.60.1-Pre",
+    "version": "26.60.1",
     "author": "Redstone-Circuit-Communication",
     "description": "Loads LeviLamina mods written in other languages through one C ABI.",
     "optionalDependencies": [{ "name": "iListenAttentively" }, { "name": "BedrockServerClientInterface" }],

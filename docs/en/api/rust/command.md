@@ -599,6 +599,29 @@ overload.
 
 - Return type: `&'static str`
 
+## `CommandValue` {#CommandValue}
+
+```rust
+pub trait CommandValue: Sized + Send + 'static { /* ... */ }
+```
+
+A value type that can be declared as a typed command argument.
+
+Implement this trait to teach `#[derive(Command)]` how to register and decode a custom
+parameter representation. The decoded value must be owned because the callback may retain it.
+
+### `CommandValue::decode` {#CommandValue.decode}
+
+```rust
+fn decode(value: &NbtValue) -> std::result::Result<Self, String>
+```
+
+Converts the native command payload into this owned value.
+
+- Parameters:
+    - value : `&NbtValue`
+- Return type: `std::result::Result<Self, String>`
+
 ## `SoftEnumOp` {#SoftEnumOp}
 
 ```rust

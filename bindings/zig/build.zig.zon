@@ -1,6 +1,6 @@
 .{
     .name = .pier,
-    .version = "26.60.1-Pre",
+    .version = "26.60.1",
     .fingerprint = 0xabfc00ddb334ccec,
     .minimum_zig_version = "0.15.2",
     .dependencies = .{},

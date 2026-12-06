@@ -1454,7 +1454,7 @@ pub struct Effect {
 
 One status effect.
 
-- Implements: `Debug`, `Clone`, `PartialEq`, `Eq`
+- Implements: `Debug`, `Clone`, `PartialEq`, `Eq`, `CommandValue`
 
 ## `Aabb` {#Aabb}
 

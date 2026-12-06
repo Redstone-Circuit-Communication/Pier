@@ -12,6 +12,8 @@ The raw ABI is available through `sys`.
 ```rust
 pub mod prelude {
     pub use crate::integrations::service;
+    #[cfg(feature = "macros")]
+    pub use crate::plugin::command::{Command, CommandEnum, CommandValue};
     pub use crate::plugin::event::names;
     pub use crate::{
         register_mod, Block, ConnectionState, Container, Direction, Directions, Entity, Error,

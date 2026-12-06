@@ -35,7 +35,8 @@ PAGES = [
     ("integrations/ila.rs", "ila"), ("integrations/geometry.rs", "geometry"),
     ("plugin/mod.rs", "plugin"),
     ("plugin/event/names.rs", "event-names"), ("plugin/event/", "event"),
-    ("plugin/command.rs", "command"), ("plugin/gui.rs", "gui"),
+    ("plugin/command.rs", "command"),
+    ("plugin/command/__macro_support.rs", "command"), ("plugin/gui.rs", "gui"),
     ("plugin/client.rs", "client"), ("plugin/packet.rs", "packet"),
     ("runtime/mod.rs", "runtime"), ("runtime/context.rs", "runtime"),
     ("runtime/host.rs", "host"), ("runtime/server.rs", "server"),
@@ -267,6 +268,18 @@ def hidden(attrs, name):
     return name.startswith("__") or any("doc(hidden)" in a.replace(" ", "") for a in attrs)
 
 
+def use_paths(text, prefix=()):
+    """Yield the source path and exported name of each named use."""
+    head, sep, group = text.partition("{")
+    name, _, alias = head.partition(" as ")
+    path = prefix + tuple(p.strip() for p in name.split("::") if p.strip())
+    if sep:
+        for part in split_top(group.rsplit("}", 1)[0]):
+            yield from use_paths(part, path)
+    elif path and path[-1] != "*":
+        yield path, alias or path[-1]
+
+
 class Item:
     def __init__(self, kind, name, vis, file, line, sig, docs, attrs):
         self.kind, self.name, self.vis = kind, name, vis
@@ -283,8 +296,10 @@ class Crate:
     def __init__(self):
         self.items = []        # every fn, type, const, macro found
         self.mods = {}         # module path tuple -> is the `mod` declaration pub
+        self.hidden_mods = set()
         self.reexports = set()  # names some reachable module re-exports with pub use
         self.reexport_modules = {}
+        self.reexport_origins = {}  # source item path -> modules re-exporting that item
         self.trait_impls = {}  # type -> [trait names]
         self.intros = {}
         self._read()
@@ -363,20 +378,29 @@ class Crate:
                 pos = close + 1
                 continue
             if kw == "mod":
-                if opener == "{":
-                    if not hidden(attrs, name):
-                        self.mods[mod + (name,)] = vis == "pub"
-                        self._walk(rel, text, masked, match, lines, end + 1, close, mod + (name,), None)
+                path = mod + (name,)
+                if hidden(attrs, name):
+                    self.hidden_mods.add(path)
                 else:
-                    self.mods[mod + (name,)] = vis == "pub"
+                    self.mods[path] = vis == "pub"
+                    if opener == "{":
+                        self._walk(rel, text, masked, match, lines, end + 1, close, path, None)
                 pos = close + 1
                 continue
             if kw == "use":
                 if vis == "pub":
-                    body = " ".join(head.split())
-                    for n in re.findall(r"(\w+)(?:\s+as\s+(\w+))?\s*(?=[,}]|$)", body.split("use", 1)[1]):
-                        self.reexports.add(n[1] or n[0])
-                        self.reexport_modules.setdefault(n[1] or n[0], set()).add(mod)
+                    body = " ".join(masked[start:end].partition("use")[2].split())
+                    for path, exported in use_paths(body):
+                        self.reexports.add(exported)
+                        self.reexport_modules.setdefault(exported, set()).add(mod)
+                        scope = mod
+                        if path[0] == "crate":
+                            scope, path = (), path[1:]
+                        elif path[0] == "self":
+                            path = path[1:]
+                        while path[:1] == ("super",):
+                            scope, path = scope[:-1], path[1:]
+                        self.reexport_origins.setdefault(scope + path, set()).add(mod)
                 pos = end + 1
                 continue
             if kw == "macro_rules!":
@@ -478,6 +502,14 @@ class Crate:
                 return False
         return True
 
+    def visible(self, item):
+        if self.reachable(item.mod):
+            return True
+        if any(item.mod[:k] in self.hidden_mods for k in range(1, len(item.mod) + 1)):
+            # A same-named export need not originate in the hidden module.
+            return any(self.reachable(m) for m in self.reexport_origins.get(item.mod + (item.name,), ()))
+        return item.name in self.reexports
+
 
 def page_of(rel):
     for prefix, slug in PAGES:
@@ -492,7 +524,7 @@ def build(slot_names):
     types = {}
     for it in c.items:
         if it.kind in ("struct", "enum", "trait", "type", "union") and it.owner is None and it.trait is None:
-            public = it.vis == "pub" and (c.reachable(it.mod) or it.name in c.reexports)
+            public = it.vis == "pub" and c.visible(it)
             if public and not hidden(it.attrs, it.name):
                 types.setdefault(it.name, it)
     pages = {}
@@ -558,7 +590,7 @@ def build(slot_names):
                       "%s/%s:%d" % (SRC_REL, it.file, it.line), anchor="%s.%s" % (it.trait, it.name))
             g = type_group(it.trait)
         elif it.kind == "fn":
-            if not public or not (c.reachable(it.mod) or it.name in c.reexports):
+            if not public or not c.visible(it):
                 continue
             slug = page_of(it.file)
             parent = it.mod[:-1]
@@ -573,7 +605,7 @@ def build(slot_names):
                       "%s/%s:%d" % (SRC_REL, it.file, it.line), anchor="macro.%s" % it.name)
             g = free_group(slug, "macros", "Macros", "宏", "functions")
         elif it.kind in ("const", "static") and it.owner is None and it.trait is None:
-            if not public or not (c.reachable(it.mod) or it.name in c.reexports):
+            if not public or not c.visible(it):
                 continue
             slug = page_of(it.file)
             g = free_group(slug, "constants", "Constants", "常量", "consts")

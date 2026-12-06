@@ -40,7 +40,7 @@ pub struct Player {
 
 一名玩家。它只存着选择器，不存指针。
 
-- 实现的 trait：`Debug`、`Clone`、`PartialEq`、`Eq`、`Hash`、`Display`、`From`
+- 实现的 trait：`Debug`、`Clone`、`PartialEq`、`Eq`、`Hash`、`Display`、`From`、`CommandValue`
 
 ### `Player::by_name` {#Player.by_name}
 

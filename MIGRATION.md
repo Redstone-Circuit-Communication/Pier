@@ -371,6 +371,8 @@ one direction only: adding the `ledger-covers-tree` check caught 31 of them at o
 | `docs/zh/guide/event-payloads.md` | ✔ added: the Chinese edition of the event payload reference |
 | `docs/zh/guide/troubleshooting.md` | ✔ added: the Chinese edition of troubleshooting |
 | `docs/zh/guide/faq.md` | ✔ added: the Chinese edition of the FAQ |
+| `bindings/rust/pier-rs-macros/Cargo.toml` | ✔ added: the optional Rust command derive macro crate manifest |
+| `bindings/rust/pier-rs-macros/src/lib.rs` | ✔ added: the `Command` and `CommandEnum` derives |
 | `bindings/go/go.mod` | ✔ added: the Go module of the Go binding |
 | `bindings/go/levilamina/abi.go` | ✔ added: the cgo side of the Go binding: string views, the slot gates, and pier_main's handshake |
 | `bindings/go/levilamina/exports.go` | ✔ added: every Go function the host calls, from pier_main to the event and command callbacks |

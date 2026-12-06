@@ -1,6 +1,6 @@
 format = 4
 id = "github.com/Redstone-Circuit-Communication/Pier"
-version = "26.60.1-Pre"
+version = "26.60.1"
 
 [info]
 name = "Pier"

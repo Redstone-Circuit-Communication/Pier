@@ -21,7 +21,7 @@ The `pier-rs` package exports the `levilamina` crate. Its public API is grouped 
 | [game::container](container.md) | 14 | 2 | 0 |
 | [plugin::event](event.md) | 46 | 9 | 0 |
 | [plugin::event::names](event-names.md) | 2 | 0 | 132 |
-| [plugin::command](command.md) | 31 | 7 | 0 |
+| [plugin::command](command.md) | 32 | 8 | 0 |
 | [plugin::gui](gui.md) | 31 | 5 | 0 |
 | [game::scoreboard](scoreboard.md) | 12 | 3 | 0 |
 | [plugin::packet](packet.md) | 16 | 7 | 0 |

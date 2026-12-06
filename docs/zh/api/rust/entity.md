@@ -1432,7 +1432,7 @@ pub struct Effect {
 
 一个状态效果。
 
-- 实现的 trait：`Debug`、`Clone`、`PartialEq`、`Eq`
+- 实现的 trait：`Debug`、`Clone`、`PartialEq`、`Eq`、`CommandValue`
 
 ## `Aabb` {#Aabb}
 

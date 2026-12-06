@@ -571,6 +571,28 @@ ABI 上的写法。宿主按这个字符串分派，拼错会让整个重载被�
 
 - 返回值类型：`&'static str`
 
+## `CommandValue` {#CommandValue}
+
+```rust
+pub trait CommandValue: Sized + Send + 'static { /* ... */ }
+```
+
+可以用作有类型命令参数的值类型。
+
+实现此 trait，让 `#[derive(Command)]` 能注册并解码自定义参数类型。回调可能会保留解码结果，因此结果必须拥有自己的数据。
+
+### `CommandValue::decode` {#CommandValue.decode}
+
+```rust
+fn decode(value: &NbtValue) -> std::result::Result<Self, String>
+```
+
+将原生命令的参数载荷解码为拥有自身数据的值。
+
+- 参数：
+    - value : `&NbtValue`
+- 返回值类型：`std::result::Result<Self, String>`
+
 ## `SoftEnumOp` {#SoftEnumOp}
 
 ```rust

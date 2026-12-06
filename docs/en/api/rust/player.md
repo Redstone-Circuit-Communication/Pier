@@ -51,7 +51,7 @@ pub struct Player {
 
 One player. It holds a selector and no pointer.
 
-- Implements: `Debug`, `Clone`, `PartialEq`, `Eq`, `Hash`, `Display`, `From`
+- Implements: `Debug`, `Clone`, `PartialEq`, `Eq`, `Hash`, `Display`, `From`, `CommandValue`
 
 ### `Player::by_name` {#Player.by_name}
 

@@ -79,7 +79,7 @@ One NBT value. The variants correspond one to one with the Bedrock tag types.
 
 The variant set matches the earlier generation, so existing code compiles unchanged.
 
-- Implements: `Debug`, `Clone`, `PartialEq`, `From`, `> From`, `Display`
+- Implements: `Debug`, `Clone`, `PartialEq`, `From`, `> From`, `Display`, `CommandValue`
 
 ### `NbtValue::compound` {#NbtValue.compound}
 

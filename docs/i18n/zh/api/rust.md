@@ -5956,6 +5956,23 @@ command::builder("plot", "Plots", CommandPermission::Any)
 
 返回引擎使用的数值权限等级。
 
+## 76f6291e81
+
+>  A value type that can be declared as a typed command argument.
+>
+>  Implement this trait to teach `#[derive(Command)]` how to register and decode a custom
+>  parameter representation. The decoded value must be owned because the callback may retain it.
+
+可以用作有类型命令参数的值类型。
+
+实现此 trait，让 `#[derive(Command)]` 能注册并解码自定义参数类型。回调可能会保留解码结果，因此结果必须拥有自己的数据。
+
+## 84b695e409
+
+>  Converts the native command payload into this owned value.
+
+将原生命令的参数载荷解码为拥有自身数据的值。
+
 ## 4adcbe26ee
 
 >  The type of one parameter inside one overload.
