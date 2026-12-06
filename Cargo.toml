@@ -25,6 +25,7 @@ resolver = "2"
 members = [
     "bindings/rust/pier-sys-rs",
     "bindings/rust/pier-rs",
+    "bindings/rust/pier-rs-macros",
     "examples/hello-pier-rs",
 ]
 

@@ -1,0 +1,15 @@
+[package]
+name = "pier-rs-macros"
+version = "3.0.0"
+edition = "2021"
+license = "Apache-2.0"
+description = "Derive macros for the Pier Rust bindings."
+repository = "https://github.com/Maskviva/Pier"
+
+[lib]
+proc-macro = true
+
+[dependencies]
+proc-macro2 = "1"
+quote = "1"
+syn = { version = "3", features = ["full"] }

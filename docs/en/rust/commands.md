@@ -46,6 +46,55 @@ At least one overload is required. A builder with none is refused with a message
 to use `command::register` instead, rather than leaving a bare registration failure to be
 guessed at.
 
+## Derive a typed command tree (optional feature)
+
+Enable the macros feature on pier-rs to define a command and its typed arguments as Rust structs. Ordinary argument types are inferred; an enum uses #[command(choices)]; an unrecognized struct field becomes a nested subcommand. The field name is its command word unless rename is provided.
+
+~~~toml
+[dependencies]
+levilamina = { package = "pier-rs", version = "3", features = ["macros"] }
+~~~
+
+~~~rust
+use levilamina::plugin::command::types;
+use levilamina::{Command, CommandEnum};
+
+#[derive(CommandEnum)]
+enum Action {
+    Claim,
+    Info,
+}
+
+#[derive(Command)]
+struct Rate {
+    #[command(required)]
+    score: i32,
+}
+
+#[derive(Command)]
+#[command(name = "plot", description = "Plot management", permission = Any, terminal)]
+struct Plot {
+    #[command(choices)]
+    action: Action,
+    #[command(optional)]
+    target: Option<types::Player>,
+    rate: Rate,
+}
+
+Plot::register(|args, inv| {
+    if let Some(rate) = args.rate {
+        inv.success(&format!("rating: {}", rate.score));
+    } else {
+        match args.action {
+            Action::Claim => inv.success("claimed"),
+            Action::Info => inv.success("plot information"),
+        }
+    }
+})?;
+~~~
+
+Plot::register generates the overloads and decodes them into an owned argument tree. Nested struct fields are optional branches in that tree; their fields are available only when the branch was selected. The terminal option also registers the parent path itself. A nested struct may use `#[command(terminal)]` without a command name to make its own path executable as well as its children. The built-in types::Player value contains all selector matches, not a single player. Add #[command(subcommand)] to force a custom struct field to be treated as a child, or `#[command(argument)]` when a custom type implementing `plugin::command::CommandValue` should be treated as an argument. Static enum definitions with the same name and values can be registered again safely during a mod reload.
+
 ## Sibling words are one enum
 
 Words that take the same arguments go into one enum parameter, not one `text` literal

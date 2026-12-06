@@ -7,6 +7,8 @@
 
 #![deny(missing_docs)]
 
+extern crate self as levilamina;
+
 pub use levilamina_sys as sys;
 
 pub mod data;
@@ -36,6 +38,8 @@ pub use game::simulation::SimPlayer;
 pub use game::world::{BlockCell, Box3D, IndexedScan, PaletteEntry, Scan, World};
 pub use integrations::kvdb::KvDb;
 pub use integrations::service::CallError;
+#[cfg(feature = "macros")]
+pub use plugin::command::{Command, CommandEnum, CommandValue};
 pub use plugin::command::{CommandOrigin, CommandPermission, Invocation, ParamType, SoftEnumOp};
 pub use plugin::event::{
     Event, EventPriority, EventRef, Listener, PlayerIdentity, Priority, Wiring,
@@ -61,6 +65,8 @@ pub mod __rt {
 pub mod prelude {
     //! One `use levilamina::prelude::*;` brings in what writing a mod needs most.
     pub use crate::integrations::service;
+    #[cfg(feature = "macros")]
+    pub use crate::plugin::command::{Command, CommandEnum, CommandValue};
     pub use crate::plugin::event::names;
     pub use crate::{
         register_mod, Block, ConnectionState, Container, Direction, Directions, Entity, Error,

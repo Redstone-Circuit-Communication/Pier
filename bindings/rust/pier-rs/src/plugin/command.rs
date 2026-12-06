@@ -26,6 +26,14 @@ use crate::rt::logger::Logger;
 use crate::rt::runtime::rt;
 use crate::sys;
 
+#[cfg(feature = "macros")]
+pub use __macro_support::CommandValue;
+#[cfg(feature = "macros")]
+pub use pier_rs_macros::{Command, CommandEnum};
+#[cfg(feature = "macros")]
+#[doc(hidden)]
+pub mod __macro_support;
+
 /// The permission a command needs. The values mirror `CommandPermissionLevel`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CommandPermission {
@@ -254,6 +262,20 @@ impl Invocation<'_> {
     /// Returns a boolean argument by name, or `None` when it is absent or has another type.
     pub fn arg_bool(&mut self, name: &str) -> Option<bool> {
         self.arg(name).and_then(|v| v.as_bool())
+    }
+
+    /// Gives derive-generated command parsers access to one decoded argument.
+    #[doc(hidden)]
+    pub fn __command_arg(&mut self, name: &str) -> Result<Option<&NbtValue>> {
+        if self.parse().is_none() {
+            return Err(Error(
+                "could not decode the command payload; see the server log".to_owned(),
+            ));
+        }
+        Ok(self
+            .parsed
+            .as_ref()
+            .and_then(|value| value.path(&format!("args.{name}"))))
     }
 
     /// Parses the argument SNBT lazily, once per invocation.

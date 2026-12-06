@@ -44,6 +44,55 @@ command::builder("plot", "Plot management", CommandPermission::Any)
 至少要有一个 overload。一个都没有的 builder 会被拒绝，并提示改用 `command::register`，
 而不是丢下一个光秃秃的注册失败让人猜。
 
+## 用派生宏定义类型化命令树（可选 feature）
+
+在 pier-rs 上启用 macros feature，就能用结构体字段声明命令及其类型化参数。普通参数类型会自动识别；枚举字段使用 #[command(choices)]；无法识别的结构体字段会成为嵌套子命令。子命令词默认取字段名，也可以用 rename 修改。
+
+~~~toml
+[dependencies]
+levilamina = { package = "pier-rs", version = "3", features = ["macros"] }
+~~~
+
+~~~rust
+use levilamina::plugin::command::types;
+use levilamina::{Command, CommandEnum};
+
+#[derive(CommandEnum)]
+enum Action {
+    Claim,
+    Info,
+}
+
+#[derive(Command)]
+struct Rate {
+    #[command(required)]
+    score: i32,
+}
+
+#[derive(Command)]
+#[command(name = "plot", description = "Plot management", permission = Any, terminal)]
+struct Plot {
+    #[command(choices)]
+    action: Action,
+    #[command(optional)]
+    target: Option<types::Player>,
+    rate: Rate,
+}
+
+Plot::register(|args, inv| {
+    if let Some(rate) = args.rate {
+        inv.success(&format!("rating: {}", rate.score));
+    } else {
+        match args.action {
+            Action::Claim => inv.success("claimed"),
+            Action::Info => inv.success("plot information"),
+        }
+    }
+})?;
+~~~
+
+Plot::register 会生成 overload，并把参数解码成拥有所有权的结构体。嵌套结构体字段在生成的参数树中是可选分支；只有选择了对应分支才会有它的字段。terminal 选项还会注册父级路径本身。嵌套结构体也可单独使用 `#[command(terminal)]`（无需填写命令名），让该节点本身和它的子节点都可执行。内置的 types::Player 保存选择器匹配到的全部玩家，不是单个玩家。自定义结构体字段可用 #[command(subcommand)] 强制视为子命令；实现了 `plugin::command::CommandValue` 的自定义类型可用 `#[command(argument)]` 指定为参数。相同名称和取值的静态枚举在模组重载时可以安全地重复注册。
+
 ## 同一层的词用一个枚举
 
 参数相同的并列子命令放进同一个枚举参数，而不是每个词一个 `text` 字面量。客户端把每个
