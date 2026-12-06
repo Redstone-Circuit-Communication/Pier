@@ -1,9 +1,9 @@
-# levilamina::world
+# levilamina::game::world
 
 The world: reads and writes at the level layer, covering time, weather, difficulty,
 game rules, biomes and chunks.
 
-The boundary with [`crate::host`](host.md) is whether something speaks about the host or the
+The boundary with [`crate::runtime::host`](host.md) is whether something speaks about the host or the
 world. The server stage, scheduling and executing a command belong to the host and hold
 for another game; time, weather and chunks belong to the world.
 
@@ -12,7 +12,7 @@ The switches of the level itself are here, changing things inside the world is i
 
 ## Functions {#functions}
 
-### `world::commands::split_box` {#fn.split_box}
+### `game::world::split_box` {#fn.split_box}
 
 ```rust
 pub fn split_box(from: PositionI32, to: PositionI32) -> Vec<Box3D>
@@ -28,7 +28,7 @@ many chunks it spans, and the cells of one y column are necessarily in the same 
     - to : `PositionI32`
 - Return type: `Vec<Box3D>`
 
-### `world::commands::is_valid_ticking_area_name` {#fn.is_valid_ticking_area_name}
+### `game::world::is_valid_ticking_area_name` {#fn.is_valid_ticking_area_name}
 
 ```rust
 pub fn is_valid_ticking_area_name(name: &str) -> bool
@@ -50,7 +50,7 @@ it reports has nothing to do with the name.
 pub struct World(/* private */);
 ```
 
-The level facade. Zero sized.
+A zero-sized handle to the current server world. It does not own or extend the world lifetime.
 
 - Implements: `Clone`, `Copy`, `Debug`
 
@@ -60,6 +60,8 @@ The level facade. Zero sized.
 pub fn get() -> World
 ```
 
+Returns a handle to the current server world.
+
 - Return type: `World`
 
 ### `World::time` {#World.time}
@@ -67,6 +69,8 @@ pub fn get() -> World
 ```rust
 pub fn time(&self) -> Result<i64>
 ```
+
+Returns the current world time in engine ticks.
 
 - Return type: `Result<i64>`
 - Slots: [`get_time`](../cpp/world.md#get_time)
@@ -76,6 +80,8 @@ pub fn time(&self) -> Result<i64>
 ```rust
 pub fn set_time(&self, t: i64) -> Result<()>
 ```
+
+Sets the world time in engine ticks.
 
 - Parameters:
     - t : `i64`
@@ -87,6 +93,8 @@ pub fn set_time(&self, t: i64) -> Result<()>
 ```rust
 pub fn set_weather(&self, weather: Weather) -> Result<()>
 ```
+
+Sets the world weather.
 
 - Parameters:
     - weather : `Weather`
@@ -125,6 +133,8 @@ three minutes.
 pub fn difficulty(&self) -> Result<Difficulty>
 ```
 
+Returns the current world difficulty.
+
 - Return type: `Result<Difficulty>`
 - Slots: [`get_difficulty`](../cpp/world.md#get_difficulty)
 
@@ -133,6 +143,8 @@ pub fn difficulty(&self) -> Result<Difficulty>
 ```rust
 pub fn set_difficulty(&self, d: Difficulty) -> Result<()>
 ```
+
+Sets the world difficulty.
 
 - Parameters:
     - d : `Difficulty`
@@ -144,6 +156,8 @@ pub fn set_difficulty(&self, d: Difficulty) -> Result<()>
 ```rust
 pub fn seed(&self) -> Result<i64>
 ```
+
+Returns the world seed.
 
 - Return type: `Result<i64>`
 - Slots: [`get_seed`](../cpp/world.md#get_seed)
@@ -167,6 +181,8 @@ Reads one game rule. An unrecognized rule name is an `Err` and not some default 
 pub fn set_game_rule(&self, name: &str, value: &str) -> Result<()>
 ```
 
+Sets a game rule by its engine name and textual value. The value must match that rule's type.
+
 - Parameters:
     - name : `&str`
     - value : `&str`
@@ -179,6 +195,8 @@ pub fn set_game_rule(&self, name: &str, value: &str) -> Result<()>
 pub fn default_spawn(&self) -> Result<PositionI32>
 ```
 
+Returns the world's default spawn block coordinate.
+
 - Return type: `Result<PositionI32>`
 - Slots: [`level_get_default_spawn`](../cpp/world.md#level_get_default_spawn)
 
@@ -187,6 +205,8 @@ pub fn default_spawn(&self) -> Result<PositionI32>
 ```rust
 pub fn set_default_spawn(&self, x: i32, y: i32, z: i32) -> Result<()>
 ```
+
+Sets the world's default spawn block coordinate.
 
 - Parameters:
     - x : `i32`
@@ -212,6 +232,8 @@ Saves to disk immediately.
 pub fn sleep_status(&self) -> Result<SleepStatus>
 ```
 
+Returns the current player counts used by the world sleep check.
+
 - Return type: `Result<SleepStatus>`
 - Slots: [`level_get_sleep_status`](../cpp/world.md#level_get_sleep_status)
 
@@ -220,6 +242,8 @@ pub fn sleep_status(&self) -> Result<SleepStatus>
 ```rust
 pub fn biome(&self, dim: i32, x: i32, y: i32, z: i32) -> Result<String>
 ```
+
+Returns the biome identifier at a block coordinate in the given dimension.
 
 - Parameters:
     - dim : `i32`
@@ -459,6 +483,8 @@ The rain level of a dimension, 0 for none to 1 for full rain.
 pub fn target_rain_level(&self, dim: i32) -> crate::Result<f64>
 ```
 
+Returns the target rain intensity for the given dimension.
+
 - Parameters:
     - dim : `i32`
 - Return type: `crate::Result<f64>`
@@ -483,6 +509,8 @@ The lightning level of a dimension, 0 for none to 1 for a storm.
 pub fn target_lightning_level(&self, dim: i32) -> crate::Result<f64>
 ```
 
+Returns the target lightning intensity for the given dimension.
+
 - Parameters:
     - dim : `i32`
 - Return type: `crate::Result<f64>`
@@ -494,6 +522,8 @@ pub fn target_lightning_level(&self, dim: i32) -> crate::Result<f64>
 pub fn fog_level(&self, dim: i32) -> crate::Result<f64>
 ```
 
+Returns the current fog intensity for the given dimension.
+
 - Parameters:
     - dim : `i32`
 - Return type: `crate::Result<f64>`
@@ -504,6 +534,8 @@ pub fn fog_level(&self, dim: i32) -> crate::Result<f64>
 ```rust
 pub fn sky_flash_time(&self, dim: i32) -> crate::Result<i32>
 ```
+
+Returns the remaining sky-flash time for the given dimension.
 
 - Parameters:
     - dim : `i32`
@@ -568,6 +600,10 @@ not removed automatically when a mod unloads and needs
 pub fn remove_ticking_area(&self, dim: i32, name: &str) -> Result<()>
 ```
 
+Removes the named ticking area from `dim`.
+
+Names must be non-empty ASCII letters, digits, or underscores.
+
 - Parameters:
     - dim : `i32`
     - name : `&str`
@@ -590,6 +626,21 @@ error, and the raw output is in the log.
     - dim : `i32`
 - Return type: `Result<Vec<String>>`
 - Slots: [`md_list_dimensions`](../cpp/dimensions.md#md_list_dimensions)
+
+### `World::is_chunk_saved` {#World.is_chunk_saved}
+
+```rust
+pub fn is_chunk_saved(&self, dim: i32, cx: i32, cz: i32) -> Result<bool>
+```
+
+Reads whether chunk storage has a saved record, including for unloaded chunks.
+
+- Parameters:
+    - dim : `i32`
+    - cx : `i32`
+    - cz : `i32`
+- Return type: `Result<bool>`
+- Slots: [`chunk_saved`](../cpp/world.md#chunk_saved)
 
 ### `World::scan` {#World.scan}
 
@@ -715,6 +766,11 @@ Pasting an [`IndexedScan`](world.md#IndexedScan) is `set_blocks(dim, &scan.palet
 pub fn spawn_mob(&self, dim: i32, type_name: &str, x: f64, y: f64, z: f64) -> Result<Entity>
 ```
 
+Spawns a mob of type `type_name` at the given world coordinates in `dim`.
+
+Returns the new entity handle, or an error if the type is unknown or the dimension is
+unavailable.
+
 - Parameters:
     - dim : `i32`
     - type_name : `&str`
@@ -788,7 +844,7 @@ pub fn spawn_particle(&self, dim: i32, effect: &str, x: f64, y: f64, z: f64) -> 
 ```
 
 A particle visible across the whole dimension. Showing it to one person only uses
-[`crate::player::Player::spawn_particle`](player.md#Player.spawn_particle).
+[`crate::game::player::Player::spawn_particle`](player.md#Player.spawn_particle).
 
 - Parameters:
     - dim : `i32`
@@ -805,7 +861,9 @@ A particle visible across the whole dimension. Showing it to one person only use
 pub fn find_path(&self, who: Entity, x: i32, y: i32, z: i32) -> Result<NbtValue>
 ```
 
-Computes a path for an actor to a target cell.
+Previews a route without moving the actor. `nodes` contains block positions;
+`reached` is false if navigation stopped short of the requested cell.
+Actors without navigation return an error.
 
 - Parameters:
     - who : `Entity`
@@ -815,11 +873,257 @@ Computes a path for an actor to a target cell.
 - Return type: `Result<NbtValue>`
 - Slots: [`level_find_path`](../cpp/world.md#level_find_path)
 
+### `World::block_entities_in` {#World.block_entities_in}
+
+```rust
+pub fn block_entities_in(&self, dim: i32, bounds: Aabb) -> Result<Vec<PositionI32>>
+```
+
+Lists the live block entity positions the engine finds for the box, in engine order.
+The engine may include other positions in the same chunks. Filter the list for exact bounds.
+Returns an empty list for no matches, or an error for invalid bounds or an unloaded dimension.
+
+- Parameters:
+    - dim : `i32`
+    - bounds : `Aabb`
+- Return type: `Result<Vec<PositionI32>>`
+- Slots: [`block_entities_in_box`](../cpp/world.md#block_entities_in_box)
+
+### `World::chunk_ticks` {#World.chunk_ticks}
+
+```rust
+pub fn chunk_ticks(
+        &self,
+        dim: i32,
+        cx: i32,
+        cz: i32,
+        queue: TickQueue,
+    ) -> Result<Vec<BlockTick>>
+```
+
+Reads the next-tick heap without advancing it. Sort by `(due, priority)` for display.
+
+- Parameters:
+    - dim : `i32`
+    - cx : `i32`
+    - cz : `i32`
+    - queue : `TickQueue`
+- Return type: `Result<Vec<BlockTick>>`
+- Slots: [`chunk_ticks`](../cpp/world.md#chunk_ticks)
+
+### `World::chunk_structures` {#World.chunk_structures}
+
+```rust
+pub fn chunk_structures(&self, dim: i32, cx: i32, cz: i32) -> Result<ChunkStructures>
+```
+
+Reads hardcoded spawn positions and structure-piece boxes without loading the chunk.
+
+- Parameters:
+    - dim : `i32`
+    - cx : `i32`
+    - cz : `i32`
+- Return type: `Result<ChunkStructures>`
+- Slots: [`chunk_structures`](../cpp/world.md#chunk_structures)
+
+### `World::chunk_circuits` {#World.chunk_circuits}
+
+```rust
+pub fn chunk_circuits(&self, dim: i32, cx: i32, cz: i32) -> Result<Vec<PositionI32>>
+```
+
+Lists positions of active redstone components in a loaded chunk.
+
+- Parameters:
+    - dim : `i32`
+    - cx : `i32`
+    - cz : `i32`
+- Return type: `Result<Vec<PositionI32>>`
+- Slots: [`chunk_circuits`](../cpp/world.md#chunk_circuits)
+
+### `World::circuit_component` {#World.circuit_component}
+
+```rust
+pub fn circuit_component(
+        &self,
+        dim: i32,
+        pos: PositionI32,
+    ) -> Result<Option<CircuitComponent>>
+```
+
+Reads a component and its graph links. A loaded block without a component yields `Ok(None)`.
+
+- Parameters:
+    - dim : `i32`
+    - pos : `PositionI32`
+- Return type: `Result<Option<CircuitComponent>>`
+- Slots: [`circuit_component`](../cpp/world.md#circuit_component)
+
+### `World::village_summaries` {#World.village_summaries}
+
+```rust
+pub fn village_summaries(&self, dim: i32) -> Result<Vec<VillageSummary>>
+```
+
+Reads village centers and bounds at engine precision, including on hosts with only the original village slot.
+
+- Parameters:
+    - dim : `i32`
+- Return type: `Result<Vec<VillageSummary>>`
+- Slots: [`villages`](../cpp/world.md#villages)
+
+### `World::village_details` {#World.village_details}
+
+```rust
+pub fn village_details(&self, dim: i32, uuid: &str) -> Result<Option<VillageDetails>>
+```
+
+Reads residents, POI bindings and raid bounds. A village that has disappeared yields `Ok(None)`.
+
+- Parameters:
+    - dim : `i32`
+    - uuid : `&str`
+- Return type: `Result<Option<VillageDetails>>`
+- Slots: [`village_details`](../cpp/world.md#village_details)
+
+### `World::portal_records` {#World.portal_records}
+
+```rust
+pub fn portal_records(&self) -> Result<Vec<PortalRecord>>
+```
+
+Lists the live portal manager records across all dimensions.
+
+- Return type: `Result<Vec<PortalRecord>>`
+- Slots: [`portal_records`](../cpp/world.md#portal_records)
+
+### `World::set_global_spawn_cap` {#World.set_global_spawn_cap}
+
+```rust
+pub fn set_global_spawn_cap(&self, cap: Option<u32>) -> Result<()>
+```
+
+Overrides the global natural spawn budget. `None` restores vanilla. The host releases the override on unload.
+
+- Parameters:
+    - cap : `Option<u32>`
+- Return type: `Result<()>`
+- Slots: [`spawn_set_global_cap`](../cpp/world.md#spawn_set_global_cap)
+
+### `World::spawn_natural_mob` {#World.spawn_natural_mob}
+
+```rust
+pub fn spawn_natural_mob(
+        &self,
+        dim: i32,
+        type_name: &str,
+        floor: PositionI32,
+    ) -> Result<crate::game::entity::Entity>
+```
+
+Spawns one mob of the requested type above a loaded floor using natural-spawn placement.
+Bedrock offsets land mobs towards the block center and places aquatic mobs at the corner.
+
+- Parameters:
+    - dim : `i32`
+    - type_name : `&str`
+    - floor : `PositionI32`
+- Return type: `Result<crate::game::entity::Entity>`
+- Slots: [`spawn_natural_mob`](../cpp/world.md#spawn_natural_mob)
+
+### `World::spawn_cluster` {#World.spawn_cluster}
+
+```rust
+pub fn spawn_cluster(
+        &self,
+        dim: i32,
+        pos: PositionI32,
+        global_cap: u32,
+    ) -> Result<Vec<String>>
+```
+
+Attempts a natural herd at an explicit floor or below an air block. Empty means no mobs passed the rules.
+`global_cap` is the caller's configured population limit (vanilla uses 200).
+
+- Parameters:
+    - dim : `i32`
+    - pos : `PositionI32`
+    - global_cap : `u32`
+- Return type: `Result<Vec<String>>`
+- Slots: [`spawn_cluster`](../cpp/world.md#spawn_cluster)
+
+### `World::spawn_density` {#World.spawn_density}
+
+```rust
+pub fn spawn_density(&self, dim: i32, cx: i32, cz: i32) -> Result<SpawnDensity>
+```
+
+Refreshes and reads both natural spawning pools around a loaded chunk.
+
+- Parameters:
+    - dim : `i32`
+    - cx : `i32`
+    - cz : `i32`
+- Return type: `Result<SpawnDensity>`
+- Slots: [`spawn_density`](../cpp/world.md#spawn_density)
+
+### `World::spawn_conditions` {#World.spawn_conditions}
+
+```rust
+pub fn spawn_conditions(&self, dim: i32, pos: PositionI32) -> Result<Option<SpawnConditions>>
+```
+
+Evaluates natural spawning rules at a ground block. `None` means it is not a spawn floor.
+
+- Parameters:
+    - dim : `i32`
+    - pos : `PositionI32`
+- Return type: `Result<Option<SpawnConditions>>`
+- Slots: [`spawn_conditions`](../cpp/world.md#spawn_conditions)
+
+### `World::override_spawn_caps` {#World.override_spawn_caps}
+
+```rust
+pub fn override_spawn_caps(
+        &self,
+        dim: i32,
+        surface: bool,
+        limits: [Option<f32>; 7],
+    ) -> Result<()>
+```
+
+Overrides selected spawning categories, including in dimensions not yet initialized.
+A `None` entry keeps the original category limit. Removing all overrides or unloading the mod restores the pool.
+
+- Parameters:
+    - dim : `i32`
+    - surface : `bool`
+    - limits : `[Option<f32>; 7]`
+- Return type: `Result<()>`
+- Slots: [`spawn_override_caps`](../cpp/world.md#spawn_override_caps)
+
+### `World::set_spawn_density_caps` {#World.set_spawn_density_caps}
+
+```rust
+pub fn set_spawn_density_caps(&self, dim: i32, surface: bool, caps: [f32; 7]) -> Result<()>
+```
+
+Replaces one dimension's seven category caps. Read the previous caps through `Self::spawn_density`.
+
+- Parameters:
+    - dim : `i32`
+    - surface : `bool`
+    - caps : `[f32; 7]`
+- Return type: `Result<()>`
+- Slots: [`spawn_set_density_caps`](../cpp/world.md#spawn_set_density_caps)
+
 ## `IndexedScan` {#IndexedScan}
 
 ```rust
 pub struct IndexedScan {
+    /// Each distinct block state present in the region, stored once.
     pub palette: Vec<PaletteEntry>,
+    /// One entry per scanned cell, referring to `palette` by index.
     pub cells: Vec<BlockCell>,
 }
 ```
@@ -859,6 +1163,7 @@ pub fn non_air_count(&self) -> usize
 ```
 
 Cells that are not air, by palette name.
+Counts scanned cells whose block is not air.
 
 - Return type: `usize`
 
@@ -866,7 +1171,9 @@ Cells that are not air, by palette name.
 
 ```rust
 pub struct Scan {
+    /// Blocks found in the scanned region.
     pub blocks: Vec<BlockInfo>,
+    /// Actors found in the scanned region.
     pub entities: Vec<EntityInfo>,
 }
 ```
@@ -895,6 +1202,8 @@ order of the sink, so a position cannot be computed from an index.
 pub fn non_air_count(&self) -> usize
 ```
 
+Counts scanned blocks that are not air.
+
 - Return type: `usize`
 
 ### `Scan::entity_count` {#Scan.entity_count}
@@ -907,12 +1216,59 @@ How many actors fell inside this region.
 
 - Return type: `usize`
 
+## `DecorationWatch` {#DecorationWatch}
+
+```rust
+pub struct DecorationWatch(/* private */);
+```
+
+Collects decoration data for this mod until dropped. Drain it regularly on the server thread.
+
+- Implements: `Drop`
+
+### `DecorationWatch::start` {#DecorationWatch.start}
+
+```rust
+pub fn start() -> Result<Self>
+```
+
+Starts an independent stream. One stream per mod can be active.
+
+- Return type: `Result<Self>`
+- Slots: [`decoration_watch`](../cpp/world.md#decoration_watch)
+
+### `DecorationWatch::start_lossless` {#DecorationWatch.start_lossless}
+
+```rust
+pub fn start_lossless() -> Result<Self>
+```
+
+Retains all completed passes until `Self::take` or drop, including large generation bursts.
+Drain on the server thread each tick to release the memory held by unread passes.
+
+- Return type: `Result<Self>`
+- Slots: [`decoration_watch_all`](../cpp/world.md#decoration_watch_all)
+
+### `DecorationWatch::take` {#DecorationWatch.take}
+
+```rust
+pub fn take(&self) -> Result<Vec<Decoration>>
+```
+
+Drains the completed passes since the last read. Generation continues while consumers process them.
+A watch created with `Self::start` reports an error and resets its window after 4096 unread
+passes are exceeded. `Self::start_lossless` retains them all.
+
+- Return type: `Result<Vec<Decoration>>`
+- Slots: [`decoration_take`](../cpp/world.md#decoration_take)
+
 ## `EntityInfo` {#EntityInfo}
 
 ```rust
 pub struct EntityInfo {
     /// The cell the actor is in, its position floored.
     pub cell: PositionI32,
+    /// Namespaced actor type identifier.
     pub type_name: String,
     /// The full NBT of `Actor::save`.
     pub snbt: String,
@@ -927,6 +1283,7 @@ One actor that fell inside the region during a scan.
 
 ```rust
 pub struct PaletteEntry {
+    /// Namespaced block identifier for this palette entry.
     pub name: String,
     /// The full block serialization, name + states + version, as SNBT.
     pub snbt: String,
@@ -941,7 +1298,9 @@ One distinct block state met by [`World::scan_indexed`](world.md#World.scan_inde
 
 ```rust
 pub struct BlockCell {
+    /// World block coordinate represented by this cell.
     pub pos: PositionI32,
+    /// Index into the palette associated with this scan or write.
     pub index: u32,
 }
 ```
@@ -955,22 +1314,28 @@ into the palette that travels with it.
 
 ```rust
 pub struct VillageInfo {
+    /// Engine identifier of the village.
     pub uuid: String,
+    /// Block containing the center. [`VillageSummary::center`] preserves half-block coordinates.
     pub center: PositionI32,
+    /// Bounding box rounded outward to block coordinates.
     pub bounds: Bounds,
+    /// Number of entries in the unclaimed POI stacks.
     pub poi_count: i32,
 }
 ```
 
 One village.
 
-- Implements: `Debug`, `Clone`, `PartialEq`
+- Implements: `Debug`, `Clone`, `PartialEq`, `From`
 
 ## `StructureInfo` {#StructureInfo}
 
 ```rust
 pub struct StructureInfo {
+    /// Namespaced structure kind, such as a stronghold or monument.
     pub kind: String,
+    /// Bounding box occupied by the structure.
     pub bounds: Bounds,
 }
 ```
@@ -984,8 +1349,11 @@ pillager outpost.
 
 ```rust
 pub enum GameRuleValue {
+        /// A boolean game-rule value.
         Bool(bool),
+        /// An integer game-rule value.
         Int(i64),
+        /// A floating-point game-rule value.
         Float(f64),
 }
 ```
@@ -998,8 +1366,11 @@ The value of one game rule.
 
 ```rust
 pub struct SleepStatus {
+    /// Whether the world currently considers the required players asleep.
     pub sleeping: bool,
+    /// Number of players counted toward the sleep check.
     pub total_players: i32,
+    /// Number of players currently sleeping.
     pub active_sleeping: i32,
 }
 ```
@@ -1015,6 +1386,353 @@ pub type Box3D = (PositionI32, PositionI32);
 ```
 
 A cuboid in whole cells, as `(min, max)`.
+
+## `FeaturePlacement` {#FeaturePlacement}
+
+```rust
+pub struct FeaturePlacement {
+    /// Spring, fire, glowstone, mushroom, ore, scattered_ore, end_island, chorus or end_gateway.
+    pub kind: String,
+    /// World position supplied to the generator.
+    pub pos: PositionI32,
+    /// Placed block type for mushrooms and ores.
+    pub block: Option<String>,
+    /// Block at the start position before glowstone generation.
+    pub at: Option<String>,
+    /// Block above the start position before glowstone generation.
+    pub above: Option<String>,
+    /// Root position for an outermost chorus placement.
+    pub root: Option<PositionI32>,
+    /// Island layer radii in descending Y order, evaluated with a copy of the placement RNG.
+    #[serde(default)]
+    pub layer_radii: Vec<f32>,
+    /// Scattered ore candidates within six blocks of the origin.
+    #[serde(default)]
+    pub samples: Vec<OreSample>,
+}
+```
+
+Input to a feature placement in one decoration pass, in execution order.
+
+- Implements: `Debug`, `Clone`, `Deserialize`
+
+## `OreSample` {#OreSample}
+
+```rust
+pub struct OreSample {
+    /// Predicted block position in world coordinates.
+    pub pos: PositionI32,
+    /// Whether the position shifted by the origin-to-candidate chunk delta is solid inside the origin chunk.
+    pub neighbor_test_solid: bool,
+}
+```
+
+One position visited by the scattered ore feature's random walk.
+
+- Implements: `Debug`, `Clone`, `Deserialize`
+
+## `Decoration` {#Decoration}
+
+```rust
+pub struct Decoration {
+    /// Dimension identifier, currently Nether or End.
+    pub dim: i32,
+    /// Decorated chunk coordinates.
+    pub chunk: [i32; 2],
+    /// Saved flags at entry for the 3 by 3 neighborhood, ordered by increasing Z then X.
+    pub saved: [bool; 9],
+    /// The result returned by the engine generator.
+    pub completed: bool,
+    /// Ordered placement inputs recorded during the pass.
+    pub features: Vec<FeaturePlacement>,
+}
+```
+
+One completed generator call. Several passes may refer to the same chunk.
+
+- Implements: `Debug`, `Clone`, `Deserialize`
+
+## `TickQueue` {#TickQueue}
+
+```rust
+pub enum TickQueue {
+        /// Block updates explicitly scheduled for a later tick.
+        Scheduled,
+        /// Updates stored in the chunk's random tick queue.
+        Random,
+}
+```
+
+The two independent block queues maintained by each loaded chunk.
+
+- Implements: `Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`
+
+## `BlockTick` {#BlockTick}
+
+```rust
+pub struct BlockTick {
+    /// World-space block position.
+    pub pos: PositionI32,
+    /// Namespaced block identifier.
+    pub block: String,
+    /// Absolute level tick at which this entry becomes eligible.
+    pub due: u64,
+    /// Engine ordering offset for entries due on the same tick.
+    pub priority: i32,
+    /// Whether this entry was marked for removal.
+    pub removed: bool,
+}
+```
+
+One pending entry, including entries marked for removal by the engine.
+
+- Implements: `Debug`, `Clone`, `PartialEq`, `Eq`, `Deserialize`
+
+## `ChunkStructures` {#ChunkStructures}
+
+```rust
+pub struct ChunkStructures {
+    /// Individual hardcoded structure spawning positions.
+    pub spawn_positions: Vec<PositionI32>,
+    /// Structure-piece boxes from this chunk's component registry, with inclusive endpoints.
+    pub pieces: Vec<Bounds>,
+}
+```
+
+Structure metadata stored in a loaded chunk.
+
+- Implements: `Debug`, `Clone`, `PartialEq`, `Eq`, `Deserialize`
+
+## `CircuitSource` {#CircuitSource}
+
+```rust
+pub struct CircuitSource {
+    /// Block position of the source component.
+    pub pos: PositionI32,
+    /// Strength lost along the link.
+    pub dampening: i32,
+    /// Whether the source powers the component directly.
+    pub direct: bool,
+    /// Current source strength, or `None` for a link awaiting removal.
+    pub strength: Option<i32>,
+}
+```
+
+An incoming link in the engine's redstone circuit graph.
+
+- Implements: `Debug`, `Clone`, `PartialEq`, `Eq`, `Deserialize`
+
+## `CircuitComponent` {#CircuitComponent}
+
+```rust
+pub struct CircuitComponent {
+    /// Current strength reported by this component.
+    pub strength: i32,
+    /// Engine facing code.
+    pub direction: u8,
+    /// Whether this component is secondarily powered.
+    pub secondary: bool,
+    /// Whether consumers can power this component.
+    pub consumer: bool,
+    /// Whether this component can interrupt power.
+    pub stops_power: bool,
+    /// Whether this is a half pulse.
+    pub half_pulse: bool,
+    /// Upstream components in engine order.
+    pub sources: Vec<CircuitSource>,
+    /// Positions in this component's downstream association list.
+    pub associated: Vec<PositionI32>,
+}
+```
+
+Live circuit state at one position, including the graph used to propagate power.
+
+- Implements: `Debug`, `Clone`, `PartialEq`, `Eq`, `Deserialize`
+
+## `VillageSummary` {#VillageSummary}
+
+```rust
+pub struct VillageSummary {
+    /// Persistent village UUID.
+    pub uuid: String,
+    /// Midpoint of the village bounds in blocks.
+    pub center: PositionF64,
+    /// Exact village bounds in world space.
+    pub bounds: Aabb,
+    /// Entries in the unclaimed POI stacks. Claimed links are available in [`VillageDetails`].
+    pub unclaimed_poi_count: i32,
+}
+```
+
+Summary of one loaded village, preserving the engine's fractional coordinates.
+
+- Implements: `Debug`, `Clone`, `PartialEq`
+
+## `Dweller` {#Dweller}
+
+```rust
+pub struct Dweller {
+    /// Actor unique ID, even when the actor is unloaded.
+    pub actor: i64,
+    /// Bedrock dweller role index.
+    pub role: u8,
+    /// Village manager's last saved block position.
+    pub last_pos: PositionI32,
+    /// Last tick recorded for the resident.
+    pub last_tick: u64,
+}
+```
+
+A resident in one of the four village role tables.
+
+- Implements: `Debug`, `Clone`, `PartialEq`, `Eq`, `Deserialize`
+
+## `PointOfInterest` {#PointOfInterest}
+
+```rust
+pub struct PointOfInterest {
+    /// Location of the point of interest.
+    pub pos: PositionI32,
+    /// Bedrock POI type (0 bed, 1 meeting area, 2 job site).
+    pub kind: i32,
+    /// Registered POI name.
+    pub name: String,
+    /// Unique ID of the claiming actor, absent for an unclaimed entry.
+    pub owner: Option<i64>,
+    /// Index in the resident's binding array or the manager's unclaimed stacks.
+    pub slot: u8,
+    /// Number of owners recorded on the POI itself.
+    pub owner_count: u64,
+    /// Maximum number of owners.
+    pub capacity: u64,
+    /// Radius recorded by the village manager.
+    pub radius: f32,
+    /// Selection weight.
+    pub weight: u64,
+}
+```
+
+One claimed or unclaimed POI entry. A shared POI can appear under multiple actors.
+
+- Implements: `Debug`, `Clone`, `PartialEq`, `Deserialize`
+
+## `VillageDetails` {#VillageDetails}
+
+```rust
+pub struct VillageDetails {
+    /// Static raid bounds in world coordinates.
+    pub raid_bounds: Aabb,
+    /// Residents, grouped by their role field.
+    pub dwellers: Vec<Dweller>,
+    /// Live POI entries, omitting expired weak links.
+    pub points_of_interest: Vec<PointOfInterest>,
+}
+```
+
+Details read from one village on demand.
+
+- Implements: `Debug`, `Clone`, `PartialEq`, `Deserialize`
+
+## `PortalRecord` {#PortalRecord}
+
+```rust
+pub struct PortalRecord {
+    /// Dimension containing the portal.
+    pub dimension: i32,
+    /// Base block position.
+    pub pos: PositionI32,
+    /// Width recorded by the engine.
+    pub span: i8,
+    /// Direction increment on the x axis.
+    pub x_step: i8,
+    /// Direction increment on the z axis.
+    pub z_step: i8,
+}
+```
+
+One record maintained by the portal manager.
+
+- Implements: `Debug`, `Clone`, `PartialEq`, `Eq`, `Deserialize`
+
+## `SpawnPool` {#SpawnPool}
+
+```rust
+pub struct SpawnPool {
+    /// Animal, monster, water animal, villager, ambient, cat and pillager counts, in that order.
+    pub counts: [i32; 7],
+    /// Dimension limits in the same category order. Limits may be fractional.
+    pub caps: [f32; 7],
+    /// Current counts keyed by canonical entity identifier.
+    pub by_type: BTreeMap<String, i32>,
+}
+```
+
+Counters for one side of the chunk spawning pool.
+
+- Implements: `Debug`, `Clone`, `PartialEq`, `Deserialize`
+
+## `SpawnDensity` {#SpawnDensity}
+
+```rust
+pub struct SpawnDensity {
+    /// Global spawnable mob tick count.
+    pub active: u32,
+    /// Surface pool counters and limits.
+    pub surface: SpawnPool,
+    /// Underground pool counters and limits.
+    pub underground: SpawnPool,
+}
+```
+
+Density counters refreshed for one loaded chunk.
+
+- Implements: `Debug`, `Clone`, `PartialEq`, `Deserialize`
+
+## `SpawnCandidate` {#SpawnCandidate}
+
+```rust
+pub struct SpawnCandidate {
+    /// Canonical entity identifier.
+    pub name: String,
+    /// Weight relative to other matching rules.
+    pub weight: i32,
+    /// Whether the engine would accept the block immediately above the floor.
+    pub position_ok: bool,
+    /// Per-type cap on the surface. Negative means unlimited.
+    pub surface_cap: i32,
+    /// Per-type cap underground. Negative means unlimited.
+    pub underground_cap: i32,
+}
+```
+
+A biome spawn rule which passed the environmental checks.
+
+- Implements: `Debug`, `Clone`, `PartialEq`, `Eq`, `Deserialize`
+
+## `SpawnConditions` {#SpawnConditions}
+
+```rust
+pub struct SpawnConditions {
+    /// Whether this is the first spawn floor from the top of the column.
+    pub surface: bool,
+    /// Whether the spawning space meets the water requirement.
+    pub water: bool,
+    /// Whether the spawning space meets the bubble column requirement.
+    pub bubble: bool,
+    /// Whether the spawning space meets the lava requirement.
+    pub lava: bool,
+    /// Brightness used to evaluate the biome rules.
+    pub brightness: i32,
+    /// Biome identifier at the supplied floor.
+    pub biome: String,
+    /// Matching rules in engine order.
+    pub candidates: Vec<SpawnCandidate>,
+}
+```
+
+Conditions evaluated at a specific spawn floor.
+
+- Implements: `Debug`, `Clone`, `PartialEq`, `Eq`, `Deserialize`
 
 ## Constants {#constants}
 

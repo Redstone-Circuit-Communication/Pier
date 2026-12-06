@@ -45,7 +45,7 @@ Whether this host can register custom dimensions. NULL when pier-dimensions was 
 - Section of abi.h: Capability group: custom dimensions (md\_\*). All NULL when pier-dimensions
 - Position in the table: slot 146, counting from 0
 - Callers in each binding:
-    - Rust: [`dimensions::is_available`](../rust/dimensions.md#fn.is_available), [`dimensions::is_available`](../rust/dimensions.md#fn.is_available)
+    - Rust: [`game::dimensions::is_available`](../rust/dimensions.md#fn.is_available), [`game::dimensions::is_available`](../rust/dimensions.md#fn.is_available)
     - Go: [`DimensionsAvailable`](../go/dimensions.md#DimensionsAvailable), [`Raw.MdIsAvailable`](../go/raw.md#Raw.MdIsAvailable)
     - Zig: [`dimensions.isAvailable`](../zig/dimensions.md#dimensions.isAvailable)
 
@@ -71,7 +71,7 @@ Dimensions with no entry are left completely alone: the hooks fall through to or
 - Section of abi.h: Capability group: custom dimensions (md\_\*). All NULL when pier-dimensions
 - Position in the table: slot 147, counting from 0
 - Callers in each binding:
-    - Rust: [`dimensions::set_rule`](../rust/dimensions.md#fn.set_rule)
+    - Rust: [`game::dimensions::set_rule`](../rust/dimensions.md#fn.set_rule)
     - Go: [`SetDimensionRule`](../go/dimensions.md#SetDimensionRule), [`Raw.MdSetDimensionRule`](../go/raw.md#Raw.MdSetDimensionRule)
     - Zig: [`dimensions.setRule`](../zig/dimensions.md#dimensions.setRule)
 
@@ -92,7 +92,7 @@ Read back a rule. `outAllow` is only written when the dimension has an explicit 
 - Section of abi.h: Capability group: custom dimensions (md\_\*). All NULL when pier-dimensions
 - Position in the table: slot 148, counting from 0
 - Callers in each binding:
-    - Rust: [`dimensions::rule`](../rust/dimensions.md#fn.rule)
+    - Rust: [`game::dimensions::rule`](../rust/dimensions.md#fn.rule)
     - Go: [`DimensionRule`](../go/dimensions.md#DimensionRule), [`Raw.MdGetDimensionRule`](../go/raw.md#Raw.MdGetDimensionRule)
     - Zig: [`dimensions.rule`](../zig/dimensions.md#dimensions.rule)
 
@@ -110,7 +110,7 @@ Drop every rule for a dimension (used when a world is deleted).
 - Section of abi.h: Capability group: custom dimensions (md\_\*). All NULL when pier-dimensions
 - Position in the table: slot 149, counting from 0
 - Callers in each binding:
-    - Rust: [`dimensions::clear_rules`](../rust/dimensions.md#fn.clear_rules)
+    - Rust: [`game::dimensions::clear_rules`](../rust/dimensions.md#fn.clear_rules)
     - Go: [`ClearDimensionRules`](../go/dimensions.md#ClearDimensionRules), [`Raw.MdClearDimensionRules`](../go/raw.md#Raw.MdClearDimensionRules)
     - Zig: [`dimensions.clearRules`](../zig/dimensions.md#dimensions.clearRules)
 
@@ -133,7 +133,7 @@ This is rarely the right call. `md_add_dimension` and `md_add_dimension_pack` ar
 - Section of abi.h: Capability group: custom dimensions (md\_\*). All NULL when pier-dimensions
 - Position in the table: slot 150, counting from 0
 - Callers in each binding:
-    - Rust: [`dimensions::dimension_id`](../rust/dimensions.md#fn.dimension_id), [`dimensions::dimension_id`](../rust/dimensions.md#fn.dimension_id)
+    - Rust: [`game::dimensions::dimension_id`](../rust/dimensions.md#fn.dimension_id), [`game::dimensions::dimension_id`](../rust/dimensions.md#fn.dimension_id)
     - Go: [`DimensionID`](../go/dimensions.md#DimensionID), [`Raw.MdGetDimensionId`](../go/raw.md#Raw.MdGetDimensionId)
     - Zig: [`dimensions.dimensionId`](../zig/dimensions.md#dimensions.dimensionId)
 
@@ -155,7 +155,7 @@ Wholesale, not incremental: incremental requires both sides to agree forever on 
 - Section of abi.h: Plot-boundary confinement
 - Position in the table: slot 162, counting from 0
 - Callers in each binding:
-    - Rust: [`dimensions::set_plot_merges`](../rust/dimensions.md#fn.set_plot_merges)
+    - Rust: [`game::dimensions::set_plot_merges`](../rust/dimensions.md#fn.set_plot_merges)
     - Go: [`SetPlotMerges`](../go/dimensions.md#SetPlotMerges), [`Raw.MdSetPlotMerges`](../go/raw.md#Raw.MdSetPlotMerges)
     - Zig: [`dimensions.setPlotMerges`](../zig/dimensions.md#dimensions.setPlotMerges)
 
@@ -182,7 +182,7 @@ The callback is not invoked at all when `md_is_available()` is false.
 - Section of abi.h: Same-toolchain fast lane, appended and struct\_size-gated.
 - Position in the table: slot 177, counting from 0
 - Callers in each binding:
-    - Rust: [`dimensions::list`](../rust/dimensions.md#fn.list), [`dimensions::list`](../rust/dimensions.md#fn.list), [`World::fill_blocks`](../rust/world.md#World.fill_blocks), [`World::add_ticking_area`](../rust/world.md#World.add_ticking_area), [`World::remove_ticking_area`](../rust/world.md#World.remove_ticking_area), [`World::list_ticking_areas`](../rust/world.md#World.list_ticking_areas)
+    - Rust: [`game::dimensions::list`](../rust/dimensions.md#fn.list), [`game::dimensions::list`](../rust/dimensions.md#fn.list), [`game::selector::dimension_selector`](../rust/player.md#fn.dimension_selector), [`World::fill_blocks`](../rust/world.md#World.fill_blocks), [`World::add_ticking_area`](../rust/world.md#World.add_ticking_area), [`World::remove_ticking_area`](../rust/world.md#World.remove_ticking_area) and more, 7 in all
     - Go: [`ListDimensions`](../go/dimensions.md#ListDimensions), [`ExistingDimensions`](../go/dimensions.md#ExistingDimensions), [`Raw.MdListDimensions`](../go/raw.md#Raw.MdListDimensions)
     - Zig: [`dimensions.list`](../zig/dimensions.md#dimensions.list)
 
@@ -225,7 +225,7 @@ Idempotent by name. Returns dim id (&gt;=3) or -1.
 - Section of abi.h: Appended: bulk block reads and writes
 - Position in the table: slot 193, counting from 0
 - Callers in each binding:
-    - Rust: [`dimensions::add_dimension`](../rust/dimensions.md#fn.add_dimension)
+    - Rust: [`game::dimensions::add_dimension`](../rust/dimensions.md#fn.add_dimension)
     - Go: [`AddDimension`](../go/dimensions.md#AddDimension), [`Raw.MdAddDimension`](../go/raw.md#Raw.MdAddDimension)
     - Zig: [`dimensions.addDimension`](../zig/dimensions.md#dimensions.addDimension)
 
@@ -273,7 +273,7 @@ Returns dim id (&gt;=3), or one of the PIER\_PACK\_\* codes below, all negative.
 - Section of abi.h: Appended: bulk block reads and writes
 - Position in the table: slot 194, counting from 0
 - Callers in each binding:
-    - Rust: [`dimensions::add_dimension_pack`](../rust/dimensions.md#fn.add_dimension_pack)
+    - Rust: [`game::dimensions::add_dimension_pack`](../rust/dimensions.md#fn.add_dimension_pack)
     - Go: [`AddDimensionPack`](../go/dimensions.md#AddDimensionPack), [`Raw.MdAddDimensionPack`](../go/raw.md#Raw.MdAddDimensionPack)
     - Zig: [`dimensions.addDimensionPack`](../zig/dimensions.md#dimensions.addDimensionPack)
 
@@ -310,7 +310,7 @@ A mod builds its form from "params": free is a slider, choice a list, fixed a re
 - Section of abi.h: Appended: bulk block reads and writes
 - Position in the table: slot 195, counting from 0
 - Callers in each binding:
-    - Rust: [`dimensions::pack_inspect`](../rust/dimensions.md#fn.pack_inspect)
+    - Rust: [`game::dimensions::pack_inspect`](../rust/dimensions.md#fn.pack_inspect)
     - Go: [`InspectPack`](../go/dimensions.md#InspectPack), [`Raw.MdPackInspect`](../go/raw.md#Raw.MdPackInspect)
     - Zig: [`dimensions.packInspect`](../zig/dimensions.md#dimensions.packInspect)
 
@@ -335,7 +335,7 @@ True while the name was known and has been retired, false when the host had no s
 - Section of abi.h: Appended: bulk block reads and writes
 - Position in the table: slot 196, counting from 0
 - Callers in each binding:
-    - Rust: [`dimensions::retire_dimension`](../rust/dimensions.md#fn.retire_dimension)
+    - Rust: [`game::dimensions::retire_dimension`](../rust/dimensions.md#fn.retire_dimension)
     - Go: [`RetireDimension`](../go/dimensions.md#RetireDimension), [`Raw.MdRetireDimension`](../go/raw.md#Raw.MdRetireDimension)
     - Zig: [`dimensions.retireDimension`](../zig/dimensions.md#dimensions.retireDimension)
 
@@ -380,7 +380,7 @@ Idempotent by name. Returns dim id (&gt;=3) or -1.
 - Section of abi.h: Dimensions whose terrain belongs to the mod
 - Position in the table: slot 198, counting from 0
 - Callers in each binding:
-    - Rust: [`dimensions::add_dimension_generated`](../rust/dimensions.md#fn.add_dimension_generated)
+    - Rust: [`game::dimensions::add_dimension_generated`](../rust/dimensions.md#fn.add_dimension_generated)
     - Go: [`AddGeneratedDimension`](../go/dimensions.md#AddGeneratedDimension)
     - Zig: [`dimensions.addDimensionGenerated`](../zig/dimensions.md#dimensions.addDimensionGenerated)
 
@@ -405,7 +405,7 @@ Returns false when the id is not a dimension this host registered.
 - Section of abi.h: Dimensions whose terrain belongs to the mod
 - Position in the table: slot 199, counting from 0
 - Callers in each binding:
-    - Rust: [`dimensions::set_dimension_cells`](../rust/dimensions.md#fn.set_dimension_cells)
+    - Rust: [`game::dimensions::set_dimension_cells`](../rust/dimensions.md#fn.set_dimension_cells)
     - Go: [`SetDimensionCells`](../go/dimensions.md#SetDimensionCells), [`Raw.MdSetDimensionCells`](../go/raw.md#Raw.MdSetDimensionCells)
     - Zig: [`dimensions.setDimensionCells`](../zig/dimensions.md#dimensions.setDimensionCells)
 

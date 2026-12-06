@@ -1,4 +1,4 @@
-# levilamina::gui · 表单
+# levilamina::plugin::gui · 表单
 
 表单：发给玩家的三种界面，回调是异步到达的。
 
@@ -29,6 +29,8 @@ pub struct CustomForm {
 pub fn new(title: impl Into<String>) -> CustomForm
 ```
 
+使用给定标题创建自定义表单。
+
 - 参数：
     - title : `impl Into<String>`
 - 返回值类型：`CustomForm`
@@ -38,6 +40,8 @@ pub fn new(title: impl Into<String>) -> CustomForm
 ```rust
 pub fn submit(mut self, text: impl Into<String>) -> CustomForm
 ```
+
+设置提交按钮的文字。
 
 - 参数：
     - text : `impl Into<String>`
@@ -49,6 +53,8 @@ pub fn submit(mut self, text: impl Into<String>) -> CustomForm
 pub fn header(mut self, text: &str) -> CustomForm
 ```
 
+向表单添加一个标题。
+
 - 参数：
     - text : `&str`
 - 返回值类型：`CustomForm`
@@ -58,6 +64,8 @@ pub fn header(mut self, text: &str) -> CustomForm
 ```rust
 pub fn label(mut self, text: &str) -> CustomForm
 ```
+
+向表单添加一个文本标签。
 
 - 参数：
     - text : `&str`
@@ -69,6 +77,8 @@ pub fn label(mut self, text: &str) -> CustomForm
 pub fn divider(mut self) -> CustomForm
 ```
 
+向表单添加分隔线。
+
 - 返回值类型：`CustomForm`
 
 ### `CustomForm::input` {#CustomForm.input}
@@ -76,6 +86,8 @@ pub fn divider(mut self) -> CustomForm
 ```rust
 pub fn input(mut self, name: &str, text: &str, placeholder: &str, default: &str) -> CustomForm
 ```
+
+添加以 `name` 标识的文本输入框，并设置标签、占位文字及默认值。
 
 - 参数：
     - name : `&str`
@@ -89,6 +101,8 @@ pub fn input(mut self, name: &str, text: &str, placeholder: &str, default: &str)
 ```rust
 pub fn toggle(mut self, name: &str, text: &str, default: bool) -> CustomForm
 ```
+
+添加具名开关并设置其初始选中状态。
 
 - 参数：
     - name : `&str`
@@ -108,6 +122,8 @@ pub fn dropdown(
     ) -> CustomForm
 ```
 
+添加下拉列表并指定选项标签和默认选中索引。
+
 - 参数：
     - name : `&str`
     - text : `&str`
@@ -126,6 +142,8 @@ pub fn step_slider(
         default: usize,
     ) -> CustomForm
 ```
+
+添加分步滑块，使用给定标签作为可选值。
 
 - 参数：
     - name : `&str`
@@ -171,6 +189,8 @@ pub fn send(
     ) -> Result<()>
 ```
 
+将表单发送给玩家，收到响应时调用 `cb`。若玩家响应前模组已停用，回调可能不会执行。
+
 - 参数：
     - player : `&Player`
     - cb : `impl FnOnce(FormResponse) + Send + 'static`
@@ -195,6 +215,8 @@ pub struct SimpleForm {
 pub fn new(title: impl Into<String>) -> SimpleForm
 ```
 
+使用给定标题创建简单表单。
+
 - 参数：
     - title : `impl Into<String>`
 - 返回值类型：`SimpleForm`
@@ -205,6 +227,8 @@ pub fn new(title: impl Into<String>) -> SimpleForm
 pub fn content(mut self, content: impl Into<String>) -> SimpleForm
 ```
 
+设置显示在按钮上方的文字。
+
 - 参数：
     - content : `impl Into<String>`
 - 返回值类型：`SimpleForm`
@@ -214,6 +238,8 @@ pub fn content(mut self, content: impl Into<String>) -> SimpleForm
 ```rust
 pub fn button(mut self, text: &str) -> SimpleForm
 ```
+
+添加一个按钮。按钮的位置就是响应中返回的索引。
 
 - 参数：
     - text : `&str`
@@ -239,6 +265,8 @@ pub fn button_with_image(mut self, text: &str, image: &str, image_type: &str) ->
 pub fn header(mut self, text: &str) -> SimpleForm
 ```
 
+向表单内容添加标题。
+
 - 参数：
     - text : `&str`
 - 返回值类型：`SimpleForm`
@@ -249,6 +277,8 @@ pub fn header(mut self, text: &str) -> SimpleForm
 pub fn label(mut self, text: &str) -> SimpleForm
 ```
 
+向表单内容添加文本标签。
+
 - 参数：
     - text : `&str`
 - 返回值类型：`SimpleForm`
@@ -258,6 +288,8 @@ pub fn label(mut self, text: &str) -> SimpleForm
 ```rust
 pub fn divider(mut self) -> SimpleForm
 ```
+
+向表单内容添加分隔线。
 
 - 返回值类型：`SimpleForm`
 
@@ -287,8 +319,11 @@ pub fn send(
 pub enum FormValue {
         /// The selected index of a dropdown or a step slider.
         Index(usize),
+        /// A numeric control value.
         Number(f64),
+        /// Text entered into a control.
         Text(String),
+        /// The checked state of a toggle control.
         Bool(bool),
 }
 ```
@@ -303,6 +338,8 @@ pub enum FormValue {
 pub fn as_index(&self) -> Option<usize>
 ```
 
+值为索引或非负数时，将其作为索引返回。
+
 - 返回值类型：`Option<usize>`
 
 ### `FormValue::as_f64` {#FormValue.as_f64}
@@ -310,6 +347,8 @@ pub fn as_index(&self) -> Option<usize>
 ```rust
 pub fn as_f64(&self) -> Option<f64>
 ```
+
+以数值返回该值。索引转换为数值，布尔值转换为 `0.0` 或 `1.0`。
 
 - 返回值类型：`Option<f64>`
 
@@ -319,6 +358,8 @@ pub fn as_f64(&self) -> Option<f64>
 pub fn as_i64(&self) -> Option<i64>
 ```
 
+将数值转换为 `i64`，浮点值向零截断。
+
 - 返回值类型：`Option<i64>`
 
 ### `FormValue::as_bool` {#FormValue.as_bool}
@@ -327,6 +368,8 @@ pub fn as_i64(&self) -> Option<i64>
 pub fn as_bool(&self) -> Option<bool>
 ```
 
+将值转换为布尔值。数值零为 `false`，非零为 `true`。
+
 - 返回值类型：`Option<bool>`
 
 ### `FormValue::as_str` {#FormValue.as_str}
@@ -334,6 +377,8 @@ pub fn as_bool(&self) -> Option<bool>
 ```rust
 pub fn as_str(&self) -> Option<&str>
 ```
+
+返回文本值，其他类型返回 `None`。
 
 - 返回值类型：`Option<&str>`
 
@@ -355,6 +400,8 @@ pub struct ModalForm {
 pub fn new(title: impl Into<String>, content: impl Into<String>) -> ModalForm
 ```
 
+使用给定标题和消息创建模态表单。
+
 - 参数：
     - title : `impl Into<String>`
     - content : `impl Into<String>`
@@ -366,6 +413,8 @@ pub fn new(title: impl Into<String>, content: impl Into<String>) -> ModalForm
 pub fn upper(mut self, text: impl Into<String>) -> ModalForm
 ```
 
+设置上方确认按钮的文字。
+
 - 参数：
     - text : `impl Into<String>`
 - 返回值类型：`ModalForm`
@@ -375,6 +424,8 @@ pub fn upper(mut self, text: impl Into<String>) -> ModalForm
 ```rust
 pub fn lower(mut self, text: impl Into<String>) -> ModalForm
 ```
+
+设置下方否定按钮的文字。
 
 - 参数：
     - text : `impl Into<String>`
@@ -390,6 +441,8 @@ pub fn send(
     ) -> Result<()>
 ```
 
+将表单发送给玩家，收到响应时调用 `cb`。若玩家响应前模组已停用，回调可能不会执行。
+
 - 参数：
     - player : `&Player`
     - cb : `impl FnOnce(FormResponse) + Send + 'static`
@@ -402,24 +455,35 @@ pub fn send(
 pub enum FormResponse {
         /// The player closed the form. `reason` is the cancellation reason from the engine, or
         /// -1 when it cannot be read.
-        Cancelled { reason: i32 },
+        Cancelled {
+            /// Engine cancellation code, or `-1` when the code was unavailable.
+            reason: i32,
+        },
         /// A simple form: which button was pressed.
         Button(usize),
         /// A modal form: `true` is the upper button.
-        Modal { upper: bool },
+        Modal {
+            /// `true` when the upper button was selected.
+            upper: bool,
+        },
         /// A custom form, indexed by control name.
         ///
         /// `values` holds the raw values and `texts` the text of the selected item of a dropdown
         /// or step slider. Both are given because the option list may have changed after the form
         /// was sent, and an index alone cannot be matched back.
         Custom {
+            /// Raw values keyed by the control names supplied when building the form.
             values: std::collections::BTreeMap<String, FormValue>,
+            /// Selected dropdown or slider labels keyed by control name.
             texts: std::collections::BTreeMap<String, String>,
         },
         /// The host answered with a shape this side cannot read. It is not swallowed: silently
         /// treating it as a cancellation would make the player pressing confirm and nothing
         /// happening an untraceable problem.
-        Unknown { raw: String },
+        Unknown {
+            /// Raw response text returned by the host.
+            raw: String,
+        },
 }
 ```
 
@@ -432,6 +496,8 @@ pub enum FormResponse {
 ```rust
 pub fn is_cancelled(&self) -> bool
 ```
+
+判断玩家是否在提交答案前关闭了表单。
 
 - 返回值类型：`bool`
 

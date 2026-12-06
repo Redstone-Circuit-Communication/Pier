@@ -24,7 +24,7 @@ Zig：`levilamina.subscribe(id, priority, handler)`
     - Rust
 
       ```rust title="Rust"
-      use levilamina::event::{self, names};
+      use levilamina::plugin::event::{self, names};
 
       let listener = event::subscribe(names::PLAYER_CHAT, |ev| {
           if let Ok(msg) = ev.str_at("message") {

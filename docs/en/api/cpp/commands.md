@@ -63,7 +63,7 @@ Call during `on_enable`, on the server thread. The command stays registered for 
 - Section of abi.h: the core slots, present since ABI v1
 - Position in the table: slot 8, counting from 0
 - Callers in each binding:
-    - Rust: [`command::register`](../rust/command.md#fn.register)
+    - Rust: [`plugin::command::register`](../rust/command.md#fn.register), [`plugin::command::client_register`](../rust/command.md#fn.client_register)
     - Go: [`RegisterCommand`](../go/commands.md#RegisterCommand)
     - Zig: [`registerCommand`](../zig/commands.md#registerCommand)
 
@@ -91,10 +91,10 @@ kinds: int|bool|float|string|enum|`soft_enum`|actor|player|`block_pos`|vec3|
 
 ```text
 raw_text|message|json|item|block_name|effect|actor_type|command|
-relative_float|file_path (enum/soft_enum also need "enum":"Name").
+relative_float|file_path|dimension (enum/soft_enum also need "enum":"Name").
 ```
 
-The callback's `args` receives the parse result as SNBT
+A dimension yields its numeric ID. A literal uses kind "text" and a "text" field. The callback's `args` receives the parse result as SNBT
 
 ```text
 {overload:N, args:{<name>:…}}   and `origin_name` becomes origin SNBT
@@ -134,7 +134,7 @@ bool (*register_command_enum)(PierStr name, PierStr values_snbt);
 - Section of abi.h: §H parameterized commands & enums
 - Position in the table: slot 55, counting from 0
 - Callers in each binding:
-    - Rust: [`command::register_enum`](../rust/command.md#fn.register_enum)
+    - Rust: [`plugin::command::register_enum`](../rust/command.md#fn.register_enum), [`plugin::command::client_register_enum`](../rust/command.md#fn.client_register_enum)
     - Go: [`RegisterCommandEnum`](../go/commands.md#RegisterCommandEnum), [`Raw.RegisterCommandEnum`](../go/raw.md#Raw.RegisterCommandEnum)
     - Zig: [`command.registerEnum`](../zig/commands.md#command.registerEnum)
 
@@ -154,7 +154,7 @@ bool (*register_command_soft_enum)(PierStr name, PierStr values_snbt);
 - Section of abi.h: §H parameterized commands & enums
 - Position in the table: slot 56, counting from 0
 - Callers in each binding:
-    - Rust: [`command::register_soft_enum`](../rust/command.md#fn.register_soft_enum)
+    - Rust: [`plugin::command::register_soft_enum`](../rust/command.md#fn.register_soft_enum), [`plugin::command::client_register_soft_enum`](../rust/command.md#fn.client_register_soft_enum)
     - Go: [`RegisterSoftEnum`](../go/commands.md#RegisterSoftEnum), [`Raw.RegisterCommandSoftEnum`](../go/raw.md#Raw.RegisterCommandSoftEnum)
     - Zig: [`command.registerSoftEnum`](../zig/commands.md#command.registerSoftEnum)
 
@@ -175,7 +175,7 @@ op: 0=set 1=add 2=remove.
 - Section of abi.h: §H parameterized commands & enums
 - Position in the table: slot 57, counting from 0
 - Callers in each binding:
-    - Rust: [`command::update_soft_enum`](../rust/command.md#fn.update_soft_enum)
+    - Rust: [`plugin::command::update_soft_enum`](../rust/command.md#fn.update_soft_enum), [`plugin::command::client_update_soft_enum`](../rust/command.md#fn.client_update_soft_enum)
     - Go: [`UpdateSoftEnum`](../go/commands.md#UpdateSoftEnum), [`Raw.UpdateCommandSoftEnum`](../go/raw.md#Raw.UpdateCommandSoftEnum)
     - Zig: [`command.updateSoftEnum`](../zig/commands.md#command.updateSoftEnum)
 

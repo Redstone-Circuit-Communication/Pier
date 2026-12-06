@@ -1,20 +1,26 @@
-## f9fc90b8c3
+## fe131799b6
 
-> Common::getGameVersionString
+> Version string of the running game.
 
-取自 `Common::getGameVersionString`
+正在运行的游戏版本字符串。
 
-## 1a723b6081
+## 41b8b8a8ec
 
-> LevelData::mNetworkVersion: the protocol the level was last written by. Says how old the save is, not what the server speaks.
+> Network protocol of the running host, independent of the save.
 
-`LevelData::mNetworkVersion`：最后一次写这个存档时用的协议版本。它说明存档有多旧，和服务器现在使用的协议无关。
+正在运行的宿主所用的网络协议号。
 
-## 215e16fdee
+## 194c12be54
 
-> "major.minor.patch" of the running build, from CurrentGameSemVersion. Lets a mod carry its own version→protocol table instead of waiting for a Pier release.
+> Network protocol last written to the save.
 
-正在运行的构建的版本号 `"major.minor.patch"`，取自 `CurrentGameSemVersion`。模组可以据此自带一张版本到协议的对照表，不必等 Pier 发新版。
+上次写入存档的网络协议号。
+
+## b309f48312
+
+> Game version of the running host as major.minor.patch.
+
+正在运行的游戏版本，格式为 `major.minor.patch`。
 
 ## 7b09f62488
 
@@ -45,6 +51,12 @@
 > LevelData::mEducationFeaturesEnabled, "1" or "0"
 
 `LevelData::mEducationFeaturesEnabled`，"1" 或 "0"
+
+## 2e93ee55d1
+
+> Decimal tick ID from the authoritative Level::getCurrentServerTick.
+
+权威世界的 Level::getCurrentServerTick 返回的十进制刻编号。
 
 ## 78441d619e
 
@@ -160,11 +172,11 @@
 
 (G) `Player::isEmoting`
 
-## 6821e32790
+## 7be9b9c63b
 
-> (G) Player::isInRaid
+> (G) Player feet inside the bounds of an ongoing raid
 
-(G) `Player::isInRaid`
+(G) 玩家的脚下位置是否落在进行中的袭击范围内。
 
 ## 58a480a207
 
@@ -388,11 +400,11 @@ SNBT `{ping,avg_ping,packet_loss,max_ping}`
 
 取自 `Player::getPlatformOnlineId`
 
-## f9295d53e9
+## 9e78ebc095
 
-> SNBT {x,y,z,dim}: where this player would respawn. Never empty; a player with no bed reports the world spawn, and the two are not distinguishable.
+> Expected respawn location as SNBT {x,y,z,dim}. Players without a personal respawn position use the world spawn. See PIER_PPROP_HAS_RESPAWN_POSITION.
 
-SNBT `{x,y,z,dim}`：这名玩家会在哪里重生。不会为空：没有床的玩家报告的是世界出生点，这两种情况区分不开。
+以 SNBT `{x,y,z,dim}` 返回预计重生位置。玩家未设置个人重生点时使用世界出生点，见 `PIER_PPROP_HAS_RESPAWN_POSITION`。
 
 ## 237ea6a114
 
@@ -585,6 +597,24 @@ a：数量，必须为正。`Player::causeFoodExhaustion`
 > sarg: item SNBT. Player::eat, the food value of that item
 
 sarg：物品 SNBT。`Player::eat`，按这个物品的食物值进食
+
+## 13a1dc62b2
+
+> Sends the current ability layers and permissions to this player.
+
+向此玩家同步当前的能力层和权限。
+
+## 113d1c8577
+
+> a, b: integral main inventory slots. Applies the native exchange on the server. Refresh the inventory to send the contents to its owner.
+
+a 和 b 是主库存槽位的整数下标。在服务端执行原生交换。刷新库存后，其所有者会收到新内容。
+
+## 5c11ef561e
+
+> a, b: integral main inventory slots. On a client host, sends a normal inventory transaction for the local player, using these slots as read from the selected player. Returns false without a local player or for a different player.
+
+a 和 b 是主库存槽位的整数下标。在客户端宿主上，读取选定玩家的两个槽位，为本地玩家发送普通库存事务。找不到本地玩家或选定了其他玩家时返回 false。
 
 ## 6435f2ec13
 
@@ -838,11 +868,11 @@ sarg：物品 SNBT。`Player::eat`，按这个物品的食物值进食
 
 (G) `Actor::isFrozen`
 
-## b1a49596cc
+## 5cd0cda354
 
-> (G) unsupported since BDS 1.26.40: Actor::isInLove is gone
+> (G) Actor::isInLove
 
-(G) 从 BDS 1.26.40 起不再支持：`Actor::isInLove` 已被移除
+(G) `Actor::isInLove`，返回实体是否处于繁殖状态。
 
 ## 14edd68f1a
 
@@ -916,6 +946,12 @@ sarg：物品 SNBT。`Player::eat`，按这个物品的食物值进食
 
 `Actor::canFly`
 
+## 652325203a
+
+> Surface classification recorded by the spawner.
+
+刷怪器记录的地表分类。
+
 ## 86e2171377
 
 > Actor::getTypeName
@@ -928,11 +964,11 @@ sarg：物品 SNBT。`Player::eat`，按这个物品的食物值进食
 
 取自 `Actor::getNameTag`
 
-## a17208fdb2
+## 50f6cd519b
 
-> Actor::getScoreTag
+> Only actors with synchronized Score data.
 
-取自 `Actor::getScoreTag`
+适用于具有同步 `Score` 字段的实体。
 
 ## c31d00855f
 
@@ -1114,11 +1150,11 @@ sarg：物品 SNBT。`Player::eat`，按这个物品的食物值进食
 
 `a`、`b`、`c` 为冲量，调用 `Actor::applyImpulse`
 
-## ca36c95f43
+## dff31bf61f
 
-> sarg=text Actor::setScoreTag
+> sarg=text; fails if the actor has no Score field
 
-`sarg` 为文本，调用 `Actor::setScoreTag`
+`sarg` 是计分文本。实体没有 `Score` 字段时返回失败。
 
 ## 70a6d8939a
 
@@ -1264,11 +1300,11 @@ sarg：属性名；out：JSON {current, min, max, default}
 
 取自 `Block::isContainerBlock`
 
-## 14136c28c0
+## 93700a9b84
 
-> unsupported since BDS 1.26.40: BlockType::isDoorBlock is gone
+> BlockProperty::Door
 
-从 BDS 1.26.40 起不再支持：`BlockType::isDoorBlock` 已被移除
+读取 `BlockProperty::Door` 方块属性。
 
 ## 69c5f48722
 
@@ -1288,11 +1324,11 @@ sarg：属性名；out：JSON {current, min, max, default}
 
 取自 `Block::isSlabBlock`
 
-## 902b098d77
+## ac21cad374
 
-> unsupported since BDS 1.26.40: BlockType::isStairBlock is gone
+> BlockProperty::Stair
 
-从 BDS 1.26.40 起不再支持：`BlockType::isStairBlock` 已被移除
+读取 `BlockProperty::Stair` 方块属性。
 
 ## ea62c5f0ce
 
@@ -1396,6 +1432,30 @@ sarg：属性名；out：JSON {current, min, max, default}
 
 `BlockType::getMapColor`，0xRRGGBB 形式
 
+## 1d50fe5c86
+
+> Top face supplies any block support.
+
+顶面能否满足任意类型的方块支撑要求。
+
+## acf5103b35
+
+> Unsigned network ID of the current block permutation.
+
+当前方块状态组合的无符号网络 ID。
+
+## abf32dacaf
+
+> Cell brightness with the current sky darkening applied.
+
+计入当前天空变暗效果后的方块位置亮度。
+
+## f00552c885
+
+> Whether the block provides comparator output.
+
+该方块是否向比较器提供输出。
+
 ## 2e722f1422
 
 > Block::getTypeName
@@ -1468,11 +1528,11 @@ SNBT `[{min,max}]`，渲染用的轮廓
 
 `sarg` 为物品 SNBT，在这个位置掉落该物品，调用 `Block::popResource`
 
-## 67a38a6dd4
+## ecdae64b9f
 
-> → out item SNBT Block::asItemInstance
+> Item SNBT. sarg="without_data" omits block actor data.
 
-输出物品 SNBT，调用 `Block::asItemInstance`
+物品的 SNBT。sarg 设为 without_data 可省略方块实体数据。
 
 ## 2801d0cd95
 
@@ -2392,6 +2452,12 @@ sarg：文本，可以为空。`AppPlatform::setClipboard`
 
 sarg：主题，可以为空。`IClientInstance::navigateToHowToPlayScreen`
 
+## b5838fcf85
+
+> sarg: command requested by the local player.
+
+sarg：本地玩家请求执行的命令。
+
 ## 86b16f4019
 
 > Log a message through the mod's own LeviLamina logger.
@@ -2560,6 +2626,100 @@ sarg：主题，可以为空。`IClientInstance::navigateToHowToPlayScreen`
 
 枚举当前所有已加载的 Pier 子模组。对每个模组调用回调，传入 SNBT 格式的信息：{name:"mod_name",version:"1.0.0",dir:"C:/BDS/mods/mod_name"}。回调为空时返回 false。
 
+## 4beae98fac
+
+> Sets the engine simulation multiplier. Zero stops simulation time. The pause switch is
+> independent.
+
+设置引擎模拟倍率。零表示停止模拟时间推进，暂停开关独立生效。
+
+## 812044c92f
+
+> Sets the engine simulation pause switch.
+
+设置引擎模拟的暂停开关。
+
+## b9f10375e7
+
+> Replaces the simulation timer stepping count with a positive number of ticks.
+
+将模拟计时器的剩余步数设置为指定的正整数刻数。
+
+## 40824cf3c5
+
+> Starts a profile window with per-tick times, chunk and queue attribution, actor names and
+> subsystem totals. Consumes the same report as profile_take.
+
+开始采样每刻时长、区块及队列耗时、实体名称与子系统总耗时。通过同一个 profile_take 槽读取结果。
+
+## 52beb5d9cb
+
+> Overrides the maximum entries drained per block queue call. A nonnegative limit has one
+> owner. Pass -1 to restore vanilla or unload the owner.
+
+覆盖每次排空方块队列的最大条目数。非负上限只允许一个模组持有；传入 -1 或卸载持有者可恢复原版设置。
+
+## 518a1d0478
+
+> Last server tick duration recorded by the engine profiler, in nanoseconds.
+
+引擎性能分析器记录的上一次服务器刻时长，单位为纳秒。
+
+## 0749856980
+
+> Starts detailed sampling for 1 to 12000 server ticks. A busy sampler or an invalid window
+> returns false. If omit_first_chunk_spawn is true, the first spawner call in each sampled
+> chunk tick is skipped and block work is timed from that call to the next queue drain.
+> Normal spawning resumes at the end of the window or on caller unload. A completed
+> report includes queue_peaks with dim, x, z and entries for the first pending block.
+> Read the result with profile_take on the server thread.
+
+在服务端采样 1 到 12000 个游戏刻。采样器繁忙或窗口长度无效时返回 false。omit_first_chunk_spawn 为 true 时，每个采样区块每刻跳过第一次刷怪调用，并从此处计时到下一次队列处理。窗口结束或调用方卸载后恢复正常刷怪。报告中的 queue_peaks 按队首方块所在维度和区块给出 dim、x、z 和峰值 entries。在服务端线程调用 profile_take 读取结果。
+
+## a29dac0e3f
+
+> Releases an owned engine registration. In-flight callbacks may complete. Returns false
+> for an unknown ID.
+
+释放调用方持有的引擎注册。已开始的回调可以完成；未知 ID 返回 false。
+
+## 8a3bf6f866
+
+> Reads both native cache entry limits. Returns false when the host cannot identify both
+> limits.
+
+读取两种原生缓存的条目上限。宿主无法识别任一阈值时返回 false。
+
+## dddef77095
+
+> Overrides both limits together. Restore releases the owner and reinstates the previous
+> limits. Returns false for unavailable limits, a conflicting owner or an invalid
+> request.
+
+同时覆盖两种缓存容量。恢复时释放所有权并写回原值。阈值不可用、所有权冲突或参数无效时返回 false。
+
+## de2a3ce48f
+
+> Sets a finite nonnegative backlog threshold or restores the owned override. Unload
+> releases ownership. Returns false if the pool or ownership is unavailable.
+
+设置有限的非负积压阈值，或恢复调用方持有的覆盖。卸载会释放所有权。工作池或所有权不可用时返回 false。
+
+## 1f1fd30605
+
+> Lists entity tracker keys as JSON pairs of map ID and actor ID. Returns false without
+> a server level or sink.
+
+以 JSON 数组列出实体追踪键，每项为地图 ID 和实体 ID。没有服务端世界或接收回调时返回 false。
+
+## df20755f8d
+
+> Removes matching entity tracker keys through the map data manager. With single_map
+> set, searches only map_id. Returns the count removed or -1 when the level is
+> unavailable.
+
+通过地图管理器移除匹配的实体追踪键。single_map 为真时只检查 map_id。返回移除数，世界不可用时返回 -1。
+
 ## 1688a0352b
 
 > Spawn a particle effect at a world coordinate. Used to outline a
@@ -2659,12 +2819,29 @@ sarg：主题，可以为空。`IClientInstance::navigateToHowToPlayScreen`
 
 SNBT `{sleeping, total_players, active_sleeping}`
 
-## 352d8c7b06
+## 2a863c90df
 
-> SNBT {nodes:[{x,y,z},…], reached:1b/0b}. NULL on every current host:
-> pathfinding is not implemented.
+> Preview a route without moving the actor. SNBT {nodes:[{x,y,z},…],
+> reached:1b/0b}; partial or empty routes report false in reached.
+> The slot itself returns false for actors without navigation.
 
-SNBT `{nodes:[{x,y,z},…], reached:1b/0b}`。当前所有宿主上这个槽位都是 NULL：寻路还没有实现。
+预览路径，实体保持原位。返回的 SNBT 形如 `{nodes:[{x,y,z},…],reached:1b/0b}`。路径为空或未到达目标时 `reached` 为假。实体没有导航能力时，槽位返回 `false`。
+
+## 971e8da709
+
+> Delete the persisted keys of one unloaded chunk. Returns the number of
+> deleted keys, zero for an absent chunk, or -1 if the chunk is loaded
+> or storage is unavailable.
+
+删除指定维度中一个已卸载区块的存档键，返回删除的键数。区块没有存档键时返回 `0`，区块仍在内存中或存储不可用时返回 `-1`。
+
+## e9bc7eeebc
+
+> Report each full binary save key for one chunk and dimension. The
+> view is borrowed for the duration of the sink call. Returns the number
+> of keys reported, or -1 if the save layer is unavailable.
+
+逐项返回指定维度和区块的完整二进制存档键。键的数据只在当次回调中有效。返回已报告的键数，存储不可用时返回 `-1`。
 
 ## 76bb521743
 
@@ -2690,6 +2867,135 @@ SNBT `{nodes:[{x,y,z},…], reached:1b/0b}`。当前所有宿主上这个槽位�
 
 把维度 `dim` 的一个 PIER_WPROP_* 值读入 *out。键未知、`out` 为空、维度不存在、或者 level 尚未就绪时返回 false，*out 保持不变。尚未构建的自定义维度会由这个调用构建，就像从它读取一个方块时会构建它一样。
 
+## 6b6f3a6e1b
+
+> The next scheduled or random block ticks in a loaded chunk, in heap order, including removed
+> entries. Each JSON entry has pos, block, due, priority and removed.
+
+按堆中顺序读取已加载区块的计划刻或随机刻，包括待移除条目。每个 JSON 条目包含 pos、block、due、priority 和 removed。
+
+## 0ab221354f
+
+> Structure spawn positions and structure-piece boxes in one loaded chunk. The JSON fields are
+> spawn_positions and pieces. Box corners are inclusive block coordinates.
+
+读取已加载区块中的结构刷怪点和结构片段包围盒。JSON 字段为 spawn_positions 和 pieces；包围盒两端坐标均包含在内。
+
+## 077ffca107
+
+> The live circuit component at a loaded block, or JSON null for no component. Includes its
+> flags, upstream sources and associated positions.
+
+读取已加载方块的红石元件、标志、上游信号源和关联位置。没有元件时返回 JSON null。
+
+## 47a1a5bbc7
+
+> Block positions of the active redstone components in one loaded chunk.
+
+已加载区块内活动红石元件的方块坐标。
+
+## 0958131ddc
+
+> One village by UUID, or JSON null if it no longer exists. Contains raid_bounds, dwellers and
+> points_of_interest including owner links.
+
+按 UUID 查询村庄；村庄已消失时返回 JSON null。结果含 raid_bounds、dwellers 及带认领者信息的 points_of_interest。
+
+## 45fec3c91e
+
+> The portal manager records as an array of {dimension, pos, span, x_step, z_step}.
+
+传送门管理器记录的数组，各项含 dimension、pos、span、x_step 和 z_step。
+
+## 51c19d52c1
+
+> Refreshes natural spawning counters for a loaded chunk and sinks one JSON snapshot with
+> surface and underground counts and caps.
+
+刷新已加载区块周边的自然刷怪计数，回调一次返回含地表和地下计数及上限的 JSON 快照。
+
+## 530d60efd1
+
+> Evaluates biome spawn rules at this ground block. Sinks JSON null for a column without a
+> matching spawn floor.
+
+在指定地面评估生物群系刷怪规则。该列没有匹配的刷怪地面时向回调传入 JSON null。
+
+## e088e41234
+
+> Creates a group from a JSON array of line, box, arrow, cylinder or text primitives. Zero
+> indicates failure. The calling mod owns the group.
+
+用线、盒、箭头、圆柱或文字图元的 JSON 数组建组。零表示失败。图组归调用模组所有。
+
+## e948a133c3
+
+> Removes a geometry group owned by the caller and all of its primitives. Remaining groups
+> are removed on mod unload.
+
+移除调用方持有的图组及全部图元。卸载模组时会清理剩余图组。
+
+## 5183ab86bf
+
+> Starts or stops collecting completed Nether and End decoration passes for this mod.
+> Worker threads only record owned data. Stopping discards unread passes.
+
+为当前模组开始或停止收集下界与末地的装饰批次。工作线程仅记录拥有独立生命周期的数据。停止时丢弃未读批次。
+
+## 4aeed4b1c0
+
+> Drains completed decoration batches as one JSON array on the server thread. Each includes
+> dimension, chunk, saved neighbors and feature placements in order. After 4096 unread
+> passes, a failed read discards the incomplete window and collection resumes.
+
+在服务器线程一次取走已完成的装饰批次，返回一个 JSON 数组。每项含维度、区块、邻区块保存状态和按序记录的地物。积压超过 4096 批时读取失败，丢弃不完整窗口后继续收集。
+
+## 8928dcc896
+
+> Reads the storage-backed saved flag without loading or generating the chunk.
+
+读取存储中的区块保存状态，不加载或生成区块。
+
+## 83b62c7bdd
+
+> Attempts an explicit natural herd at or below a loaded block. Applies biome, herd and
+> density rules without the natural player-distance exclusion. Returns the identifiers of
+> spawned mobs.
+
+在指定的已加载方块或其下方尝试自然刷群。应用生物群系、群组和密度规则，不检查自然刷怪的玩家距离限制。返回实际生成的生物标识列表。
+
+## 0e41813ef4
+
+> Overrides the natural global spawning limit after each mob-count update. Pass -1 or
+> unload the owner to restore the vanilla budget.
+
+在每次生物计数更新后覆盖全局自然刷怪上限。传入 -1 或卸载持有者可恢复原版限额。
+
+## dd39b0f4ad
+
+> Spawns one mob above a loaded floor position with the natural-spawn flag. The engine's
+> aquatic spawn pools use the block corner. Other pools use a 0.49 offset on X and Z.
+> Returns the new actor ID through out or false if the mob cannot be created.
+
+在已加载的地面上方以自然生成标志生成一只生物。引擎的水生刷怪池使用方块角坐标，其他刷怪池在 X 和 Z 上各偏移 0.49。成功时向 out 写入新实体 ID，无法生成时返回假。
+
+## 30170bf04a
+
+> Lists the [x,y,z] positions returned by the block source for a world-space search box.
+> The engine can include positions outside the box from the same chunks. Its order is kept
+> and preserved entities are excluded. The synchronous sink receives an array, empty for no
+> matches. Returns false for an unloaded dimension, invalid bounds or an absent sink.
+
+列出方块源按世界坐标包围盒查到的 [x,y,z] 坐标。结果保留引擎顺序，可能包含同一区块内位于盒外的坐标，不含保留的方块实体。同步回调收到一个数组，无匹配项时数组为空。维度未加载、边界无效或缺少回调时返回 false。
+
+## 05e34ecdc5
+
+> Collects every completed decoration pass for this mod until drained or stopped.
+> Retained memory grows with pending passes. Read them with decoration_take and stop with
+> decoration_watch(mod, false). Returns false if this mod already has a watch.
+
+为当前模组保留每个已完成的装饰批次，直到读取或停止监听。内存随未读批次增长。用 decoration_take 读取，调用 decoration_watch(mod, false) 停止。模组已有监听时返回 false。
+
 ## 94efcc06ef
 
 > Write a block from serialized NBT ({name,states,version}, i.e. the
@@ -2712,25 +3018,22 @@ SNBT `{nodes:[{x,y,z},…], reached:1b/0b}`。当前所有宿主上这个槽位�
 
 把一个方块实体的 NBT 写回去（`BlockActor::load`）。这一格里必须已经是对应的方块。
 
-## 0223c36eb1
+## fb4036ae24
 
 > Spawn an entity from full NBT (the inverse of actor_snapshot). When
 > use_pos is true, (x,y,z) overrides the Pos tag; the UniqueID is
 > reassigned by the engine and returned via out.
-> NULL on every current host: the engine helper that gives a loaded
-> actor a fresh UniqueID is inlined, and reusing the snapshot's own id
-> makes the engine treat two actors as one.
 
-用完整的 NBT 生成一个实体，是 `actor_snapshot` 的反向操作。`use_pos` 为 true 时，(x,y,z) 覆盖 `Pos` 标签；引擎会重新分配 UniqueID，并通过 `out` 返回。
+用完整 NBT 生成实体，与 `actor_snapshot` 配套使用。`use_pos` 为真时，`(x,y,z)` 覆盖 `Pos`。引擎为新实体分配唯一 ID，并通过 `out` 返回。
 
-当前所有宿主上这个槽位都是 NULL：给读入的实体分配新 UniqueID 的那个引擎函数被内联掉了，而沿用快照里原来的 id 会让引擎把两个实体当成同一个。
-
-## 4dea4d8da4
+## c916e1276f
 
 > Ray trace yielding the BLOCK coordinate and hit face:
-> {type, block:[x,y,z], facing, pos:[x,y,z], entity}.
+> {type, block:[x,y,z], facing, pos:[x,y,z], entity}. Type is 0 for a block,
+> 1 for an actor, 2 for an out-of-range actor, or 3 for a miss. On block hits, new hosts
+> also supply block_name.
 
-射线检测，给出命中的**方块**坐标和命中的面：`{type, block:[x,y,z], facing, pos:[x,y,z], entity}`。
+返回命中方块格和面的射线检测：{type, block:[x,y,z], facing, pos:[x,y,z], entity}。type 为 0 表示方块，1 表示实体，2 表示实体超出范围，3 表示未命中。新宿主在命中方块时还会返回 block_name。
 
 ## 4b2c1e22db
 
@@ -2743,6 +3046,13 @@ SNBT `{nodes:[{x,y,z},…], reached:1b/0b}`。当前所有宿主上这个槽位�
 > 2^24 cells. Server thread only.
 
 用同一种方块填满一个长方体。`block_spec` 可以是 `"minecraft:stone"` 这样的方块名，也可以是完整的 SNBT，整个长方体只解析一次。`update_flags` 的含义和 `edit_set_block_nbt` 一样：第 1 位通知相邻方块，第 2 位同步给客户端；传 0 最快，客户端要等下一次发送区块时才看到变化。返回写入的格子数；维度没有准备好、`block_spec` 解析不出来，或者长方体超过 2^24 个格子时返回 -1。只能在服务器线程调用。
+
+## 12f529352a
+
+> Replaces the block at a loaded position and retains its compatible block actor. Refuses
+> an incompatible replacement before changing the cell.
+
+替换已加载位置的方块并保留兼容的方块实体。不兼容时会在修改原方块前拒绝操作。
 
 ## a29df2041e
 
@@ -2815,6 +3125,33 @@ SNBT `{nodes:[{x,y,z},…], reached:1b/0b}`。当前所有宿主上这个槽位�
 
 一个物品的冷却还剩多少刻（不在冷却中或者玩家不在线时为 -1）。
 
+## 0b0c03fece
+
+> Sends one SimTimeScale level event to the selected player. The server timer and abilities
+> are unchanged.
+
+向选中玩家发送一次 SimTimeScale 世界事件，不改变服务器计时器或玩家能力。
+
+## 297f697f85
+
+> Sends a client-only game mode. Pass -1 to restore the authoritative mode and
+> resynchronize abilities.
+
+仅改变客户端显示的游戏模式。传入 -1 恢复服务端模式并重新同步玩家能力。
+
+## f6f6c6e6dd
+
+> Shows a client-only replica of the source to the viewer with fresh identities, current
+> appearance and skin. Returns a mod-owned handle, zero on failure.
+
+向观察者显示仅存在于其客户端的玩家替身。替身使用新的身份标识，并带有来源玩家的外观和皮肤。返回归模组所有的句柄，失败返回零。
+
+## 697f103fbc
+
+> Removes a replica created by this mod. A disconnected viewer also releases the handle.
+
+移除由当前模组创建的替身。观察者离线时也会释放其句柄。
+
 ## 13e7b0daba
 
 > Full Actor::save NBT as SNBT.
@@ -2863,6 +3200,15 @@ SNBT `{type:"entity"|"block"|"none", pos:[x,y,z], entity_id?, block_name?}`
 
 SNBT `{min:[x,y,z], max:[x,y,z]}`
 
+## 6dfceb0fb1
+
+> Traces the actor's line of sight against blocks whose material is not liquid.
+> When include_actors is true, actors can be hit before the first matching block.
+> Returns the same hit record as edit_trace_ray. A miss is a successful query.
+> Server thread; returns false for a missing actor or sink, or an invalid distance.
+
+沿实体视线检测非液体材质的方块。include_actors 为真时也可先命中前方的实体。返回结构与 edit_trace_ray 相同；未命中仍是成功的查询。在服务端线程调用。实体或回调不存在或距离无效时返回 false。
+
 ## 265ef68060
 
 > §D blocks & block entities
@@ -2905,13 +3251,20 @@ SNBT `{min:[x,y,z], max:[x,y,z]}`
 
 SNBT `[{id, level},…]`
 
-## 5662b22888
+## 0399d46b69
 
-> enchants_snbt = [{id, level},…]; out = new item SNBT. NULL on every
-> current host: writing enchantments is not implemented, and
-> item_get_enchants is the read side.
+> Replace the enchantments on a snapshot. Input is [{id,level},…], with
+> unique names or numeric IDs and positive vanilla levels. An empty list
+> clears the set. On failure no output is emitted.
 
-`enchants_snbt` 形如 `[{id, level},…]`；`out` 收到新的物品 SNBT。当前所有宿主上这个槽位都是 NULL：写附魔还没有实现，读取一侧是 `item_get_enchants`。
+替换物品快照上的全部附魔。输入为 `[{id,level},…]`，可使用名称或数字 ID。每种附魔只能出现一次，等级须为原版支持的正整数。传入空列表会清空附魔，失败时不产生输出。
+
+## c3fb8d13fb
+
+> Compares two item snapshots with Bedrock's matchesItem, ignoring stack count. Returns
+> false for an unreadable snapshot or a mismatch. Server thread only.
+
+调用 Bedrock 的 `matchesItem` 比较两份物品快照，忽略堆叠数量。快照不可读或两者不匹配时返回 false。仅可在服务端线程调用。
 
 ## f03854d0e5
 
@@ -2935,6 +3288,25 @@ SNBT `[{id, level},…]`
 > owned by the loader and force-closed (with a warning) at mod unload.
 
 KvDb：线程安全（内部有互斥锁）。路径限定在模组自己的数据目录里，带 `..` 的路径和绝对路径会被拒绝。句柄归加载器所有，模组卸载时会被强制关闭，并记一条警告。
+
+## 4b087e8e46
+
+> Opens a database under this mod's data directory for the current world. Returns NULL
+> without an active local world or when the relative path cannot be opened. The caller
+> closes the handle with kvdb_close. Call from the server thread.
+
+在当前世界分配给此模组的数据目录中打开数据库。没有本地世界或无法打开指定的相对路径时返回 NULL。请在服务端线程调用，用 kvdb_close 关闭句柄。
+
+## 72a367bd82
+
+> Formats a live tag for display in chat, with engine colors and indentation. Server thread.
+> source 0 reads block serialization, 1 reads its block entity at (dim,x,y,z), 2 saves actor,
+> and 3 saves that player's selected item. Only block sources use the coordinates.
+> path is a JSON array of compound keys (strings) and list indices (unsigned integers);
+> [] selects the whole tag. The synchronous sink receives the text once. Returns false for
+> an unavailable source, a missing or invalid path, a failed save or an absent sink.
+
+在服务端线程按引擎的聊天栏颜色和缩进显示实时标签。source 为 0 时读取方块序列化数据，1 读取该处的方块实体，2 保存指定实体，3 保存指定玩家当前选中的物品。只有前两种使用 (dim,x,y,z)。path 是 JSON 数组：字符串代表复合标签键，无符号整数代表列表下标，[] 代表根标签。同步回调接收一次文本；来源不可用、路径缺失或无效、保存失败或缺少回调时返回 false。
 
 ## 6e6b5896c0
 
@@ -3098,6 +3470,27 @@ KvDb：线程安全（内部有互斥锁）。路径限定在模组自己的数�
 > so a caller that needs to know reads the key back. The host does not write options.txt.
 
 写入保存着 key 的选项，把 value 交给 Option::load，也就是读取 options.txt 时使用的解析器。键不存在或客户端尚未初始化时返回 false。当前客户端目标未导出 Option::canModify，因此无法检查选项是否被锁定。引擎会保留能解析的内容但不报告结果；需要确认时请再读取该键。宿主不会自行写入 options.txt。
+
+## ab315941a3
+
+> Uses the local client registry with the arguments and return value of
+> register_command_enum. Client thread.
+
+使用本地客户端注册器，参数和返回值与 register_command_enum 相同。在客户端线程调用。
+
+## 150a5c4b94
+
+> Uses the local client registry with the arguments and return value of
+> register_command_soft_enum. Client thread.
+
+使用本地客户端注册器，参数和返回值与 register_command_soft_enum 相同。在客户端线程调用。
+
+## 66bcf49cef
+
+> Uses the local client registry with the arguments and return value of
+> update_command_soft_enum. Client thread.
+
+使用本地客户端注册器，参数和返回值与 update_command_soft_enum 相同。在客户端线程调用。
 
 ## 7834bf4d7a
 
@@ -3538,6 +3931,21 @@ native_detour 是否打开，即其他 native_* 槽位能否响应。不写日�
 
 旧槽位仍然保留（ABI 只追加），也照样能用。加载器现在按回调所在的模块（由地址找到 DLL）给它们归属，卸载时丢掉还没执行的任务。模组仍然应当优先使用下面这些带归属的槽位，因为按地址归属看不到放在另一个模块里的回调。
 
+## 5f2c95c594
+
+> Host information. Thread-safe.
+
+宿主信息。线程安全。
+
+## 8c75627da7
+
+>
+> World snapshots. Server thread. A successful call sinks one UTF-8 JSON value.
+> False indicates an unavailable world or chunk, invalid arguments, or a null sink.
+> Chunk queries never load a chunk. The snapshot is independent of later world changes.
+
+在服务器线程读取世界快照。成功时回调一次，返回一个 UTF-8 JSON 值；世界或区块不可用、参数无效或回调为空时返回假。区块查询不会触发加载，快照独立于后续世界变化。
+
 ## 47a9d09bbc
 
 > sizeof(PierApi), filled in by the host from the table it compiled. This is
@@ -3595,6 +4003,14 @@ native_detour 是否打开，即其他 native_* 槽位能否响应。不写日�
 >  into the freed dylib.
 
 同上，延迟 `delay_ms` 毫秒。线程安全。返回任务 id（大于 0），被拒绝时返回 0。卸载时计时器本身不会取消，它照样会到期，但到期时任务被丢弃，所以不会有调用进入已释放的 dylib。
+
+## 9b75878de9
+
+> Queues a mod-owned task on the current dedicated or integrated server thread. Callable
+> from either game thread. Returns zero if no local server exists. The ticket can be
+> canceled with schedule_cancel, and cannot execute in a later server instance.
+
+将属于模组的任务排入当前专用服务器或集成服务器的线程。客户端或服务端游戏线程均可调用。没有本地服务器时返回零。可用 schedule_cancel 取消任务。任务仅在提交时的服务器实例上执行。
 
 ## 2b1dad4a7f
 
@@ -3784,27 +4200,20 @@ bool pier_main(const PierApi* api, PierModHandle self,
 
 在 `on_enable` 里、在服务器线程上调用。命令在服务器整个运行期间都保持注册（基岩版不能注销命令）；被禁用的模组，它的回调由加载器屏蔽。
 
-## eef6c78cc8
+## 3af2286d47
 
 >
 > Like register_command, but with typed overloads. overloads_snbt:
 >   {overloads:[[{name:"target",kind:"player",optional:0b},…],…]}
 > kinds: int|bool|float|string|enum|soft_enum|actor|player|block_pos|vec3|
 >        raw_text|message|json|item|block_name|effect|actor_type|command|
->        relative_float|file_path (enum/soft_enum also need "enum":"Name").
+>        relative_float|file_path|dimension (enum/soft_enum also need "enum":"Name").
+> A dimension yields its numeric ID. A literal uses kind "text" and a "text" field.
 > The callback's `args` receives the parse result as SNBT
 >   {overload:N, args:{<name>:…}}   and `origin_name` becomes origin SNBT
 >   {name,type,dim,x,y,z}.
 
-和 `register_command` 一样，但带有类型化的重载。`overloads_snbt` 的形状：
-
-```text
-{overloads:[[{name:"target",kind:"player",optional:0b},…],…]}
-```
-
-`kind` 可以是 `int|bool|float|string|enum|soft_enum|actor|player|block_pos|vec3|raw_text|message|json|item|block_name|effect|actor_type|command|relative_float|file_path`，其中 `enum` 和 `soft_enum` 还需要 `"enum":"Name"`。
-
-回调的 `args` 收到 SNBT 形式的解析结果 `{overload:N, args:{<name>:…}}`，`origin_name` 则变成来源的 SNBT `{name,type,dim,x,y,z}`。
+像 register_command 一样注册命令，但使用类型化重载。overloads_snbt 形如 {overloads:[[{name:"target",kind:"player",optional:0b},…],…]}。可选种类：int、bool、float、string、enum、soft_enum、actor、player、block_pos、vec3、raw_text、message、json、item、block_name、effect、actor_type、command、relative_float、file_path、dimension。枚举还需提供 "enum":"Name"。dimension 返回维度的数值 ID；固定词使用 kind:"text" 及 "text" 字段。回调的 `args` 是解析后的 SNBT {overload:N,args:{<name>:…}}，`origin_name` 是命令来源的 SNBT {name,type,dim,x,y,z}。
 
 ## c3457574bf
 
@@ -3837,12 +4246,6 @@ bool pier_main(const PierApi* api, PierModHandle self,
 > Appended: tick statistics
 
 追加：刻的统计
-
-## 5f2c95c594
-
-> Host information. Thread-safe.
-
-宿主信息。线程安全。
 
 ## e4f5de8e98
 
@@ -3879,6 +4282,172 @@ bool pier_main(const PierApi* api, PierModHandle self,
 各个桶的时间是**包含**关系（子系统之间有嵌套），请并排对照着看，不要相加。
 
 `chunk_blocks` 统计的是清空区块待处理方块刻队列的时间，计划刻和随机刻两个队列都算，所有区块加在一起。区块在清空队列前后做的其他工作不在这个桶里，所以这个数是方块刻耗时的下限，并非全部。`calls` 统计的是清空队列的次数，一个正在运行刻的区块贡献两次。
+
+## dce07ca2f3
+
+> Reads the engine simulation timer scale and remaining stepping ticks on the server
+> thread.
+
+在服务器线程读取引擎模拟计时器的倍率和剩余步数。
+
+## a289470de6
+
+> Claims one engine interception point until unlisten or unload. Zero means unavailable
+> or busy. Each point has one owner. Unhandled calls use the engine. Point, input and
+> decision types are 1 push (PierEnginePush, bool allow), 2 visibility
+> (PierVisibilityQuery, float override), 3 circuit (PierCircuitLink, bool keep), 4
+> recipients (PierPacketRecipient, bool include), 5 networking (uint64_t policy identity,
+> bool defer within this batch), 6 player iteration (PierPlayerIteration, bool use
+> validated snapshot), 7 chunk choice (PierChunkChoice, PierChunkSelection), 8 random
+> tick (PierRandomTickAccess, no decision), 9 publication (PierPublishedChunk, bool
+> park), 10 waypoint group (PierWaypointGroup, bool run), 11 waypoint style
+> (PierWaypointView, PierWaypointStyle), 12 locator (PierLocatorPair, bool skip), and 13
+> frame (PierFrameBoundary, no decision). Native engine threads may invoke callbacks
+> concurrently. Use only the borrowed operations off the server thread.
+
+独占注册一个引擎介入点，直到释放或模组卸载。零表示忙碌或不可用，未处理的调用使用原版行为。点位 1 为推挤（输入 PierEnginePush，返回是否放行），2 为可见度（PierVisibilityQuery，浮点覆盖值），3 为电路（PierCircuitLink，是否保留），4 为广播收件人（PierPacketRecipient，是否纳入），5 为网络更新（uint64_t 策略标识，是否延迟），6 为玩家迭代（PierPlayerIteration，是否采用快照），7 为区块选择（PierChunkChoice，输出 PierChunkSelection），8 为随机刻（PierRandomTickAccess，无输出），9 为区块发布（PierPublishedChunk，是否暂存），10 为路标组（PierWaypointGroup，是否运行），11 为路标样式（PierWaypointView，输出 PierWaypointStyle），12 为定位配对（PierLocatorPair，是否跳过），13 为帧边界（PierFrameBoundary，无输出）。多个引擎线程可能同时调用。服务端线程之外只使用回调借用的操作。
+
+## 4e64361aed
+
+> Reads the async worker pool backlog threshold in seconds. Returns false without a live
+> pool.
+
+读取异步工作池的积压等待阈值，单位为秒。工作池不可用时返回 false。
+
+## 2e3843b667
+
+> World-space coordinates carried by engine callbacks.
+
+引擎回调中的世界坐标。
+
+## 343bdc8d0f
+
+> Horizontal chunk coordinates.
+
+水平方向的区块坐标。
+
+## 0ce1344b0e
+
+> Integer block coordinates.
+
+整数方块坐标。
+
+## e458254975
+
+> An entity push. With vector_push set, delta is the applied impulse. Otherwise other is valid.
+
+一次实体推挤。vector_push 为真时 delta 是冲量，否则 other 标识另一个实体。
+
+## ee0a1cbf1c
+
+> A visibility query. result is negative before lookup and holds the native answer afterward.
+
+可见度查询。查询前 result 为负数，原版计算完成后为计算结果。
+
+## b3fd833ca5
+
+> A pending circuit update and an associated component at target.
+
+一个待更新电路以及位于 target 的关联组件。
+
+## b2df090bd7
+
+> A potential packet recipient. Excluded players are omitted before this callback.
+
+一个候选数据包收件人。回调前已排除原调用指定的玩家。
+
+## c435254dfd
+
+> One player iteration or count. dimension is used only during iteration.
+
+玩家遍历或计数请求。仅遍历时使用 dimension。
+
+## a6bde14868
+
+> A chunk choice. Source identifies a live source and may be reused after world shutdown.
+> copy_keys writes up to capacity positions and returns the live map size. next_index draws
+> from the native generator. Call either function only within this callback on its thread.
+
+一次区块选择。source 标识存活的区块源，世界关闭后标识可能被复用。copy_keys 最多写入 capacity 个坐标，返回当前映射大小。next_index 从原生生成器取数。两者只可在本次回调的线程上使用。
+
+## 5ff4c6f9c5
+
+> action 0 retains engine selection, 1 returns an empty result, 2 resolves a loaded chunk.
+
+action 为 0 时使用原版选择，为 1 时返回空结果，为 2 时按坐标查找已加载区块。
+
+## ef5ec94b8f
+
+> One local block index to prefetch. index packs x, z and y in three four-bit fields.
+
+一个预取目标。index 用三个四位字段依次编码 x、z 和 y。
+
+## 2110bb9d32
+
+> A chunk after its spawn callback. The seed is sampled without advancing it. prefetch reads
+> the supplied local indices in stages. Both the context and function expire on return.
+
+刷怪回调完成后的区块。读取种子不会推进生成器。prefetch 分阶段读取指定的局部索引；上下文和函数仅在本次回调内有效。
+
+## 8529c990d0
+
+> A publisher's live or parked chunk. state 0 is outside the view, 1 loading, 2 sendable.
+
+发布器中的活动或暂存区块。state 为 0 表示不在视图内，1 表示正在加载，2 表示可以发送。
+
+## 53268b18be
+
+> The manager's current locator bar and whether a live player still needs a waypoint.
+
+管理器当前的定位栏状态，以及是否有存活玩家尚无路标。
+
+## 79a7fdef6b
+
+> One distance band and its native icon size. A missing upper bound leaves the band open.
+
+一个距离区间及其原生图标尺寸。没有上界时区间向上开放。
+
+## d847fb9f95
+
+> A waypoint update for one viewer. Textures are borrowed during the callback.
+
+针对一个观察者的路标更新。纹理列表只在回调期间有效。
+
+## 88c6b88c1d
+
+> action 0 preserves native behavior, 1 clears the texture, 2 selects index. When handled,
+> visibility is applied and the selected texture supplies the icon size.
+
+action 为 0 时使用原版更新，为 1 时清除纹理，为 2 时选择 index 对应的纹理。接管更新后写入可见性，图标尺寸来自所选纹理。
+
+## 40e8c4ee61
+
+> kind 0 has no entry, 1 is a hidden entry, 2 contains a position.
+
+kind 为 0 表示无记录，1 表示已隐藏，2 表示包含位置。
+
+## 802f8c584f
+
+> Locator phases are 0 check, 1 hide, 2 hide complete and 3 gameplay user removed.
+> The last two carry no callable context. For a pair, should_send runs the native movement
+> test and run calls the native action once with an isolated sent-position entry. It restores
+> the original sent map before returning the new entry. All pointers expire on return.
+
+定位阶段 0 为检查，1 为隐藏，2 为全部隐藏完毕，3 为游戏用户离开。后两个阶段没有可调用的上下文。配对期间，should_send 执行原版移动判断，run 在隔离的已发送位置窗口中执行一次原版操作并返回新记录，随后恢复原映射。所有指针只在回调期间有效。
+
+## ef909712eb
+
+> Frame boundaries use a monotonic clock. phase 0 starts an update, 1 starts a world tick,
+> 2 completes it and 3 ends the update. A frame with zero ticks has only phases 0 and 3.
+
+帧边界使用单调时钟。phase 为 0 时开始更新，1 时开始世界刻，2 时完成世界刻，3 时结束更新。没有世界刻的帧只产生 0 和 3。
+
+## 5c2278f6af
+
+> Synchronous engine callback. Input and decision types are selected by engine_listen.
+> All objects and nested functions are borrowed for the dynamic extent of this call.
+
+同步引擎回调。engine_listen 的点位决定输入和输出类型。所有对象和嵌套操作只在本次回调期间有效。
 
 ## 6c02af8e33
 
@@ -4052,57 +4621,6 @@ bool pier_main(const PierApi* api, PierModHandle self,
 
 只读的世界数据查询（追加的槽位，受 `struct_size` 约束）。两个槽位都通过输出回调逐个给出结果，每个结果一个 SNBT 对象；只观察，不做修改。只能在服务器线程调用。
 
-## 8ef2ce43c1
-
->
-> Delete every save-file key belonging to one chunk, so the engine
-> regenerates it from the generator on next load.
->
-> Restoring an area by writing every cell with set_block is the wrong
-> approach: a 32x32 plot times the world height is hundreds of thousands of
-> cells and as many FFI crossings, and it still misses things, because block
-> entities, actors and pending ticks (redstone, crop growth) are not block
-> data. After such a rewrite the chests are still there and the redstone is
-> still running.
->
-> Erasing the save keys has neither problem: one forEachKeyWithPrefix yields
-> every key of the chunk (all tags, all subchunks, actors, block entities,
-> pending ticks), one pass deletes them, and the engine regenerates from the
-> generator on next load.
->
-> Key shape: a BDS chunk key is prefixed with
-> <chunkX:i32 LE><chunkZ:i32 LE>, followed by <dimension:i32 LE> outside the
-> overworld. After the prefix come a tag byte and a subchunk index, which
-> this slot does not interpret; deleting everything with the prefix is
-> exactly "everything in this chunk".
->
-> The chunk must be unloaded. A loaded chunk has a LevelChunk in memory that
-> the engine writes back on unload, recreating the deleted keys verbatim, so
-> the deletion is silently undone. The caller is responsible for getting the
-> chunk unloaded first (move players away, wait for it to leave tick range).
-> This slot does not do that: deciding who is nearby and when unloading is
-> acceptable needs the caller's domain knowledge, which this layer must not
-> have.
->
-> @return number of keys deleted; -1 if the save layer is unavailable. 0 is
->         a normal result, meaning that chunk was never generated.
->
-> Pure append: PIER_ABI_VERSION is unchanged, struct_size is the gate.
-
-删除属于一个区块的所有存档键，下次加载时引擎会用生成器重新生成这个区块。
-
-用 `set_block` 把每一格重写一遍来恢复一片区域，这条路走不通：一块 32x32 的地皮乘以世界高度就是几十万格，也就是几十万次跨 FFI 的调用；而且还会漏掉东西，因为方块实体、实体和待处理的刻（红石、作物生长）都不属于方块数据。这样重写之后，箱子还在，红石也还在运行。
-
-删除存档键没有这两个问题：一次 `forEachKeyWithPrefix` 就能列出这个区块的所有键（所有标签、所有子区块、实体、方块实体、待处理的刻），一遍删完，下次加载时引擎用生成器重新生成。
-
-键的形状：BDS 的区块键以 `<chunkX:i32 LE><chunkZ:i32 LE>` 开头，主世界以外再跟一个 `<dimension:i32 LE>`。前缀之后是一个标签字节和子区块编号，这个槽位不解读它们；删除带这个前缀的所有键，正好就是「这个区块里的一切」。
-
-区块必须处于未加载的状态。已加载的区块在内存里有一个 `LevelChunk`，引擎卸载它时会写回存档，把删掉的键原样重建，删除就这样被悄悄撤销了。让区块先卸载是调用方的责任（把玩家移开，等它离开刻的范围）。这个槽位不做这件事：判断谁在附近、什么时候卸载可以接受，需要调用方的领域知识，这一层不应该掌握这些。
-
-返回删除的键的数量；存档层不可用时返回 -1。返回 0 是正常结果，表示这个区块从来没有生成过。
-
-纯追加：`PIER_ABI_VERSION` 不变，由 `struct_size` 把关。
-
 ## f6b7c0a8e3
 
 >
@@ -4126,29 +4644,6 @@ bool pier_main(const PierApi* api, PierModHandle self,
 返回 1 表示全部已加载，0 表示至少有一个没加载，维度不可用时返回 -1。
 
 纯追加：`PIER_ABI_VERSION` 不变，由 `struct_size` 把关。
-
-## 6becabe55c
-
->
-> List every save-file key belonging to one chunk. One callback per key.
->
-> Listing and deleting are two slots: the host accumulates no container of
-> keys across a call, so the caller keeps the keys it wants and deletes each
-> through level_delete_key. A host-side string container held across the
-> engine's virtual calls is the shape that corrupts the heap here.
->
-> Keys are binary and contain 0 bytes, hence PierStr with an explicit length
-> rather than a C string.
->
-> @return how many keys were reported; -1 if the save layer is unavailable.
-
-列出属于一个区块的所有存档键，每个键调用一次回调。
-
-列出和删除分成两个槽位：宿主在一次调用里不积累任何存放键的容器，调用方留下它要的键，再逐个通过 `level_delete_key` 删除。在这里，宿主一侧跨越引擎的虚函数调用持有一个字符串容器，正是会破坏堆的那种写法。
-
-键是二进制的，里面有 0 字节，所以用带显式长度的 `PierStr`，不用 C 字符串。
-
-返回报告的键的数量；存档层不可用时返回 -1。
 
 ## 6688f12d55
 
@@ -4193,6 +4688,21 @@ bool pier_main(const PierApi* api, PierModHandle self,
 > large.
 
 和 `scan_region` 扫描方块的部分一样，但每种不同的方块状态只通过调色板回调序列化一次，每一格只报告一个索引。一百万格石头的区域只需要序列化一次 SNBT，不用一百万次。不包括实体；要实体请用 `scan_region`，方块回调传空。同样有 2^24 格的上限。只能在服务器线程调用。维度没有就绪或者区域太大时返回 false。
+
+## 62de770c4b
+
+> Replaces the seven natural spawning caps for one side of a dimension. Fractional engine
+> caps are preserved. Refused while a mod owns an override for this pool.
+
+替换一个维度中某一刷怪池的七项自然刷怪上限，保留浮点精度。若有模组持有该池的覆盖设置，拒绝写入。
+
+## d0b2981514
+
+> Applies selected entries of a seven-float spawning pool on dimension initialization and
+> immediately if already loaded. Each bit selects one category. A zero mask restores the
+> original caps, as does unloading the owning mod. A different owner is refused.
+
+指定七项浮点刷怪上限中的部分项目，在维度初始化时应用；维度已加载时立即生效。掩码每一位选择一个类别。零掩码或卸载持有模组会恢复原值，其他模组不能接管。
 
 ## 633e40d86b
 
@@ -4502,6 +5012,13 @@ false 和「值为零」是两种结果，调用方不能把它们合成一种�
 > only.
 
 一次调用读出容器的每一格：输出回调按顺序对每一格收到 (槽位, 物品 SNBT)，空格子也在内，给的是空物品的快照。解析一次容器、跨一次 FFI，代替原来每一格各一次。容器解析不出来时返回 false。只能在服务器线程调用。
+
+## 4ab2fafe82
+
+> Evaluates the tool definition against a concrete block and the supplied stack context on
+> the server thread.
+
+在服务器线程使用给定的物品堆上下文，计算工具定义针对目标方块的挖掘速度。
 
 ## 8d7018d118
 
@@ -5045,6 +5562,20 @@ bridge 负责解码包头：`packet_id` 是它的低 10 位，`sender_sub_id` / 
 >  each. Returns false for a null sink or a client that has no instance yet.
 
 把每个选项逐个交给 `sink`，每个 (key, value) 对调用一次，内容与 Option::save 写出的相同。保存多个键的选项（例如每种输入方式各一个值）会把每个键都交出来。sink 为空或者客户端还没有实例时返回 false。
+
+## 8e8465e27e
+
+> Uses the local client registry with the arguments and return value of
+> register_command. Client thread.
+
+使用本地客户端注册器，参数和返回值与 register_command 相同。在客户端线程调用。
+
+## bfb0d8c16b
+
+> Uses the local client registry with the arguments and return value of
+> register_command_ex. Client thread.
+
+使用本地客户端注册器，参数和返回值与 register_command_ex 相同。在客户端线程调用。
 
 ## 6281a3d563
 

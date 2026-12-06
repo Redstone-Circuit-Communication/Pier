@@ -21,7 +21,7 @@ Whether `native_detour` is on, so the other native\_\* slots can answer. Logs no
 - Section of abi.h: Native escape hatch (native\_\*); its section near the top of this file is the
 - Position in the table: slot 206, counting from 0
 - Callers in each binding:
-    - Rust: [`native::enabled`](../rust/native.md#fn.enabled), [`native::enabled`](../rust/native.md#fn.enabled)
+    - Rust: [`integrations::native::enabled`](../rust/native.md#fn.enabled), [`integrations::native::enabled`](../rust/native.md#fn.enabled)
     - Go: [`Raw.NativeEnabled`](../go/raw.md#Raw.NativeEnabled)
     - Zig: [`native.enabled`](../zig/native.md#native.enabled)
 
@@ -42,7 +42,7 @@ The address of an engine function by its decorated symbol name, through the host
 - Section of abi.h: Native escape hatch (native\_\*); its section near the top of this file is the
 - Position in the table: slot 207, counting from 0
 - Callers in each binding:
-    - Rust: [`native::resolve_symbol`](../rust/native.md#fn.resolve_symbol)
+    - Rust: [`integrations::native::resolve_symbol`](../rust/native.md#fn.resolve_symbol)
     - Go: [`Raw.NativeResolveSymbol`](../go/raw.md#Raw.NativeResolveSymbol)
     - Zig: [`native.resolveSymbol`](../zig/native.md#native.resolveSymbol)
 
@@ -63,7 +63,7 @@ The first match of a byte pattern in the engine executable. `pattern` is tokens 
 - Section of abi.h: Native escape hatch (native\_\*); its section near the top of this file is the
 - Position in the table: slot 208, counting from 0
 - Callers in each binding:
-    - Rust: [`native::resolve_signature`](../rust/native.md#fn.resolve_signature)
+    - Rust: [`integrations::native::resolve_signature`](../rust/native.md#fn.resolve_signature)
     - Go: [`Raw.NativeResolveSignature`](../go/raw.md#Raw.NativeResolveSignature)
     - Zig: [`native.resolveSignature`](../zig/native.md#native.resolveSignature)
 
@@ -86,7 +86,7 @@ An export of a module already loaded into the process, through GetModuleHandle a
 - Section of abi.h: Native escape hatch (native\_\*); its section near the top of this file is the
 - Position in the table: slot 209, counting from 0
 - Callers in each binding:
-    - Rust: [`native::module_export`](../rust/native.md#fn.module_export)
+    - Rust: [`integrations::native::module_export`](../rust/native.md#fn.module_export)
     - Go: [`Raw.NativeModuleExport`](../go/raw.md#Raw.NativeModuleExport)
     - Zig: [`native.moduleExport`](../zig/native.md#native.moduleExport)
 
@@ -107,7 +107,7 @@ The address of one engine service object, `kind` a PIER\_NATIVE\_OBJ\_\* value. 
 - Section of abi.h: Native escape hatch (native\_\*); its section near the top of this file is the
 - Position in the table: slot 210, counting from 0
 - Callers in each binding:
-    - Rust: [`native::object`](../rust/native.md#fn.object)
+    - Rust: [`integrations::native::object`](../rust/native.md#fn.object)
     - Go: [`Raw.NativeObject`](../go/raw.md#Raw.NativeObject)
     - Zig: [`native.object`](../zig/native.md#native.object)
 
@@ -128,7 +128,7 @@ The Player object of an online player, resolved like every other selector.
 - Section of abi.h: Native escape hatch (native\_\*); its section near the top of this file is the
 - Position in the table: slot 211, counting from 0
 - Callers in each binding:
-    - Rust: [`native::player`](../rust/native.md#fn.player)
+    - Rust: [`integrations::native::player`](../rust/native.md#fn.player)
     - Go: [`Raw.NativePlayer`](../go/raw.md#Raw.NativePlayer)
     - Zig: [`native.player`](../zig/native.md#native.player)
 
@@ -149,7 +149,7 @@ The Actor object of a loaded actor.
 - Section of abi.h: Native escape hatch (native\_\*); its section near the top of this file is the
 - Position in the table: slot 212, counting from 0
 - Callers in each binding:
-    - Rust: [`native::actor`](../rust/native.md#fn.actor)
+    - Rust: [`integrations::native::actor`](../rust/native.md#fn.actor)
     - Go: [`Raw.NativeActor`](../go/raw.md#Raw.NativeActor)
     - Zig: [`native.actor`](../zig/native.md#native.actor)
 
@@ -170,7 +170,7 @@ The Dimension object of a dimension id, custom dimensions included. A custom dim
 - Section of abi.h: Native escape hatch (native\_\*); its section near the top of this file is the
 - Position in the table: slot 213, counting from 0
 - Callers in each binding:
-    - Rust: [`native::dimension`](../rust/native.md#fn.dimension)
+    - Rust: [`integrations::native::dimension`](../rust/native.md#fn.dimension)
     - Go: [`Raw.NativeDimension`](../go/raw.md#Raw.NativeDimension)
     - Zig: [`native.dimension`](../zig/native.md#native.dimension)
 
@@ -191,7 +191,7 @@ The BlockSource of a dimension id, under the same rule as `native_dimension`.
 - Section of abi.h: Native escape hatch (native\_\*); its section near the top of this file is the
 - Position in the table: slot 214, counting from 0
 - Callers in each binding:
-    - Rust: [`native::block_source`](../rust/native.md#fn.block_source)
+    - Rust: [`integrations::native::block_source`](../rust/native.md#fn.block_source)
     - Go: [`Raw.NativeBlockSource`](../go/raw.md#Raw.NativeBlockSource)
     - Zig: [`native.blockSource`](../zig/native.md#native.blockSource)
 
@@ -220,7 +220,7 @@ The host records which mod installed what. When a mod unloads, every detour it s
 - Section of abi.h: Native escape hatch (native\_\*); its section near the top of this file is the
 - Position in the table: slot 215, counting from 0
 - Callers in each binding:
-    - Rust: [`native::hook_install`](../rust/native.md#fn.hook_install)
+    - Rust: [`integrations::native::hook_install`](../rust/native.md#fn.hook_install)
     - Go: [`Raw.NativeHookInstall`](../go/raw.md#Raw.NativeHookInstall)
     - Zig: [`native.hookInstall`](../zig/native.md#native.hookInstall)
 
@@ -240,7 +240,7 @@ Removes a detour this mod installed. `PIER_NATIVE_NOT_FOUND` for an id this mod 
 - Section of abi.h: Native escape hatch (native\_\*); its section near the top of this file is the
 - Position in the table: slot 216, counting from 0
 - Callers in each binding:
-    - Rust: [`native::hook_remove`](../rust/native.md#fn.hook_remove)
+    - Rust: [`integrations::native::hook_remove`](../rust/native.md#fn.hook_remove)
     - Go: [`Raw.NativeHookRemove`](../go/raw.md#Raw.NativeHookRemove)
     - Zig: [`native.hookRemove`](../zig/native.md#native.hookRemove)
 

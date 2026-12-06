@@ -1,4 +1,4 @@
-# levilamina::kvdb
+# levilamina::integrations::kvdb
 
 The key-value store: a mod's own persistent storage.
 
@@ -36,7 +36,7 @@ Opens it, creating it when it does not exist.
 - Parameters:
     - path : `&str`
 - Return type: `Result<KvDb>`
-- Slots: [`kvdb_open`](../cpp/data.md#kvdb_open)
+- Slots: [`kvdb_open_world`](../cpp/data.md#kvdb_open_world), [`kvdb_open`](../cpp/data.md#kvdb_open)
 
 ### `KvDb::open_existing` {#KvDb.open_existing}
 
@@ -51,13 +51,29 @@ different things.
 - Parameters:
     - path : `&str`
 - Return type: `Result<KvDb>`
-- Slots: [`kvdb_open`](../cpp/data.md#kvdb_open)
+- Slots: [`kvdb_open_world`](../cpp/data.md#kvdb_open_world), [`kvdb_open`](../cpp/data.md#kvdb_open)
+
+### `KvDb::open_world` {#KvDb.open_world}
+
+```rust
+pub fn open_world(path: &str) -> Result<KvDb>
+```
+
+Opens or creates a store in this mod's data directory for the active world.
+Call on the server thread and drop the handle when that world stops.
+
+- Parameters:
+    - path : `&str`
+- Return type: `Result<KvDb>`
+- Slots: [`kvdb_open_world`](../cpp/data.md#kvdb_open_world), [`kvdb_open`](../cpp/data.md#kvdb_open)
 
 ### `KvDb::path` {#KvDb.path}
 
 ```rust
 pub fn path(&self) -> &str
 ```
+
+Returns the relative path used to open this store.
 
 - Return type: `&str`
 
@@ -99,6 +115,10 @@ Reads one key, with `None` for every case [`KvDb::try_get`](kvdb.md#KvDb.try_get
 pub fn set(&self, key: &str, value: &str) -> Result<()>
 ```
 
+Writes `value` under `key`, replacing any previous value.
+
+Returns an error if the host cannot write to this store.
+
 - Parameters:
     - key : `&str`
     - value : `&str`
@@ -124,6 +144,10 @@ Deletes one key. A key that never existed also counts as a success.
 pub fn has(&self, key: &str) -> bool
 ```
 
+Returns whether `key` exists.
+
+A host without the corresponding ABI slot is reported as `false`.
+
 - Parameters:
     - key : `&str`
 - Return type: `bool`
@@ -134,6 +158,10 @@ pub fn has(&self, key: &str) -> bool
 ```rust
 pub fn is_empty(&self) -> bool
 ```
+
+Returns whether the store contains no keys.
+
+A host without the corresponding ABI slot is reported as empty.
 
 - Return type: `bool`
 - Slots: [`kvdb_is_empty`](../cpp/data.md#kvdb_is_empty), [`kvdb_is_empty`](../cpp/data.md#kvdb_is_empty)

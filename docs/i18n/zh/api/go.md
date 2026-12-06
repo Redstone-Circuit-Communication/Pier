@@ -2434,24 +2434,11 @@ LaneInfo 是一条已发布快速通道的登记记录。
 
 取回已经完成的报告。还在采样或者没有开启窗口时返回 false；每个窗口正好返回一次 true，并通过输出回调给出一份 SNBT 报告：`{ticks:N, buckets:{level_tick:{us,calls}, dimension_tick:{…}, redstone:{…}, chunk_blocks:{…}, block_entities:{…}}}`。各个桶的时间是**包含**关系（子系统之间有嵌套），请并排对照着看，不要相加。
 
-## d6e9f49890
-
-> Delete every save-file key belonging to one chunk, so the engine
-> regenerates it from the generator on next load.
-
-删除属于一个区块的所有存档键，下次加载时引擎会用生成器重新生成这个区块。
-
 ## a46afb9d91
 
 > Are the chunks covering [min..max] currently loaded in memory?
 
 覆盖 [min..max] 的区块当前是否都已加载到内存里。
-
-## 9e797ceae9
-
-> List every save-file key belonging to one chunk. One callback per key.
-
-列出属于一个区块的所有存档键，每个键调用一次回调。
 
 ## c059055562
 

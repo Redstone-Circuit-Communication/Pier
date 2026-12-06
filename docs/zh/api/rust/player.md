@@ -1,14 +1,34 @@
-# levilamina::player · 玩家
+# levilamina::game::player · 玩家
 
-玩家：用选择器指定，每次调用都重新解析。
+玩家由选择器寻址，并在每次调用时重新解析。
 
-**只有 xuid 能当作键**
+# 只能用 xuid 作为身份键
 
-`PlayerSel::Name` 在宿主那边对不上任何账号名时，会退回去匹配显示名，而显示名是别的模组可以改的。一名玩家把自己的显示名改成某个离线玩家的账号名，所有按名字的调用就都落到了他身上。权限、经济和归属的判断都要用 [`Player::by_xuid`](player.md#Player.by_xuid)；见 [`crate::sel`](player.md#PlayerSel) 的模块文档。
+当 `PlayerSel::Name` 在宿主侧找不到账户名时，会退回到可被其他模组修改的显示名。玩家把显示名改成某个离线玩家的账户名，就能把所有按名称进行的调用重定向到自己。权限、经济和所有权判断都使用 [`Player::by_xuid`](player.md#Player.by_xuid)；原因见 [`crate::game::selector`](player.md) 的模块说明。
 
-**玩家也是实体**
+# 玩家也是实体
 
-[`Player::as_entity`](player.md#Player.as_entity) 经 `player_resolve` 取得 `ActorUniqueID`，之后 [`crate::entity::Entity`](entity.md#Entity) 的全部能力都可以用。两套接口互相补充：物品栏、能力位、标题、踢出这类玩家特有的在这里，生命值、传送、标签这类实体通用的在那里。
+[`Player::as_entity`](player.md#Player.as_entity) 通过 `player_resolve` 获取 `ActorUniqueID`，随后即可使用完整的 [`crate::game::entity::Entity`](entity.md#Entity) API。两组 API 互为补充：库存、能力位、称号和踢出等玩家专属功能在这里，生命值、传送和标签等实体通用功能则在实体 API 中。
+
+## 函数 {#functions}
+
+### `game::selector::dimension_selector` {#fn.dimension_selector}
+
+```rust
+pub fn dimension_selector(dim: i32) -> Option<String>
+```
+
+命令文本中使用的维度名称，例如 `execute in <sel> run ...`。
+
+三个原版维度使用固定名称。自定义维度（ID 大于等于 3）的名称来自 [`crate::game::dimensions::list`](dimensions.md#fn.list)，因此会多经过一次 ABI 调用，速度也慢于原版维度分支。
+
+返回 `None` 表示该维度没有可用的选择器：ID 为负数，或维度尚未注册。
+不能用 `dim.to_string()` 作为回退：`execute in 3` 不是有效命令，最终只会让引擎侧组装的命令失败，而且错误信息也无法说明问题出在这里。
+
+- 参数：
+    - dim : `i32`
+- 返回值类型：`Option<String>`
+- 对应槽位：[`md_list_dimensions`](../cpp/dimensions.md#md_list_dimensions)
 
 ## `Player` {#Player}
 
@@ -52,6 +72,8 @@ pub fn by_xuid(xuid: impl Into<String>) -> Player
 pub fn by_uuid(uuid: impl Into<String>) -> Player
 ```
 
+使用引擎 UUID 创建玩家选择器。
+
 - 参数：
     - uuid : `impl Into<String>`
 - 返回值类型：`Player`
@@ -62,6 +84,8 @@ pub fn by_uuid(uuid: impl Into<String>) -> Player
 pub fn from_sel(sel: PlayerSel) -> Player
 ```
 
+使用已有的选择器创建玩家句柄。
+
 - 参数：
     - sel : `PlayerSel`
 - 返回值类型：`Player`
@@ -71,6 +95,8 @@ pub fn from_sel(sel: PlayerSel) -> Player
 ```rust
 pub fn sel(&self) -> &PlayerSel
 ```
+
+返回此玩家句柄使用的选择器。
 
 - 返回值类型：`&PlayerSel`
 
@@ -179,6 +205,8 @@ pub fn last_death_pos(&self) -> Result<Option<(PositionF64, i32)>>
 pub fn game_type(&self) -> Result<GameMode>
 ```
 
+返回玩家的游戏模式。
+
 - 返回值类型：`Result<GameMode>`
 - 对应槽位：[`player_get_num`](../cpp/player.md#player_get_num)
 
@@ -188,6 +216,8 @@ pub fn game_type(&self) -> Result<GameMode>
 pub fn permission_level(&self) -> Result<PlayerPermission>
 ```
 
+返回玩家的权限等级。
+
 - 返回值类型：`Result<PlayerPermission>`
 - 对应槽位：[`player_get_num`](../cpp/player.md#player_get_num)
 
@@ -196,6 +226,8 @@ pub fn permission_level(&self) -> Result<PlayerPermission>
 ```rust
 pub fn set_level(&self, level: i32) -> Result<()>
 ```
+
+设置玩家的经验等级。
 
 - 参数：
     - level : `i32`
@@ -221,6 +253,8 @@ pub fn set_experience(&self, progress: f64) -> Result<()>
 pub fn set_hunger(&self, v: f64) -> Result<()>
 ```
 
+设置玩家的饥饿值。
+
 - 参数：
     - v : `f64`
 - 返回值类型：`Result<()>`
@@ -232,6 +266,8 @@ pub fn set_hunger(&self, v: f64) -> Result<()>
 pub fn set_saturation(&self, v: f64) -> Result<()>
 ```
 
+设置玩家的饱和度。
+
 - 参数：
     - v : `f64`
 - 返回值类型：`Result<()>`
@@ -242,6 +278,8 @@ pub fn set_saturation(&self, v: f64) -> Result<()>
 ```rust
 pub fn set_exhaustion(&self, v: f64) -> Result<()>
 ```
+
+设置玩家的消耗度。
 
 - 参数：
     - v : `f64`
@@ -283,11 +321,26 @@ pub fn conn_id(&self) -> Result<u64>
 - 返回值类型：`Result<u64>`
 - 对应槽位：[`player_conn_id`](../cpp/player.md#player_conn_id)
 
+### `Player::send_time_scale` {#Player.send_time_scale}
+
+```rust
+pub fn send_time_scale(&self, scale: f32) -> Result<()>
+```
+
+向此客户端发送模拟时间倍率。传入 1.0 恢复正常速度。飞行速度是独立的浮点型玩家能力。
+
+- 参数：
+    - scale : `f32`
+- 返回值类型：`Result<()>`
+- 对应槽位：[`player_send_time_scale`](../cpp/player.md#player_send_time_scale)
+
 ### `Player::disconnect` {#Player.disconnect}
 
 ```rust
 pub fn disconnect(&self, reason: &str) -> Result<()>
 ```
+
+断开玩家连接，并发送给定原因。
 
 - 参数：
     - reason : `&str`
@@ -300,11 +353,11 @@ pub fn disconnect(&self, reason: &str) -> Result<()>
 pub fn execute_command(&self, cmd: &str) -> Result<String>
 ```
 
-以这个玩家的身份运行 `cmd`，返回它输出的内容。只能在服务器线程调用。
+在服务器线程以该玩家的权限运行 `cmd`，返回命令输出。
 
-命令的来源是这个玩家：`@s` 是他，相对坐标是他的位置，引擎看到的权限等级是他自己的；[`Host::execute_command`](host.md#Host.execute_command) 则按控制台的等级运行。`cmd` 是不带斜杠的命令，开头的一个斜杠会被接受并去掉。
+`@s` 选中该玩家，相对坐标以玩家位置为准。命令开头可以带一个斜杠。这个方法直接调用 LeviLamina 的命令注册器。`ExecutingCommandEvent` 和 `ExecutedCommandEvent` 监听服务器从玩家输入接收的命令，调用这个方法时不会触发它们。
 
-几种 `Err` 靠消息区分：宿主太旧，没有这个槽位；玩家不在线或世界还没就绪，命令没有运行；命令本身失败，这时消息里带着引擎的输出。
+宿主缺少此接口、找不到玩家或世界、命令执行失败时返回错误。执行失败的错误信息包含引擎返回的输出。
 
 - 参数：
     - cmd : `&str`
@@ -316,6 +369,8 @@ pub fn execute_command(&self, cmd: &str) -> Result<String>
 ```rust
 pub fn set_gamemode(&self, mode: GameMode) -> Result<()>
 ```
+
+设置玩家的游戏模式。
 
 - 参数：
     - mode : `GameMode`
@@ -391,6 +446,8 @@ pub fn set_ability_raw(&self, index: i32, value: f64) -> Result<()>
 pub fn can_use_ability(&self, ability: Ability) -> Result<bool>
 ```
 
+判断玩家当前是否获准使用指定能力。
+
 - 参数：
     - ability : `Ability`
 - 返回值类型：`Result<bool>`
@@ -401,6 +458,8 @@ pub fn can_use_ability(&self, ability: Ability) -> Result<bool>
 ```rust
 pub fn set_permission_level(&self, level: PlayerPermission) -> Result<()>
 ```
+
+设置玩家的权限等级。
 
 - 参数：
     - level : `PlayerPermission`
@@ -452,6 +511,8 @@ pub fn eat(&self, item_snbt: &str) -> Result<()>
 pub fn set_selected_slot(&self, slot: i32) -> Result<()>
 ```
 
+根据从零开始的索引选择快捷栏槽位。
+
 - 参数：
     - slot : `i32`
 - 返回值类型：`Result<()>`
@@ -463,6 +524,8 @@ pub fn set_selected_slot(&self, slot: i32) -> Result<()>
 pub fn give_item(&self, item: &ItemStack) -> Result<()>
 ```
 
+将物品快照的副本交给玩家。
+
 - 参数：
     - item : `&ItemStack`
 - 返回值类型：`Result<()>`
@@ -473,6 +536,8 @@ pub fn give_item(&self, item: &ItemStack) -> Result<()>
 ```rust
 pub fn set_spawn_point(&self, dim: i32, x: i32, y: i32, z: i32) -> Result<()>
 ```
+
+在指定维度设置玩家的重生点。
 
 - 参数：
     - dim : `i32`
@@ -488,6 +553,8 @@ pub fn set_spawn_point(&self, dim: i32, x: i32, y: i32, z: i32) -> Result<()>
 pub fn add_experience(&self, xp: i32) -> Result<()>
 ```
 
+增加指定数量的经验点数。
+
 - 参数：
     - xp : `i32`
 - 返回值类型：`Result<()>`
@@ -498,6 +565,8 @@ pub fn add_experience(&self, xp: i32) -> Result<()>
 ```rust
 pub fn add_levels(&self, levels: i32) -> Result<()>
 ```
+
+增加指定的经验等级数。
 
 - 参数：
     - levels : `i32`
@@ -510,6 +579,8 @@ pub fn add_levels(&self, levels: i32) -> Result<()>
 pub fn set_chunk_radius(&self, radius: i32) -> Result<()>
 ```
 
+设置为此玩家请求的区块可视半径。
+
 - 参数：
     - radius : `i32`
 - 返回值类型：`Result<()>`
@@ -520,6 +591,8 @@ pub fn set_chunk_radius(&self, radius: i32) -> Result<()>
 ```rust
 pub fn set_enchantment_seed(&self, seed: i32) -> Result<()>
 ```
+
+设置为此玩家生成附魔选项时使用的种子。
 
 - 参数：
     - seed : `i32`
@@ -532,6 +605,8 @@ pub fn set_enchantment_seed(&self, seed: i32) -> Result<()>
 pub fn play_emote(&self, piece_id: &str) -> Result<()>
 ```
 
+按动作片段 ID 播放表情动作。
+
 - 参数：
     - piece_id : `&str`
 - 返回值类型：`Result<()>`
@@ -543,6 +618,8 @@ pub fn play_emote(&self, piece_id: &str) -> Result<()>
 pub fn resend_all_chunks(&self) -> Result<()>
 ```
 
+请求向客户端重新发送当前可见的区块。
+
 - 返回值类型：`Result<()>`
 - 对应槽位：[`player_action`](../cpp/player.md#player_action)
 
@@ -552,6 +629,8 @@ pub fn resend_all_chunks(&self) -> Result<()>
 pub fn open_inventory(&self) -> Result<()>
 ```
 
+在客户端打开玩家物品栏。
+
 - 返回值类型：`Result<()>`
 - 对应槽位：[`player_action`](../cpp/player.md#player_action)
 
@@ -560,6 +639,8 @@ pub fn open_inventory(&self) -> Result<()>
 ```rust
 pub fn start_riding(&self, vehicle: Entity) -> Result<()>
 ```
+
+让玩家骑上指定的载具实体。
 
 - 参数：
     - vehicle : `Entity`
@@ -572,6 +653,8 @@ pub fn start_riding(&self, vehicle: Entity) -> Result<()>
 pub fn stop_riding(&self) -> Result<()>
 ```
 
+让玩家离开当前载具。
+
 - 返回值类型：`Result<()>`
 - 对应槽位：[`player_action`](../cpp/player.md#player_action)
 
@@ -580,6 +663,8 @@ pub fn stop_riding(&self) -> Result<()>
 ```rust
 pub fn attack(&self, target: Entity) -> Result<()>
 ```
+
+让玩家攻击目标实体。
 
 - 参数：
     - target : `Entity`
@@ -592,6 +677,8 @@ pub fn attack(&self, target: Entity) -> Result<()>
 pub fn interact(&self, target: Entity) -> Result<()>
 ```
 
+让玩家与目标实体交互。
+
 - 参数：
     - target : `Entity`
 - 返回值类型：`Result<()>`
@@ -602,6 +689,8 @@ pub fn interact(&self, target: Entity) -> Result<()>
 ```rust
 pub fn drop_item(&self, item: &ItemStack, random: bool) -> Result<()>
 ```
+
+掉落物品快照，可选用引擎的随机抛出方式。
 
 - 参数：
     - item : `&ItemStack`
@@ -630,6 +719,8 @@ pub fn set_sidebar(&self, objective: &str, title: &str, lines: &[String]) -> Res
 pub fn clear_sidebar(&self, objective: &str) -> Result<()>
 ```
 
+清除此玩家侧边栏中指定的记分项。
+
 - 参数：
     - objective : `&str`
 - 返回值类型：`Result<()>`
@@ -640,6 +731,8 @@ pub fn clear_sidebar(&self, objective: &str) -> Result<()>
 ```rust
 pub fn send_message(&self, msg: &str) -> Result<()>
 ```
+
+使用默认文本数据包向玩家发送 `msg`。玩家离线或宿主无法发送消息时返回错误。
 
 - 参数：
     - msg : `&str`
@@ -685,6 +778,8 @@ pub fn send_title(&self, kind: TitleKind, text: &str, times: Option<TitleTimes>)
 pub fn set_title(&self, text: &str) -> Result<()>
 ```
 
+设置玩家的主标题，沿用客户端当前的标题显示时间。
+
 - 参数：
     - text : `&str`
 - 返回值类型：`Result<()>`
@@ -695,6 +790,8 @@ pub fn set_title(&self, text: &str) -> Result<()>
 ```rust
 pub fn set_subtitle(&self, text: &str) -> Result<()>
 ```
+
+设置玩家的副标题，沿用客户端当前的标题显示时间。
 
 - 参数：
     - text : `&str`
@@ -707,6 +804,8 @@ pub fn set_subtitle(&self, text: &str) -> Result<()>
 pub fn set_actionbar(&self, text: &str) -> Result<()>
 ```
 
+设置玩家的动作栏文字，沿用客户端当前的标题显示时间。
+
 - 参数：
     - text : `&str`
 - 返回值类型：`Result<()>`
@@ -717,6 +816,8 @@ pub fn set_actionbar(&self, text: &str) -> Result<()>
 ```rust
 pub fn clear_title(&self) -> Result<()>
 ```
+
+清除玩家当前的主标题和副标题。
 
 - 返回值类型：`Result<()>`
 - 对应槽位：[`player_send_title`](../cpp/player.md#player_send_title)
@@ -762,6 +863,8 @@ pub fn send_packet(&self, packet_id: i32, body: &[u8]) -> Result<()>
 pub fn inventory(&self) -> Container
 ```
 
+返回玩家主物品栏的句柄。
+
 - 返回值类型：`Container`
 
 ### `Player::ender_chest` {#Player.ender_chest}
@@ -769,6 +872,8 @@ pub fn inventory(&self) -> Container
 ```rust
 pub fn ender_chest(&self) -> Container
 ```
+
+返回玩家末影箱的存储句柄。
 
 - 返回值类型：`Container`
 
@@ -778,6 +883,8 @@ pub fn ender_chest(&self) -> Container
 pub fn armor(&self) -> Container
 ```
 
+返回玩家盔甲槽的句柄。
+
 - 返回值类型：`Container`
 
 ### `Player::offhand_container` {#Player.offhand_container}
@@ -785,6 +892,8 @@ pub fn armor(&self) -> Container
 ```rust
 pub fn offhand_container(&self) -> Container
 ```
+
+返回玩家单槽副手容器的句柄。
 
 - 返回值类型：`Container`
 
@@ -809,6 +918,19 @@ pub fn set_offhand(&self, item: &ItemStack) -> Result<()>
 - 参数：
     - item : `&ItemStack`
 - 返回值类型：`Result<()>`
+
+### `Player::display_selected_item_nbt` {#Player.display_selected_item_nbt}
+
+```rust
+pub fn display_selected_item_nbt(&self, path: &[NbtPathPart<'_>]) -> Result<String>
+```
+
+按聊天栏样式显示当前选中物品的存档 NBT，保留原始标签类型。
+
+- 参数：
+    - path : `&[NbtPathPart<'_>]`
+- 返回值类型：`Result<String>`
+- 对应槽位：[`player_resolve`](../cpp/player.md#player_resolve)
 
 ### `Player::carried_item` {#Player.carried_item}
 
@@ -840,11 +962,41 @@ pub fn item(&self, slot: i32) -> Result<ItemStack>
 pub fn set_item(&self, slot: i32, item: &ItemStack) -> Result<()>
 ```
 
+使用 `item` 替换一个物品栏槽位的内容。若客户端需要立即显示改动，写入后调用 [`Container::refresh`](container.md#Container.refresh)。
+
 - 参数：
     - slot : `i32`
     - item : `&ItemStack`
 - 返回值类型：`Result<()>`
 - 对应槽位：[`player_set_item`](../cpp/player.md#player_set_item)
+
+### `Player::swap_inventory_slots` {#Player.swap_inventory_slots}
+
+```rust
+pub fn swap_inventory_slots(&self, from: i32, to: i32) -> Result<()>
+```
+
+在服务端交换主库存中的两个槽位。调用 [`Container::refresh`](container.md#Container.refresh) 将结果同步给客户端。两个下标相同时成功。槽位无效或玩家来自客户端世界时返回错误。
+
+- 参数：
+    - from : `i32`
+    - to : `i32`
+- 返回值类型：`Result<()>`
+- 对应槽位：[`player_action`](../cpp/player.md#player_action)
+
+### `Player::request_inventory_swap` {#Player.request_inventory_swap}
+
+```rust
+pub fn request_inventory_swap(&self, from: i32, to: i32) -> Result<()>
+```
+
+在客户端宿主上为本地玩家发送普通的双槽交换事务。物品相同时无需发包。专用服务器、另一个玩家或无效槽位均返回错误。
+
+- 参数：
+    - from : `i32`
+    - to : `i32`
+- 返回值类型：`Result<()>`
+- 对应槽位：[`player_action`](../cpp/player.md#player_action)
 
 ### `Player::equipment` {#Player.equipment}
 
@@ -852,7 +1004,7 @@ pub fn set_item(&self, slot: i32, item: &ItemStack) -> Result<()>
 pub fn equipment(&self) -> Result<Vec<(i32, ItemStack)>>
 ```
 
-全部装备。`slot` 的编号见 [`crate::types::EquipSlot`](types.md#EquipSlot)。
+完整的装备集合。`slot` 的编号见 [`crate::data::types::EquipSlot`](types.md#EquipSlot)。
 
 - 返回值类型：`Result<Vec<(i32, ItemStack)>>`
 - 对应槽位：[`player_get_equipment`](../cpp/player.md#player_get_equipment)
@@ -872,11 +1024,38 @@ pub fn cooldown(&self, item_name: &str) -> Result<i32>
 - 返回值类型：`Result<i32>`
 - 对应槽位：[`player_get_cooldown`](../cpp/player.md#player_get_cooldown)
 
+### `Player::start_using_item` {#Player.start_using_item}
+
+```rust
+pub fn start_using_item(&self, item: &ItemStack, duration_ticks: i32) -> Result<()>
+```
+
+在主手中开始使用 `item`，持续 `duration_ticks` 个游戏刻。
+
+- 参数：
+    - item : `&ItemStack`
+    - duration_ticks : `i32`
+- 返回值类型：`Result<()>`
+- 对应槽位：[`player_action`](../cpp/player.md#player_action)
+
+### `Player::stop_using_item` {#Player.stop_using_item}
+
+```rust
+pub fn stop_using_item(&self) -> Result<()>
+```
+
+松开玩家当前正在使用的物品。
+
+- 返回值类型：`Result<()>`
+- 对应槽位：[`player_action`](../cpp/player.md#player_action)
+
 ### `Player::start_cooldown` {#Player.start_cooldown}
 
 ```rust
 pub fn start_cooldown(&self, item_name: &str, ticks: i32) -> Result<()>
 ```
+
+为物品设置持续 `ticks` 个游戏刻的冷却。玩家离线或宿主无法识别 `item_name` 时返回错误。
 
 - 参数：
     - item_name : `&str`
@@ -939,7 +1118,7 @@ pub fn locale_code(&self) -> Result<String>
 pub fn respawn_pos(&self) -> Result<String>
 ```
 
-以 SNBT `{x,y,z,dim}` 给出这名玩家会在哪里重生。不会为空：没有床的玩家报告的是世界出生点，这两种情况区分不开。
+以含 `x`、`y`、`z`、`dim` 字段的 SNBT 返回预计重生位置。玩家未设置个人重生点时返回世界出生点。参见 [`Player::has_respawn_position`](player.md#Player.has_respawn_position)。
 
 - 返回值类型：`Result<String>`
 - 对应槽位：[`player_get_str`](../cpp/player.md#player_get_str)
@@ -1190,6 +1369,8 @@ pub fn is_emoting(&self) -> Result<bool>
 pub fn is_in_raid(&self) -> Result<bool>
 ```
 
+判断玩家的脚下位置是否落在当前维度一场进行中的村庄袭击范围内。
+
 - 返回值类型：`Result<bool>`
 - 对应槽位：[`player_get_num`](../cpp/player.md#player_get_num)
 
@@ -1210,6 +1391,8 @@ pub fn is_hurt(&self) -> Result<bool>
 pub fn is_scoping(&self) -> Result<bool>
 ```
 
+返回玩家当前使用的物品是否正在播放望远镜使用动画。
+
 - 返回值类型：`Result<bool>`
 - 对应槽位：[`player_get_num`](../cpp/player.md#player_get_num)
 
@@ -1227,6 +1410,8 @@ pub fn can_sleep(&self) -> Result<bool>
 ```rust
 pub fn has_respawn_position(&self) -> Result<bool>
 ```
+
+返回玩家是否设置了个人重生点。
 
 - 返回值类型：`Result<bool>`
 - 对应槽位：[`player_get_num`](../cpp/player.md#player_get_num)
@@ -1365,6 +1550,43 @@ pub fn device_model(&self) -> Result<String>
 - 返回值类型：`Result<String>`
 - 对应槽位：[`player_get_str`](../cpp/player.md#player_get_str)
 
+### `Player::set_view_mode` {#Player.set_view_mode}
+
+```rust
+pub fn set_view_mode(&self, mode: Option<GameMode>) -> Result<()>
+```
+
+仅改变此客户端显示的游戏模式。传入 `None` 恢复服务端模式并同步能力。
+
+- 参数：
+    - mode : `Option<GameMode>`
+- 返回值类型：`Result<()>`
+- 对应槽位：[`player_view_mode`](../cpp/player.md#player_view_mode)
+
+### `Player::sync_abilities` {#Player.sync_abilities}
+
+```rust
+pub fn sync_abilities(&self) -> Result<()>
+```
+
+向此客户端同步玩家当前在服务端的能力层和权限。
+
+- 返回值类型：`Result<()>`
+- 对应槽位：[`player_action`](../cpp/player.md#player_action)
+
+### `Player::show_replica` {#Player.show_replica}
+
+```rust
+pub fn show_replica(&self, source: &Player) -> Result<PlayerReplica>
+```
+
+向观察者显示仅在其客户端存在的玩家替身，沿用来源玩家的皮肤、装备和位置。
+
+- 参数：
+    - source : `&Player`
+- 返回值类型：`Result<PlayerReplica>`
+- 对应槽位：[`player_create_replica`](../cpp/player.md#player_create_replica)
+
 ## `PlayerSel` {#PlayerSel}
 
 ```rust
@@ -1391,6 +1613,8 @@ pub enum PlayerSel {
 pub fn name(v: impl Into<String>) -> PlayerSel
 ```
 
+按名称创建选择器。名称可能匹配玩家可更改的显示名。
+
 - 参数：
     - v : `impl Into<String>`
 - 返回值类型：`PlayerSel`
@@ -1401,6 +1625,8 @@ pub fn name(v: impl Into<String>) -> PlayerSel
 pub fn xuid(v: impl Into<String>) -> PlayerSel
 ```
 
+按 XUID 创建选择器。持久保存玩家身份时优先使用此标识。
+
 - 参数：
     - v : `impl Into<String>`
 - 返回值类型：`PlayerSel`
@@ -1410,6 +1636,8 @@ pub fn xuid(v: impl Into<String>) -> PlayerSel
 ```rust
 pub fn uuid(v: impl Into<String>) -> PlayerSel
 ```
+
+使用标准字符串格式的 UUID 创建选择器。
 
 - 参数：
     - v : `impl Into<String>`
@@ -1430,6 +1658,8 @@ pub fn kind(&self) -> i32
 ```rust
 pub fn value(&self) -> &str
 ```
+
+返回选择器中保存的名称、XUID 或 UUID。
 
 - 返回值类型：`&str`
 
@@ -1459,10 +1689,15 @@ pub fn is_empty(&self) -> bool
 
 ```rust
 pub struct PlayerInfo {
+    /// Current display name of the player.
     pub name: String,
+    /// Xbox user identifier; empty on servers where it is unavailable.
     pub xuid: String,
+    /// Engine UUID identifying this player.
     pub uuid: String,
+    /// Current dimension ID, or `None` while the host cannot report it.
     pub dimension: Option<i32>,
+    /// Current world position, or `None` while the host cannot report it.
     pub pos: Option<PositionF64>,
 }
 ```
@@ -1485,12 +1720,38 @@ pub fn selector(&self) -> PlayerSel
 
 - 返回值类型：`PlayerSel`
 
+## `PlayerReplica` {#PlayerReplica}
+
+```rust
+pub struct PlayerReplica {
+    // private fields
+}
+```
+
+客户端玩家模型。释放句柄会从观察者的世界中移除替身。
+
+- 实现的 trait：`Drop`
+
+### `PlayerReplica::remove` {#PlayerReplica.remove}
+
+```rust
+pub fn remove(&mut self) -> Result<()>
+```
+
+立即移除替身。宿主报告失败时可重试。
+
+- 返回值类型：`Result<()>`
+- 对应槽位：[`player_remove_replica`](../cpp/player.md#player_remove_replica)
+
 ## `NetworkStatus` {#NetworkStatus}
 
 ```rust
 pub struct NetworkStatus {
+    /// Most recent round-trip latency, in milliseconds.
     pub ping: i32,
+    /// Average round-trip latency, in milliseconds.
     pub avg_ping: i32,
+    /// Maximum round-trip latency, in milliseconds.
     pub max_ping: i32,
     /// Per mille, exactly as the host gives it.
     pub packet_loss: i32,

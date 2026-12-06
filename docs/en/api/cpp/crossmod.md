@@ -59,7 +59,7 @@ Subscribe `mod` to `topic`. Returns a subscription id (&gt;0), or 0 if the topic
 - Section of abi.h: Cross-mod event bus
 - Position in the table: slot 157, counting from 0
 - Callers in each binding:
-    - Rust: [`bus::subscribe`](../rust/bus.md#fn.subscribe)
+    - Rust: [`integrations::bus::subscribe`](../rust/bus.md#fn.subscribe)
     - Go: [`BusSubscribe`](../go/crossmod.md#BusSubscribe)
     - Zig: [`busSubscribe`](../zig/crossmod.md#busSubscribe)
 
@@ -99,7 +99,7 @@ Deliver `payload` to every \*other\* mod subscribed to `topic`. Returns how many
 - Section of abi.h: Cross-mod event bus
 - Position in the table: slot 159, counting from 0
 - Callers in each binding:
-    - Rust: [`bus::publish`](../rust/bus.md#fn.publish)
+    - Rust: [`integrations::bus::publish`](../rust/bus.md#fn.publish)
     - Go: [`BusPublish`](../go/crossmod.md#BusPublish), [`Raw.BusPublish`](../go/raw.md#Raw.BusPublish)
     - Zig: [`busPublish`](../zig/crossmod.md#busPublish)
 
@@ -122,7 +122,7 @@ As above, but collects the veto bit: returns true when any subscriber returned t
 - Section of abi.h: Cross-mod event bus
 - Position in the table: slot 160, counting from 0
 - Callers in each binding:
-    - Rust: [`bus::publish_vetoable`](../rust/bus.md#fn.publish_vetoable)
+    - Rust: [`integrations::bus::publish_vetoable`](../rust/bus.md#fn.publish_vetoable)
     - Go: [`BusPublishVetoable`](../go/crossmod.md#BusPublishVetoable), [`Raw.BusPublishVetoable`](../go/raw.md#Raw.BusPublishVetoable)
     - Zig: [`busPublishVetoable`](../zig/crossmod.md#busPublishVetoable)
 
@@ -141,7 +141,7 @@ How many subscribers a topic has right now, across all mods. Intended for skippi
 - Section of abi.h: Cross-mod event bus
 - Position in the table: slot 161, counting from 0
 - Callers in each binding:
-    - Rust: [`bus::subscriber_count`](../rust/bus.md#fn.subscriber_count), [`bus::subscriber_count`](../rust/bus.md#fn.subscriber_count)
+    - Rust: [`integrations::bus::subscriber_count`](../rust/bus.md#fn.subscriber_count), [`integrations::bus::subscriber_count`](../rust/bus.md#fn.subscriber_count)
     - Go: [`BusSubscriberCount`](../go/crossmod.md#BusSubscriberCount), [`Raw.BusSubscriberCount`](../go/raw.md#Raw.BusSubscriberCount)
     - Zig: [`busSubscriberCount`](../zig/crossmod.md#busSubscriberCount)
 
@@ -164,7 +164,7 @@ Register `mod` as the provider of `name`. Returns a registration id (&gt;0), or 
 - Section of abi.h: Cross-mod service registry (query-style calls)
 - Position in the table: slot 163, counting from 0
 - Callers in each binding:
-    - Rust: [`service::register`](../rust/service.md#fn.register), [`service::register_json`](../rust/service.md#fn.register_json)
+    - Rust: [`integrations::service::register`](../rust/service.md#fn.register), [`integrations::service::register_json`](../rust/service.md#fn.register_json)
     - Go: [`RegisterService`](../go/crossmod.md#RegisterService)
     - Zig: [`registerService`](../zig/crossmod.md#registerService)
 
@@ -207,7 +207,7 @@ Call `name` with `request`; the provider's answer arrives through `reply`. Retur
 - Section of abi.h: Cross-mod service registry (query-style calls)
 - Position in the table: slot 165, counting from 0
 - Callers in each binding:
-    - Rust: [`service::call`](../rust/service.md#fn.call), [`service::call_json`](../rust/service.md#fn.call_json), [`service::call_with`](../rust/service.md#fn.call_with), [`service::call_optional`](../rust/service.md#fn.call_optional)
+    - Rust: [`integrations::service::call`](../rust/service.md#fn.call), [`integrations::service::call_json`](../rust/service.md#fn.call_json), [`integrations::service::call_with`](../rust/service.md#fn.call_with), [`integrations::service::call_optional`](../rust/service.md#fn.call_optional)
     - Go: [`CallService`](../go/crossmod.md#CallService), [`CallServiceOptional`](../go/crossmod.md#CallServiceOptional), [`Raw.ServiceCall`](../go/raw.md#Raw.ServiceCall)
     - Zig: [`callService`](../zig/crossmod.md#callService)
 
@@ -226,7 +226,7 @@ Every registered service as a JSON array of `{"name":…,"mod":…}`. For diagno
 - Section of abi.h: Cross-mod service registry (query-style calls)
 - Position in the table: slot 166, counting from 0
 - Callers in each binding:
-    - Rust: [`service::exists`](../rust/service.md#fn.exists), [`service::list_json`](../rust/service.md#fn.list_json), [`service::list`](../rust/service.md#fn.list)
+    - Rust: [`integrations::service::exists`](../rust/service.md#fn.exists), [`integrations::service::list_json`](../rust/service.md#fn.list_json), [`integrations::service::list`](../rust/service.md#fn.list)
     - Go: [`ListServices`](../go/crossmod.md#ListServices), [`ServiceExists`](../go/crossmod.md#ServiceExists), [`Raw.ServiceList`](../go/raw.md#Raw.ServiceList)
     - Zig: [`listServicesJson`](../zig/crossmod.md#listServicesJson)
 
@@ -247,7 +247,7 @@ Publish a lane. Exclusive, same discipline as `service_register`: if the name is
 - Section of abi.h: Same-toolchain fast lane, appended and struct\_size-gated.
 - Position in the table: slot 172, counting from 0
 - Callers in each binding:
-    - Rust: [`lane::publish`](../rust/lane.md#fn.publish)
+    - Rust: [`integrations::lane::publish`](../rust/lane.md#fn.publish)
     - Go: [`PublishLane`](../go/crossmod.md#PublishLane)
     - Zig: [`lane.publish`](../zig/crossmod.md#lane.publish)
 
@@ -293,7 +293,7 @@ Returns a PIER\_LANE\_\* value. After a successful acquire, `lane_release` is ma
 - Section of abi.h: Same-toolchain fast lane, appended and struct\_size-gated.
 - Position in the table: slot 174, counting from 0
 - Callers in each binding:
-    - Rust: [`lane::acquire`](../rust/lane.md#fn.acquire), [`lane::acquire`](../rust/lane.md#fn.acquire)
+    - Rust: [`integrations::lane::acquire`](../rust/lane.md#fn.acquire), [`integrations::lane::acquire`](../rust/lane.md#fn.acquire)
     - Go: [`AcquireLane`](../go/crossmod.md#AcquireLane)
     - Zig: [`lane.acquire`](../zig/crossmod.md#lane.acquire)
 
@@ -331,7 +331,7 @@ Every lane, as a JSON array: \[{"name":…,"mod":…,"fingerprint":"0x…","prot
 - Section of abi.h: Same-toolchain fast lane, appended and struct\_size-gated.
 - Position in the table: slot 176, counting from 0
 - Callers in each binding:
-    - Rust: [`lane::list`](../rust/lane.md#fn.list), [`lane::list`](../rust/lane.md#fn.list), [`lane::list_json`](../rust/lane.md#fn.list_json), [`lane::list_json`](../rust/lane.md#fn.list_json)
+    - Rust: [`integrations::lane::list`](../rust/lane.md#fn.list), [`integrations::lane::list`](../rust/lane.md#fn.list), [`integrations::lane::list_json`](../rust/lane.md#fn.list_json), [`integrations::lane::list_json`](../rust/lane.md#fn.list_json)
     - Go: [`Lanes`](../go/crossmod.md#Lanes), [`Raw.LaneList`](../go/raw.md#Raw.LaneList)
     - Zig: [`lane.list`](../zig/crossmod.md#lane.list), [`lane.listJson`](../zig/crossmod.md#lane.listJson)
 
@@ -354,7 +354,7 @@ Outside a callback, or when the call came without a mod handle, the sink is not 
 - Section of abi.h: Appended: bulk block reads and writes
 - Position in the table: slot 197, counting from 0
 - Callers in each binding:
-    - Rust: [`service::caller`](../rust/service.md#fn.caller)
+    - Rust: [`integrations::service::caller`](../rust/service.md#fn.caller)
     - Go: [`ServiceCaller`](../go/crossmod.md#ServiceCaller), [`Raw.ServiceCaller`](../go/raw.md#Raw.ServiceCaller)
     - Zig: [`serviceCaller`](../zig/crossmod.md#serviceCaller)
 

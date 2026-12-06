@@ -33,7 +33,7 @@ What a listing contains is the running game's own content, so a mod that picks "
 - Section of abi.h: Registries
 - Position in the table: slot 200, counting from 0
 - Callers in each binding:
-    - Rust: [`registry::blocks`](../rust/registry.md#fn.blocks), [`registry::items`](../rust/registry.md#fn.items), [`registry::entities`](../rust/registry.md#fn.entities), [`registry::commands`](../rust/registry.md#fn.commands)
+    - Rust: [`game::registry::blocks`](../rust/registry.md#fn.blocks), [`game::registry::items`](../rust/registry.md#fn.items), [`game::registry::entities`](../rust/registry.md#fn.entities), [`game::registry::commands`](../rust/registry.md#fn.commands)
     - Go: [`RegistryList`](../go/registry.md#RegistryList), [`Raw.RegistryList`](../go/raw.md#Raw.RegistryList)
     - Zig: [`registry.blocks`](../zig/registry.md#registry.blocks), [`registry.items`](../zig/registry.md#registry.items), [`registry.entities`](../zig/registry.md#registry.entities), [`registry.commands`](../zig/registry.md#registry.commands)
 

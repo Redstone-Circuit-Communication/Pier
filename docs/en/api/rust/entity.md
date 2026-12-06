@@ -1,4 +1,4 @@
-# levilamina::entity
+# levilamina::game::entity
 
 Actors: everything addressed by an `ActorUniqueID`, players included.
 
@@ -25,11 +25,25 @@ One actor. A zero-cost wrapper around an `ActorUniqueID`.
 
 - Implements: `Debug`, `Clone`, `Copy`, `PartialEq`, `Eq`, `Hash`, `PartialOrd`, `Ord`, `Display`
 
+### `Entity::display_nbt` {#Entity.display_nbt}
+
+```rust
+pub fn display_nbt(&self, path: &[NbtPathPart<'_>]) -> Result<String>
+```
+
+Formats this actor's saved NBT for chat. Pass `&[]` for the whole tag.
+
+- Parameters:
+    - path : `&[NbtPathPart<'_>]`
+- Return type: `Result<String>`
+
 ### `Entity::from_id` {#Entity.from_id}
 
 ```rust
 pub fn from_id(id: i64) -> Entity
 ```
+
+Creates a handle for a runtime actor identifier without checking that it is loaded.
 
 - Parameters:
     - id : `i64`
@@ -40,6 +54,8 @@ pub fn from_id(id: i64) -> Entity
 ```rust
 pub fn id(&self) -> i64
 ```
+
+Returns the runtime actor identifier.
 
 - Return type: `i64`
 
@@ -79,6 +95,8 @@ and one that does not makes `actor_get_str` return false.
 ```rust
 pub fn snapshot(&self) -> Result<NbtValue>
 ```
+
+Reads the current actor save data as an NBT compound.
 
 - Return type: `Result<NbtValue>`
 - Slots: [`actor_snapshot`](../cpp/entity.md#actor_snapshot)
@@ -127,6 +145,8 @@ The position, from `Actor::getPosition`. For the feet coordinate of a player see
 pub fn feet_pos(&self) -> Result<PositionF64>
 ```
 
+Returns the actor position at its feet in world coordinates.
+
 - Return type: `Result<PositionF64>`
 - Slots: [`actor_get_num`](../cpp/entity.md#actor_get_num)
 
@@ -136,6 +156,8 @@ pub fn feet_pos(&self) -> Result<PositionF64>
 pub fn head_pos(&self) -> Result<PositionF64>
 ```
 
+Returns the actor head position in world coordinates.
+
 - Return type: `Result<PositionF64>`
 - Slots: [`actor_get_num`](../cpp/entity.md#actor_get_num)
 
@@ -144,6 +166,8 @@ pub fn head_pos(&self) -> Result<PositionF64>
 ```rust
 pub fn velocity(&self) -> Result<PositionF64>
 ```
+
+Returns the actor velocity as `(x, y, z)` components.
 
 - Return type: `Result<PositionF64>`
 - Slots: [`actor_get_num`](../cpp/entity.md#actor_get_num)
@@ -194,6 +218,8 @@ actions.
 pub fn kill(&self) -> Result<()>
 ```
 
+Kills this entity.
+
 - Return type: `Result<()>`
 - Slots: [`actor_action`](../cpp/entity.md#actor_action)
 
@@ -202,6 +228,8 @@ pub fn kill(&self) -> Result<()>
 ```rust
 pub fn despawn(&self) -> Result<()>
 ```
+
+Removes this entity without applying the kill action.
 
 - Return type: `Result<()>`
 - Slots: [`actor_action`](../cpp/entity.md#actor_action)
@@ -212,6 +240,8 @@ pub fn despawn(&self) -> Result<()>
 pub fn clear_effects(&self) -> Result<()>
 ```
 
+Removes all status effects from this entity.
+
 - Return type: `Result<()>`
 - Slots: [`actor_action`](../cpp/entity.md#actor_action)
 
@@ -220,6 +250,8 @@ pub fn clear_effects(&self) -> Result<()>
 ```rust
 pub fn stop_fire(&self) -> Result<()>
 ```
+
+Stops this entity from burning.
 
 - Return type: `Result<()>`
 - Slots: [`actor_action`](../cpp/entity.md#actor_action)
@@ -230,6 +262,8 @@ pub fn stop_fire(&self) -> Result<()>
 pub fn remove_all_passengers(&self) -> Result<()>
 ```
 
+Dismounts every passenger riding this entity.
+
 - Return type: `Result<()>`
 - Slots: [`actor_action`](../cpp/entity.md#actor_action)
 
@@ -238,6 +272,8 @@ pub fn remove_all_passengers(&self) -> Result<()>
 ```rust
 pub fn heal(&self, amount: f64) -> Result<()>
 ```
+
+Restores the specified amount of health.
 
 - Parameters:
     - amount : `f64`
@@ -250,6 +286,8 @@ pub fn heal(&self, amount: f64) -> Result<()>
 pub fn hurt(&self, amount: f64) -> Result<()>
 ```
 
+Applies the specified amount of ordinary damage.
+
 - Parameters:
     - amount : `f64`
 - Return type: `Result<()>`
@@ -261,6 +299,8 @@ pub fn hurt(&self, amount: f64) -> Result<()>
 pub fn burn(&self, damage: f64) -> Result<()>
 ```
 
+Applies fire damage without setting a burn duration.
+
 - Parameters:
     - damage : `f64`
 - Return type: `Result<()>`
@@ -271,6 +311,8 @@ pub fn burn(&self, damage: f64) -> Result<()>
 ```rust
 pub fn set_on_fire(&self, seconds: i32) -> Result<()>
 ```
+
+Sets how long this entity burns, in seconds.
 
 - Parameters:
     - seconds : `i32`
@@ -315,6 +357,8 @@ through here too.
 pub fn set_rotation(&self, pitch: f64, yaw: f64) -> Result<()>
 ```
 
+Sets the entity rotation using pitch and yaw angles.
+
 - Parameters:
     - pitch : `f64`
     - yaw : `f64`
@@ -349,6 +393,8 @@ The id of the entity's owner, or -1 when it has none.
 pub fn set_sitting(&self, sitting: bool) -> Result<()>
 ```
 
+Sets whether this entity is sitting.
+
 - Parameters:
     - sitting : `bool`
 - Return type: `Result<()>`
@@ -371,7 +417,7 @@ Mounts this entity on `vehicle`; `force` mounts it where the vehicle has no free
 ### `Entity::attribute_info` {#Entity.attribute_info}
 
 ```rust
-pub fn attribute_info(&self, name: &str) -> Result<crate::types::AttributeValue>
+pub fn attribute_info(&self, name: &str) -> Result<crate::data::types::AttributeValue>
 ```
 
 The current, minimum, maximum and default value of one attribute, by a name such as
@@ -379,7 +425,7 @@ The current, minimum, maximum and default value of one attribute, by a name such
 
 - Parameters:
     - name : `&str`
-- Return type: `Result<crate::types::AttributeValue>`
+- Return type: `Result<crate::data::types::AttributeValue>`
 - Slots: [`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::set_attribute` {#Entity.set_attribute}
@@ -387,6 +433,8 @@ The current, minimum, maximum and default value of one attribute, by a name such
 ```rust
 pub fn set_attribute(&self, name: &str, value: f32) -> Result<()>
 ```
+
+Sets the current value of a named attribute, such as `minecraft:health`.
 
 - Parameters:
     - name : `&str`
@@ -400,6 +448,8 @@ pub fn set_attribute(&self, name: &str, value: f32) -> Result<()>
 pub fn set_attribute_max(&self, name: &str, value: f32) -> Result<()>
 ```
 
+Sets the maximum value of a named attribute.
+
 - Parameters:
     - name : `&str`
     - value : `f32`
@@ -411,6 +461,8 @@ pub fn set_attribute_max(&self, name: &str, value: f32) -> Result<()>
 ```rust
 pub fn set_attribute_default(&self, name: &str, value: f32) -> Result<()>
 ```
+
+Sets the default value of a named attribute.
 
 - Parameters:
     - name : `&str`
@@ -435,6 +487,8 @@ The names of the attributes the entity has, of the ones the attribute calls can 
 pub fn set_velocity(&self, x: f64, y: f64, z: f64) -> Result<()>
 ```
 
+Replaces the entity velocity with the supplied `(x, y, z)` components.
+
 - Parameters:
     - x : `f64`
     - y : `f64`
@@ -447,6 +501,8 @@ pub fn set_velocity(&self, x: f64, y: f64, z: f64) -> Result<()>
 ```rust
 pub fn apply_impulse(&self, x: f64, y: f64, z: f64) -> Result<()>
 ```
+
+Adds an impulse with the supplied `(x, y, z)` components.
 
 - Parameters:
     - x : `f64`
@@ -461,6 +517,8 @@ pub fn apply_impulse(&self, x: f64, y: f64, z: f64) -> Result<()>
 pub fn set_name_tag(&self, name: &str) -> Result<()>
 ```
 
+Sets the text displayed above the entity.
+
 - Parameters:
     - name : `&str`
 - Return type: `Result<()>`
@@ -471,6 +529,8 @@ pub fn set_name_tag(&self, name: &str) -> Result<()>
 ```rust
 pub fn set_name_tag_visible(&self, on: bool) -> Result<()>
 ```
+
+Shows or hides the name tag above the entity.
 
 - Parameters:
     - on : `bool`
@@ -483,6 +543,8 @@ pub fn set_name_tag_visible(&self, on: bool) -> Result<()>
 pub fn set_score_tag(&self, text: &str) -> Result<()>
 ```
 
+Sets the line below the name tag. Returns an error if the entity has no score field.
+
 - Parameters:
     - text : `&str`
 - Return type: `Result<()>`
@@ -493,6 +555,8 @@ pub fn set_score_tag(&self, text: &str) -> Result<()>
 ```rust
 pub fn add_tag(&self, tag: &str) -> Result<bool>
 ```
+
+Adds a tag and reports whether the tag set changed.
 
 - Parameters:
     - tag : `&str`
@@ -505,6 +569,8 @@ pub fn add_tag(&self, tag: &str) -> Result<bool>
 pub fn remove_tag(&self, tag: &str) -> Result<bool>
 ```
 
+Removes a tag and reports whether the tag set changed.
+
 - Parameters:
     - tag : `&str`
 - Return type: `Result<bool>`
@@ -515,6 +581,8 @@ pub fn remove_tag(&self, tag: &str) -> Result<bool>
 ```rust
 pub fn has_tag(&self, tag: &str) -> Result<bool>
 ```
+
+Returns whether the entity currently has the given tag.
 
 - Parameters:
     - tag : `&str`
@@ -549,6 +617,8 @@ Adds one status effect.
 pub fn remove_effect(&self, effect: &str) -> Result<()>
 ```
 
+Removes the named status effect from the entity.
+
 - Parameters:
     - effect : `&str`
 - Return type: `Result<()>`
@@ -573,6 +643,8 @@ Reads the current value of one attribute, named as `minecraft:health` is.
 pub fn set_variant(&self, v: i32) -> Result<()>
 ```
 
+Sets the entity variant value used by its type.
+
 - Parameters:
     - v : `i32`
 - Return type: `Result<()>`
@@ -583,6 +655,8 @@ pub fn set_variant(&self, v: i32) -> Result<()>
 ```rust
 pub fn set_mark_variant(&self, v: i32) -> Result<()>
 ```
+
+Sets the entity mark-variant value used by its type.
 
 - Parameters:
     - v : `i32`
@@ -595,6 +669,8 @@ pub fn set_mark_variant(&self, v: i32) -> Result<()>
 pub fn set_persistent(&self) -> Result<()>
 ```
 
+Marks the entity as persistent so it is not removed by normal despawn rules.
+
 - Return type: `Result<()>`
 - Slots: [`actor_action`](../cpp/entity.md#actor_action)
 
@@ -603,6 +679,8 @@ pub fn set_persistent(&self) -> Result<()>
 ```rust
 pub fn set_invisible(&self, on: bool) -> Result<()>
 ```
+
+Sets whether the entity is invisible.
 
 - Parameters:
     - on : `bool`
@@ -615,6 +693,8 @@ pub fn set_invisible(&self, on: bool) -> Result<()>
 pub fn set_sneaking(&self, on: bool) -> Result<()>
 ```
 
+Sets whether the entity is sneaking.
+
 - Parameters:
     - on : `bool`
 - Return type: `Result<()>`
@@ -625,6 +705,8 @@ pub fn set_sneaking(&self, on: bool) -> Result<()>
 ```rust
 pub fn set_skin_id(&self, id: i32) -> Result<()>
 ```
+
+Sets the numeric skin identifier in the entity metadata.
 
 - Parameters:
     - id : `i32`
@@ -637,6 +719,8 @@ pub fn set_skin_id(&self, id: i32) -> Result<()>
 pub fn set_strength(&self, v: i32) -> Result<()>
 ```
 
+Sets the entity strength value used by its type.
+
 - Parameters:
     - v : `i32`
 - Return type: `Result<()>`
@@ -647,6 +731,8 @@ pub fn set_strength(&self, v: i32) -> Result<()>
 ```rust
 pub fn set_target(&self, target: Entity) -> Result<()>
 ```
+
+Sets this entity's current target.
 
 - Parameters:
     - target : `Entity`
@@ -659,6 +745,8 @@ pub fn set_target(&self, target: Entity) -> Result<()>
 pub fn set_owner(&self, owner: Entity) -> Result<()>
 ```
 
+Sets the owning entity.
+
 - Parameters:
     - owner : `Entity`
 - Return type: `Result<()>`
@@ -670,6 +758,8 @@ pub fn set_owner(&self, owner: Entity) -> Result<()>
 pub fn set_leash_holder(&self, holder: Entity) -> Result<()>
 ```
 
+Sets the entity holding this entity's leash.
+
 - Parameters:
     - holder : `Entity`
 - Return type: `Result<()>`
@@ -680,6 +770,8 @@ pub fn set_leash_holder(&self, holder: Entity) -> Result<()>
 ```rust
 pub fn execute_event(&self, event: &str) -> Result<()>
 ```
+
+Runs a named entity event defined by the entity type.
 
 - Parameters:
     - event : `&str`
@@ -712,7 +804,7 @@ The name shown above the head.
 pub fn score_tag(&self) -> Result<String>
 ```
 
-The line below the name.
+The line below the name, or an error if the entity has no score field.
 
 - Return type: `Result<String>`
 - Slots: [`actor_get_str`](../cpp/entity.md#actor_get_str)
@@ -946,6 +1038,8 @@ pub fn is_invulnerable(&self) -> Result<bool>
 pub fn is_frozen(&self) -> Result<bool>
 ```
 
+Returns whether the entity has reached full freezing strength in powder snow.
+
 - Return type: `Result<bool>`
 - Slots: [`actor_get_num`](../cpp/entity.md#actor_get_num)
 
@@ -1090,6 +1184,17 @@ The engine's actor type number, whose bits tell a mob, a monster and an animal a
 - Return type: `Result<i32>`
 - Slots: [`actor_get_num`](../cpp/entity.md#actor_get_num)
 
+### `Entity::is_surface_mob` {#Entity.is_surface_mob}
+
+```rust
+pub fn is_surface_mob(&self) -> Result<bool>
+```
+
+Whether the spawner classified this actor as a surface mob.
+
+- Return type: `Result<bool>`
+- Slots: [`actor_get_num`](../cpp/entity.md#actor_get_num)
+
 ### `Entity::can_fly` {#Entity.can_fly}
 
 ```rust
@@ -1135,6 +1240,8 @@ an `Err`.
 pub fn first_passenger(&self) -> Result<Option<Entity>>
 ```
 
+Returns the first passenger reported for this actor, or `None` if it has no passenger.
+
 - Return type: `Result<Option<Entity>>`
 - Slots: [`actor_get_first_passenger`](../cpp/entity.md#actor_get_first_passenger)
 
@@ -1144,6 +1251,8 @@ pub fn first_passenger(&self) -> Result<Option<Entity>>
 pub fn owner(&self) -> Result<Option<Entity>>
 ```
 
+Returns the actor's owner, or `None` when the host reports no owner.
+
 - Return type: `Result<Option<Entity>>`
 - Slots: [`actor_get_owner`](../cpp/entity.md#actor_get_owner)
 
@@ -1152,6 +1261,8 @@ pub fn owner(&self) -> Result<Option<Entity>>
 ```rust
 pub fn target(&self) -> Result<Option<Entity>>
 ```
+
+Returns the actor's current attack target, or `None` when it has no target.
 
 - Return type: `Result<Option<Entity>>`
 - Slots: [`actor_get_target`](../cpp/entity.md#actor_get_target)
@@ -1202,6 +1313,8 @@ Clones one to a given position.
 pub fn equipped_item(&self, slot: EquipSlot) -> Result<ItemStack>
 ```
 
+Reads the item equipped in `slot`. An empty slot is returned as an air item.
+
 - Parameters:
     - slot : `EquipSlot`
 - Return type: `Result<ItemStack>`
@@ -1212,6 +1325,10 @@ pub fn equipped_item(&self, slot: EquipSlot) -> Result<ItemStack>
 ```rust
 pub fn set_equipped_item(&self, slot: EquipSlot, item: &ItemStack) -> Result<()>
 ```
+
+Replaces the item equipped in `slot`.
+
+Returns an error if the actor no longer exists or the item data is rejected.
 
 - Parameters:
     - slot : `EquipSlot`
@@ -1254,6 +1371,10 @@ Call [`Entity::exists`](entity.md#Entity.exists) first when the two must be told
 pub fn set_status_flag(&self, flag_index: i32, value: bool) -> Result<()>
 ```
 
+Sets one `ActorFlags` bit by its numeric index.
+
+The host rejects an unknown or read-only flag and an actor that no longer exists.
+
 - Parameters:
     - flag_index : `i32`
     - value : `bool`
@@ -1271,15 +1392,15 @@ pub fn trace_ray(
     ) -> Result<RayHit>
 ```
 
-Casts a ray along the line of sight of this actor, reporting the hit as an exact
-coordinate.
+Traces this actor's line of sight. A hit includes its exact position and either
+the actor ID or the block cell, face and name. A miss returns `RayHit::None`.
 
 - Parameters:
     - max_dist : `f32`
     - include_actors : `bool`
     - include_blocks : `bool`
 - Return type: `Result<RayHit>`
-- Slots: [`actor_trace_ray`](../cpp/entity.md#actor_trace_ray)
+- Slots: [`edit_trace_ray`](../cpp/edit.md#edit_trace_ray)
 
 ### `Entity::trace_ray_blocks` {#Entity.trace_ray_blocks}
 
@@ -1292,11 +1413,7 @@ pub fn trace_ray_blocks(
     ) -> Result<RayHit>
 ```
 
-As above, reporting the hit as a block cell and carrying the face hit.
-
-Both slots are kept because they answer different questions: placing a block needs a
-cell coordinate and a face while drawing a particle needs an exact coordinate, and
-flooring the latter into the former is off by one cell at a block boundary.
+Traces the same ray as [`Entity::trace_ray`](entity.md#Entity.trace_ray), including the exact block cell and face.
 
 - Parameters:
     - max_dist : `f32`
@@ -1305,13 +1422,32 @@ flooring the latter into the former is off by one cell at a block boundary.
 - Return type: `Result<RayHit>`
 - Slots: [`edit_trace_ray`](../cpp/edit.md#edit_trace_ray)
 
+### `Entity::trace_ray_without_liquids` {#Entity.trace_ray_without_liquids}
+
+```rust
+pub fn trace_ray_without_liquids(self, max_dist: f32, include_actors: bool) -> Result<RayHit>
+```
+
+Traces through liquid materials to the first block behind them. Set `include_actors`
+to also consider actors along the ray. Returns `RayHit::None` on a miss.
+
+- Parameters:
+    - max_dist : `f32`
+    - include_actors : `bool`
+- Return type: `Result<RayHit>`
+- Slots: [`actor_trace_without_liquids`](../cpp/entity.md#actor_trace_without_liquids)
+
 ## `Effect` {#Effect}
 
 ```rust
 pub struct Effect {
+    /// Effect identifier as text. A host that supplies numeric IDs reports speed as `"1"`.
     pub id: String,
+    /// Remaining duration in game ticks.
     pub ticks: i32,
+    /// Effect strength, using the host amplifier value.
     pub amplifier: i32,
+    /// Whether particles and the effect icon are visible.
     pub visible: bool,
 }
 ```
@@ -1324,20 +1460,24 @@ One status effect.
 
 ```rust
 pub struct Aabb {
+    /// Minimum world-space coordinate on each axis.
     pub min: PositionF64,
+    /// Maximum world-space coordinate on each axis.
     pub max: PositionF64,
 }
 ```
 
 The axis-aligned bounding box of an actor.
 
-- Implements: `Debug`, `Clone`, `Copy`, `PartialEq`
+- Implements: `serde::Deserialize`, `Debug`, `Clone`, `Copy`, `PartialEq`
 
 ## `ActorEntry` {#ActorEntry}
 
 ```rust
 pub struct ActorEntry {
+    /// Runtime actor identifier.
     pub id: i64,
+    /// Namespaced actor type identifier.
     pub type_name: String,
 }
 ```

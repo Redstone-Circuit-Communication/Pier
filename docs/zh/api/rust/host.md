@@ -1,4 +1,4 @@
-# levilamina::Host · 宿主与任务
+# levilamina::runtime::Host · 宿主与任务
 
 宿主和系统本身：不涉及任何游戏概念的能力。
 
@@ -20,6 +20,8 @@ pub struct Host(/* private */);
 pub fn get() -> Host
 ```
 
+返回当前宿主的句柄。
+
 - 返回值类型：`Host`
 
 ### `Host::gaming_status` {#Host.gaming_status}
@@ -39,16 +41,25 @@ pub fn gaming_status(&self) -> GamingStatus
 pub fn schedule(&self, f: impl FnOnce() + Send + 'static) -> Result<TaskId>
 ```
 
-把一件工作交回服务器线程，尽快运行。线程安全。
-
-闭包被装箱交给宿主，在回调里取回并运行，运行完立刻释放。所有权自始至终留在模组这一边，符合契约 §3：没有所有权跨过边界，传过去的是一个不透明的指针，宿主只是原样交回来。
-
-它走的是带模组句柄的 `schedule_for`，没有用不带主人的 `schedule`。不带主人的槽位上的任务，在模组卸载以后照样会触发，跳进一段已经卸载的代码。带句柄的任务由宿主按模组记账，卸载时整批丢弃，并发出一条警告，建议你自己取消它们。返回的 [`TaskId`](root.md#TaskId) 可以交给 [`Host::cancel`](host.md#Host.cancel)。
+在宿主的默认游戏线程运行闭包。客户端宿主使用客户端线程。可以把返回的任务编号传给 [`Host::cancel`](host.md#Host.cancel) 取消任务。
 
 - 参数：
     - f : `impl FnOnce() + Send + 'static`
 - 返回值类型：`Result<TaskId>`
 - 对应槽位：[`schedule_for`](../cpp/core.md#schedule_for)
+
+### `Host::schedule_on_server` {#Host.schedule_on_server}
+
+```rust
+pub fn schedule_on_server(&self, f: impl FnOnce() + Send + 'static) -> Result<TaskId>
+```
+
+在当前专用服务器或本地集成服务器的线程上运行闭包。客户端按键回调可以通过它取得服务端的玩家对象，并以该玩家的身份执行命令。只连接远程服务器时返回错误。任务仅在提交时的服务器会话中有效。
+
+- 参数：
+    - f : `impl FnOnce() + Send + 'static`
+- 返回值类型：`Result<TaskId>`
+- 对应槽位：[`schedule_on_server_for`](../cpp/core.md#schedule_on_server_for)
 
 ### `Host::schedule_after` {#Host.schedule_after}
 
@@ -199,11 +210,7 @@ pub fn loaded_mods(&self) -> Result<Vec<LoadedMod>>
 pub fn protocol_version(&self) -> Result<u32>
 ```
 
-服务器的网络协议版本，根据正在运行的构建的游戏版本推出。
-
-**宿主不认识这个版本，或者它是任何预发布构建时，宿主会让这个调用失败。** `Err` 表示无法确定，必须和协议版本为 0 分开（契约 §5.2），所以它返回 `Result`。
-
-失败时，读 `Self::game_sem_version`，自己去映射。不要去拿 `Self::level_protocol_version`：那是存档的标记，在任何比服务器旧的世界上，它都是另一个数。
+返回当前加载器报告的网络协议号。存档记录的协议号见 `Self::level_protocol_version`。
 
 - 返回值类型：`Result<u32>`
 - 对应槽位：[`server_info_str`](../cpp/server.md#server_info_str)
@@ -227,9 +234,7 @@ pub fn level_protocol_version(&self) -> Result<u32>
 pub fn game_sem_version(&self) -> Result<String>
 ```
 
-正在运行的构建的 `"major.minor.patch"`，取自 `CurrentGameSemVersion`。
-
-`Self::protocol_version` 不认识某个构建时，以它为依据自带一张版本到协议的对照表：支持一个昨天才发布的 BDS，不应该卡在等 Pier 发新版上。
+以 `major.minor.patch` 格式返回当前游戏版本。
 
 - 返回值类型：`Result<String>`
 - 对应槽位：[`server_info_str`](../cpp/server.md#server_info_str)
@@ -267,11 +272,24 @@ pub fn level_name(&self) -> Result<String>
 - 返回值类型：`Result<String>`
 - 对应槽位：[`server_info_str`](../cpp/server.md#server_info_str)
 
+### `Host::server_tick` {#Host.server_tick}
+
+```rust
+pub fn server_tick(&self) -> Result<u64>
+```
+
+读取服务端用于玩家交互和 HUD 更新的权威刻编号。
+
+- 返回值类型：`Result<u64>`
+- 对应槽位：[`server_info_str`](../cpp/server.md#server_info_str)
+
 ### `Host::is_hardcore` {#Host.is_hardcore}
 
 ```rust
 pub fn is_hardcore(&self) -> Result<bool>
 ```
+
+判断当前世界是否启用极限模式规则。
 
 - 返回值类型：`Result<bool>`
 - 对应槽位：[`server_info_str`](../cpp/server.md#server_info_str)
@@ -293,6 +311,8 @@ pub fn world_start_count(&self) -> Result<u32>
 pub fn education_features_enabled(&self) -> Result<bool>
 ```
 
+判断是否启用了教育版功能。
+
 - 返回值类型：`Result<bool>`
 - 对应槽位：[`server_info_str`](../cpp/server.md#server_info_str)
 
@@ -310,16 +330,20 @@ BDS 的版本字符串，取自 `Common::getGameVersionString`。
 ### `Host::packets` {#Host.packets}
 
 ```rust
-pub fn packets(&self) -> crate::packet::Packets
+pub fn packets(&self) -> crate::plugin::packet::Packets
 ```
 
-- 返回值类型：`crate::packet::Packets`
+返回此宿主的数据包钩子注册表。
+
+- 返回值类型：`crate::plugin::packet::Packets`
 
 ### `Host::current_tick` {#Host.current_tick}
 
 ```rust
 pub fn current_tick(&self) -> Option<u64>
 ```
+
+宿主支持报告时返回当前服务器刻数。
 
 - 返回值类型：`Option<u64>`
 - 对应槽位：[`get_current_tick`](../cpp/server.md#get_current_tick)
@@ -329,6 +353,8 @@ pub fn current_tick(&self) -> Option<u64>
 ```rust
 pub fn player_count(&self) -> Option<i32>
 ```
+
+宿主支持报告时返回在线玩家数。
 
 - 返回值类型：`Option<i32>`
 - 对应槽位：[`get_player_count`](../cpp/server.md#get_player_count)
@@ -396,6 +422,8 @@ pub fn is_wine(&self) -> bool
 pub fn os_name(&self) -> Result<String>
 ```
 
+返回宿主报告的操作系统名称。
+
 - 返回值类型：`Result<String>`
 - 对应槽位：[`sys_info_str`](../cpp/server.md#sys_info_str)
 
@@ -416,16 +444,20 @@ pub fn os_version(&self) -> Result<String>
 pub fn locale(&self) -> Result<String>
 ```
 
+可用时返回服务端的语言区域标识符。
+
 - 返回值类型：`Result<String>`
 - 对应槽位：[`sys_info_str`](../cpp/server.md#sys_info_str)
 
 ### `Host::local_time` {#Host.local_time}
 
 ```rust
-pub fn local_time(&self) -> Result<crate::types::LocalTime>
+pub fn local_time(&self) -> Result<crate::data::types::LocalTime>
 ```
 
-- 返回值类型：`Result<crate::types::LocalTime>`
+返回宿主本地的日期和时间。
+
+- 返回值类型：`Result<crate::data::types::LocalTime>`
 - 对应槽位：[`sys_info_str`](../cpp/server.md#sys_info_str)
 
 ### `Host::world` {#Host.world}
@@ -454,9 +486,13 @@ pub fn server(&self) -> crate::Server
 
 ```rust
 pub enum GamingStatus {
+        /// The host has not entered a more specific gameplay state.
         Default,
+        /// The world is starting.
         Starting,
+        /// The world is running.
         Running,
+        /// The world is stopping.
         Stopping,
         /// The host reported a value this side does not recognize. This is not an error, since
         /// the host may be newer than the mod (contract §2.2). `Unknown(i32)` is used rather than
@@ -469,3 +505,20 @@ pub enum GamingStatus {
 服务器的运行阶段，对应 `ll::GamingStatus`。
 
 - 实现的 trait：`Debug`、`Clone`、`Copy`、`PartialEq`、`Eq`、`From`
+
+## `LoadedMod` {#LoadedMod}
+
+```rust
+pub struct LoadedMod {
+    /// The mod's name from its manifest.
+    pub name: String,
+    /// The mod's version string.
+    pub version: String,
+    /// The mod's installation directory (e.g., "C:\BDS\mods\mod_name").
+    pub dir: String,
+}
+```
+
+已加载的 Pier 模组信息。
+
+- 实现的 trait：`Debug`、`Clone`、`PartialEq`、`Eq`

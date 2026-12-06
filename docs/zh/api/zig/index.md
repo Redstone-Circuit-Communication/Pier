@@ -1,6 +1,6 @@
 # Zig 接口
 
-包名 `.pier`，导出模块 `levilamina`。`levilamina.slot("名字")` 能取到 abi.h 的全部 223 个槽位，每个槽位的参数和返回值见 [C++ 接口](../cpp/index.md)；下面各页列的是建立在 `slot` 之上的函数和方法。
+包名 `.pier`，导出模块 `levilamina`。`levilamina.slot("名字")` 能取到 abi.h 的全部 274 个槽位，每个槽位的参数和返回值见 [C++ 接口](../cpp/index.md)；下面各页列的是建立在 `slot` 之上的函数和方法。
 
 `props_gen.zig` 和 `nbt.zig` 分别以 `levilamina.props`、`levilamina.nbt` 公开；其中 `Player`、`Entity`、`BlockAt`、`Item` 和 `SelKind` 在根上也有同名的再导出。
 
@@ -9,11 +9,11 @@
 | [核心](core.md) | 20 | 4 | 2 |
 | [事件](events.md) | 4 | 3 | 0 |
 | [命令](commands.md) | 31 | 8 | 2 |
-| [服务器、刻与系统信息](server.md) | 42 | 3 | 0 |
+| [服务器、刻与系统信息](server.md) | 43 | 3 | 0 |
 | [世界](world.md) | 50 | 11 | 3 |
-| [玩家](player.md) | 116 | 2 | 0 |
-| [实体](entity.md) | 120 | 1 | 0 |
-| [方块](block.md) | 52 | 1 | 0 |
+| [玩家](player.md) | 119 | 2 | 0 |
+| [实体](entity.md) | 121 | 1 | 0 |
+| [方块](block.md) | 56 | 1 | 0 |
 | [物品与容器](item.md) | 83 | 3 | 0 |
 | [计分板](scoreboard.md) | 11 | 2 | 0 |
 | [表单](form.md) | 33 | 7 | 1 |

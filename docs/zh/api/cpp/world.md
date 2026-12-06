@@ -40,6 +40,10 @@
 
     **世界状态读取。只能在服务端线程调用。（`World state readers. Server thread only.`）**
 
+    **宿主信息。线程安全。（`Host information. Thread-safe.`）**
+
+    在服务器线程读取世界快照。成功时回调一次，返回一个 UTF-8 JSON 值；世界或区块不可用、参数无效或回调为空时返回假。区块查询不会触发加载，快照独立于后续世界变化。
+
 ## 槽位 {#slots}
 
 ### `spawn_particle` {#spawn_particle}
@@ -415,7 +419,7 @@ void (*villages)(int32_t dimension, void* ctx, PierStrSink snbt_sink);
 - 所在分节：§I 二进制 NBT、KvDb（线程安全）、系统与服务器信息（`§I NBT binary, KvDb (thread-safe), system & server info`）
 - 表内序号：第 89 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`World::try_villages`](../rust/world.md#World.try_villages)、[`World::villages`](../rust/world.md#World.villages)
+    - Rust：[`World::try_villages`](../rust/world.md#World.try_villages)、[`World::villages`](../rust/world.md#World.villages)、[`World::village_summaries`](../rust/world.md#World.village_summaries)
     - Go：[`Villages`](../go/world.md#Villages)、[`Raw.Villages`](../go/raw.md#Raw.Villages)
     - Zig：[`world.villages`](../zig/world.md#world.villages)
 
@@ -570,7 +574,7 @@ bool (*level_update_weather)(float rain_level, int32_t rain_time, float lightnin
 bool (*level_find_path)(PierActorId id, int32_t x, int32_t y, int32_t z, void* ctx, PierStrSink sink);
 ```
 
-SNBT `{nodes:[{x,y,z},…], reached:1b/0b}`。当前所有宿主上这个槽位都是 NULL：寻路还没有实现。
+预览路径，实体保持原位。返回的 SNBT 形如 `{nodes:[{x,y,z},…],reached:1b/0b}`。路径为空或未到达目标时 `reached` 为假。实体没有导航能力时，槽位返回 `false`。
 
 - 调用形式：`api->level_find_path(id, x, y, z, ctx, sink)`
 - 参数：
@@ -594,19 +598,7 @@ SNBT `{nodes:[{x,y,z},…], reached:1b/0b}`。当前所有宿主上这个槽位�
 int32_t (*level_delete_chunk_keys)(int32_t dim, int32_t chunk_x, int32_t chunk_z);
 ```
 
-删除属于一个区块的所有存档键，下次加载时引擎会用生成器重新生成这个区块。
-
-用 `set_block` 把每一格重写一遍来恢复一片区域，这条路走不通：一块 32x32 的地皮乘以世界高度就是几十万格，也就是几十万次跨 FFI 的调用；而且还会漏掉东西，因为方块实体、实体和待处理的刻（红石、作物生长）都不属于方块数据。这样重写之后，箱子还在，红石也还在运行。
-
-删除存档键没有这两个问题：一次 `forEachKeyWithPrefix` 就能列出这个区块的所有键（所有标签、所有子区块、实体、方块实体、待处理的刻），一遍删完，下次加载时引擎用生成器重新生成。
-
-键的形状：BDS 的区块键以 `<chunkX:i32 LE><chunkZ:i32 LE>` 开头，主世界以外再跟一个 `<dimension:i32 LE>`。前缀之后是一个标签字节和子区块编号，这个槽位不解读它们；删除带这个前缀的所有键，正好就是「这个区块里的一切」。
-
-区块必须处于未加载的状态。已加载的区块在内存里有一个 `LevelChunk`，引擎卸载它时会写回存档，把删掉的键原样重建，删除就这样被悄悄撤销了。让区块先卸载是调用方的责任（把玩家移开，等它离开刻的范围）。这个槽位不做这件事：判断谁在附近、什么时候卸载可以接受，需要调用方的领域知识，这一层不应该掌握这些。
-
-返回删除的键的数量；存档层不可用时返回 -1。返回 0 是正常结果，表示这个区块从来没有生成过。
-
-纯追加：`PIER_ABI_VERSION` 不变，由 `struct_size` 把关。
+删除指定维度中一个已卸载区块的存档键，返回删除的键数。区块没有存档键时返回 `0`，区块仍在内存中或存储不可用时返回 `-1`。
 
 - 调用形式：`api->level_delete_chunk_keys(dim, chunk_x, chunk_z)`
 - 参数：
@@ -656,13 +648,7 @@ int32_t (*level_chunks_loaded)(int32_t dim, int32_t min_x, int32_t min_z, int32_
 int32_t (*level_chunk_keys)(int32_t dim, int32_t chunk_x, int32_t chunk_z, void* ctx, PierStrSink sink);
 ```
 
-列出属于一个区块的所有存档键，每个键调用一次回调。
-
-列出和删除分成两个槽位：宿主在一次调用里不积累任何存放键的容器，调用方留下它要的键，再逐个通过 `level_delete_key` 删除。在这里，宿主一侧跨越引擎的虚函数调用持有一个字符串容器，正是会破坏堆的那种写法。
-
-键是二进制的，里面有 0 字节，所以用带显式长度的 `PierStr`，不用 C 字符串。
-
-返回报告的键的数量；存档层不可用时返回 -1。
+逐项返回指定维度和区块的完整二进制存档键。键的数据只在当次回调中有效。返回已报告的键数，存储不可用时返回 `-1`。
 
 - 调用形式：`api->level_chunk_keys(dim, chunk_x, chunk_z, ctx, sink)`
 - 参数：
@@ -831,6 +817,431 @@ bool (*world_get_num)(int32_t dim, int32_t prop, double* out);
     - Rust：[`World::weather_value`](../rust/world.md#World.weather_value)、[`World::rain_level`](../rust/world.md#World.rain_level)、[`World::target_rain_level`](../rust/world.md#World.target_rain_level)、[`World::lightning_level`](../rust/world.md#World.lightning_level)、[`World::target_lightning_level`](../rust/world.md#World.target_lightning_level)、[`World::fog_level`](../rust/world.md#World.fog_level) 等，共 7 个
     - Go：[`Raw.WorldGetNum`](../go/raw.md#Raw.WorldGetNum)
     - Zig：[`world.weatherValue`](../zig/world.md#world.weatherValue)、[`world.rainLevel`](../zig/world.md#world.rainLevel)、[`world.targetRainLevel`](../zig/world.md#world.targetRainLevel)、[`world.lightningLevel`](../zig/world.md#world.lightningLevel)、[`world.targetLightningLevel`](../zig/world.md#world.targetLightningLevel)、[`world.fogLevel`](../zig/world.md#world.fogLevel) 等，共 7 个
+
+### `chunk_ticks` {#chunk_ticks}
+
+```c
+bool (*chunk_ticks)(int32_t dim, int32_t chunk_x, int32_t chunk_z, bool random, void* ctx, PierStrSink sink);
+```
+
+按堆中顺序读取已加载区块的计划刻或随机刻，包括待移除条目。每个 JSON 条目包含 pos、block、due、priority 和 removed。
+
+- 调用形式：`api->chunk_ticks(dim, chunk_x, chunk_z, random, ctx, sink)`
+- 参数：
+    - dim : `int32_t`
+    - chunk_x : `int32_t`
+    - chunk_z : `int32_t`
+    - random : `bool`
+    - ctx : `void*`
+    - sink : `PierStrSink`
+- 返回值类型：`bool`
+- 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
+- 表内序号：第 223 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Rust：[`World::chunk_ticks`](../rust/world.md#World.chunk_ticks)
+    - Go：[`Raw.ChunkTicks`](../go/raw.md#Raw.ChunkTicks)
+
+### `chunk_structures` {#chunk_structures}
+
+```c
+bool (*chunk_structures)(int32_t dim, int32_t chunk_x, int32_t chunk_z, void* ctx, PierStrSink sink);
+```
+
+读取已加载区块中的结构刷怪点和结构片段包围盒。JSON 字段为 spawn_positions 和 pieces；包围盒两端坐标均包含在内。
+
+- 调用形式：`api->chunk_structures(dim, chunk_x, chunk_z, ctx, sink)`
+- 参数：
+    - dim : `int32_t`
+    - chunk_x : `int32_t`
+    - chunk_z : `int32_t`
+    - ctx : `void*`
+    - sink : `PierStrSink`
+- 返回值类型：`bool`
+- 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
+- 表内序号：第 224 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Rust：[`World::chunk_structures`](../rust/world.md#World.chunk_structures)
+    - Go：[`Raw.ChunkStructures`](../go/raw.md#Raw.ChunkStructures)
+
+### `circuit_component` {#circuit_component}
+
+```c
+bool (*circuit_component)(int32_t dim, int32_t x, int32_t y, int32_t z, void* ctx, PierStrSink sink);
+```
+
+读取已加载方块的红石元件、标志、上游信号源和关联位置。没有元件时返回 JSON null。
+
+- 调用形式：`api->circuit_component(dim, x, y, z, ctx, sink)`
+- 参数：
+    - dim : `int32_t`
+    - x : `int32_t`
+    - y : `int32_t`
+    - z : `int32_t`
+    - ctx : `void*`
+    - sink : `PierStrSink`
+- 返回值类型：`bool`
+- 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
+- 表内序号：第 225 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Rust：[`World::circuit_component`](../rust/world.md#World.circuit_component)
+    - Go：[`Raw.CircuitComponent`](../go/raw.md#Raw.CircuitComponent)
+
+### `chunk_circuits` {#chunk_circuits}
+
+```c
+bool (*chunk_circuits)(int32_t dim, int32_t chunk_x, int32_t chunk_z, void* ctx, PierStrSink sink);
+```
+
+已加载区块内活动红石元件的方块坐标。
+
+- 调用形式：`api->chunk_circuits(dim, chunk_x, chunk_z, ctx, sink)`
+- 参数：
+    - dim : `int32_t`
+    - chunk_x : `int32_t`
+    - chunk_z : `int32_t`
+    - ctx : `void*`
+    - sink : `PierStrSink`
+- 返回值类型：`bool`
+- 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
+- 表内序号：第 226 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Rust：[`World::chunk_circuits`](../rust/world.md#World.chunk_circuits)
+    - Go：[`Raw.ChunkCircuits`](../go/raw.md#Raw.ChunkCircuits)
+
+### `village_details` {#village_details}
+
+```c
+bool (*village_details)(int32_t dim, PierStr uuid, void* ctx, PierStrSink sink);
+```
+
+按 UUID 查询村庄；村庄已消失时返回 JSON null。结果含 raid_bounds、dwellers 及带认领者信息的 points_of_interest。
+
+- 调用形式：`api->village_details(dim, uuid, ctx, sink)`
+- 参数：
+    - dim : `int32_t`
+    - uuid : `PierStr`
+    - ctx : `void*`
+    - sink : `PierStrSink`
+- 返回值类型：`bool`
+- 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
+- 表内序号：第 227 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Rust：[`World::village_details`](../rust/world.md#World.village_details)
+    - Go：[`Raw.VillageDetails`](../go/raw.md#Raw.VillageDetails)
+
+### `portal_records` {#portal_records}
+
+```c
+bool (*portal_records)(void* ctx, PierStrSink sink);
+```
+
+传送门管理器记录的数组，各项含 dimension、pos、span、x_step 和 z_step。
+
+- 调用形式：`api->portal_records(ctx, sink)`
+- 参数：
+    - ctx : `void*`
+    - sink : `PierStrSink`
+- 返回值类型：`bool`
+- 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
+- 表内序号：第 228 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Rust：[`World::portal_records`](../rust/world.md#World.portal_records)
+    - Go：[`Raw.PortalRecords`](../go/raw.md#Raw.PortalRecords)
+
+### `spawn_density` {#spawn_density}
+
+```c
+bool (*spawn_density)(int32_t dim, int32_t chunk_x, int32_t chunk_z, void* ctx, PierStrSink sink);
+```
+
+刷新已加载区块周边的自然刷怪计数，回调一次返回含地表和地下计数及上限的 JSON 快照。
+
+- 调用形式：`api->spawn_density(dim, chunk_x, chunk_z, ctx, sink)`
+- 参数：
+    - dim : `int32_t`
+    - chunk_x : `int32_t`
+    - chunk_z : `int32_t`
+    - ctx : `void*`
+    - sink : `PierStrSink`
+- 返回值类型：`bool`
+- 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
+- 表内序号：第 234 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Rust：[`World::spawn_density`](../rust/world.md#World.spawn_density)
+    - Go：[`Raw.SpawnDensity`](../go/raw.md#Raw.SpawnDensity)
+
+### `spawn_conditions` {#spawn_conditions}
+
+```c
+bool (*spawn_conditions)(int32_t dim, int32_t x, int32_t y, int32_t z, void* ctx, PierStrSink sink);
+```
+
+在指定地面评估生物群系刷怪规则。该列没有匹配的刷怪地面时向回调传入 JSON null。
+
+- 调用形式：`api->spawn_conditions(dim, x, y, z, ctx, sink)`
+- 参数：
+    - dim : `int32_t`
+    - x : `int32_t`
+    - y : `int32_t`
+    - z : `int32_t`
+    - ctx : `void*`
+    - sink : `PierStrSink`
+- 返回值类型：`bool`
+- 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
+- 表内序号：第 235 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Rust：[`World::spawn_conditions`](../rust/world.md#World.spawn_conditions)
+    - Go：[`Raw.SpawnConditions`](../go/raw.md#Raw.SpawnConditions)
+
+### `spawn_set_density_caps` {#spawn_set_density_caps}
+
+```c
+bool (*spawn_set_density_caps)(int32_t dim, bool surface, const float* caps, size_t count);
+```
+
+替换一个维度中某一刷怪池的七项自然刷怪上限，保留浮点精度。若有模组持有该池的覆盖设置，拒绝写入。
+
+- 调用形式：`api->spawn_set_density_caps(dim, surface, caps, count)`
+- 参数：
+    - dim : `int32_t`
+    - surface : `bool`
+    - caps : `const float*`
+    - count : `size_t`
+- 返回值类型：`bool`
+- 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
+- 表内序号：第 236 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Rust：[`World::set_spawn_density_caps`](../rust/world.md#World.set_spawn_density_caps)
+
+### `draw_geometry` {#draw_geometry}
+
+```c
+uint64_t (*draw_geometry)(PierModHandle mod, int32_t dim, PierStr shapes);
+```
+
+用线、盒、箭头、圆柱或文字图元的 JSON 数组建组。零表示失败。图组归调用模组所有。
+
+- 调用形式：`api->draw_geometry(mod, dim, shapes)`
+- 参数：
+    - mod : `PierModHandle`
+    - dim : `int32_t`
+    - shapes : `PierStr`
+- 返回值类型：`uint64_t`
+- 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
+- 表内序号：第 237 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Rust：[`Drawing::new`](../rust/geometry.md#Drawing.new)
+    - Go：[`Raw.DrawGeometry`](../go/raw.md#Raw.DrawGeometry)
+
+### `remove_geometry` {#remove_geometry}
+
+```c
+bool (*remove_geometry)(PierModHandle mod, uint64_t id);
+```
+
+移除调用方持有的图组及全部图元。卸载模组时会清理剩余图组。
+
+- 调用形式：`api->remove_geometry(mod, id)`
+- 参数：
+    - mod : `PierModHandle`
+    - id : `uint64_t`
+- 返回值类型：`bool`
+- 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
+- 表内序号：第 238 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Rust：[`Drawing::remove`](../rust/geometry.md#Drawing.remove)
+    - Go：[`Raw.RemoveGeometry`](../go/raw.md#Raw.RemoveGeometry)
+
+### `decoration_watch` {#decoration_watch}
+
+```c
+bool (*decoration_watch)(PierModHandle mod, bool enable);
+```
+
+为当前模组开始或停止收集下界与末地的装饰批次。工作线程仅记录拥有独立生命周期的数据。停止时丢弃未读批次。
+
+- 调用形式：`api->decoration_watch(mod, enable)`
+- 参数：
+    - mod : `PierModHandle`
+    - enable : `bool`
+- 返回值类型：`bool`
+- 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
+- 表内序号：第 241 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Rust：[`DecorationWatch::start`](../rust/world.md#DecorationWatch.start)
+    - Go：[`Raw.DecorationWatch`](../go/raw.md#Raw.DecorationWatch)
+
+### `decoration_take` {#decoration_take}
+
+```c
+bool (*decoration_take)(PierModHandle mod, void* ctx, PierStrSink sink);
+```
+
+在服务器线程一次取走已完成的装饰批次，返回一个 JSON 数组。每项含维度、区块、邻区块保存状态和按序记录的地物。积压超过 4096 批时读取失败，丢弃不完整窗口后继续收集。
+
+- 调用形式：`api->decoration_take(mod, ctx, sink)`
+- 参数：
+    - mod : `PierModHandle`
+    - ctx : `void*`
+    - sink : `PierStrSink`
+- 返回值类型：`bool`
+- 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
+- 表内序号：第 242 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Rust：[`DecorationWatch::take`](../rust/world.md#DecorationWatch.take)
+    - Go：[`Raw.DecorationTake`](../go/raw.md#Raw.DecorationTake)
+
+### `chunk_saved` {#chunk_saved}
+
+```c
+bool (*chunk_saved)(int32_t dim, int32_t chunk_x, int32_t chunk_z, bool* saved);
+```
+
+读取存储中的区块保存状态，不加载或生成区块。
+
+- 调用形式：`api->chunk_saved(dim, chunk_x, chunk_z, saved)`
+- 参数：
+    - dim : `int32_t`
+    - chunk_x : `int32_t`
+    - chunk_z : `int32_t`
+    - saved : `bool*`
+- 返回值类型：`bool`
+- 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
+- 表内序号：第 243 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Rust：[`World::is_chunk_saved`](../rust/world.md#World.is_chunk_saved)
+    - Go：[`Raw.ChunkSaved`](../go/raw.md#Raw.ChunkSaved)
+
+### `spawn_cluster` {#spawn_cluster}
+
+```c
+bool (*spawn_cluster)(int32_t dim, int32_t x, int32_t y, int32_t z, uint32_t global_cap, void* ctx, PierStrSink sink);
+```
+
+在指定的已加载方块或其下方尝试自然刷群。应用生物群系、群组和密度规则，不检查自然刷怪的玩家距离限制。返回实际生成的生物标识列表。
+
+- 调用形式：`api->spawn_cluster(dim, x, y, z, global_cap, ctx, sink)`
+- 参数：
+    - dim : `int32_t`
+    - x : `int32_t`
+    - y : `int32_t`
+    - z : `int32_t`
+    - global_cap : `uint32_t`
+    - ctx : `void*`
+    - sink : `PierStrSink`
+- 返回值类型：`bool`
+- 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
+- 表内序号：第 248 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Rust：[`World::spawn_cluster`](../rust/world.md#World.spawn_cluster)
+    - Go：[`Raw.SpawnCluster`](../go/raw.md#Raw.SpawnCluster)
+
+### `spawn_set_global_cap` {#spawn_set_global_cap}
+
+```c
+bool (*spawn_set_global_cap)(PierModHandle mod, int32_t cap);
+```
+
+在每次生物计数更新后覆盖全局自然刷怪上限。传入 -1 或卸载持有者可恢复原版限额。
+
+- 调用形式：`api->spawn_set_global_cap(mod, cap)`
+- 参数：
+    - mod : `PierModHandle`
+    - cap : `int32_t`
+- 返回值类型：`bool`
+- 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
+- 表内序号：第 249 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Rust：[`World::set_global_spawn_cap`](../rust/world.md#World.set_global_spawn_cap)
+    - Go：[`Raw.SpawnSetGlobalCap`](../go/raw.md#Raw.SpawnSetGlobalCap)
+
+### `spawn_natural_mob` {#spawn_natural_mob}
+
+```c
+bool (*spawn_natural_mob)(int32_t dim, PierStr type_name, int32_t x, int32_t y, int32_t z, PierActorId* out);
+```
+
+在已加载的地面上方以自然生成标志生成一只生物。引擎的水生刷怪池使用方块角坐标，其他刷怪池在 X 和 Z 上各偏移 0.49。成功时向 out 写入新实体 ID，无法生成时返回假。
+
+- 调用形式：`api->spawn_natural_mob(dim, type_name, x, y, z, out)`
+- 参数：
+    - dim : `int32_t`
+    - type_name : `PierStr`
+    - x : `int32_t`
+    - y : `int32_t`
+    - z : `int32_t`
+    - out : `PierActorId*`
+- 返回值类型：`bool`
+- 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
+- 表内序号：第 252 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Rust：[`World::spawn_natural_mob`](../rust/world.md#World.spawn_natural_mob)
+    - Go：[`Raw.SpawnNaturalMob`](../go/raw.md#Raw.SpawnNaturalMob)
+
+### `spawn_override_caps` {#spawn_override_caps}
+
+```c
+bool (*spawn_override_caps)(PierModHandle mod, int32_t dim, bool surface, uint32_t mask, float const* caps);
+```
+
+指定七项浮点刷怪上限中的部分项目，在维度初始化时应用；维度已加载时立即生效。掩码每一位选择一个类别。零掩码或卸载持有模组会恢复原值，其他模组不能接管。
+
+- 调用形式：`api->spawn_override_caps(mod, dim, surface, mask, caps)`
+- 参数：
+    - mod : `PierModHandle`
+    - dim : `int32_t`
+    - surface : `bool`
+    - mask : `uint32_t`
+    - caps : `float const*`
+- 返回值类型：`bool`
+- 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
+- 表内序号：第 253 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Rust：[`World::override_spawn_caps`](../rust/world.md#World.override_spawn_caps)
+
+### `block_entities_in_box` {#block_entities_in_box}
+
+```c
+bool (*block_entities_in_box)(int32_t dim, double min_x, double min_y, double min_z, double max_x, double max_y, double max_z, void* ctx, PierStrSink sink);
+```
+
+列出方块源按世界坐标包围盒查到的 [x,y,z] 坐标。结果保留引擎顺序，可能包含同一区块内位于盒外的坐标，不含保留的方块实体。同步回调收到一个数组，无匹配项时数组为空。维度未加载、边界无效或缺少回调时返回 false。
+
+- 调用形式：`api->block_entities_in_box(dim, min_x, min_y, min_z, max_x, max_y, max_z, ctx, sink)`
+- 参数：
+    - dim : `int32_t`
+    - min_x : `double`
+    - min_y : `double`
+    - min_z : `double`
+    - max_x : `double`
+    - max_y : `double`
+    - max_z : `double`
+    - ctx : `void*`
+    - sink : `PierStrSink`
+- 返回值类型：`bool`
+- 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
+- 表内序号：第 257 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Rust：[`World::block_entities_in`](../rust/world.md#World.block_entities_in)
+    - Go：[`Raw.BlockEntitiesInBox`](../go/raw.md#Raw.BlockEntitiesInBox)
+
+### `decoration_watch_all` {#decoration_watch_all}
+
+```c
+bool (*decoration_watch_all)(PierModHandle mod);
+```
+
+为当前模组保留每个已完成的装饰批次，直到读取或停止监听。内存随未读批次增长。用 decoration_take 读取，调用 decoration_watch(mod, false) 停止。模组已有监听时返回 false。
+
+- 调用形式：`api->decoration_watch_all(mod)`
+- 参数：
+    - mod : `PierModHandle`
+- 返回值类型：`bool`
+- 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
+- 表内序号：第 260 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Rust：[`DecorationWatch::start_lossless`](../rust/world.md#DecorationWatch.start_lossless)
+    - Go：[`Raw.DecorationWatchAll`](../go/raw.md#Raw.DecorationWatchAll)
 
 ## `PierWorldNumProp` {#PierWorldNumProp}
 

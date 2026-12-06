@@ -142,32 +142,40 @@ nav:
       - "Rust":
           - api/rust/index.md
           - "crate root": api/rust/root.md
-          - "player": api/rust/player.md
-          - "entity": api/rust/entity.md
-          - "world": api/rust/world.md
-          - "block": api/rust/block.md
-          - "item": api/rust/item.md
-          - "container": api/rust/container.md
-          - "event": api/rust/event.md
-          - "event::names": api/rust/event-names.md
-          - "command": api/rust/command.md
-          - "gui": api/rust/gui.md
-          - "scoreboard": api/rust/scoreboard.md
-          - "packet": api/rust/packet.md
-          - "server": api/rust/server.md
-          - "Host": api/rust/host.md
-          - "bus": api/rust/bus.md
-          - "service": api/rust/service.md
-          - "lane": api/rust/lane.md
-          - "kvdb": api/rust/kvdb.md
-          - "money": api/rust/money.md
-          - "nbt": api/rust/nbt.md
-          - "sim": api/rust/sim.md
-          - "dimensions": api/rust/dimensions.md
-          - "client": api/rust/client.md
-          - "native": api/rust/native.md
-          - "registry": api/rust/registry.md
-          - "types": api/rust/types.md
+          - "data": api/rust/data.md
+          - "game": api/rust/game.md
+          - "game::engine": api/rust/engine.md
+          - "integrations": api/rust/integrations.md
+          - "plugin": api/rust/plugin.md
+          - "runtime": api/rust/runtime.md
+          - "game::player": api/rust/player.md
+          - "game::entity": api/rust/entity.md
+          - "game::world": api/rust/world.md
+          - "game::block": api/rust/block.md
+          - "game::item": api/rust/item.md
+          - "game::container": api/rust/container.md
+          - "plugin::event": api/rust/event.md
+          - "plugin::event::names": api/rust/event-names.md
+          - "plugin::command": api/rust/command.md
+          - "plugin::gui": api/rust/gui.md
+          - "game::scoreboard": api/rust/scoreboard.md
+          - "plugin::packet": api/rust/packet.md
+          - "runtime::server": api/rust/server.md
+          - "runtime::Host": api/rust/host.md
+          - "integrations::bus": api/rust/bus.md
+          - "integrations::service": api/rust/service.md
+          - "integrations::lane": api/rust/lane.md
+          - "integrations::kvdb": api/rust/kvdb.md
+          - "integrations::money": api/rust/money.md
+          - "integrations::geometry": api/rust/geometry.md
+          - "integrations::ila": api/rust/ila.md
+          - "data::nbt": api/rust/nbt.md
+          - "game::simulation": api/rust/sim.md
+          - "game::dimensions": api/rust/dimensions.md
+          - "plugin::client": api/rust/client.md
+          - "integrations::native": api/rust/native.md
+          - "game::registry": api/rust/registry.md
+          - "data::types": api/rust/types.md
       - "Go":
           - api/go/index.md
           - "Core": api/go/core.md

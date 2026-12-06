@@ -1,4 +1,4 @@
-# levilamina::block
+# levilamina::game::block
 
 Blocks: a cell addressed by a dimension plus a coordinate.
 
@@ -6,7 +6,7 @@ Blocks: a cell addressed by a dimension plus a coordinate.
 
 [`Block::set`](block.md#Block.set) goes through `set_block`, meaning `BlockSource::setBlock`, and takes a name or
 full SNBT. [`Block::set_states`](block.md#Block.set_states) and [`Block::set_nbt`](block.md#Block.set_nbt) go through `edit_*` and add a
-[`BlockUpdate`](types.md#BlockUpdate) letting the caller decide whether to notify neighbors and synchronize the
+[`crate::data::types::BlockUpdate`](types.md#BlockUpdate) letting the caller decide whether to notify neighbors and synchronize the
 client. Turning both off during a bulk fill is an order of magnitude faster, at the cost of
 resynchronizing afterwards.
 
@@ -35,6 +35,10 @@ One cell in the world.
 pub fn at(dim: i32, x: i32, y: i32, z: i32) -> Block
 ```
 
+Creates a handle for the block at `(x, y, z)` in `dim`.
+
+This only stores the location; it does not check that the dimension or block exists.
+
 - Parameters:
     - dim : `i32`
     - x : `i32`
@@ -48,6 +52,10 @@ pub fn at(dim: i32, x: i32, y: i32, z: i32) -> Block
 pub fn at_pos(dim: i32, pos: PositionI32) -> Block
 ```
 
+Creates a handle for the block at `pos` in `dim`.
+
+This only stores the location; it does not check that the dimension or block exists.
+
 - Parameters:
     - dim : `i32`
     - pos : `PositionI32`
@@ -59,6 +67,8 @@ pub fn at_pos(dim: i32, pos: PositionI32) -> Block
 pub fn dimension(&self) -> i32
 ```
 
+Returns the dimension ID stored in this handle.
+
 - Return type: `i32`
 
 ### `Block::position` {#Block.position}
@@ -66,6 +76,8 @@ pub fn dimension(&self) -> i32
 ```rust
 pub fn position(&self) -> PositionI32
 ```
+
+Returns the integer block coordinates stored in this handle.
 
 - Return type: `PositionI32`
 
@@ -149,6 +161,10 @@ Runs a `PIER_BACT_*` action.
 pub fn has_tag(&self, tag: &str) -> Result<bool>
 ```
 
+Checks whether the block has `tag`.
+
+Returns an error if the host cannot read the block or run the tag action.
+
 - Parameters:
     - tag : `&str`
 - Return type: `Result<bool>`
@@ -157,26 +173,54 @@ pub fn has_tag(&self, tag: &str) -> Result<bool>
 ### `Block::as_item` {#Block.as_item}
 
 ```rust
-pub fn as_item(&self) -> Result<crate::item::ItemStack>
+pub fn as_item(&self) -> Result<crate::game::item::ItemStack>
 ```
 
 Treats this cell as an item, through `Block::asItemInstance`.
 
-- Return type: `Result<crate::item::ItemStack>`
+- Return type: `Result<crate::game::item::ItemStack>`
+- Slots: [`block_action`](../cpp/block.md#block_action)
+
+### `Block::pick_stack` {#Block.pick_stack}
+
+```rust
+pub fn pick_stack(&self, with_data: bool) -> Result<crate::game::item::ItemStack>
+```
+
+Returns the stack produced by the engine pick-block action, optionally including block actor data.
+
+- Parameters:
+    - with_data : `bool`
+- Return type: `Result<crate::game::item::ItemStack>`
 - Slots: [`block_action`](../cpp/block.md#block_action)
 
 ### `Block::pop_resource` {#Block.pop_resource}
 
 ```rust
-pub fn pop_resource(&self, item: &crate::item::ItemStack) -> Result<()>
+pub fn pop_resource(&self, item: &crate::game::item::ItemStack) -> Result<()>
 ```
 
 Drops one item at this cell.
 
 - Parameters:
-    - item : `&crate::item::ItemStack`
+    - item : `&crate::game::item::ItemStack`
 - Return type: `Result<()>`
 - Slots: [`block_action`](../cpp/block.md#block_action)
+
+### `Block::replace_preserving_entity` {#Block.replace_preserving_entity}
+
+```rust
+pub fn replace_preserving_entity(&self, block_snbt: &str, update: BlockUpdate) -> Result<()>
+```
+
+Replaces the full block state and retains the compatible attached block actor.
+A replacement with a different block actor type is refused before the cell is changed.
+
+- Parameters:
+    - block_snbt : `&str`
+    - update : `BlockUpdate`
+- Return type: `Result<()>`
+- Slots: [`replace_block_preserving_entity`](../cpp/edit.md#replace_block_preserving_entity)
 
 ### `Block::set` {#Block.set}
 
@@ -256,14 +300,14 @@ Writes the liquid layer. Writing `"minecraft:air"` clears it.
 ### `Block::container` {#Block.container}
 
 ```rust
-pub fn container(&self) -> crate::container::Container
+pub fn container(&self) -> crate::game::container::Container
 ```
 
 The container at this cell, a chest or a hopper. It does not check whether one is
 really there, since checking would cross the ABI once, and the returned
-[`crate::container::Container`](container.md#Container) reports it naturally the first time it is used.
+[`crate::game::container::Container`](container.md#Container) reports it naturally the first time it is used.
 
-- Return type: `crate::container::Container`
+- Return type: `crate::game::container::Container`
 
 ### `Block::name` {#Block.name}
 
@@ -322,6 +366,50 @@ it.
 ```rust
 pub fn is_air(&self) -> Result<bool>
 ```
+
+- Return type: `Result<bool>`
+- Slots: [`block_get_num`](../cpp/block.md#block_get_num)
+
+### `Block::network_id` {#Block.network_id}
+
+```rust
+pub fn network_id(&self) -> Result<u32>
+```
+
+Network palette ID of this exact block permutation.
+
+- Return type: `Result<u32>`
+- Slots: [`block_get_num`](../cpp/block.md#block_get_num)
+
+### `Block::raw_brightness` {#Block.raw_brightness}
+
+```rust
+pub fn raw_brightness(&self) -> Result<i32>
+```
+
+Cell brightness after the dimension's current sky darkening.
+
+- Return type: `Result<i32>`
+- Slots: [`block_get_num`](../cpp/block.md#block_get_num)
+
+### `Block::has_comparator_signal` {#Block.has_comparator_signal}
+
+```rust
+pub fn has_comparator_signal(&self) -> Result<bool>
+```
+
+Whether this block type provides a comparator output, including zero strength.
+
+- Return type: `Result<bool>`
+- Slots: [`block_get_num`](../cpp/block.md#block_get_num)
+
+### `Block::supports_top` {#Block.supports_top}
+
+```rust
+pub fn supports_top(&self) -> Result<bool>
+```
+
+Whether the top face can support a block requiring any support.
 
 - Return type: `Result<bool>`
 - Slots: [`block_get_num`](../cpp/block.md#block_get_num)
@@ -504,7 +592,7 @@ The numeric id of the matching item.
 pub fn light(&self) -> Result<i32>
 ```
 
-The actual brightness of this cell, skylight included.
+The light value of this block type. Use raw_brightness for ambient light at the cell.
 
 - Return type: `Result<i32>`
 - Slots: [`block_get_num`](../cpp/block.md#block_get_num)
@@ -656,6 +744,30 @@ The color the block shows on a map, as 0xRRGGBB.
 - Return type: `Result<i32>`
 - Slots: [`block_get_num`](../cpp/block.md#block_get_num)
 
+### `Block::display_nbt` {#Block.display_nbt}
+
+```rust
+pub fn display_nbt(&self, path: &[NbtPathPart<'_>]) -> Result<String>
+```
+
+Formats the block's serialized NBT for chat. Pass `&[]` for the whole tag.
+
+- Parameters:
+    - path : `&[NbtPathPart<'_>]`
+- Return type: `Result<String>`
+
+### `Block::display_block_entity_nbt` {#Block.display_block_entity_nbt}
+
+```rust
+pub fn display_block_entity_nbt(&self, path: &[NbtPathPart<'_>]) -> Result<String>
+```
+
+Formats the block entity's saved NBT for chat. A missing block entity or path returns an error.
+
+- Parameters:
+    - path : `&[NbtPathPart<'_>]`
+- Return type: `Result<String>`
+
 ### `Block::state` {#Block.state}
 
 ```rust
@@ -685,6 +797,10 @@ Every block state.
 ```rust
 pub fn set_state(&self, name: &str, value: &str) -> Result<()>
 ```
+
+Writes one state value while leaving the block type and other state values intact.
+
+The host rejects unknown state names and values outside the state range.
 
 - Parameters:
     - name : `&str`
@@ -732,6 +848,7 @@ The cell already has to hold the matching kind of block.
 
 ```rust
 pub struct BlockInfo {
+    /// Integer block coordinates within the dimension.
     pub pos: PositionI32,
     /// The type name, such as `"minecraft:redstone_wire"`.
     pub name: String,
@@ -749,5 +866,7 @@ What one block cell reads back as.
 ```rust
 pub fn is_air(&self) -> bool
 ```
+
+Whether the block type is exactly `minecraft:air`.
 
 - Return type: `bool`

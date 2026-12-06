@@ -8,7 +8,40 @@ BDS 1.26.20. The ABI carries its own version, currently v2, which moves far more
 
 ## [Unreleased]
 
+### Added
+
+- `game::engine` exposes synchronous server engine decisions, frame timing, map trackers and
+  reversible cache and worker settings. Client commands and their enums can use the local
+  command registrar. These additions extend the tail of ABI v2.
+
+- Rust mods can inspect loaded circuits, structure pieces, portal records, village residents,
+  spawning rules, tick queues and generation passes. Server hooks expose synchronous
+  placement, inventory, mining and piston decisions. The optional `bsci` feature owns groups
+  of drawing primitives. Clients can intercept key input and send a command as the local player.
+
+- `SERVER_LEVEL_TICK_END` fires after each completed server world tick, including individual
+  steps. `Server::profile_without_chunk_spawning` skips the first spawner in each sampled
+  chunk tick. Detailed reports include queue peaks grouped by the first pending block.
+- `World::block_entities_in` lists live block entities in engine order. Players can exchange
+  authoritative inventory slots or send a local inventory swap request from a client host.
+
+- Live block, block entity, actor, and selected item NBT can be rendered with the engine's
+  chat formatting. A path can select literal compound keys and list indices before formatting.
+- Item and world snapshots and event payloads quote string tags on the wire, so custom names
+  such as `true` retain their type when an item is moved or written back.
+
+- **Rust event bindings now include `PROJECTILE_CREATED`.** The host emits
+  `ProjectileCreatedEvent` after a projectile has been created and exposes its position,
+  dimension, type name and unique id, along with the spawner identity when available.
+- Rust mods can subscribe to `REDSTONE_UPDATE` to cancel a single circuit update or observer
+  pulse. Pier supplies the hooks on its own and uses the iListenAttentively event when available.
+
 ### Changed
+
+- `ItemStack::matches` now uses Bedrock's count-independent comparison. `PlayerLoadedEvent` can
+  restore movement abilities before the player is available for normal lookups. Item-use listeners
+  can inspect and replace the actual item argument independently of the selected inventory slot.
+- The packaged mod manifest declares the selected server or client target.
 
 - **The Windows build and C++ formatting helpers are now `scripts/build.bat` and
   `scripts/format-cpp.bat`.** The build defaults to incremental and keeps repository updates,

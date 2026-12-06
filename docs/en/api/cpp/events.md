@@ -41,7 +41,7 @@ Returns NULL on failure (unknown/ambiguous id).
 - Section of abi.h: the core slots, present since ABI v1
 - Position in the table: slot 4, counting from 0
 - Callers in each binding:
-    - Rust: [`event::subscribe`](../rust/event.md#fn.subscribe), [`event::subscribe_with`](../rust/event.md#fn.subscribe_with), [`Wiring::arm`](../rust/event.md#Wiring.arm), [`Wiring::arm_lenient`](../rust/event.md#Wiring.arm_lenient)
+    - Rust: [`plugin::event::subscribe`](../rust/event.md#fn.subscribe), [`plugin::event::subscribe_with`](../rust/event.md#fn.subscribe_with), [`Wiring::arm`](../rust/event.md#Wiring.arm), [`Wiring::arm_lenient`](../rust/event.md#Wiring.arm_lenient), [`IlaEvents::subscribe_if_present`](../rust/ila.md#IlaEvents.subscribe_if_present)
     - Go: [`Subscribe`](../go/events.md#Subscribe)
     - Zig: [`subscribe`](../zig/events.md#subscribe)
 
@@ -79,7 +79,7 @@ Enumerate all currently registered event ids. Server thread only.
 - Section of abi.h: the core slots, present since ABI v1
 - Position in the table: slot 6, counting from 0
 - Callers in each binding:
-    - Rust: [`event::list`](../rust/event.md#fn.list), [`event::exists`](../rust/event.md#fn.exists), [`Host::list_events`](../rust/host.md#Host.list_events)
+    - Rust: [`plugin::event::list`](../rust/event.md#fn.list), [`plugin::event::try_list`](../rust/event.md#fn.try_list), [`plugin::event::exists`](../rust/event.md#fn.exists), [`Host::list_events`](../rust/host.md#Host.list_events), [`integrations::ila::events`](../rust/ila.md#fn.events)
     - Go: [`ListEvents`](../go/events.md#ListEvents), [`Raw.ListEvents`](../go/raw.md#Raw.ListEvents)
     - Zig: [`server.listEvents`](../zig/server.md#server.listEvents)
 

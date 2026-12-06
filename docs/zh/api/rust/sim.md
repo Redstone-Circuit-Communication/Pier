@@ -1,4 +1,4 @@
-# levilamina::sim · 模拟玩家
+# levilamina::game::simulation · 模拟玩家
 
 模拟玩家：由服务器构造的一个真正的 `ServerPlayer`。
 
@@ -14,7 +14,7 @@
 
 ## 函数 {#functions}
 
-### `sim::spawn` {#fn.spawn}
+### `game::simulation::spawn` {#fn.spawn}
 
 ```rust
 pub fn spawn(name: &str, dim: i32, x: f64, y: f64, z: f64) -> Result<SimPlayer>
@@ -31,7 +31,7 @@ pub fn spawn(name: &str, dim: i32, x: f64, y: f64, z: f64) -> Result<SimPlayer>
 - 返回值类型：`Result<SimPlayer>`
 - 对应槽位：[`sim_spawn`](../cpp/sim.md#sim_spawn)
 
-### `sim::try_list` {#fn.try_list}
+### `game::simulation::try_list` {#fn.try_list}
 
 ```rust
 pub fn try_list() -> Result<Vec<SimPlayer>>
@@ -44,7 +44,7 @@ pub fn try_list() -> Result<Vec<SimPlayer>>
 - 返回值类型：`Result<Vec<SimPlayer>>`
 - 对应槽位：[`sim_list`](../cpp/sim.md#sim_list)
 
-### `sim::list` {#fn.list}
+### `game::simulation::list` {#fn.list}
 
 !!! warning "已弃用（自 26.51.2 起）"
 
@@ -88,6 +88,8 @@ pub fn by_name(name: impl Into<String>) -> SimPlayer
 ```rust
 pub fn name(&self) -> &str
 ```
+
+返回用于标识此模拟玩家的名称。
 
 - 返回值类型：`&str`
 
@@ -133,9 +135,7 @@ pub fn is_simulated(&self) -> bool
 pub fn act(&self, verb: &str, args_snbt: &str) -> Result<()>
 ```
 
-执行一个动作。参数是 SNBT，没有参数时传 `"{}"`。
-
-动作表在宿主那边，这里的具名方法是它的门面。宿主不认识的动作、形状不对的参数，以及目标不是模拟玩家，都会返回 `Err`。
+执行一个动作，参数使用 SNBT。没有参数时传入 `"{}"`。动作表由宿主维护，具名方法封装了这些动作。动作未知、参数无效或玩家当前状态下无法执行时，宿主可以拒绝请求。
 
 - 参数：
     - verb : `&str`
@@ -149,6 +149,8 @@ pub fn act(&self, verb: &str, args_snbt: &str) -> Result<()>
 pub fn despawn(self) -> Result<()>
 ```
 
+移除模拟玩家并消耗此句柄。
+
 - 返回值类型：`Result<()>`
 - 对应槽位：[`sim_do`](../cpp/sim.md#sim_do)
 
@@ -157,6 +159,8 @@ pub fn despawn(self) -> Result<()>
 ```rust
 pub fn stop(&self) -> Result<()>
 ```
+
+停止模拟玩家的当前动作。
 
 - 返回值类型：`Result<()>`
 - 对应槽位：[`sim_do`](../cpp/sim.md#sim_do)
@@ -167,6 +171,8 @@ pub fn stop(&self) -> Result<()>
 pub fn jump(&self) -> Result<()>
 ```
 
+尝试跳跃。玩家在空中时引擎可以拒绝。
+
 - 返回值类型：`Result<()>`
 - 对应槽位：[`sim_do`](../cpp/sim.md#sim_do)
 
@@ -175,6 +181,8 @@ pub fn jump(&self) -> Result<()>
 ```rust
 pub fn attack(&self) -> Result<()>
 ```
+
+让模拟玩家攻击其当前目标。
 
 - 返回值类型：`Result<()>`
 - 对应槽位：[`sim_do`](../cpp/sim.md#sim_do)
@@ -185,6 +193,8 @@ pub fn attack(&self) -> Result<()>
 pub fn interact(&self) -> Result<()>
 ```
 
+让模拟玩家与其当前目标交互。
+
 - 返回值类型：`Result<()>`
 - 对应槽位：[`sim_do`](../cpp/sim.md#sim_do)
 
@@ -194,6 +204,24 @@ pub fn interact(&self) -> Result<()>
 pub fn use_item(&self) -> Result<()>
 ```
 
+让模拟玩家使用选中的物品。
+
+- 返回值类型：`Result<()>`
+- 对应槽位：[`sim_do`](../cpp/sim.md#sim_do)
+
+### `SimPlayer::use_item_on` {#SimPlayer.use_item_on}
+
+```rust
+pub fn use_item_on(&self, x: i32, y: i32, z: i32, face: i32) -> Result<()>
+```
+
+对方块使用当前选中的快捷栏物品。方块面从 0 到 5 依次为下、上、北、南、西、东。宿主拒绝操作时返回错误。
+
+- 参数：
+    - x : `i32`
+    - y : `i32`
+    - z : `i32`
+    - face : `i32`
 - 返回值类型：`Result<()>`
 - 对应槽位：[`sim_do`](../cpp/sim.md#sim_do)
 
@@ -202,6 +230,8 @@ pub fn use_item(&self) -> Result<()>
 ```rust
 pub fn drop_selected(&self) -> Result<()>
 ```
+
+让模拟玩家丢弃选中的物品。
 
 - 返回值类型：`Result<()>`
 - 对应槽位：[`sim_do`](../cpp/sim.md#sim_do)
@@ -212,6 +242,8 @@ pub fn drop_selected(&self) -> Result<()>
 pub fn respawn(&self) -> Result<()>
 ```
 
+在模拟玩家死亡后使其重生。
+
 - 返回值类型：`Result<()>`
 - 对应槽位：[`sim_do`](../cpp/sim.md#sim_do)
 
@@ -220,6 +252,8 @@ pub fn respawn(&self) -> Result<()>
 ```rust
 pub fn stop_destroying(&self) -> Result<()>
 ```
+
+让模拟玩家停止破坏当前方块。
 
 - 返回值类型：`Result<()>`
 - 对应槽位：[`sim_do`](../cpp/sim.md#sim_do)
@@ -263,6 +297,8 @@ pub fn navigate_to(&self, x: f64, y: f64, z: f64, speed: f64) -> Result<()>
 pub fn look_at(&self, x: f64, y: f64, z: f64) -> Result<()>
 ```
 
+让模拟玩家转向指定的世界坐标。
+
 - 参数：
     - x : `f64`
     - y : `f64`
@@ -305,6 +341,8 @@ pub fn destroy_look_at(&self, hand: f64) -> Result<()>
 pub fn interact_block(&self, x: i32, y: i32, z: i32, face: i32) -> Result<()>
 ```
 
+让模拟玩家与指定的方块面交互。
+
 - 参数：
     - x : `i32`
     - y : `i32`
@@ -319,6 +357,8 @@ pub fn interact_block(&self, x: i32, y: i32, z: i32, face: i32) -> Result<()>
 pub fn set_sneaking(&self, on: bool) -> Result<()>
 ```
 
+开始或停止潜行。
+
 - 参数：
     - on : `bool`
 - 返回值类型：`Result<()>`
@@ -330,6 +370,8 @@ pub fn set_sneaking(&self, on: bool) -> Result<()>
 pub fn set_flying(&self, on: bool) -> Result<()>
 ```
 
+开始或停止飞行。
+
 - 参数：
     - on : `bool`
 - 返回值类型：`Result<()>`
@@ -340,6 +382,8 @@ pub fn set_flying(&self, on: bool) -> Result<()>
 ```rust
 pub fn chat(&self, msg: &str) -> Result<()>
 ```
+
+以模拟玩家的身份发送聊天消息。
 
 - 参数：
     - msg : `&str`

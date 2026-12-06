@@ -40,6 +40,10 @@
 
     **World state readers. Server thread only.**
 
+    **Host information. Thread-safe.**
+
+    World snapshots. Server thread. A successful call sinks one UTF-8 JSON value. False indicates an unavailable world or chunk, invalid arguments, or a null sink. Chunk queries never load a chunk. The snapshot is independent of later world changes.
+
 ## Slots {#slots}
 
 ### `spawn_particle` {#spawn_particle}
@@ -418,7 +422,7 @@ Enumerate villages in a dimension. Each: {uuid, center:\[x,y,z\], bounds:{min,ma
 - Section of abi.h: §I NBT binary, KvDb (thread-safe), system & server info
 - Position in the table: slot 89, counting from 0
 - Callers in each binding:
-    - Rust: [`World::try_villages`](../rust/world.md#World.try_villages), [`World::villages`](../rust/world.md#World.villages)
+    - Rust: [`World::try_villages`](../rust/world.md#World.try_villages), [`World::villages`](../rust/world.md#World.villages), [`World::village_summaries`](../rust/world.md#World.village_summaries)
     - Go: [`Villages`](../go/world.md#Villages), [`Raw.Villages`](../go/raw.md#Raw.Villages)
     - Zig: [`world.villages`](../zig/world.md#world.villages)
 
@@ -573,7 +577,7 @@ bool (*level_update_weather)(float rain_level, int32_t rain_time, float lightnin
 bool (*level_find_path)(PierActorId id, int32_t x, int32_t y, int32_t z, void* ctx, PierStrSink sink);
 ```
 
-SNBT {nodes:\[{x,y,z},…\], reached:1b/0b}. NULL on every current host: pathfinding is not implemented.
+Preview a route without moving the actor. SNBT {nodes:\[{x,y,z},…\], reached:1b/0b}; partial or empty routes report false in reached. The slot itself returns false for actors without navigation.
 
 - Call: `api->level_find_path(id, x, y, z, ctx, sink)`
 - Parameters:
@@ -597,23 +601,7 @@ SNBT {nodes:\[{x,y,z},…\], reached:1b/0b}. NULL on every current host: pathfin
 int32_t (*level_delete_chunk_keys)(int32_t dim, int32_t chunk_x, int32_t chunk_z);
 ```
 
-Delete every save-file key belonging to one chunk, so the engine regenerates it from the generator on next load.
-
-Restoring an area by writing every cell with `set_block` is the wrong approach: a 32x32 plot times the world height is hundreds of thousands of cells and as many FFI crossings, and it still misses things, because block entities, actors and pending ticks (redstone, crop growth) are not block data. After such a rewrite the chests are still there and the redstone is still running.
-
-Erasing the save keys has neither problem: one forEachKeyWithPrefix yields every key of the chunk (all tags, all subchunks, actors, block entities, pending ticks), one pass deletes them, and the engine regenerates from the generator on next load.
-
-Key shape: a BDS chunk key is prefixed with &lt;chunkX:i32 LE&gt;&lt;chunkZ:i32 LE&gt;, followed by &lt;dimension:i32 LE&gt; outside the overworld. After the prefix come a tag byte and a subchunk index, which this slot does not interpret; deleting everything with the prefix is exactly "everything in this chunk".
-
-The chunk must be unloaded. A loaded chunk has a LevelChunk in memory that the engine writes back on unload, recreating the deleted keys verbatim, so the deletion is silently undone. The caller is responsible for getting the chunk unloaded first (move players away, wait for it to leave tick range). This slot does not do that: deciding who is nearby and when unloading is acceptable needs the caller's domain knowledge, which this layer must not have.
-
-@return number of keys deleted; -1 if the save layer is unavailable. 0 is
-
-```text
-a normal result, meaning that chunk was never generated.
-```
-
-Pure append: `PIER_ABI_VERSION` is unchanged, `struct_size` is the gate.
+Delete the persisted keys of one unloaded chunk. Returns the number of deleted keys, zero for an absent chunk, or -1 if the chunk is loaded or storage is unavailable.
 
 - Call: `api->level_delete_chunk_keys(dim, chunk_x, chunk_z)`
 - Parameters:
@@ -667,13 +655,7 @@ Pure append: `PIER_ABI_VERSION` is unchanged, `struct_size` is the gate.
 int32_t (*level_chunk_keys)(int32_t dim, int32_t chunk_x, int32_t chunk_z, void* ctx, PierStrSink sink);
 ```
 
-List every save-file key belonging to one chunk. One callback per key.
-
-Listing and deleting are two slots: the host accumulates no container of keys across a call, so the caller keeps the keys it wants and deletes each through `level_delete_key`. A host-side string container held across the engine's virtual calls is the shape that corrupts the heap here.
-
-Keys are binary and contain 0 bytes, hence PierStr with an explicit length rather than a C string.
-
-@return how many keys were reported; -1 if the save layer is unavailable.
+Report each full binary save key for one chunk and dimension. The view is borrowed for the duration of the sink call. Returns the number of keys reported, or -1 if the save layer is unavailable.
 
 - Call: `api->level_chunk_keys(dim, chunk_x, chunk_z, ctx, sink)`
 - Parameters:
@@ -842,6 +824,431 @@ Reads one PIER\_WPROP\_\* value of dimension `dim` into \*out. Returns false, le
     - Rust: [`World::weather_value`](../rust/world.md#World.weather_value), [`World::rain_level`](../rust/world.md#World.rain_level), [`World::target_rain_level`](../rust/world.md#World.target_rain_level), [`World::lightning_level`](../rust/world.md#World.lightning_level), [`World::target_lightning_level`](../rust/world.md#World.target_lightning_level), [`World::fog_level`](../rust/world.md#World.fog_level) and more, 7 in all
     - Go: [`Raw.WorldGetNum`](../go/raw.md#Raw.WorldGetNum)
     - Zig: [`world.weatherValue`](../zig/world.md#world.weatherValue), [`world.rainLevel`](../zig/world.md#world.rainLevel), [`world.targetRainLevel`](../zig/world.md#world.targetRainLevel), [`world.lightningLevel`](../zig/world.md#world.lightningLevel), [`world.targetLightningLevel`](../zig/world.md#world.targetLightningLevel), [`world.fogLevel`](../zig/world.md#world.fogLevel) and more, 7 in all
+
+### `chunk_ticks` {#chunk_ticks}
+
+```c
+bool (*chunk_ticks)(int32_t dim, int32_t chunk_x, int32_t chunk_z, bool random, void* ctx, PierStrSink sink);
+```
+
+The next scheduled or random block ticks in a loaded chunk, in heap order, including removed entries. Each JSON entry has pos, block, due, priority and removed.
+
+- Call: `api->chunk_ticks(dim, chunk_x, chunk_z, random, ctx, sink)`
+- Parameters:
+    - dim : `int32_t`
+    - chunk_x : `int32_t`
+    - chunk_z : `int32_t`
+    - random : `bool`
+    - ctx : `void*`
+    - sink : `PierStrSink`
+- Return type: `bool`
+- Section of abi.h: Host information. Thread-safe.
+- Position in the table: slot 223, counting from 0
+- Callers in each binding:
+    - Rust: [`World::chunk_ticks`](../rust/world.md#World.chunk_ticks)
+    - Go: [`Raw.ChunkTicks`](../go/raw.md#Raw.ChunkTicks)
+
+### `chunk_structures` {#chunk_structures}
+
+```c
+bool (*chunk_structures)(int32_t dim, int32_t chunk_x, int32_t chunk_z, void* ctx, PierStrSink sink);
+```
+
+Structure spawn positions and structure-piece boxes in one loaded chunk. The JSON fields are `spawn_positions` and pieces. Box corners are inclusive block coordinates.
+
+- Call: `api->chunk_structures(dim, chunk_x, chunk_z, ctx, sink)`
+- Parameters:
+    - dim : `int32_t`
+    - chunk_x : `int32_t`
+    - chunk_z : `int32_t`
+    - ctx : `void*`
+    - sink : `PierStrSink`
+- Return type: `bool`
+- Section of abi.h: Host information. Thread-safe.
+- Position in the table: slot 224, counting from 0
+- Callers in each binding:
+    - Rust: [`World::chunk_structures`](../rust/world.md#World.chunk_structures)
+    - Go: [`Raw.ChunkStructures`](../go/raw.md#Raw.ChunkStructures)
+
+### `circuit_component` {#circuit_component}
+
+```c
+bool (*circuit_component)(int32_t dim, int32_t x, int32_t y, int32_t z, void* ctx, PierStrSink sink);
+```
+
+The live circuit component at a loaded block, or JSON null for no component. Includes its flags, upstream sources and associated positions.
+
+- Call: `api->circuit_component(dim, x, y, z, ctx, sink)`
+- Parameters:
+    - dim : `int32_t`
+    - x : `int32_t`
+    - y : `int32_t`
+    - z : `int32_t`
+    - ctx : `void*`
+    - sink : `PierStrSink`
+- Return type: `bool`
+- Section of abi.h: Host information. Thread-safe.
+- Position in the table: slot 225, counting from 0
+- Callers in each binding:
+    - Rust: [`World::circuit_component`](../rust/world.md#World.circuit_component)
+    - Go: [`Raw.CircuitComponent`](../go/raw.md#Raw.CircuitComponent)
+
+### `chunk_circuits` {#chunk_circuits}
+
+```c
+bool (*chunk_circuits)(int32_t dim, int32_t chunk_x, int32_t chunk_z, void* ctx, PierStrSink sink);
+```
+
+Block positions of the active redstone components in one loaded chunk.
+
+- Call: `api->chunk_circuits(dim, chunk_x, chunk_z, ctx, sink)`
+- Parameters:
+    - dim : `int32_t`
+    - chunk_x : `int32_t`
+    - chunk_z : `int32_t`
+    - ctx : `void*`
+    - sink : `PierStrSink`
+- Return type: `bool`
+- Section of abi.h: Host information. Thread-safe.
+- Position in the table: slot 226, counting from 0
+- Callers in each binding:
+    - Rust: [`World::chunk_circuits`](../rust/world.md#World.chunk_circuits)
+    - Go: [`Raw.ChunkCircuits`](../go/raw.md#Raw.ChunkCircuits)
+
+### `village_details` {#village_details}
+
+```c
+bool (*village_details)(int32_t dim, PierStr uuid, void* ctx, PierStrSink sink);
+```
+
+One village by UUID, or JSON null if it no longer exists. Contains `raid_bounds`, dwellers and `points_of_interest` including owner links.
+
+- Call: `api->village_details(dim, uuid, ctx, sink)`
+- Parameters:
+    - dim : `int32_t`
+    - uuid : `PierStr`
+    - ctx : `void*`
+    - sink : `PierStrSink`
+- Return type: `bool`
+- Section of abi.h: Host information. Thread-safe.
+- Position in the table: slot 227, counting from 0
+- Callers in each binding:
+    - Rust: [`World::village_details`](../rust/world.md#World.village_details)
+    - Go: [`Raw.VillageDetails`](../go/raw.md#Raw.VillageDetails)
+
+### `portal_records` {#portal_records}
+
+```c
+bool (*portal_records)(void* ctx, PierStrSink sink);
+```
+
+The portal manager records as an array of {dimension, pos, span, `x_step`, `z_step`}.
+
+- Call: `api->portal_records(ctx, sink)`
+- Parameters:
+    - ctx : `void*`
+    - sink : `PierStrSink`
+- Return type: `bool`
+- Section of abi.h: Host information. Thread-safe.
+- Position in the table: slot 228, counting from 0
+- Callers in each binding:
+    - Rust: [`World::portal_records`](../rust/world.md#World.portal_records)
+    - Go: [`Raw.PortalRecords`](../go/raw.md#Raw.PortalRecords)
+
+### `spawn_density` {#spawn_density}
+
+```c
+bool (*spawn_density)(int32_t dim, int32_t chunk_x, int32_t chunk_z, void* ctx, PierStrSink sink);
+```
+
+Refreshes natural spawning counters for a loaded chunk and sinks one JSON snapshot with surface and underground counts and caps.
+
+- Call: `api->spawn_density(dim, chunk_x, chunk_z, ctx, sink)`
+- Parameters:
+    - dim : `int32_t`
+    - chunk_x : `int32_t`
+    - chunk_z : `int32_t`
+    - ctx : `void*`
+    - sink : `PierStrSink`
+- Return type: `bool`
+- Section of abi.h: Host information. Thread-safe.
+- Position in the table: slot 234, counting from 0
+- Callers in each binding:
+    - Rust: [`World::spawn_density`](../rust/world.md#World.spawn_density)
+    - Go: [`Raw.SpawnDensity`](../go/raw.md#Raw.SpawnDensity)
+
+### `spawn_conditions` {#spawn_conditions}
+
+```c
+bool (*spawn_conditions)(int32_t dim, int32_t x, int32_t y, int32_t z, void* ctx, PierStrSink sink);
+```
+
+Evaluates biome spawn rules at this ground block. Sinks JSON null for a column without a matching spawn floor.
+
+- Call: `api->spawn_conditions(dim, x, y, z, ctx, sink)`
+- Parameters:
+    - dim : `int32_t`
+    - x : `int32_t`
+    - y : `int32_t`
+    - z : `int32_t`
+    - ctx : `void*`
+    - sink : `PierStrSink`
+- Return type: `bool`
+- Section of abi.h: Host information. Thread-safe.
+- Position in the table: slot 235, counting from 0
+- Callers in each binding:
+    - Rust: [`World::spawn_conditions`](../rust/world.md#World.spawn_conditions)
+    - Go: [`Raw.SpawnConditions`](../go/raw.md#Raw.SpawnConditions)
+
+### `spawn_set_density_caps` {#spawn_set_density_caps}
+
+```c
+bool (*spawn_set_density_caps)(int32_t dim, bool surface, const float* caps, size_t count);
+```
+
+Replaces the seven natural spawning caps for one side of a dimension. Fractional engine caps are preserved. Refused while a mod owns an override for this pool.
+
+- Call: `api->spawn_set_density_caps(dim, surface, caps, count)`
+- Parameters:
+    - dim : `int32_t`
+    - surface : `bool`
+    - caps : `const float*`
+    - count : `size_t`
+- Return type: `bool`
+- Section of abi.h: Host information. Thread-safe.
+- Position in the table: slot 236, counting from 0
+- Callers in each binding:
+    - Rust: [`World::set_spawn_density_caps`](../rust/world.md#World.set_spawn_density_caps)
+
+### `draw_geometry` {#draw_geometry}
+
+```c
+uint64_t (*draw_geometry)(PierModHandle mod, int32_t dim, PierStr shapes);
+```
+
+Creates a group from a JSON array of line, box, arrow, cylinder or text primitives. Zero indicates failure. The calling mod owns the group.
+
+- Call: `api->draw_geometry(mod, dim, shapes)`
+- Parameters:
+    - mod : `PierModHandle`
+    - dim : `int32_t`
+    - shapes : `PierStr`
+- Return type: `uint64_t`
+- Section of abi.h: Host information. Thread-safe.
+- Position in the table: slot 237, counting from 0
+- Callers in each binding:
+    - Rust: [`Drawing::new`](../rust/geometry.md#Drawing.new)
+    - Go: [`Raw.DrawGeometry`](../go/raw.md#Raw.DrawGeometry)
+
+### `remove_geometry` {#remove_geometry}
+
+```c
+bool (*remove_geometry)(PierModHandle mod, uint64_t id);
+```
+
+Removes a geometry group owned by the caller and all of its primitives. Remaining groups are removed on mod unload.
+
+- Call: `api->remove_geometry(mod, id)`
+- Parameters:
+    - mod : `PierModHandle`
+    - id : `uint64_t`
+- Return type: `bool`
+- Section of abi.h: Host information. Thread-safe.
+- Position in the table: slot 238, counting from 0
+- Callers in each binding:
+    - Rust: [`Drawing::remove`](../rust/geometry.md#Drawing.remove)
+    - Go: [`Raw.RemoveGeometry`](../go/raw.md#Raw.RemoveGeometry)
+
+### `decoration_watch` {#decoration_watch}
+
+```c
+bool (*decoration_watch)(PierModHandle mod, bool enable);
+```
+
+Starts or stops collecting completed Nether and End decoration passes for this mod. Worker threads only record owned data. Stopping discards unread passes.
+
+- Call: `api->decoration_watch(mod, enable)`
+- Parameters:
+    - mod : `PierModHandle`
+    - enable : `bool`
+- Return type: `bool`
+- Section of abi.h: Host information. Thread-safe.
+- Position in the table: slot 241, counting from 0
+- Callers in each binding:
+    - Rust: [`DecorationWatch::start`](../rust/world.md#DecorationWatch.start)
+    - Go: [`Raw.DecorationWatch`](../go/raw.md#Raw.DecorationWatch)
+
+### `decoration_take` {#decoration_take}
+
+```c
+bool (*decoration_take)(PierModHandle mod, void* ctx, PierStrSink sink);
+```
+
+Drains completed decoration batches as one JSON array on the server thread. Each includes dimension, chunk, saved neighbors and feature placements in order. After 4096 unread passes, a failed read discards the incomplete window and collection resumes.
+
+- Call: `api->decoration_take(mod, ctx, sink)`
+- Parameters:
+    - mod : `PierModHandle`
+    - ctx : `void*`
+    - sink : `PierStrSink`
+- Return type: `bool`
+- Section of abi.h: Host information. Thread-safe.
+- Position in the table: slot 242, counting from 0
+- Callers in each binding:
+    - Rust: [`DecorationWatch::take`](../rust/world.md#DecorationWatch.take)
+    - Go: [`Raw.DecorationTake`](../go/raw.md#Raw.DecorationTake)
+
+### `chunk_saved` {#chunk_saved}
+
+```c
+bool (*chunk_saved)(int32_t dim, int32_t chunk_x, int32_t chunk_z, bool* saved);
+```
+
+Reads the storage-backed saved flag without loading or generating the chunk.
+
+- Call: `api->chunk_saved(dim, chunk_x, chunk_z, saved)`
+- Parameters:
+    - dim : `int32_t`
+    - chunk_x : `int32_t`
+    - chunk_z : `int32_t`
+    - saved : `bool*`
+- Return type: `bool`
+- Section of abi.h: Host information. Thread-safe.
+- Position in the table: slot 243, counting from 0
+- Callers in each binding:
+    - Rust: [`World::is_chunk_saved`](../rust/world.md#World.is_chunk_saved)
+    - Go: [`Raw.ChunkSaved`](../go/raw.md#Raw.ChunkSaved)
+
+### `spawn_cluster` {#spawn_cluster}
+
+```c
+bool (*spawn_cluster)(int32_t dim, int32_t x, int32_t y, int32_t z, uint32_t global_cap, void* ctx, PierStrSink sink);
+```
+
+Attempts an explicit natural herd at or below a loaded block. Applies biome, herd and density rules without the natural player-distance exclusion. Returns the identifiers of spawned mobs.
+
+- Call: `api->spawn_cluster(dim, x, y, z, global_cap, ctx, sink)`
+- Parameters:
+    - dim : `int32_t`
+    - x : `int32_t`
+    - y : `int32_t`
+    - z : `int32_t`
+    - global_cap : `uint32_t`
+    - ctx : `void*`
+    - sink : `PierStrSink`
+- Return type: `bool`
+- Section of abi.h: Host information. Thread-safe.
+- Position in the table: slot 248, counting from 0
+- Callers in each binding:
+    - Rust: [`World::spawn_cluster`](../rust/world.md#World.spawn_cluster)
+    - Go: [`Raw.SpawnCluster`](../go/raw.md#Raw.SpawnCluster)
+
+### `spawn_set_global_cap` {#spawn_set_global_cap}
+
+```c
+bool (*spawn_set_global_cap)(PierModHandle mod, int32_t cap);
+```
+
+Overrides the natural global spawning limit after each mob-count update. Pass -1 or unload the owner to restore the vanilla budget.
+
+- Call: `api->spawn_set_global_cap(mod, cap)`
+- Parameters:
+    - mod : `PierModHandle`
+    - cap : `int32_t`
+- Return type: `bool`
+- Section of abi.h: Host information. Thread-safe.
+- Position in the table: slot 249, counting from 0
+- Callers in each binding:
+    - Rust: [`World::set_global_spawn_cap`](../rust/world.md#World.set_global_spawn_cap)
+    - Go: [`Raw.SpawnSetGlobalCap`](../go/raw.md#Raw.SpawnSetGlobalCap)
+
+### `spawn_natural_mob` {#spawn_natural_mob}
+
+```c
+bool (*spawn_natural_mob)(int32_t dim, PierStr type_name, int32_t x, int32_t y, int32_t z, PierActorId* out);
+```
+
+Spawns one mob above a loaded floor position with the natural-spawn flag. The engine's aquatic spawn pools use the block corner. Other pools use a 0.49 offset on X and Z. Returns the new actor ID through out or false if the mob cannot be created.
+
+- Call: `api->spawn_natural_mob(dim, type_name, x, y, z, out)`
+- Parameters:
+    - dim : `int32_t`
+    - type_name : `PierStr`
+    - x : `int32_t`
+    - y : `int32_t`
+    - z : `int32_t`
+    - out : `PierActorId*`
+- Return type: `bool`
+- Section of abi.h: Host information. Thread-safe.
+- Position in the table: slot 252, counting from 0
+- Callers in each binding:
+    - Rust: [`World::spawn_natural_mob`](../rust/world.md#World.spawn_natural_mob)
+    - Go: [`Raw.SpawnNaturalMob`](../go/raw.md#Raw.SpawnNaturalMob)
+
+### `spawn_override_caps` {#spawn_override_caps}
+
+```c
+bool (*spawn_override_caps)(PierModHandle mod, int32_t dim, bool surface, uint32_t mask, float const* caps);
+```
+
+Applies selected entries of a seven-float spawning pool on dimension initialization and immediately if already loaded. Each bit selects one category. A zero mask restores the original caps, as does unloading the owning mod. A different owner is refused.
+
+- Call: `api->spawn_override_caps(mod, dim, surface, mask, caps)`
+- Parameters:
+    - mod : `PierModHandle`
+    - dim : `int32_t`
+    - surface : `bool`
+    - mask : `uint32_t`
+    - caps : `float const*`
+- Return type: `bool`
+- Section of abi.h: Host information. Thread-safe.
+- Position in the table: slot 253, counting from 0
+- Callers in each binding:
+    - Rust: [`World::override_spawn_caps`](../rust/world.md#World.override_spawn_caps)
+
+### `block_entities_in_box` {#block_entities_in_box}
+
+```c
+bool (*block_entities_in_box)(int32_t dim, double min_x, double min_y, double min_z, double max_x, double max_y, double max_z, void* ctx, PierStrSink sink);
+```
+
+Lists the \[x,y,z\] positions returned by the block source for a world-space search box. The engine can include positions outside the box from the same chunks. Its order is kept and preserved entities are excluded. The synchronous sink receives an array, empty for no matches. Returns false for an unloaded dimension, invalid bounds or an absent sink.
+
+- Call: `api->block_entities_in_box(dim, min_x, min_y, min_z, max_x, max_y, max_z, ctx, sink)`
+- Parameters:
+    - dim : `int32_t`
+    - min_x : `double`
+    - min_y : `double`
+    - min_z : `double`
+    - max_x : `double`
+    - max_y : `double`
+    - max_z : `double`
+    - ctx : `void*`
+    - sink : `PierStrSink`
+- Return type: `bool`
+- Section of abi.h: Host information. Thread-safe.
+- Position in the table: slot 257, counting from 0
+- Callers in each binding:
+    - Rust: [`World::block_entities_in`](../rust/world.md#World.block_entities_in)
+    - Go: [`Raw.BlockEntitiesInBox`](../go/raw.md#Raw.BlockEntitiesInBox)
+
+### `decoration_watch_all` {#decoration_watch_all}
+
+```c
+bool (*decoration_watch_all)(PierModHandle mod);
+```
+
+Collects every completed decoration pass for this mod until drained or stopped. Retained memory grows with pending passes. Read them with `decoration_take` and stop with `decoration_watch`(mod, false). Returns false if this mod already has a watch.
+
+- Call: `api->decoration_watch_all(mod)`
+- Parameters:
+    - mod : `PierModHandle`
+- Return type: `bool`
+- Section of abi.h: Host information. Thread-safe.
+- Position in the table: slot 260, counting from 0
+- Callers in each binding:
+    - Rust: [`DecorationWatch::start_lossless`](../rust/world.md#DecorationWatch.start_lossless)
+    - Go: [`Raw.DecorationWatchAll`](../go/raw.md#Raw.DecorationWatchAll)
 
 ## `PierWorldNumProp` {#PierWorldNumProp}
 

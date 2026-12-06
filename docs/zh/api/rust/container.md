@@ -1,4 +1,4 @@
-# levilamina::container · 容器
+# levilamina::game::container · 容器
 
 容器：玩家身上的四个，加上世界里某个坐标处的那一个。
 
@@ -53,6 +53,8 @@ pub fn block(dim: i32, x: i32, y: i32, z: i32) -> Container
 ```rust
 pub fn kind(&self) -> ContainerKind
 ```
+
+返回此句柄所指容器的种类。
 
 - 返回值类型：`ContainerKind`
 
@@ -154,6 +156,8 @@ pub fn remove_item(&self, slot: i32, count: i32) -> Result<()>
 pub fn clear(&self) -> Result<()>
 ```
 
+清空容器的全部物品。对于玩家的容器，清空后调用 [`Container::refresh`](container.md#Container.refresh) 可将新内容同步给客户端。
+
 - 返回值类型：`Result<()>`
 - 对应槽位：[`container_clear`](../cpp/item.md#container_clear)
 
@@ -174,9 +178,13 @@ pub fn refresh(&self) -> Result<()>
 
 ```rust
 pub enum ContainerKind {
+        /// The player's main inventory.
         Inventory = 0,
+        /// The player's ender chest storage.
         EnderChest = 1,
+        /// The player's armor slots.
         Armor = 2,
+        /// The player's off-hand slot.
         OffHand = 3,
         /// A container at a coordinate in the world: a chest, a hopper, a furnace.
         Block = 4,
@@ -192,6 +200,8 @@ pub enum ContainerKind {
 ```rust
 pub fn as_i32(self) -> i32
 ```
+
+返回 Pier ABI 使用的数值类型标记。
 
 - 返回值类型：`i32`
 

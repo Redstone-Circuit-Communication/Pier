@@ -2,7 +2,7 @@
 
 ```rust
 use levilamina::prelude::*;
-use levilamina::event;
+use levilamina::plugin::event;
 
 let listener = event::subscribe(names::PLAYER_CHAT, |ev| {
     let Ok(message) = ev.str_at("message") else { return };
@@ -14,8 +14,8 @@ Hold the returned `Listener`; dropping it unsubscribes.
 
 ## Use the constants, not literals
 
-`event::subscribe` takes a string, and a misspelled id **subscribes successfully and then
-never fires**. The `names` module turns that into a compile error:
+`event::subscribe` returns an error for an unknown or ambiguous ID. The `names` module
+catches typos in known names at compile time:
 
 ```rust
 event::subscribe(names::PLAYER_CHAT, ...)     // good
@@ -38,6 +38,22 @@ an explosion, liquid flowing across a boundary, a piston reaching into a neighbo
 plot, two chests pairing across one.
 
 `names::ALL_SYNTHETIC` is the full list, which makes a startup self-check easy.
+
+For events specific to iListenAttentively, enable `ila` and take a snapshot after server
+startup. The same snapshot can serve multiple subscriptions. Refresh it after a mod reload.
+
+```rust
+use levilamina::{integrations::ila, prelude::*};
+
+fn listen() -> Result<Option<Listener>> {
+    ila::events()?.subscribe_if_present("ila::mc::RedstoneUpdateBeforeEvent", Priority::Normal, |ev| {
+        Logger::get().info(ev.id());
+    })
+}
+```
+
+`Ok(None)` means the snapshot did not contain that ID; it does not produce a warning.
+Keep the returned listener. Use `names::REDSTONE_UPDATE` instead for the portable Pier event.
 
 ## Reading a payload
 

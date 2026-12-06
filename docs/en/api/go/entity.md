@@ -745,9 +745,7 @@ IsFrozen reads `PIER_APROP_IS_FROZEN`: (G) `Actor::isFrozen`
 func (e Entity) IsInLove() (bool, error)
 ```
 
-IsInLove reads `PIER_APROP_IS_IN_LOVE`: (G) unsupported since BDS 1.26.40: `Actor::isInLove` is gone
-
-The host answers no on every current engine version: (G) unsupported since BDS 1.26.40: `Actor::isInLove` is gone
+IsInLove reads `PIER_APROP_IS_IN_LOVE`: (G) `Actor::isInLove`
 
 - Return type: `(bool, error)`
 - Slots: [`actor_get_num`](../cpp/entity.md#actor_get_num)
@@ -884,6 +882,17 @@ CanFly reads `PIER_APROP_CAN_FLY`: `Actor::canFly`
 - Return type: `(bool, error)`
 - Slots: [`actor_get_num`](../cpp/entity.md#actor_get_num)
 
+### `Entity.IsSurfaceMob` {#Entity.IsSurfaceMob}
+
+```go
+func (e Entity) IsSurfaceMob() (bool, error)
+```
+
+IsSurfaceMob reads `PIER_APROP_IS_SURFACE_MOB`: Surface classification recorded by the spawner.
+
+- Return type: `(bool, error)`
+- Slots: [`actor_get_num`](../cpp/entity.md#actor_get_num)
+
 ### `Entity.TypeName` {#Entity.TypeName}
 
 ```go
@@ -912,7 +921,7 @@ NameTag reads `PIER_ASTR_NAME_TAG`: `Actor::getNameTag`
 func (e Entity) ScoreTag() (string, error)
 ```
 
-ScoreTag reads `PIER_ASTR_SCORE_TAG`: `Actor::getScoreTag`
+ScoreTag reads `PIER_ASTR_SCORE_TAG`: Only actors with synchronized Score data.
 
 - Return type: `(string, error)`
 - Slots: [`actor_get_str`](../cpp/entity.md#actor_get_str)
@@ -1442,7 +1451,7 @@ The output, when the verb has one, is returned; abi.h names each argument.
 func (e Entity) SetScoreTag(sarg string, a, b, c float64) (string, error)
 ```
 
-SetScoreTag runs `PIER_AACT_SET_SCORE_TAG`: sarg=text `Actor::setScoreTag`
+SetScoreTag runs `PIER_AACT_SET_SCORE_TAG`: sarg=text; fails if the actor has no Score field
 
 The output, when the verb has one, is returned; abi.h names each argument.
 
@@ -1806,7 +1815,7 @@ The equipment slots of EquippedItem and SetEquippedItem.
 | <span id="APropIsInSnow"></span>`APropIsInSnow` | `42` | APropIsInSnow is `PIER_APROP_IS_IN_SNOW`: (G) `Actor::isInSnow` |
 | <span id="APropIsInThunderstorm"></span>`APropIsInThunderstorm` | `43` | APropIsInThunderstorm is `PIER_APROP_IS_IN_THUNDERSTORM`: (G) `Actor::isInThunderstorm` |
 | <span id="APropIsFrozen"></span>`APropIsFrozen` | `44` | APropIsFrozen is `PIER_APROP_IS_FROZEN`: (G) `Actor::isFrozen` |
-| <span id="APropIsInLove"></span>`APropIsInLove` | `45` | **the current engine version gives no value for this constant**: APropIsInLove is `PIER_APROP_IS_IN_LOVE`: (G) unsupported since BDS 1.26.40: `Actor::isInLove` is gone |
+| <span id="APropIsInLove"></span>`APropIsInLove` | `45` | APropIsInLove is `PIER_APROP_IS_IN_LOVE`: (G) `Actor::isInLove` |
 | <span id="APropDeathTime"></span>`APropDeathTime` | `46` | APropDeathTime is `PIER_APROP_DEATH_TIME`: (G) `Actor::getDeathTime` |
 | <span id="APropHasPassenger"></span>`APropHasPassenger` | `47` | APropHasPassenger is `PIER_APROP_HAS_PASSENGER`: (G) `Actor::hasPassenger` |
 | <span id="APropIsSprinting"></span>`APropIsSprinting` | `48` | APropIsSprinting is `PIER_APROP_IS_SPRINTING`: `Actor::isSprinting` |
@@ -1819,6 +1828,7 @@ The equipment slots of EquippedItem and SetEquippedItem.
 | <span id="APropIsSimulatedPlayer"></span>`APropIsSimulatedPlayer` | `55` | APropIsSimulatedPlayer is `PIER_APROP_IS_SIMULATED_PLAYER`: `Actor::isSimulatedPlayer` |
 | <span id="APropEntityType"></span>`APropEntityType` | `56` | APropEntityType is `PIER_APROP_ENTITY_TYPE`: `Actor::getEntityTypeId`, the bits of an entity entry of `registry_list` |
 | <span id="APropCanFly"></span>`APropCanFly` | `57` | APropCanFly is `PIER_APROP_CAN_FLY`: `Actor::canFly` |
+| <span id="APropIsSurfaceMob"></span>`APropIsSurfaceMob` | `58` | APropIsSurfaceMob is `PIER_APROP_IS_SURFACE_MOB`: Surface classification recorded by the spawner. |
 
 ## `AStr*` {#AStr}
 
@@ -1826,7 +1836,7 @@ The equipment slots of EquippedItem and SetEquippedItem.
 |---|---|---|
 | <span id="AStrTypeName"></span>`AStrTypeName` | `0` | AStrTypeName is `PIER_ASTR_TYPE_NAME`: `Actor::getTypeName` |
 | <span id="AStrNameTag"></span>`AStrNameTag` | `1` | AStrNameTag is `PIER_ASTR_NAME_TAG`: `Actor::getNameTag` |
-| <span id="AStrScoreTag"></span>`AStrScoreTag` | `2` | AStrScoreTag is `PIER_ASTR_SCORE_TAG`: `Actor::getScoreTag` |
+| <span id="AStrScoreTag"></span>`AStrScoreTag` | `2` | AStrScoreTag is `PIER_ASTR_SCORE_TAG`: Only actors with synchronized Score data. |
 | <span id="AStrFilteredName"></span>`AStrFilteredName` | `3` | AStrFilteredName is `PIER_ASTR_FILTERED_NAME`: `Actor::getFilteredNameTag` |
 | <span id="AStrTags"></span>`AStrTags` | `4` | AStrTags is `PIER_ASTR_TAGS`: `Actor::getTags` as a JSON array of strings |
 | <span id="AStrOwnerId"></span>`AStrOwnerId` | `5` | AStrOwnerId is `PIER_ASTR_OWNER_ID`: `Actor::getOwnerId` as a decimal actor id, -1 when it has none |
@@ -1862,7 +1872,7 @@ The equipment slots of EquippedItem and SetEquippedItem.
 | <span id="AActStopFire"></span>`AActStopFire` | `24` | AActStopFire is `PIER_AACT_STOP_FIRE`: `Actor::extinguishFire` |
 | <span id="AActSetVelocity"></span>`AActSetVelocity` | `25` | AActSetVelocity is `PIER_AACT_SET_VELOCITY`: a,b,c=vel `Actor::setVelocity` |
 | <span id="AActApplyImpulse"></span>`AActApplyImpulse` | `26` | AActApplyImpulse is `PIER_AACT_APPLY_IMPULSE`: a,b,c=impulse `Actor::applyImpulse` |
-| <span id="AActSetScoreTag"></span>`AActSetScoreTag` | `27` | AActSetScoreTag is `PIER_AACT_SET_SCORE_TAG`: sarg=text `Actor::setScoreTag` |
+| <span id="AActSetScoreTag"></span>`AActSetScoreTag` | `27` | AActSetScoreTag is `PIER_AACT_SET_SCORE_TAG`: sarg=text; fails if the actor has no Score field |
 | <span id="AActSetSkinId"></span>`AActSetSkinId` | `28` | AActSetSkinId is `PIER_AACT_SET_SKIN_ID`: a=skin id `Actor::setSkinID` |
 | <span id="AActSetStrength"></span>`AActSetStrength` | `29` | AActSetStrength is `PIER_AACT_SET_STRENGTH`: a=strength `Actor::setStrength` |
 | <span id="AActRemoveAllPassengers"></span>`AActRemoveAllPassengers` | `30` | AActRemoveAllPassengers is `PIER_AACT_REMOVE_ALL_PASSENGERS`: `Actor::removeAllPassengers` |

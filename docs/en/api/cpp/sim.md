@@ -27,7 +27,7 @@ bool (*sim_spawn)(PierStr name, int32_t dimension, double x, double y, double z)
 - Section of abi.h: §I NBT binary, KvDb (thread-safe), system & server info
 - Position in the table: slot 85, counting from 0
 - Callers in each binding:
-    - Rust: [`sim::spawn`](../rust/sim.md#fn.spawn)
+    - Rust: [`game::simulation::spawn`](../rust/sim.md#fn.spawn)
     - Go: [`SimSpawn`](../go/sim.md#SimSpawn), [`Raw.SimSpawn`](../go/raw.md#Raw.SimSpawn)
     - Zig: [`sim.SimPlayer.spawn`](../zig/sim.md#sim.SimPlayer.spawn)
 
@@ -50,7 +50,7 @@ bool (*sim_do)(PierPlayerSel sel, PierStr action, PierStr args_snbt);
 - Section of abi.h: §I NBT binary, KvDb (thread-safe), system & server info
 - Position in the table: slot 86, counting from 0
 - Callers in each binding:
-    - Rust: [`SimPlayer::act`](../rust/sim.md#SimPlayer.act), [`SimPlayer::despawn`](../rust/sim.md#SimPlayer.despawn), [`SimPlayer::stop`](../rust/sim.md#SimPlayer.stop), [`SimPlayer::jump`](../rust/sim.md#SimPlayer.jump), [`SimPlayer::attack`](../rust/sim.md#SimPlayer.attack), [`SimPlayer::interact`](../rust/sim.md#SimPlayer.interact) and more, 19 in all
+    - Rust: [`SimPlayer::act`](../rust/sim.md#SimPlayer.act), [`SimPlayer::despawn`](../rust/sim.md#SimPlayer.despawn), [`SimPlayer::stop`](../rust/sim.md#SimPlayer.stop), [`SimPlayer::jump`](../rust/sim.md#SimPlayer.jump), [`SimPlayer::attack`](../rust/sim.md#SimPlayer.attack), [`SimPlayer::interact`](../rust/sim.md#SimPlayer.interact) and more, 20 in all
     - Go: [`SimDo`](../go/sim.md#SimDo), [`Raw.SimDo`](../go/raw.md#Raw.SimDo)
     - Zig: [`sim.SimPlayer.act`](../zig/sim.md#sim.SimPlayer.act), [`sim.SimPlayer.despawn`](../zig/sim.md#sim.SimPlayer.despawn), [`sim.SimPlayer.stop`](../zig/sim.md#sim.SimPlayer.stop), [`sim.SimPlayer.jump`](../zig/sim.md#sim.SimPlayer.jump), [`sim.SimPlayer.attack`](../zig/sim.md#sim.SimPlayer.attack), [`sim.SimPlayer.interact`](../zig/sim.md#sim.SimPlayer.interact) and more, 19 in all
 
@@ -96,6 +96,6 @@ Enumerate the names of all live simulated players (sink receives each name). Reb
 - Section of abi.h: §I NBT binary, KvDb (thread-safe), system & server info
 - Position in the table: slot 88, counting from 0
 - Callers in each binding:
-    - Rust: [`sim::try_list`](../rust/sim.md#fn.try_list), [`sim::list`](../rust/sim.md#fn.list)
+    - Rust: [`game::simulation::try_list`](../rust/sim.md#fn.try_list), [`game::simulation::list`](../rust/sim.md#fn.list)
     - Go: [`SimList`](../go/sim.md#SimList), [`Raw.SimList`](../go/raw.md#Raw.SimList)
     - Zig: [`sim.list`](../zig/sim.md#sim.list)

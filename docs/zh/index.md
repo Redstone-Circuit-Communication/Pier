@@ -20,7 +20,7 @@ hide:
 
 ```rust title="src/lib.rs"
 use levilamina::prelude::*;
-use levilamina::event::{self, names};
+use levilamina::plugin::event::{self, names};
 
 struct Hello {
     join: Option<Listener>,

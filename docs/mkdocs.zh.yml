@@ -141,32 +141,40 @@ nav:
       - "Rust":
           - api/rust/index.md
           - "crate 根": api/rust/root.md
-          - "玩家": api/rust/player.md
-          - "实体": api/rust/entity.md
-          - "世界": api/rust/world.md
-          - "方块": api/rust/block.md
-          - "物品": api/rust/item.md
-          - "容器": api/rust/container.md
-          - "事件": api/rust/event.md
-          - "事件名": api/rust/event-names.md
-          - "命令": api/rust/command.md
-          - "表单": api/rust/gui.md
-          - "计分板": api/rust/scoreboard.md
-          - "数据包": api/rust/packet.md
-          - "服务器": api/rust/server.md
-          - "宿主与任务": api/rust/host.md
-          - "事件总线": api/rust/bus.md
-          - "服务": api/rust/service.md
-          - "快速通道": api/rust/lane.md
-          - "键值数据库": api/rust/kvdb.md
-          - "经济": api/rust/money.md
-          - "NBT": api/rust/nbt.md
-          - "模拟玩家": api/rust/sim.md
-          - "自定义维度": api/rust/dimensions.md
-          - "客户端": api/rust/client.md
-          - "原生逃生口": api/rust/native.md
-          - "注册表": api/rust/registry.md
-          - "通用类型": api/rust/types.md
+          - "共享数据": api/rust/data.md
+          - "游戏世界": api/rust/game.md
+          - "game::engine · 引擎介入点": api/rust/engine.md
+          - "模组集成": api/rust/integrations.md
+          - "插件功能": api/rust/plugin.md
+          - "生命周期与宿主": api/rust/runtime.md
+          - "game::player · 玩家": api/rust/player.md
+          - "game::entity · 实体": api/rust/entity.md
+          - "game::world · 世界": api/rust/world.md
+          - "game::block · 方块": api/rust/block.md
+          - "game::item · 物品": api/rust/item.md
+          - "game::container · 容器": api/rust/container.md
+          - "plugin::event · 事件": api/rust/event.md
+          - "plugin::event::names · 事件名": api/rust/event-names.md
+          - "plugin::command · 命令": api/rust/command.md
+          - "plugin::gui · 表单": api/rust/gui.md
+          - "game::scoreboard · 计分板": api/rust/scoreboard.md
+          - "plugin::packet · 数据包": api/rust/packet.md
+          - "runtime::server · 服务器": api/rust/server.md
+          - "runtime::Host · 宿主与任务": api/rust/host.md
+          - "integrations::bus · 事件总线": api/rust/bus.md
+          - "integrations::service · 服务": api/rust/service.md
+          - "integrations::lane · 快速通道": api/rust/lane.md
+          - "integrations::kvdb · 键值数据库": api/rust/kvdb.md
+          - "integrations::money · 经济": api/rust/money.md
+          - "integrations::geometry · 绘图": api/rust/geometry.md
+          - "integrations::ila · ILA 事件": api/rust/ila.md
+          - "data::nbt · NBT": api/rust/nbt.md
+          - "game::simulation · 模拟玩家": api/rust/sim.md
+          - "game::dimensions · 自定义维度": api/rust/dimensions.md
+          - "plugin::client · 客户端": api/rust/client.md
+          - "integrations::native · 原生逃生口": api/rust/native.md
+          - "game::registry · 注册表": api/rust/registry.md
+          - "data::types · 通用类型": api/rust/types.md
       - "Go":
           - api/go/index.md
           - "核心": api/go/core.md

@@ -165,7 +165,7 @@ pub fn isContainer(self: BlockAt) core.Error!bool
 pub fn isDoor(self: BlockAt) core.Error!bool
 ```
 
-`PIER_BPROP_IS_DOOR`：从 BDS 1.26.40 起不再支持：`BlockType::isDoorBlock` 已被移除
+`PIER_BPROP_IS_DOOR`：读取 `BlockProperty::Door` 方块属性。
 
 - 返回值类型：`core.Error!bool`
 - 对应槽位：[`block_get_num`](../cpp/block.md#block_get_num)
@@ -209,7 +209,7 @@ pub fn isSlab(self: BlockAt) core.Error!bool
 pub fn isStair(self: BlockAt) core.Error!bool
 ```
 
-`PIER_BPROP_IS_STAIR`：从 BDS 1.26.40 起不再支持：`BlockType::isStairBlock` 已被移除
+`PIER_BPROP_IS_STAIR`：读取 `BlockProperty::Stair` 方块属性。
 
 - 返回值类型：`core.Error!bool`
 - 对应槽位：[`block_get_num`](../cpp/block.md#block_get_num)
@@ -401,6 +401,50 @@ pub fn mapColor(self: BlockAt) core.Error!f64
 - 返回值类型：`core.Error!f64`
 - 对应槽位：[`block_get_num`](../cpp/block.md#block_get_num)
 
+### `BlockAt.supportsTop` {#BlockAt.supportsTop}
+
+```zig
+pub fn supportsTop(self: BlockAt) core.Error!f64
+```
+
+`PIER_BPROP_SUPPORTS_TOP`：顶面能否满足任意类型的方块支撑要求。
+
+- 返回值类型：`core.Error!f64`
+- 对应槽位：[`block_get_num`](../cpp/block.md#block_get_num)
+
+### `BlockAt.networkId` {#BlockAt.networkId}
+
+```zig
+pub fn networkId(self: BlockAt) core.Error!f64
+```
+
+`PIER_BPROP_NETWORK_ID`：当前方块状态组合的无符号网络 ID。
+
+- 返回值类型：`core.Error!f64`
+- 对应槽位：[`block_get_num`](../cpp/block.md#block_get_num)
+
+### `BlockAt.rawBrightness` {#BlockAt.rawBrightness}
+
+```zig
+pub fn rawBrightness(self: BlockAt) core.Error!f64
+```
+
+`PIER_BPROP_RAW_BRIGHTNESS`：计入当前天空变暗效果后的方块位置亮度。
+
+- 返回值类型：`core.Error!f64`
+- 对应槽位：[`block_get_num`](../cpp/block.md#block_get_num)
+
+### `BlockAt.hasComparatorSignal` {#BlockAt.hasComparatorSignal}
+
+```zig
+pub fn hasComparatorSignal(self: BlockAt) core.Error!bool
+```
+
+`PIER_BPROP_HAS_COMPARATOR_SIGNAL`：该方块是否向比较器提供输出。
+
+- 返回值类型：`core.Error!bool`
+- 对应槽位：[`block_get_num`](../cpp/block.md#block_get_num)
+
 ### `BlockAt.typeName` {#BlockAt.typeName}
 
 ```zig
@@ -572,7 +616,7 @@ pub fn popResource(self: BlockAt, allocator: std.mem.Allocator, s_arg: []const u
 pub fn asItem(self: BlockAt, allocator: std.mem.Allocator, s_arg: []const u8) core.Error![]u8
 ```
 
-`PIER_BACT_AS_ITEM`：输出物品 SNBT，调用 `Block::asItemInstance`
+`PIER_BACT_AS_ITEM`：物品的 SNBT。sarg 设为 without_data 可省略方块实体数据。
 
 这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
 

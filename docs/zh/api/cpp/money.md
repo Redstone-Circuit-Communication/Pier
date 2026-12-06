@@ -27,7 +27,7 @@ int64_t (*get_money)(PierStr xuid);
 - 所在分节：经济（追加）（`Money (appended)`）
 - 表内序号：第 92 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`money::balance`](../rust/money.md#fn.balance)
+    - Rust：[`integrations::money::balance`](../rust/money.md#fn.balance)
     - Go：[`Money`](../go/money.md#Money)、[`Raw.GetMoney`](../go/raw.md#Raw.GetMoney)
     - Zig：[`money.balance`](../zig/money.md#money.balance)
 
@@ -47,7 +47,7 @@ bool (*set_money)(PierStr xuid, int64_t money);
 - 所在分节：经济（追加）（`Money (appended)`）
 - 表内序号：第 93 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`money::set`](../rust/money.md#fn.set)
+    - Rust：[`integrations::money::set`](../rust/money.md#fn.set)
     - Go：[`SetMoney`](../go/money.md#SetMoney)、[`Raw.SetMoney`](../go/raw.md#Raw.SetMoney)
     - Zig：[`money.set`](../zig/money.md#money.set)
 
@@ -65,7 +65,7 @@ bool (*add_money)(PierStr xuid, int64_t money);
 - 所在分节：经济（追加）（`Money (appended)`）
 - 表内序号：第 94 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`money::add`](../rust/money.md#fn.add)
+    - Rust：[`integrations::money::add`](../rust/money.md#fn.add)
     - Go：[`AddMoney`](../go/money.md#AddMoney)、[`Raw.AddMoney`](../go/raw.md#Raw.AddMoney)
     - Zig：[`money.add`](../zig/money.md#money.add)
 
@@ -83,7 +83,7 @@ bool (*reduce_money)(PierStr xuid, int64_t money);
 - 所在分节：经济（追加）（`Money (appended)`）
 - 表内序号：第 95 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`money::reduce`](../rust/money.md#fn.reduce)
+    - Rust：[`integrations::money::reduce`](../rust/money.md#fn.reduce)
     - Go：[`ReduceMoney`](../go/money.md#ReduceMoney)、[`Raw.ReduceMoney`](../go/raw.md#Raw.ReduceMoney)
     - Zig：[`money.reduce`](../zig/money.md#money.reduce)
 
@@ -105,7 +105,7 @@ bool (*trans_money)(PierStr from, PierStr to, int64_t val, PierStr note);
 - 所在分节：经济（追加）（`Money (appended)`）
 - 表内序号：第 96 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`money::transfer`](../rust/money.md#fn.transfer)
+    - Rust：[`integrations::money::transfer`](../rust/money.md#fn.transfer)
     - Go：[`TransferMoney`](../go/money.md#TransferMoney)、[`Raw.TransMoney`](../go/raw.md#Raw.TransMoney)
     - Zig：[`money.transfer`](../zig/money.md#money.transfer)
 
@@ -124,7 +124,7 @@ void (*money_get_hist)(PierStr xuid, int32_t timediff, void* ctx, PierStrSink si
 - 所在分节：经济（追加）（`Money (appended)`）
 - 表内序号：第 97 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`money::try_history`](../rust/money.md#fn.try_history)、[`money::history`](../rust/money.md#fn.history)
+    - Rust：[`integrations::money::try_history`](../rust/money.md#fn.try_history)、[`integrations::money::history`](../rust/money.md#fn.history)
     - Go：[`MoneyHistory`](../go/money.md#MoneyHistory)、[`Raw.MoneyGetHist`](../go/raw.md#Raw.MoneyGetHist)
     - Zig：[`money.history`](../zig/money.md#money.history)
 
@@ -140,7 +140,7 @@ void (*money_clear_hist)(int32_t difftime);
 - 所在分节：经济（追加）（`Money (appended)`）
 - 表内序号：第 98 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`money::try_clear_history`](../rust/money.md#fn.try_clear_history)、[`money::clear_history`](../rust/money.md#fn.clear_history)
+    - Rust：[`integrations::money::try_clear_history`](../rust/money.md#fn.try_clear_history)、[`integrations::money::clear_history`](../rust/money.md#fn.clear_history)
     - Go：[`ClearMoneyHistory`](../go/money.md#ClearMoneyHistory)、[`Raw.MoneyClearHist`](../go/raw.md#Raw.MoneyClearHist)
     - Zig：[`money.clearHistory`](../zig/money.md#money.clearHistory)
 
@@ -158,7 +158,7 @@ void (*money_listen_before_event)(PierMoneyCb callback);
 - 所在分节：经济（追加）（`Money (appended)`）
 - 表内序号：第 99 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`money::on_before`](../rust/money.md#fn.on_before)、[`money::on_before_with`](../rust/money.md#fn.on_before_with)
+    - Rust：[`integrations::money::on_before`](../rust/money.md#fn.on_before)、[`integrations::money::on_before_with`](../rust/money.md#fn.on_before_with)
     - Go：[`OnMoneyBefore`](../go/money.md#OnMoneyBefore)
     - Zig：[`money.onBefore`](../zig/money.md#money.onBefore)
 
@@ -176,7 +176,7 @@ void (*money_listen_after_event)(PierMoneyCb callback);
 - 所在分节：经济（追加）（`Money (appended)`）
 - 表内序号：第 100 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`money::on_after`](../rust/money.md#fn.on_after)、[`money::on_after_with`](../rust/money.md#fn.on_after_with)
+    - Rust：[`integrations::money::on_after`](../rust/money.md#fn.on_after)、[`integrations::money::on_after_with`](../rust/money.md#fn.on_after_with)
     - Go：[`OnMoneyAfter`](../go/money.md#OnMoneyAfter)
     - Zig：[`money.onAfter`](../zig/money.md#money.onAfter)
 
@@ -194,7 +194,7 @@ void (*money_ranking)(uint16_t num, void* ctx, PierStrSink sink);
 - 所在分节：经济（追加）（`Money (appended)`）
 - 表内序号：第 101 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`money::try_ranking`](../rust/money.md#fn.try_ranking)、[`money::ranking`](../rust/money.md#fn.ranking)
+    - Rust：[`integrations::money::try_ranking`](../rust/money.md#fn.try_ranking)、[`integrations::money::ranking`](../rust/money.md#fn.ranking)
     - Go：[`MoneyRanking`](../go/money.md#MoneyRanking)、[`Raw.MoneyRanking`](../go/raw.md#Raw.MoneyRanking)
     - Zig：[`money.ranking`](../zig/money.md#money.ranking)
 

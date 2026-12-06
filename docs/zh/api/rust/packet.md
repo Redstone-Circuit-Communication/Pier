@@ -1,4 +1,4 @@
-# levilamina::packet · 数据包
+# levilamina::plugin::packet · 数据包
 
 原始数据包拦截。
 
@@ -28,6 +28,8 @@ pub struct Packet<'a> {
 pub fn direction(&self) -> Direction
 ```
 
+返回此钩子匹配的是入站还是出站流量。
+
 - 返回值类型：`Direction`
 
 ### `Packet::conn_id` {#Packet.conn_id}
@@ -56,6 +58,8 @@ pub fn address(&self) -> &str
 pub fn packet_id(&self) -> i32
 ```
 
+返回基岩版数据包的数值标识符。
+
 - 返回值类型：`i32`
 
 ### `Packet::sender_sub_id` {#Packet.sender_sub_id}
@@ -64,6 +68,8 @@ pub fn packet_id(&self) -> i32
 pub fn sender_sub_id(&self) -> u8
 ```
 
+返回发送方的子客户端标识符。
+
 - 返回值类型：`u8`
 
 ### `Packet::target_sub_id` {#Packet.target_sub_id}
@@ -71,6 +77,8 @@ pub fn sender_sub_id(&self) -> u8
 ```rust
 pub fn target_sub_id(&self) -> u8
 ```
+
+返回目标子客户端的标识符。
 
 - 返回值类型：`u8`
 
@@ -114,6 +122,8 @@ pub fn set_packet_id(&mut self, id: i32)
 pub fn set_sender_sub_id(&mut self, id: u8)
 ```
 
+更新包头中的发送方子客户端标识符。
+
 - 参数：
     - id : `u8`
 
@@ -122,6 +132,8 @@ pub fn set_sender_sub_id(&mut self, id: u8)
 ```rust
 pub fn set_target_sub_id(&mut self, id: u8)
 ```
+
+更新包头中的目标子客户端标识符。
 
 - 参数：
     - id : `u8`
@@ -141,6 +153,8 @@ pub struct Packets(/* private */);
 ```rust
 pub fn get() -> Packets
 ```
+
+返回当前宿主的数据包钩子注册表。
 
 - 返回值类型：`Packets`
 
@@ -241,8 +255,11 @@ pub enum Direction {
 
 ```rust
 pub enum Directions {
+        /// Selects packets traveling from client to server.
         Inbound,
+        /// Selects packets traveling from server to client.
         Outbound,
+        /// Selects packets traveling in either direction.
         Both,
 }
 ```
@@ -270,7 +287,9 @@ pub enum Verdict {
 
 ```rust
 pub enum ConnectionState {
+        /// The connection has opened.
         Opened,
+        /// The connection has closed.
         Closed,
 }
 ```

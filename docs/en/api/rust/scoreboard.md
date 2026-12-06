@@ -1,11 +1,6 @@
-# levilamina::scoreboard
+# levilamina::game::scoreboard
 
-Scoreboards.
-
-Everything goes through one multiplexed slot, `scoreboard_op`, where `op` decides what
-happens. This layer wraps each op as a named method and separates a score that cannot be
-read from a score of 0, which the bare slot reports as the same empty output
-(contract §5.2).
+Objectives and participant scores on the server scoreboard.
 
 ## `Scoreboard` {#Scoreboard}
 
@@ -22,6 +17,8 @@ The scoreboard facade. Zero sized.
 ```rust
 pub fn get() -> Scoreboard
 ```
+
+Returns a handle to the server scoreboard.
 
 - Return type: `Scoreboard`
 
@@ -45,6 +42,8 @@ Creates a dummy objective. It fails when one of that name already exists.
 pub fn remove_objective(&self, name: &str) -> Result<()>
 ```
 
+Removes an objective by its identifier.
+
 - Parameters:
     - name : `&str`
 - Return type: `Result<()>`
@@ -56,6 +55,8 @@ pub fn remove_objective(&self, name: &str) -> Result<()>
 pub fn objectives(&self) -> Result<Vec<Objective>>
 ```
 
+Lists the objectives currently registered on the server.
+
 - Return type: `Result<Vec<Objective>>`
 - Slots: [`scoreboard_op`](../cpp/scoreboard.md#scoreboard_op)
 
@@ -65,12 +66,8 @@ pub fn objectives(&self) -> Result<Vec<Objective>>
 pub fn score(&self, objective: &str, who: &str) -> Result<Option<i64>>
 ```
 
-Reads one score.
-
-A person with no score on that objective gives `Ok(None)`, and only an objective that
-does not exist is an `Err`. The bare slot collapses both of those and a score of 0 into
-the same empty output, so this separates them by whether the output is empty and leaves
-a nonexistent objective for the op itself to report.
+Returns `Ok(Some(0))` for a recorded zero and `Ok(None)` for a participant
+without a score. Reading a missing objective returns an error.
 
 - Parameters:
     - objective : `&str`
@@ -99,6 +96,8 @@ Sets it to `value` and returns the value after the write.
 pub fn add_score(&self, objective: &str, who: &str, delta: i64) -> Result<i64>
 ```
 
+Adds `delta` to a participant score and returns the resulting score.
+
 - Parameters:
     - objective : `&str`
     - who : `&str`
@@ -111,6 +110,8 @@ pub fn add_score(&self, objective: &str, who: &str, delta: i64) -> Result<i64>
 ```rust
 pub fn reduce_score(&self, objective: &str, who: &str, delta: i64) -> Result<i64>
 ```
+
+Subtracts `delta` from a participant score and returns the resulting score.
 
 - Parameters:
     - objective : `&str`
@@ -139,6 +140,8 @@ Erases the score of this person on this objective, which is not setting it to 0.
 pub fn set_display(&self, slot: DisplaySlot, objective: &str) -> Result<()>
 ```
 
+Displays an objective in the selected scoreboard slot.
+
 - Parameters:
     - slot : `DisplaySlot`
     - objective : `&str`
@@ -151,6 +154,8 @@ pub fn set_display(&self, slot: DisplaySlot, objective: &str) -> Result<()>
 pub fn clear_display(&self, slot: DisplaySlot) -> Result<()>
 ```
 
+Clears the objective currently displayed in the selected slot.
+
 - Parameters:
     - slot : `DisplaySlot`
 - Return type: `Result<()>`
@@ -160,8 +165,11 @@ pub fn clear_display(&self, slot: DisplaySlot) -> Result<()>
 
 ```rust
 pub enum DisplaySlot {
+        /// The sidebar shown beside the gameplay view.
         Sidebar,
+        /// The player-list display slot.
         List,
+        /// The score displayed below player names.
         BelowName,
 }
 ```
@@ -184,7 +192,9 @@ The host dispatches on this string.
 
 ```rust
 pub struct Objective {
+    /// Objective identifier used by scoreboard operations.
     pub name: String,
+    /// Human-readable objective title.
     pub display_name: String,
 }
 ```

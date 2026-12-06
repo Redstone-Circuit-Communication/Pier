@@ -327,9 +327,7 @@ IsContainer reads `PIER_BPROP_IS_CONTAINER`: `Block::isContainerBlock`
 func (b BlockAt) IsDoor() (bool, error)
 ```
 
-IsDoor reads `PIER_BPROP_IS_DOOR`: unsupported since BDS 1.26.40: `BlockType::isDoorBlock` is gone
-
-The host answers no on every current engine version: unsupported since BDS 1.26.40: `BlockType::isDoorBlock` is gone
+IsDoor reads `PIER_BPROP_IS_DOOR`: `BlockProperty::Door`
 
 - Return type: `(bool, error)`
 - Slots: [`block_get_num`](../cpp/block.md#block_get_num)
@@ -373,9 +371,7 @@ IsSlab reads `PIER_BPROP_IS_SLAB`: `Block::isSlabBlock`
 func (b BlockAt) IsStair() (bool, error)
 ```
 
-IsStair reads `PIER_BPROP_IS_STAIR`: unsupported since BDS 1.26.40: `BlockType::isStairBlock` is gone
-
-The host answers no on every current engine version: unsupported since BDS 1.26.40: `BlockType::isStairBlock` is gone
+IsStair reads `PIER_BPROP_IS_STAIR`: `BlockProperty::Stair`
 
 - Return type: `(bool, error)`
 - Slots: [`block_get_num`](../cpp/block.md#block_get_num)
@@ -567,6 +563,50 @@ MapColor reads `PIER_BPROP_MAP_COLOR`: `BlockType::getMapColor` as 0xRRGGBB
 - Return type: `(float64, error)`
 - Slots: [`block_get_num`](../cpp/block.md#block_get_num)
 
+### `BlockAt.SupportsTop` {#BlockAt.SupportsTop}
+
+```go
+func (b BlockAt) SupportsTop() (float64, error)
+```
+
+SupportsTop reads `PIER_BPROP_SUPPORTS_TOP`: Top face supplies any block support.
+
+- Return type: `(float64, error)`
+- Slots: [`block_get_num`](../cpp/block.md#block_get_num)
+
+### `BlockAt.NetworkId` {#BlockAt.NetworkId}
+
+```go
+func (b BlockAt) NetworkId() (float64, error)
+```
+
+NetworkId reads `PIER_BPROP_NETWORK_ID`: Unsigned network ID of the current block permutation.
+
+- Return type: `(float64, error)`
+- Slots: [`block_get_num`](../cpp/block.md#block_get_num)
+
+### `BlockAt.RawBrightness` {#BlockAt.RawBrightness}
+
+```go
+func (b BlockAt) RawBrightness() (float64, error)
+```
+
+RawBrightness reads `PIER_BPROP_RAW_BRIGHTNESS`: Cell brightness with the current sky darkening applied.
+
+- Return type: `(float64, error)`
+- Slots: [`block_get_num`](../cpp/block.md#block_get_num)
+
+### `BlockAt.HasComparatorSignal` {#BlockAt.HasComparatorSignal}
+
+```go
+func (b BlockAt) HasComparatorSignal() (bool, error)
+```
+
+HasComparatorSignal reads `PIER_BPROP_HAS_COMPARATOR_SIGNAL`: Whether the block provides comparator output.
+
+- Return type: `(bool, error)`
+- Slots: [`block_get_num`](../cpp/block.md#block_get_num)
+
 ### `BlockAt.TypeName` {#BlockAt.TypeName}
 
 ```go
@@ -717,7 +757,7 @@ The output, when the verb has one, is returned; abi.h names each argument.
 func (b BlockAt) AsItem(sarg string) (string, error)
 ```
 
-AsItem runs `PIER_BACT_AS_ITEM`: → out item SNBT `Block::asItemInstance`
+AsItem runs `PIER_BACT_AS_ITEM`: Item SNBT. sarg="`without_data`" omits block actor data.
 
 The output, when the verb has one, is returned; abi.h names each argument.
 
@@ -754,11 +794,11 @@ BlockInfo is one block: its cell, its type name and its block state as SNBT.
 | <span id="BPropExplosionResistance"></span>`BPropExplosionResistance` | `9` | BPropExplosionResistance is `PIER_BPROP_EXPLOSION_RESISTANCE`: `Block::getExplosionResistance` |
 | <span id="BPropFriction"></span>`BPropFriction` | `10` | BPropFriction is `PIER_BPROP_FRICTION`: `Block::getFriction` |
 | <span id="BPropIsContainer"></span>`BPropIsContainer` | `11` | BPropIsContainer is `PIER_BPROP_IS_CONTAINER`: `Block::isContainerBlock` |
-| <span id="BPropIsDoor"></span>`BPropIsDoor` | `12` | **the current engine version gives no value for this constant**: BPropIsDoor is `PIER_BPROP_IS_DOOR`: unsupported since BDS 1.26.40: `BlockType::isDoorBlock` is gone |
+| <span id="BPropIsDoor"></span>`BPropIsDoor` | `12` | BPropIsDoor is `PIER_BPROP_IS_DOOR`: `BlockProperty::Door` |
 | <span id="BPropIsFence"></span>`BPropIsFence` | `13` | BPropIsFence is `PIER_BPROP_IS_FENCE`: `Block::isFenceBlock` |
 | <span id="BPropIsRail"></span>`BPropIsRail` | `14` | BPropIsRail is `PIER_BPROP_IS_RAIL`: `Block::isRailBlock` |
 | <span id="BPropIsSlab"></span>`BPropIsSlab` | `15` | BPropIsSlab is `PIER_BPROP_IS_SLAB`: `Block::isSlabBlock` |
-| <span id="BPropIsStair"></span>`BPropIsStair` | `16` | **the current engine version gives no value for this constant**: BPropIsStair is `PIER_BPROP_IS_STAIR`: unsupported since BDS 1.26.40: `BlockType::isStairBlock` is gone |
+| <span id="BPropIsStair"></span>`BPropIsStair` | `16` | BPropIsStair is `PIER_BPROP_IS_STAIR`: `BlockProperty::Stair` |
 | <span id="BPropIsWall"></span>`BPropIsWall` | `17` | BPropIsWall is `PIER_BPROP_IS_WALL`: `Block::isWallBlock` |
 | <span id="BPropIsCrop"></span>`BPropIsCrop` | `18` | BPropIsCrop is `PIER_BPROP_IS_CROP`: `Block::isCropBlock` |
 | <span id="BPropIsUnbreakable"></span>`BPropIsUnbreakable` | `19` | BPropIsUnbreakable is `PIER_BPROP_IS_UNBREAKABLE`: `Block::isUnbreakable` |
@@ -776,6 +816,10 @@ BlockInfo is one block: its cell, its type name and its block state as SNBT.
 | <span id="BPropIsStem"></span>`BPropIsStem` | `31` | BPropIsStem is `PIER_BPROP_IS_STEM`: `BlockType::isStemBlock` |
 | <span id="BPropCanInstatick"></span>`BPropCanInstatick` | `32` | BPropCanInstatick is `PIER_BPROP_CAN_INSTATICK`: `BlockType::canInstatick` |
 | <span id="BPropMapColor"></span>`BPropMapColor` | `33` | BPropMapColor is `PIER_BPROP_MAP_COLOR`: `BlockType::getMapColor` as 0xRRGGBB |
+| <span id="BPropSupportsTop"></span>`BPropSupportsTop` | `34` | BPropSupportsTop is `PIER_BPROP_SUPPORTS_TOP`: Top face supplies any block support. |
+| <span id="BPropNetworkId"></span>`BPropNetworkId` | `35` | BPropNetworkId is `PIER_BPROP_NETWORK_ID`: Unsigned network ID of the current block permutation. |
+| <span id="BPropRawBrightness"></span>`BPropRawBrightness` | `36` | BPropRawBrightness is `PIER_BPROP_RAW_BRIGHTNESS`: Cell brightness with the current sky darkening applied. |
+| <span id="BPropHasComparatorSignal"></span>`BPropHasComparatorSignal` | `37` | BPropHasComparatorSignal is `PIER_BPROP_HAS_COMPARATOR_SIGNAL`: Whether the block provides comparator output. |
 
 ## `BStr*` {#BStr}
 
@@ -798,4 +842,4 @@ BlockInfo is one block: its cell, its type name and its block state as SNBT.
 | <span id="BActHasTag"></span>`BActHasTag` | `0` | BActHasTag is `PIER_BACT_HAS_TAG`: sarg=tag → out "0"/"1" `Block::hasTag` |
 | <span id="BActGetState"></span>`BActGetState` | `1` | BActGetState is `PIER_BACT_GET_STATE`: sarg=state name → out value string `Block::getState` |
 | <span id="BActPopResource"></span>`BActPopResource` | `2` | BActPopResource is `PIER_BACT_POP_RESOURCE`: sarg=item SNBT → pop resource at pos `Block::popResource` |
-| <span id="BActAsItem"></span>`BActAsItem` | `3` | BActAsItem is `PIER_BACT_AS_ITEM`: → out item SNBT `Block::asItemInstance` |
+| <span id="BActAsItem"></span>`BActAsItem` | `3` | BActAsItem is `PIER_BACT_AS_ITEM`: Item SNBT. sarg="`without_data`" omits block actor data. |

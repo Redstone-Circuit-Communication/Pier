@@ -408,6 +408,201 @@ Enumerates all currently loaded pier mods. For each mod, calls sink with SNBT co
 - Return type: `([]string, bool, error)`
 - Slots: [`list_loaded_mods`](../cpp/server.md#list_loaded_mods)
 
+### `Raw.SimulationSetScale` {#Raw.SimulationSetScale}
+
+```go
+func (RawAPI) SimulationSetScale(scale float32) (bool, error)
+```
+
+SimulationSetScale calls the `simulation_set_scale` slot.
+
+Sets the engine simulation multiplier. Zero stops simulation time. The pause switch is independent.
+
+- Parameters:
+    - scale : `float32`
+- Return type: `(bool, error)`
+- Slots: [`simulation_set_scale`](../cpp/server.md#simulation_set_scale)
+
+### `Raw.SimulationSetPaused` {#Raw.SimulationSetPaused}
+
+```go
+func (RawAPI) SimulationSetPaused(paused bool) (bool, error)
+```
+
+SimulationSetPaused calls the `simulation_set_paused` slot.
+
+Sets the engine simulation pause switch.
+
+- Parameters:
+    - paused : `bool`
+- Return type: `(bool, error)`
+- Slots: [`simulation_set_paused`](../cpp/server.md#simulation_set_paused)
+
+### `Raw.SimulationStep` {#Raw.SimulationStep}
+
+```go
+func (RawAPI) SimulationStep(ticks int32) (bool, error)
+```
+
+SimulationStep calls the `simulation_step` slot.
+
+Replaces the simulation timer stepping count with a positive number of ticks.
+
+- Parameters:
+    - ticks : `int32`
+- Return type: `(bool, error)`
+- Slots: [`simulation_step`](../cpp/server.md#simulation_step)
+
+### `Raw.ProfileBeginDetailed` {#Raw.ProfileBeginDetailed}
+
+```go
+func (RawAPI) ProfileBeginDetailed(ticks uint32) (bool, error)
+```
+
+ProfileBeginDetailed calls the `profile_begin_detailed` slot.
+
+Starts a profile window with per-tick times, chunk and queue attribution, actor names and subsystem totals. Consumes the same report as `profile_take`.
+
+- Parameters:
+    - ticks : `uint32`
+- Return type: `(bool, error)`
+- Slots: [`profile_begin_detailed`](../cpp/server.md#profile_begin_detailed)
+
+### `Raw.SetBlockTickLimit` {#Raw.SetBlockTickLimit}
+
+```go
+func (RawAPI) SetBlockTickLimit(limit int32) (bool, error)
+```
+
+SetBlockTickLimit calls the `set_block_tick_limit` slot.
+
+Overrides the maximum entries drained per block queue call. A nonnegative limit has one owner. Pass -1 to restore vanilla or unload the owner.
+
+- Parameters:
+    - limit : `int32`
+- Return type: `(bool, error)`
+- Slots: [`set_block_tick_limit`](../cpp/server.md#set_block_tick_limit)
+
+### `Raw.LastServerTickNs` {#Raw.LastServerTickNs}
+
+```go
+func (RawAPI) LastServerTickNs() (uint64, error)
+```
+
+LastServerTickNs calls the `last_server_tick_ns` slot.
+
+Last server tick duration recorded by the engine profiler, in nanoseconds.
+
+- Return type: `(uint64, error)`
+- Slots: [`last_server_tick_ns`](../cpp/server.md#last_server_tick_ns)
+
+### `Raw.ProfileBeginDetailedWith` {#Raw.ProfileBeginDetailedWith}
+
+```go
+func (RawAPI) ProfileBeginDetailedWith(ticks uint32, omitFirstChunkSpawn bool) (bool, error)
+```
+
+ProfileBeginDetailedWith calls the `profile_begin_detailed_with` slot.
+
+Starts detailed sampling for 1 to 12000 server ticks. A busy sampler or an invalid window returns false. If `omit_first_chunk_spawn` is true, the first spawner call in each sampled chunk tick is skipped and block work is timed from that call to the next queue drain. Normal spawning resumes at the end of the window or on caller unload. A completed report includes `queue_peaks` with dim, x, z and entries for the first pending block. Read the result with `profile_take` on the server thread.
+
+- Parameters:
+    - ticks : `uint32`
+    - omitFirstChunkSpawn : `bool`
+- Return type: `(bool, error)`
+- Slots: [`profile_begin_detailed_with`](../cpp/server.md#profile_begin_detailed_with)
+
+### `Raw.EngineUnlisten` {#Raw.EngineUnlisten}
+
+```go
+func (RawAPI) EngineUnlisten(id uint64) (bool, error)
+```
+
+EngineUnlisten calls the `engine_unlisten` slot.
+
+Releases an owned engine registration. In-flight callbacks may complete. Returns false for an unknown ID.
+
+- Parameters:
+    - id : `uint64`
+- Return type: `(bool, error)`
+- Slots: [`engine_unlisten`](../cpp/server.md#engine_unlisten)
+
+### `Raw.ChunkCacheLimits` {#Raw.ChunkCacheLimits}
+
+```go
+func (RawAPI) ChunkCacheLimits() (uint32, uint32, bool, error)
+```
+
+ChunkCacheLimits calls the `chunk_cache_limits` slot.
+
+Reads both native cache entry limits. Returns false when the host cannot identify both limits.
+
+- Return type: `(uint32, uint32, bool, error)`
+- Slots: [`chunk_cache_limits`](../cpp/server.md#chunk_cache_limits)
+
+### `Raw.ChunkCacheOverride` {#Raw.ChunkCacheOverride}
+
+```go
+func (RawAPI) ChunkCacheOverride(blending uint32, existence uint32, restore bool) (bool, error)
+```
+
+ChunkCacheOverride calls the `chunk_cache_override` slot.
+
+Overrides both limits together. Restore releases the owner and reinstates the previous limits. Returns false for unavailable limits, a conflicting owner or an invalid request.
+
+- Parameters:
+    - blending : `uint32`
+    - existence : `uint32`
+    - restore : `bool`
+- Return type: `(bool, error)`
+- Slots: [`chunk_cache_override`](../cpp/server.md#chunk_cache_override)
+
+### `Raw.WorkerBacklogOverride` {#Raw.WorkerBacklogOverride}
+
+```go
+func (RawAPI) WorkerBacklogOverride(seconds float32, restore bool) (bool, error)
+```
+
+WorkerBacklogOverride calls the `worker_backlog_override` slot.
+
+Sets a finite nonnegative backlog threshold or restores the owned override. Unload releases ownership. Returns false if the pool or ownership is unavailable.
+
+- Parameters:
+    - seconds : `float32`
+    - restore : `bool`
+- Return type: `(bool, error)`
+- Slots: [`worker_backlog_override`](../cpp/server.md#worker_backlog_override)
+
+### `Raw.MapEntityTrackers` {#Raw.MapEntityTrackers}
+
+```go
+func (RawAPI) MapEntityTrackers() ([]string, bool, error)
+```
+
+MapEntityTrackers calls the `map_entity_trackers` slot.
+
+Lists entity tracker keys as JSON pairs of map ID and actor ID. Returns false without a server level or sink.
+
+- Return type: `([]string, bool, error)`
+- Slots: [`map_entity_trackers`](../cpp/server.md#map_entity_trackers)
+
+### `Raw.MapRemoveEntityTrackers` {#Raw.MapRemoveEntityTrackers}
+
+```go
+func (RawAPI) MapRemoveEntityTrackers(actor ActorID, singleMap bool, mapId int64) (int64, error)
+```
+
+MapRemoveEntityTrackers calls the `map_remove_entity_trackers` slot.
+
+Removes matching entity tracker keys through the map data manager. With `single_map` set, searches only `map_id`. Returns the count removed or -1 when the level is unavailable.
+
+- Parameters:
+    - actor : `ActorID`
+    - singleMap : `bool`
+    - mapId : `int64`
+- Return type: `(int64, error)`
+- Slots: [`map_remove_entity_trackers`](../cpp/server.md#map_remove_entity_trackers)
+
 ## World {#raw-world}
 
 ### `Raw.SpawnParticle` {#Raw.SpawnParticle}
@@ -727,7 +922,7 @@ func (RawAPI) LevelFindPath(id ActorID, x int32, y int32, z int32) ([]string, bo
 
 LevelFindPath calls the `level_find_path` slot.
 
-SNBT {nodes:\[{x,y,z},…\], reached:1b/0b}. NULL on every current host: pathfinding is not implemented.
+Preview a route without moving the actor. SNBT {nodes:\[{x,y,z},…\], reached:1b/0b}; partial or empty routes report false in reached. The slot itself returns false for actors without navigation.
 
 - Parameters:
     - id : `ActorID`
@@ -745,7 +940,7 @@ func (RawAPI) LevelDeleteChunkKeys(dim int32, chunkX int32, chunkZ int32) (int32
 
 LevelDeleteChunkKeys calls the `level_delete_chunk_keys` slot.
 
-Delete every save-file key belonging to one chunk, so the engine regenerates it from the generator on next load.
+Delete the persisted keys of one unloaded chunk. Returns the number of deleted keys, zero for an absent chunk, or -1 if the chunk is loaded or storage is unavailable.
 
 - Parameters:
     - dim : `int32`
@@ -781,7 +976,7 @@ func (RawAPI) LevelChunkKeys(dim int32, chunkX int32, chunkZ int32) ([]string, i
 
 LevelChunkKeys calls the `level_chunk_keys` slot.
 
-List every save-file key belonging to one chunk. One callback per key.
+Report each full binary save key for one chunk and dimension. The view is borrowed for the duration of the sink call. Returns the number of keys reported, or -1 if the save layer is unavailable.
 
 - Parameters:
     - dim : `int32`
@@ -879,6 +1074,303 @@ Reads one PIER\_WPROP\_\* value of dimension `dim` into \*out. Returns false, le
 - Return type: `(float64, bool, error)`
 - Slots: [`world_get_num`](../cpp/world.md#world_get_num)
 
+### `Raw.ChunkTicks` {#Raw.ChunkTicks}
+
+```go
+func (RawAPI) ChunkTicks(dim int32, chunkX int32, chunkZ int32, random bool) ([]string, bool, error)
+```
+
+ChunkTicks calls the `chunk_ticks` slot.
+
+The next scheduled or random block ticks in a loaded chunk, in heap order, including removed entries. Each JSON entry has pos, block, due, priority and removed.
+
+- Parameters:
+    - dim : `int32`
+    - chunkX : `int32`
+    - chunkZ : `int32`
+    - random : `bool`
+- Return type: `([]string, bool, error)`
+- Slots: [`chunk_ticks`](../cpp/world.md#chunk_ticks)
+
+### `Raw.ChunkStructures` {#Raw.ChunkStructures}
+
+```go
+func (RawAPI) ChunkStructures(dim int32, chunkX int32, chunkZ int32) ([]string, bool, error)
+```
+
+ChunkStructures calls the `chunk_structures` slot.
+
+Structure spawn positions and structure-piece boxes in one loaded chunk. The JSON fields are `spawn_positions` and pieces. Box corners are inclusive block coordinates.
+
+- Parameters:
+    - dim : `int32`
+    - chunkX : `int32`
+    - chunkZ : `int32`
+- Return type: `([]string, bool, error)`
+- Slots: [`chunk_structures`](../cpp/world.md#chunk_structures)
+
+### `Raw.CircuitComponent` {#Raw.CircuitComponent}
+
+```go
+func (RawAPI) CircuitComponent(dim int32, x int32, y int32, z int32) ([]string, bool, error)
+```
+
+CircuitComponent calls the `circuit_component` slot.
+
+The live circuit component at a loaded block, or JSON null for no component. Includes its flags, upstream sources and associated positions.
+
+- Parameters:
+    - dim : `int32`
+    - x : `int32`
+    - y : `int32`
+    - z : `int32`
+- Return type: `([]string, bool, error)`
+- Slots: [`circuit_component`](../cpp/world.md#circuit_component)
+
+### `Raw.ChunkCircuits` {#Raw.ChunkCircuits}
+
+```go
+func (RawAPI) ChunkCircuits(dim int32, chunkX int32, chunkZ int32) ([]string, bool, error)
+```
+
+ChunkCircuits calls the `chunk_circuits` slot.
+
+Block positions of the active redstone components in one loaded chunk.
+
+- Parameters:
+    - dim : `int32`
+    - chunkX : `int32`
+    - chunkZ : `int32`
+- Return type: `([]string, bool, error)`
+- Slots: [`chunk_circuits`](../cpp/world.md#chunk_circuits)
+
+### `Raw.VillageDetails` {#Raw.VillageDetails}
+
+```go
+func (RawAPI) VillageDetails(dim int32, uuid string) ([]string, bool, error)
+```
+
+VillageDetails calls the `village_details` slot.
+
+One village by UUID, or JSON null if it no longer exists. Contains `raid_bounds`, dwellers and `points_of_interest` including owner links.
+
+- Parameters:
+    - dim : `int32`
+    - uuid : `string`
+- Return type: `([]string, bool, error)`
+- Slots: [`village_details`](../cpp/world.md#village_details)
+
+### `Raw.PortalRecords` {#Raw.PortalRecords}
+
+```go
+func (RawAPI) PortalRecords() ([]string, bool, error)
+```
+
+PortalRecords calls the `portal_records` slot.
+
+The portal manager records as an array of {dimension, pos, span, `x_step`, `z_step`}.
+
+- Return type: `([]string, bool, error)`
+- Slots: [`portal_records`](../cpp/world.md#portal_records)
+
+### `Raw.SpawnDensity` {#Raw.SpawnDensity}
+
+```go
+func (RawAPI) SpawnDensity(dim int32, chunkX int32, chunkZ int32) ([]string, bool, error)
+```
+
+SpawnDensity calls the `spawn_density` slot.
+
+Refreshes natural spawning counters for a loaded chunk and sinks one JSON snapshot with surface and underground counts and caps.
+
+- Parameters:
+    - dim : `int32`
+    - chunkX : `int32`
+    - chunkZ : `int32`
+- Return type: `([]string, bool, error)`
+- Slots: [`spawn_density`](../cpp/world.md#spawn_density)
+
+### `Raw.SpawnConditions` {#Raw.SpawnConditions}
+
+```go
+func (RawAPI) SpawnConditions(dim int32, x int32, y int32, z int32) ([]string, bool, error)
+```
+
+SpawnConditions calls the `spawn_conditions` slot.
+
+Evaluates biome spawn rules at this ground block. Sinks JSON null for a column without a matching spawn floor.
+
+- Parameters:
+    - dim : `int32`
+    - x : `int32`
+    - y : `int32`
+    - z : `int32`
+- Return type: `([]string, bool, error)`
+- Slots: [`spawn_conditions`](../cpp/world.md#spawn_conditions)
+
+### `Raw.DrawGeometry` {#Raw.DrawGeometry}
+
+```go
+func (RawAPI) DrawGeometry(dim int32, shapes string) (uint64, error)
+```
+
+DrawGeometry calls the `draw_geometry` slot.
+
+Creates a group from a JSON array of line, box, arrow, cylinder or text primitives. Zero indicates failure. The calling mod owns the group.
+
+- Parameters:
+    - dim : `int32`
+    - shapes : `string`
+- Return type: `(uint64, error)`
+- Slots: [`draw_geometry`](../cpp/world.md#draw_geometry)
+
+### `Raw.RemoveGeometry` {#Raw.RemoveGeometry}
+
+```go
+func (RawAPI) RemoveGeometry(id uint64) (bool, error)
+```
+
+RemoveGeometry calls the `remove_geometry` slot.
+
+Removes a geometry group owned by the caller and all of its primitives. Remaining groups are removed on mod unload.
+
+- Parameters:
+    - id : `uint64`
+- Return type: `(bool, error)`
+- Slots: [`remove_geometry`](../cpp/world.md#remove_geometry)
+
+### `Raw.DecorationWatch` {#Raw.DecorationWatch}
+
+```go
+func (RawAPI) DecorationWatch(enable bool) (bool, error)
+```
+
+DecorationWatch calls the `decoration_watch` slot.
+
+Starts or stops collecting completed Nether and End decoration passes for this mod. Worker threads only record owned data. Stopping discards unread passes.
+
+- Parameters:
+    - enable : `bool`
+- Return type: `(bool, error)`
+- Slots: [`decoration_watch`](../cpp/world.md#decoration_watch)
+
+### `Raw.DecorationTake` {#Raw.DecorationTake}
+
+```go
+func (RawAPI) DecorationTake() ([]string, bool, error)
+```
+
+DecorationTake calls the `decoration_take` slot.
+
+Drains completed decoration batches as one JSON array on the server thread. Each includes dimension, chunk, saved neighbors and feature placements in order. After 4096 unread passes, a failed read discards the incomplete window and collection resumes.
+
+- Return type: `([]string, bool, error)`
+- Slots: [`decoration_take`](../cpp/world.md#decoration_take)
+
+### `Raw.ChunkSaved` {#Raw.ChunkSaved}
+
+```go
+func (RawAPI) ChunkSaved(dim int32, chunkX int32, chunkZ int32) (bool, bool, error)
+```
+
+ChunkSaved calls the `chunk_saved` slot.
+
+Reads the storage-backed saved flag without loading or generating the chunk.
+
+- Parameters:
+    - dim : `int32`
+    - chunkX : `int32`
+    - chunkZ : `int32`
+- Return type: `(bool, bool, error)`
+- Slots: [`chunk_saved`](../cpp/world.md#chunk_saved)
+
+### `Raw.SpawnCluster` {#Raw.SpawnCluster}
+
+```go
+func (RawAPI) SpawnCluster(dim int32, x int32, y int32, z int32, globalCap uint32) ([]string, bool, error)
+```
+
+SpawnCluster calls the `spawn_cluster` slot.
+
+Attempts an explicit natural herd at or below a loaded block. Applies biome, herd and density rules without the natural player-distance exclusion. Returns the identifiers of spawned mobs.
+
+- Parameters:
+    - dim : `int32`
+    - x : `int32`
+    - y : `int32`
+    - z : `int32`
+    - globalCap : `uint32`
+- Return type: `([]string, bool, error)`
+- Slots: [`spawn_cluster`](../cpp/world.md#spawn_cluster)
+
+### `Raw.SpawnSetGlobalCap` {#Raw.SpawnSetGlobalCap}
+
+```go
+func (RawAPI) SpawnSetGlobalCap(capArg int32) (bool, error)
+```
+
+SpawnSetGlobalCap calls the `spawn_set_global_cap` slot.
+
+Overrides the natural global spawning limit after each mob-count update. Pass -1 or unload the owner to restore the vanilla budget.
+
+- Parameters:
+    - capArg : `int32`
+- Return type: `(bool, error)`
+- Slots: [`spawn_set_global_cap`](../cpp/world.md#spawn_set_global_cap)
+
+### `Raw.SpawnNaturalMob` {#Raw.SpawnNaturalMob}
+
+```go
+func (RawAPI) SpawnNaturalMob(dim int32, typeName string, x int32, y int32, z int32) (ActorID, bool, error)
+```
+
+SpawnNaturalMob calls the `spawn_natural_mob` slot.
+
+Spawns one mob above a loaded floor position with the natural-spawn flag. The engine's aquatic spawn pools use the block corner. Other pools use a 0.49 offset on X and Z. Returns the new actor ID through out or false if the mob cannot be created.
+
+- Parameters:
+    - dim : `int32`
+    - typeName : `string`
+    - x : `int32`
+    - y : `int32`
+    - z : `int32`
+- Return type: `(ActorID, bool, error)`
+- Slots: [`spawn_natural_mob`](../cpp/world.md#spawn_natural_mob)
+
+### `Raw.BlockEntitiesInBox` {#Raw.BlockEntitiesInBox}
+
+```go
+func (RawAPI) BlockEntitiesInBox(dim int32, minX float64, minY float64, minZ float64, maxX float64, maxY float64, maxZ float64) ([]string, bool, error)
+```
+
+BlockEntitiesInBox calls the `block_entities_in_box` slot.
+
+Lists the \[x,y,z\] positions returned by the block source for a world-space search box. The engine can include positions outside the box from the same chunks. Its order is kept and preserved entities are excluded. The synchronous sink receives an array, empty for no matches. Returns false for an unloaded dimension, invalid bounds or an absent sink.
+
+- Parameters:
+    - dim : `int32`
+    - minX : `float64`
+    - minY : `float64`
+    - minZ : `float64`
+    - maxX : `float64`
+    - maxY : `float64`
+    - maxZ : `float64`
+- Return type: `([]string, bool, error)`
+- Slots: [`block_entities_in_box`](../cpp/world.md#block_entities_in_box)
+
+### `Raw.DecorationWatchAll` {#Raw.DecorationWatchAll}
+
+```go
+func (RawAPI) DecorationWatchAll() (bool, error)
+```
+
+DecorationWatchAll calls the `decoration_watch_all` slot.
+
+Collects every completed decoration pass for this mod until drained or stopped. Retained memory grows with pending passes. Read them with `decoration_take` and stop with `decoration_watch`(mod, false). Returns false if this mod already has a watch.
+
+- Return type: `(bool, error)`
+- Slots: [`decoration_watch_all`](../cpp/world.md#decoration_watch_all)
+
 ## Bulk world editing {#raw-edit}
 
 ### `Raw.EditSetBlockNbt` {#Raw.EditSetBlockNbt}
@@ -949,7 +1441,7 @@ func (RawAPI) EditSpawnEntityNbt(dim int32, snbt string, usePos bool, x float64,
 
 EditSpawnEntityNbt calls the `edit_spawn_entity_nbt` slot.
 
-Spawn an entity from full NBT (the inverse of `actor_snapshot`). When `use_pos` is true, (x,y,z) overrides the Pos tag; the UniqueID is reassigned by the engine and returned via out. NULL on every current host: the engine helper that gives a loaded actor a fresh UniqueID is inlined, and reusing the snapshot's own id makes the engine treat two actors as one.
+Spawn an entity from full NBT (the inverse of `actor_snapshot`). When `use_pos` is true, (x,y,z) overrides the Pos tag; the UniqueID is reassigned by the engine and returned via out.
 
 - Parameters:
     - dim : `int32`
@@ -969,7 +1461,7 @@ func (RawAPI) EditTraceRay(id ActorID, maxDist float32, includeActors bool, incl
 
 EditTraceRay calls the `edit_trace_ray` slot.
 
-Ray trace yielding the BLOCK coordinate and hit face: {type, block:\[x,y,z\], facing, pos:\[x,y,z\], entity}.
+Ray trace yielding the BLOCK coordinate and hit face: {type, block:\[x,y,z\], facing, pos:\[x,y,z\], entity}. Type is 0 for a block, 1 for an actor, 2 for an out-of-range actor, or 3 for a miss. On block hits, new hosts also supply `block_name`.
 
 - Parameters:
     - id : `ActorID`
@@ -1001,6 +1493,26 @@ Fills a box with one block. `block_spec` is a bare name such as "minecraft:stone
     - updateFlags : `int32`
 - Return type: `(int64, error)`
 - Slots: [`edit_fill_region`](../cpp/edit.md#edit_fill_region)
+
+### `Raw.ReplaceBlockPreservingEntity` {#Raw.ReplaceBlockPreservingEntity}
+
+```go
+func (RawAPI) ReplaceBlockPreservingEntity(dim int32, x int32, y int32, z int32, block string, flags int32) (bool, error)
+```
+
+ReplaceBlockPreservingEntity calls the `replace_block_preserving_entity` slot.
+
+Replaces the block at a loaded position and retains its compatible block actor. Refuses an incompatible replacement before changing the cell.
+
+- Parameters:
+    - dim : `int32`
+    - x : `int32`
+    - y : `int32`
+    - z : `int32`
+    - block : `string`
+    - flags : `int32`
+- Return type: `(bool, error)`
+- Slots: [`replace_block_preserving_entity`](../cpp/edit.md#replace_block_preserving_entity)
 
 ## Players {#raw-player}
 
@@ -1343,6 +1855,69 @@ This player's connection id — the same number packet interceptors see in the p
 - Return type: `(uint64, error)`
 - Slots: [`player_conn_id`](../cpp/player.md#player_conn_id)
 
+### `Raw.PlayerSendTimeScale` {#Raw.PlayerSendTimeScale}
+
+```go
+func (RawAPI) PlayerSendTimeScale(player PlayerSel, scale float32) (bool, error)
+```
+
+PlayerSendTimeScale calls the `player_send_time_scale` slot.
+
+Sends one SimTimeScale level event to the selected player. The server timer and abilities are unchanged.
+
+- Parameters:
+    - player : `PlayerSel`
+    - scale : `float32`
+- Return type: `(bool, error)`
+- Slots: [`player_send_time_scale`](../cpp/player.md#player_send_time_scale)
+
+### `Raw.PlayerViewMode` {#Raw.PlayerViewMode}
+
+```go
+func (RawAPI) PlayerViewMode(player PlayerSel, mode int32) (bool, error)
+```
+
+PlayerViewMode calls the `player_view_mode` slot.
+
+Sends a client-only game mode. Pass -1 to restore the authoritative mode and resynchronize abilities.
+
+- Parameters:
+    - player : `PlayerSel`
+    - mode : `int32`
+- Return type: `(bool, error)`
+- Slots: [`player_view_mode`](../cpp/player.md#player_view_mode)
+
+### `Raw.PlayerCreateReplica` {#Raw.PlayerCreateReplica}
+
+```go
+func (RawAPI) PlayerCreateReplica(viewer PlayerSel, source PlayerSel) (uint64, error)
+```
+
+PlayerCreateReplica calls the `player_create_replica` slot.
+
+Shows a client-only replica of the source to the viewer with fresh identities, current appearance and skin. Returns a mod-owned handle, zero on failure.
+
+- Parameters:
+    - viewer : `PlayerSel`
+    - source : `PlayerSel`
+- Return type: `(uint64, error)`
+- Slots: [`player_create_replica`](../cpp/player.md#player_create_replica)
+
+### `Raw.PlayerRemoveReplica` {#Raw.PlayerRemoveReplica}
+
+```go
+func (RawAPI) PlayerRemoveReplica(id uint64) (bool, error)
+```
+
+PlayerRemoveReplica calls the `player_remove_replica` slot.
+
+Removes a replica created by this mod. A disconnected viewer also releases the handle.
+
+- Parameters:
+    - id : `uint64`
+- Return type: `(bool, error)`
+- Slots: [`player_remove_replica`](../cpp/player.md#player_remove_replica)
+
 ## Actors {#raw-entity}
 
 ### `Raw.ActorSnapshot` {#Raw.ActorSnapshot}
@@ -1619,6 +2194,23 @@ ActorClone calls the `actor_clone` slot.
     - z : `float64`
 - Return type: `(ActorID, bool, error)`
 - Slots: [`actor_clone`](../cpp/entity.md#actor_clone)
+
+### `Raw.ActorTraceWithoutLiquids` {#Raw.ActorTraceWithoutLiquids}
+
+```go
+func (RawAPI) ActorTraceWithoutLiquids(actor ActorID, maxDist float32, includeActors bool) ([]string, bool, error)
+```
+
+ActorTraceWithoutLiquids calls the `actor_trace_without_liquids` slot.
+
+Traces the actor's line of sight against blocks whose material is not liquid. When `include_actors` is true, actors can be hit before the first matching block. Returns the same hit record as `edit_trace_ray`. A miss is a successful query. Server thread; returns false for a missing actor or sink, or an invalid distance.
+
+- Parameters:
+    - actor : `ActorID`
+    - maxDist : `float32`
+    - includeActors : `bool`
+- Return type: `([]string, bool, error)`
+- Slots: [`actor_trace_without_liquids`](../cpp/entity.md#actor_trace_without_liquids)
 
 ## Blocks {#raw-block}
 
@@ -1906,7 +2498,7 @@ func (RawAPI) ItemSetEnchants(itemSnbt string, enchantsSnbt string) ([]string, b
 
 ItemSetEnchants calls the `item_set_enchants` slot.
 
-`enchants_snbt` = \[{id, level},…\]; out = new item SNBT. NULL on every current host: writing enchantments is not implemented, and `item_get_enchants` is the read side.
+Replace the enchantments on a snapshot. Input is \[{id,level},…\], with unique names or numeric IDs and positive vanilla levels. An empty list clears the set. On failure no output is emitted.
 
 - Parameters:
     - itemSnbt : `string`
@@ -1921,6 +2513,8 @@ func (RawAPI) ItemMatches(a string, b string) (bool, error)
 ```
 
 ItemMatches calls the `item_matches` slot.
+
+Compares two item snapshots with Bedrock's matchesItem, ignoring stack count. Returns false for an unreadable snapshot or a mismatch. Server thread only.
 
 - Parameters:
     - a : `string`
@@ -2090,6 +2684,43 @@ KvdbIsEmpty calls the `kvdb_is_empty` slot.
     - hArg : `KvDbHandle`
 - Return type: `(bool, error)`
 - Slots: [`kvdb_is_empty`](../cpp/data.md#kvdb_is_empty)
+
+### `Raw.KvdbOpenWorld` {#Raw.KvdbOpenWorld}
+
+```go
+func (RawAPI) KvdbOpenWorld(path string, createIfMissing bool) (KvDbHandle, error)
+```
+
+KvdbOpenWorld calls the `kvdb_open_world` slot.
+
+Opens a database under this mod's data directory for the current world. Returns NULL without an active local world or when the relative path cannot be opened. The caller closes the handle with `kvdb_close`. Call from the server thread.
+
+- Parameters:
+    - path : `string`
+    - createIfMissing : `bool`
+- Return type: `(KvDbHandle, error)`
+- Slots: [`kvdb_open_world`](../cpp/data.md#kvdb_open_world)
+
+### `Raw.NbtDisplay` {#Raw.NbtDisplay}
+
+```go
+func (RawAPI) NbtDisplay(source int32, actor ActorID, dim int32, x int32, y int32, z int32, path string) ([]string, bool, error)
+```
+
+NbtDisplay calls the `nbt_display` slot.
+
+Formats a live tag for display in chat, with engine colors and indentation. Server thread. source 0 reads block serialization, 1 reads its block entity at (dim,x,y,z), 2 saves actor, and 3 saves that player's selected item. Only block sources use the coordinates. path is a JSON array of compound keys (strings) and list indices (unsigned integers); \[\] selects the whole tag. The synchronous sink receives the text once. Returns false for an unavailable source, a missing or invalid path, a failed save or an absent sink.
+
+- Parameters:
+    - source : `int32`
+    - actor : `ActorID`
+    - dim : `int32`
+    - x : `int32`
+    - y : `int32`
+    - z : `int32`
+    - path : `string`
+- Return type: `([]string, bool, error)`
+- Slots: [`nbt_display`](../cpp/data.md#nbt_display)
 
 ## Economy {#raw-money}
 
@@ -2486,6 +3117,55 @@ Writes the option that stores `key`, passing `value` to `Option::load`, the pars
     - value : `string`
 - Return type: `(bool, error)`
 - Slots: [`client_option_set`](../cpp/client.md#client_option_set)
+
+### `Raw.ClientRegisterCommandEnum` {#Raw.ClientRegisterCommandEnum}
+
+```go
+func (RawAPI) ClientRegisterCommandEnum(name string, valuesSnbt string) (bool, error)
+```
+
+ClientRegisterCommandEnum calls the `client_register_command_enum` slot.
+
+Uses the local client registry with the arguments and return value of `register_command_enum`. Client thread.
+
+- Parameters:
+    - name : `string`
+    - valuesSnbt : `string`
+- Return type: `(bool, error)`
+- Slots: [`client_register_command_enum`](../cpp/client.md#client_register_command_enum)
+
+### `Raw.ClientRegisterCommandSoftEnum` {#Raw.ClientRegisterCommandSoftEnum}
+
+```go
+func (RawAPI) ClientRegisterCommandSoftEnum(name string, valuesSnbt string) (bool, error)
+```
+
+ClientRegisterCommandSoftEnum calls the `client_register_command_soft_enum` slot.
+
+Uses the local client registry with the arguments and return value of `register_command_soft_enum`. Client thread.
+
+- Parameters:
+    - name : `string`
+    - valuesSnbt : `string`
+- Return type: `(bool, error)`
+- Slots: [`client_register_command_soft_enum`](../cpp/client.md#client_register_command_soft_enum)
+
+### `Raw.ClientUpdateCommandSoftEnum` {#Raw.ClientUpdateCommandSoftEnum}
+
+```go
+func (RawAPI) ClientUpdateCommandSoftEnum(name string, op int32, valuesSnbt string) (bool, error)
+```
+
+ClientUpdateCommandSoftEnum calls the `client_update_command_soft_enum` slot.
+
+Uses the local client registry with the arguments and return value of `update_command_soft_enum`. Client thread.
+
+- Parameters:
+    - name : `string`
+    - op : `int32`
+    - valuesSnbt : `string`
+- Return type: `(bool, error)`
+- Slots: [`client_update_command_soft_enum`](../cpp/client.md#client_update_command_soft_enum)
 
 ## Native escape hatch {#raw-native}
 

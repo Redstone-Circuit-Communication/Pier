@@ -26,9 +26,9 @@ bool (*block_get_num)(int32_t dim, int32_t x, int32_t y, int32_t z, int32_t prop
 - 所在分节：§D 方块与方块实体（`§D blocks & block entities`）
 - 表内序号：第 39 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Block::num`](../rust/block.md#Block.num)、[`Block::is_air`](../rust/block.md#Block.is_air)、[`Block::is_solid`](../rust/block.md#Block.is_solid)、[`Block::is_container`](../rust/block.md#Block.is_container)、[`Block::is_door`](../rust/block.md#Block.is_door)、[`Block::is_fence`](../rust/block.md#Block.is_fence) 等，共 35 个
-    - Go：[`BlockAt.IsAir`](../go/block.md#BlockAt.IsAir)、[`BlockAt.Data`](../go/block.md#BlockAt.Data)、[`BlockAt.BlockItemId`](../go/block.md#BlockAt.BlockItemId)、[`BlockAt.IsCraftingBlock`](../go/block.md#BlockAt.IsCraftingBlock)、[`BlockAt.IsInteractiveBlock`](../go/block.md#BlockAt.IsInteractiveBlock)、[`BlockAt.HasBlockEntity`](../go/block.md#BlockAt.HasBlockEntity) 等，共 35 个
-    - Zig：[`BlockAt.isAir`](../zig/block.md#BlockAt.isAir)、[`BlockAt.data`](../zig/block.md#BlockAt.data)、[`BlockAt.blockItemId`](../zig/block.md#BlockAt.blockItemId)、[`BlockAt.isCraftingBlock`](../zig/block.md#BlockAt.isCraftingBlock)、[`BlockAt.isInteractiveBlock`](../zig/block.md#BlockAt.isInteractiveBlock)、[`BlockAt.hasBlockEntity`](../zig/block.md#BlockAt.hasBlockEntity) 等，共 34 个
+    - Rust：[`Block::num`](../rust/block.md#Block.num)、[`Block::is_air`](../rust/block.md#Block.is_air)、[`Block::network_id`](../rust/block.md#Block.network_id)、[`Block::raw_brightness`](../rust/block.md#Block.raw_brightness)、[`Block::has_comparator_signal`](../rust/block.md#Block.has_comparator_signal)、[`Block::supports_top`](../rust/block.md#Block.supports_top) 等，共 39 个
+    - Go：[`BlockAt.IsAir`](../go/block.md#BlockAt.IsAir)、[`BlockAt.Data`](../go/block.md#BlockAt.Data)、[`BlockAt.BlockItemId`](../go/block.md#BlockAt.BlockItemId)、[`BlockAt.IsCraftingBlock`](../go/block.md#BlockAt.IsCraftingBlock)、[`BlockAt.IsInteractiveBlock`](../go/block.md#BlockAt.IsInteractiveBlock)、[`BlockAt.HasBlockEntity`](../go/block.md#BlockAt.HasBlockEntity) 等，共 39 个
+    - Zig：[`BlockAt.isAir`](../zig/block.md#BlockAt.isAir)、[`BlockAt.data`](../zig/block.md#BlockAt.data)、[`BlockAt.blockItemId`](../zig/block.md#BlockAt.blockItemId)、[`BlockAt.isCraftingBlock`](../zig/block.md#BlockAt.isCraftingBlock)、[`BlockAt.isInteractiveBlock`](../zig/block.md#BlockAt.isInteractiveBlock)、[`BlockAt.hasBlockEntity`](../zig/block.md#BlockAt.hasBlockEntity) 等，共 38 个
 
 ### `block_get_str` {#block_get_str}
 
@@ -82,7 +82,7 @@ bool (*block_action)(
 - 所在分节：§D 方块与方块实体（`§D blocks & block entities`）
 - 表内序号：第 41 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Block::act`](../rust/block.md#Block.act)、[`Block::has_tag`](../rust/block.md#Block.has_tag)、[`Block::as_item`](../rust/block.md#Block.as_item)、[`Block::pop_resource`](../rust/block.md#Block.pop_resource)
+    - Rust：[`Block::act`](../rust/block.md#Block.act)、[`Block::has_tag`](../rust/block.md#Block.has_tag)、[`Block::as_item`](../rust/block.md#Block.as_item)、[`Block::pick_stack`](../rust/block.md#Block.pick_stack)、[`Block::pop_resource`](../rust/block.md#Block.pop_resource)
     - Go：[`BlockAt.HasTag`](../go/block.md#BlockAt.HasTag)、[`BlockAt.GetState`](../go/block.md#BlockAt.GetState)、[`BlockAt.PopResource`](../go/block.md#BlockAt.PopResource)、[`BlockAt.AsItem`](../go/block.md#BlockAt.AsItem)、[`Raw.BlockAction`](../go/raw.md#Raw.BlockAction)
     - Zig：[`BlockAt.hasTag`](../zig/block.md#BlockAt.hasTag)、[`BlockAt.getState`](../zig/block.md#BlockAt.getState)、[`BlockAt.popResource`](../zig/block.md#BlockAt.popResource)、[`BlockAt.asItem`](../zig/block.md#BlockAt.asItem)
 
@@ -196,11 +196,11 @@ bool (*block_get_collision_shape)(int32_t dim, int32_t x, int32_t y, int32_t z, 
 | <span id="PIER_BPROP_EXPLOSION_RESISTANCE"></span>`PIER_BPROP_EXPLOSION_RESISTANCE` | `9` | 取自 `Block::getExplosionResistance` |
 | <span id="PIER_BPROP_FRICTION"></span>`PIER_BPROP_FRICTION` | `10` | 取自 `Block::getFriction` |
 | <span id="PIER_BPROP_IS_CONTAINER"></span>`PIER_BPROP_IS_CONTAINER` | `11` | 取自 `Block::isContainerBlock` |
-| <span id="PIER_BPROP_IS_DOOR"></span>`PIER_BPROP_IS_DOOR` | `12` | **这个常量在当前的引擎版本上取不到值**：从 BDS 1.26.40 起不再支持：`BlockType::isDoorBlock` 已被移除 |
+| <span id="PIER_BPROP_IS_DOOR"></span>`PIER_BPROP_IS_DOOR` | `12` | 读取 `BlockProperty::Door` 方块属性。 |
 | <span id="PIER_BPROP_IS_FENCE"></span>`PIER_BPROP_IS_FENCE` | `13` | 取自 `Block::isFenceBlock` |
 | <span id="PIER_BPROP_IS_RAIL"></span>`PIER_BPROP_IS_RAIL` | `14` | 取自 `Block::isRailBlock` |
 | <span id="PIER_BPROP_IS_SLAB"></span>`PIER_BPROP_IS_SLAB` | `15` | 取自 `Block::isSlabBlock` |
-| <span id="PIER_BPROP_IS_STAIR"></span>`PIER_BPROP_IS_STAIR` | `16` | **这个常量在当前的引擎版本上取不到值**：从 BDS 1.26.40 起不再支持：`BlockType::isStairBlock` 已被移除 |
+| <span id="PIER_BPROP_IS_STAIR"></span>`PIER_BPROP_IS_STAIR` | `16` | 读取 `BlockProperty::Stair` 方块属性。 |
 | <span id="PIER_BPROP_IS_WALL"></span>`PIER_BPROP_IS_WALL` | `17` | 取自 `Block::isWallBlock` |
 | <span id="PIER_BPROP_IS_CROP"></span>`PIER_BPROP_IS_CROP` | `18` | 取自 `Block::isCropBlock` |
 | <span id="PIER_BPROP_IS_UNBREAKABLE"></span>`PIER_BPROP_IS_UNBREAKABLE` | `19` | 取自 `Block::isUnbreakable` |
@@ -218,6 +218,10 @@ bool (*block_get_collision_shape)(int32_t dim, int32_t x, int32_t y, int32_t z, 
 | <span id="PIER_BPROP_IS_STEM"></span>`PIER_BPROP_IS_STEM` | `31` | `BlockType::isStemBlock` |
 | <span id="PIER_BPROP_CAN_INSTATICK"></span>`PIER_BPROP_CAN_INSTATICK` | `32` | `BlockType::canInstatick` |
 | <span id="PIER_BPROP_MAP_COLOR"></span>`PIER_BPROP_MAP_COLOR` | `33` | `BlockType::getMapColor`，0xRRGGBB 形式 |
+| <span id="PIER_BPROP_SUPPORTS_TOP"></span>`PIER_BPROP_SUPPORTS_TOP` | `34` | 顶面能否满足任意类型的方块支撑要求。 |
+| <span id="PIER_BPROP_NETWORK_ID"></span>`PIER_BPROP_NETWORK_ID` | `35` | 当前方块状态组合的无符号网络 ID。 |
+| <span id="PIER_BPROP_RAW_BRIGHTNESS"></span>`PIER_BPROP_RAW_BRIGHTNESS` | `36` | 计入当前天空变暗效果后的方块位置亮度。 |
+| <span id="PIER_BPROP_HAS_COMPARATOR_SIGNAL"></span>`PIER_BPROP_HAS_COMPARATOR_SIGNAL` | `37` | 该方块是否向比较器提供输出。 |
 
 ## `PierBlockStrProp` {#PierBlockStrProp}
 
@@ -244,4 +248,4 @@ bool (*block_get_collision_shape)(int32_t dim, int32_t x, int32_t y, int32_t z, 
 | <span id="PIER_BACT_HAS_TAG"></span>`PIER_BACT_HAS_TAG` | `0` | `sarg` 为标签，输出 `"0"` 或 `"1"`，调用 `Block::hasTag` |
 | <span id="PIER_BACT_GET_STATE"></span>`PIER_BACT_GET_STATE` | `1` | `sarg` 为状态名，输出状态值的字符串，调用 `Block::getState` |
 | <span id="PIER_BACT_POP_RESOURCE"></span>`PIER_BACT_POP_RESOURCE` | `2` | `sarg` 为物品 SNBT，在这个位置掉落该物品，调用 `Block::popResource` |
-| <span id="PIER_BACT_AS_ITEM"></span>`PIER_BACT_AS_ITEM` | `3` | 输出物品 SNBT，调用 `Block::asItemInstance` |
+| <span id="PIER_BACT_AS_ITEM"></span>`PIER_BACT_AS_ITEM` | `3` | 物品的 SNBT。sarg 设为 without_data 可省略方块实体数据。 |

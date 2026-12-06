@@ -1,4 +1,4 @@
-# levilamina::sim
+# levilamina::game::simulation
 
 Simulated players: a real `ServerPlayer` the server builds.
 
@@ -17,7 +17,7 @@ The host gates on `isSimulatedPlayer()` and a call against a real player fails o
 
 ## Functions {#functions}
 
-### `sim::spawn` {#fn.spawn}
+### `game::simulation::spawn` {#fn.spawn}
 
 ```rust
 pub fn spawn(name: &str, dim: i32, x: f64, y: f64, z: f64) -> Result<SimPlayer>
@@ -34,7 +34,7 @@ Builds a simulated player. It fails when the name is taken by a real player.
 - Return type: `Result<SimPlayer>`
 - Slots: [`sim_spawn`](../cpp/sim.md#sim_spawn)
 
-### `sim::try_list` {#fn.try_list}
+### `game::simulation::try_list` {#fn.try_list}
 
 ```rust
 pub fn try_list() -> Result<Vec<SimPlayer>>
@@ -49,7 +49,7 @@ so this is how they are found again after a restart.
 - Return type: `Result<Vec<SimPlayer>>`
 - Slots: [`sim_list`](../cpp/sim.md#sim_list)
 
-### `sim::list` {#fn.list}
+### `game::simulation::list` {#fn.list}
 
 !!! warning "Deprecated since 26.51.2"
 
@@ -94,6 +94,8 @@ it really exists; [`SimPlayer::try_is_simulated`](sim.md#SimPlayer.try_is_simula
 ```rust
 pub fn name(&self) -> &str
 ```
+
+Returns the name used to identify this simulated player.
 
 - Return type: `&str`
 
@@ -144,8 +146,8 @@ pub fn act(&self, verb: &str, args_snbt: &str) -> Result<()>
 Runs one verb. The argument is SNBT, and `"{}"` is passed when there is none.
 
 The verb table is on the host side and the named methods here are a facade over it. A
-verb the host does not recognize, an argument of the wrong shape, and a target that is
-not a simulated player are all an `Err`.
+host can reject an unknown verb, invalid arguments, or an action the player cannot
+perform in its current state.
 
 - Parameters:
     - verb : `&str`
@@ -159,6 +161,8 @@ not a simulated player are all an `Err`.
 pub fn despawn(self) -> Result<()>
 ```
 
+Despawns the simulated player and consumes this handle.
+
 - Return type: `Result<()>`
 - Slots: [`sim_do`](../cpp/sim.md#sim_do)
 
@@ -167,6 +171,8 @@ pub fn despawn(self) -> Result<()>
 ```rust
 pub fn stop(&self) -> Result<()>
 ```
+
+Stops the simulated player's current action.
 
 - Return type: `Result<()>`
 - Slots: [`sim_do`](../cpp/sim.md#sim_do)
@@ -177,6 +183,8 @@ pub fn stop(&self) -> Result<()>
 pub fn jump(&self) -> Result<()>
 ```
 
+Attempts a jump. The engine can refuse while the player is airborne.
+
 - Return type: `Result<()>`
 - Slots: [`sim_do`](../cpp/sim.md#sim_do)
 
@@ -185,6 +193,8 @@ pub fn jump(&self) -> Result<()>
 ```rust
 pub fn attack(&self) -> Result<()>
 ```
+
+Makes the simulated player attack its current target.
 
 - Return type: `Result<()>`
 - Slots: [`sim_do`](../cpp/sim.md#sim_do)
@@ -195,6 +205,8 @@ pub fn attack(&self) -> Result<()>
 pub fn interact(&self) -> Result<()>
 ```
 
+Makes the simulated player interact with its current target.
+
 - Return type: `Result<()>`
 - Slots: [`sim_do`](../cpp/sim.md#sim_do)
 
@@ -204,6 +216,25 @@ pub fn interact(&self) -> Result<()>
 pub fn use_item(&self) -> Result<()>
 ```
 
+Makes the simulated player use the selected item.
+
+- Return type: `Result<()>`
+- Slots: [`sim_do`](../cpp/sim.md#sim_do)
+
+### `SimPlayer::use_item_on` {#SimPlayer.use_item_on}
+
+```rust
+pub fn use_item_on(&self, x: i32, y: i32, z: i32, face: i32) -> Result<()>
+```
+
+Uses the selected hotbar item on a block. Faces are down, up, north, south, west and
+east, numbered 0 through 5. Returns an error when the host refuses the action.
+
+- Parameters:
+    - x : `i32`
+    - y : `i32`
+    - z : `i32`
+    - face : `i32`
 - Return type: `Result<()>`
 - Slots: [`sim_do`](../cpp/sim.md#sim_do)
 
@@ -212,6 +243,8 @@ pub fn use_item(&self) -> Result<()>
 ```rust
 pub fn drop_selected(&self) -> Result<()>
 ```
+
+Makes the simulated player drop the selected item.
 
 - Return type: `Result<()>`
 - Slots: [`sim_do`](../cpp/sim.md#sim_do)
@@ -222,6 +255,8 @@ pub fn drop_selected(&self) -> Result<()>
 pub fn respawn(&self) -> Result<()>
 ```
 
+Respawns the simulated player after death.
+
 - Return type: `Result<()>`
 - Slots: [`sim_do`](../cpp/sim.md#sim_do)
 
@@ -230,6 +265,8 @@ pub fn respawn(&self) -> Result<()>
 ```rust
 pub fn stop_destroying(&self) -> Result<()>
 ```
+
+Stops the simulated player from destroying its current block.
 
 - Return type: `Result<()>`
 - Slots: [`sim_do`](../cpp/sim.md#sim_do)
@@ -273,6 +310,8 @@ Paths there. Unlike [`SimPlayer::move_to`](sim.md#SimPlayer.move_to) it goes aro
 pub fn look_at(&self, x: f64, y: f64, z: f64) -> Result<()>
 ```
 
+Turns the simulated player to look at the given world coordinate.
+
 - Parameters:
     - x : `f64`
     - y : `f64`
@@ -315,6 +354,8 @@ Mines the one in the line of sight. `hand` is the reach, in blocks.
 pub fn interact_block(&self, x: i32, y: i32, z: i32, face: i32) -> Result<()>
 ```
 
+Makes the simulated player interact with the specified block face.
+
 - Parameters:
     - x : `i32`
     - y : `i32`
@@ -329,6 +370,8 @@ pub fn interact_block(&self, x: i32, y: i32, z: i32, face: i32) -> Result<()>
 pub fn set_sneaking(&self, on: bool) -> Result<()>
 ```
 
+Starts or stops sneaking.
+
 - Parameters:
     - on : `bool`
 - Return type: `Result<()>`
@@ -340,6 +383,8 @@ pub fn set_sneaking(&self, on: bool) -> Result<()>
 pub fn set_flying(&self, on: bool) -> Result<()>
 ```
 
+Starts or stops flying.
+
 - Parameters:
     - on : `bool`
 - Return type: `Result<()>`
@@ -350,6 +395,8 @@ pub fn set_flying(&self, on: bool) -> Result<()>
 ```rust
 pub fn chat(&self, msg: &str) -> Result<()>
 ```
+
+Sends a chat message as the simulated player.
 
 - Parameters:
     - msg : `&str`

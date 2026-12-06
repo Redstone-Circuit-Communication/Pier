@@ -1,4 +1,4 @@
-# levilamina::native · 原生逃生口
+# levilamina::integrations::native · 原生逃生口
 
 原生逃生口：引擎地址和原生 detour，用于调用没有其他模块封装的引擎功能。
 
@@ -6,7 +6,7 @@
 
 ## 函数 {#functions}
 
-### `native::enabled` {#fn.enabled}
+### `integrations::native::enabled` {#fn.enabled}
 
 ```rust
 pub fn enabled() -> bool
@@ -17,7 +17,7 @@ pub fn enabled() -> bool
 - 返回值类型：`bool`
 - 对应槽位：[`native_enabled`](../cpp/native.md#native_enabled)、[`native_enabled`](../cpp/native.md#native_enabled)
 
-### `native::resolve_symbol` {#fn.resolve_symbol}
+### `integrations::native::resolve_symbol` {#fn.resolve_symbol}
 
 ```rust
 pub fn resolve_symbol(symbol: &str) -> Result<*mut c_void>
@@ -30,7 +30,7 @@ pub fn resolve_symbol(symbol: &str) -> Result<*mut c_void>
 - 返回值类型：`Result<*mut c_void>`
 - 对应槽位：[`native_resolve_symbol`](../cpp/native.md#native_resolve_symbol)
 
-### `native::resolve_signature` {#fn.resolve_signature}
+### `integrations::native::resolve_signature` {#fn.resolve_signature}
 
 ```rust
 pub fn resolve_signature(pattern: &str) -> Result<*mut c_void>
@@ -43,7 +43,7 @@ pub fn resolve_signature(pattern: &str) -> Result<*mut c_void>
 - 返回值类型：`Result<*mut c_void>`
 - 对应槽位：[`native_resolve_signature`](../cpp/native.md#native_resolve_signature)
 
-### `native::module_export` {#fn.module_export}
+### `integrations::native::module_export` {#fn.module_export}
 
 ```rust
 pub fn module_export(module: &str, name: &str) -> Result<*mut c_void>
@@ -57,7 +57,7 @@ pub fn module_export(module: &str, name: &str) -> Result<*mut c_void>
 - 返回值类型：`Result<*mut c_void>`
 - 对应槽位：[`native_module_export`](../cpp/native.md#native_module_export)
 
-### `native::object` {#fn.object}
+### `integrations::native::object` {#fn.object}
 
 ```rust
 pub fn object(kind: NativeObject) -> Result<*mut c_void>
@@ -70,7 +70,7 @@ pub fn object(kind: NativeObject) -> Result<*mut c_void>
 - 返回值类型：`Result<*mut c_void>`
 - 对应槽位：[`native_object`](../cpp/native.md#native_object)
 
-### `native::player` {#fn.player}
+### `integrations::native::player` {#fn.player}
 
 ```rust
 pub fn player(player: &crate::Player) -> Result<*mut c_void>
@@ -83,7 +83,7 @@ pub fn player(player: &crate::Player) -> Result<*mut c_void>
 - 返回值类型：`Result<*mut c_void>`
 - 对应槽位：[`native_player`](../cpp/native.md#native_player)
 
-### `native::actor` {#fn.actor}
+### `integrations::native::actor` {#fn.actor}
 
 ```rust
 pub fn actor(entity: &crate::Entity) -> Result<*mut c_void>
@@ -96,7 +96,7 @@ pub fn actor(entity: &crate::Entity) -> Result<*mut c_void>
 - 返回值类型：`Result<*mut c_void>`
 - 对应槽位：[`native_actor`](../cpp/native.md#native_actor)
 
-### `native::dimension` {#fn.dimension}
+### `integrations::native::dimension` {#fn.dimension}
 
 ```rust
 pub fn dimension(dim: i32) -> Result<*mut c_void>
@@ -109,7 +109,7 @@ pub fn dimension(dim: i32) -> Result<*mut c_void>
 - 返回值类型：`Result<*mut c_void>`
 - 对应槽位：[`native_dimension`](../cpp/native.md#native_dimension)
 
-### `native::block_source` {#fn.block_source}
+### `integrations::native::block_source` {#fn.block_source}
 
 ```rust
 pub fn block_source(dim: i32) -> Result<*mut c_void>
@@ -122,7 +122,7 @@ pub fn block_source(dim: i32) -> Result<*mut c_void>
 - 返回值类型：`Result<*mut c_void>`
 - 对应槽位：[`native_block_source`](../cpp/native.md#native_block_source)
 
-### `native::hook_install` {#fn.hook_install}
+### `integrations::native::hook_install` {#fn.hook_install}
 
 ```rust
 pub unsafe fn hook_install(
@@ -147,7 +147,7 @@ pub unsafe fn hook_install(
 - 返回值类型：`Result<NativeHook>`
 - 对应槽位：[`native_hook_install`](../cpp/native.md#native_hook_install)
 
-### `native::hook_remove` {#fn.hook_remove}
+### `integrations::native::hook_remove` {#fn.hook_remove}
 
 ```rust
 pub fn hook_remove(hook: NativeHook) -> Result<()>
@@ -164,12 +164,19 @@ pub fn hook_remove(hook: NativeHook) -> Result<()>
 
 ```rust
 pub enum NativeObject {
+        /// The global Minecraft application object.
         Minecraft,
+        /// The current server level.
         Level,
+        /// The server network handler.
         ServerNetworkHandler,
+        /// The current server instance.
         ServerInstance,
+        /// The engine command registry.
         CommandRegistry,
+        /// The engine network system.
         NetworkSystem,
+        /// The engine database storage service.
         DbStorage,
         /// Client hosts only.
         ClientInstance,
@@ -186,7 +193,9 @@ pub enum NativeObject {
 
 ```rust
 pub struct NativeHook {
+    /// Host hook identifier used to remove this detour.
     pub id: u64,
+    /// Original target or next detour; call through this pointer from the detour.
     pub original: *mut c_void,
 }
 ```

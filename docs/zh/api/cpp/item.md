@@ -14,6 +14,10 @@
 
     **追加：批量读写方块（`Appended: bulk block reads and writes`）**
 
+    **宿主信息。线程安全。（`Host information. Thread-safe.`）**
+
+    在服务器线程读取世界快照。成功时回调一次，返回一个 UTF-8 JSON 值；世界或区块不可用、参数无效或回调为空时返回假。区块查询不会触发加载，快照独立于后续世界变化。
+
 ## 槽位 {#slots}
 
 ### `item_get_num` {#item_get_num}
@@ -219,7 +223,7 @@ SNBT `[{id, level},…]`
 bool (*item_set_enchants)(PierStr item_snbt, PierStr enchants_snbt, void* ctx, PierStrSink out);
 ```
 
-`enchants_snbt` 形如 `[{id, level},…]`；`out` 收到新的物品 SNBT。当前所有宿主上这个槽位都是 NULL：写附魔还没有实现，读取一侧是 `item_get_enchants`。
+替换物品快照上的全部附魔。输入为 `[{id,level},…]`，可使用名称或数字 ID。每种附魔只能出现一次，等级须为原版支持的正整数。传入空列表会清空附魔，失败时不产生输出。
 
 - 调用形式：`api->item_set_enchants(item_snbt, enchants_snbt, ctx, out)`
 - 参数：
@@ -240,6 +244,8 @@ bool (*item_set_enchants)(PierStr item_snbt, PierStr enchants_snbt, void* ctx, P
 ```c
 bool (*item_matches)(PierStr a, PierStr b);
 ```
+
+调用 Bedrock 的 `matchesItem` 比较两份物品快照，忽略堆叠数量。快照不可读或两者不匹配时返回 false。仅可在服务端线程调用。
 
 - 调用形式：`api->item_matches(a, b)`
 - 参数：
@@ -311,6 +317,29 @@ bool (*container_get_items)(PierContainerRef ref, void* ctx, PierSlotSink sink);
     - Rust：[`Container::items`](../rust/container.md#Container.items)
     - Go：[`ContainerItems`](../go/item.md#ContainerItems)、[`Container.Items`](../go/item.md#Container.Items)
     - Zig：[`container.Container.items`](../zig/item.md#container.Container.items)
+
+### `item_mining_speed` {#item_mining_speed}
+
+```c
+bool (*item_mining_speed)(PierStr tool, PierStr stack, int32_t dim, int32_t x, int32_t y, int32_t z, float* speed);
+```
+
+在服务器线程使用给定的物品堆上下文，计算工具定义针对目标方块的挖掘速度。
+
+- 调用形式：`api->item_mining_speed(tool, stack, dim, x, y, z, speed)`
+- 参数：
+    - tool : `PierStr`
+    - stack : `PierStr`
+    - dim : `int32_t`
+    - x : `int32_t`
+    - y : `int32_t`
+    - z : `int32_t`
+    - speed : `float*`
+- 返回值类型：`bool`
+- 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
+- 表内序号：第 247 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Rust：[`ItemStack::mining_speed`](../rust/item.md#ItemStack.mining_speed)
 
 ## `PierItemNumProp` {#PierItemNumProp}
 

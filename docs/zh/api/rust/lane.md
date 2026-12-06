@@ -1,25 +1,27 @@
-# levilamina::lane · 快速通道
+# levilamina::integrations::lane · 快速通道
 
-同工具链快速通道：绕开 JSON，直接调用函数表。
+同工具链模组之间的快速通道：直接调用函数表，不经过 JSON。
 
-和 [`crate::service`](service.md) 的分工：服务是跨语言的 `(名字, JSON) -> JSON` 通道，总是成立；快速通道传递原始的数据指针和函数表指针，只在两边由同一个工具链构建时成立。指纹对不上时一个指针都不交出，退回到服务。
+它与 [`crate::integrations::service`](service.md) 的分工是：service 提供跨语言的 `(name, JSON) -> JSON` 通道，兼容面广；lane 传递原始数据和 vtable 指针，仅保证同工具链构建的两端兼容。指纹不匹配时不会提供指针，调用方应退回 service。
 
-指纹必须由调用方计算，`0` 是无效的：这个槽位把函数表原样交出去，使用方按自己的类型布局去解读它，跳过检查就是类型混淆。`0` 会被理解成「谁都可以连」。[`list`](dimensions.md#fn.list) 显示有哪些通道，不交出任何指针。
+调用方必须计算指纹，且 `0` 无效：该槽位会原样传递 vtable，使用方按自己的类型布局解释它；跳过检查会造成类型混淆。`0` 会被视为任何调用方都可连接。 [`list`](dimensions.md#fn.list) 只列出现有 lane，不传递任何指针。
 
-获取之后每次调用要遵守的规矩，写在 [`Lane::with`](lane.md#Lane.with) 里。
+获取 lane 后，每次调用的使用规则见 [`Lane::with`](lane.md#Lane.with)。
 
 ## 函数 {#functions}
 
-### `lane::acquire` {#fn.acquire}
+### `integrations::lane::acquire` {#fn.acquire}
 
 ```rust
 pub fn acquire<C: LaneContract>() -> std::result::Result<Lane<C>, LaneError>
 ```
 
+获取 `C` 所声明快速通道的类型化租约。通道不可用、缺失、拒绝访问或构建指纹不同时返回错误。
+
 - 返回值类型：`std::result::Result<Lane<C>, LaneError>`
 - 对应槽位：[`lane_acquire`](../cpp/crossmod.md#lane_acquire)、[`lane_acquire`](../cpp/crossmod.md#lane_acquire)
 
-### `lane::guard` {#fn.guard}
+### `integrations::lane::guard` {#fn.guard}
 
 ```rust
 pub fn guard<R>(fallback: R, f: impl FnOnce() -> R) -> R
@@ -36,7 +38,7 @@ pub fn guard<R>(fallback: R, f: impl FnOnce() -> R) -> R
     - f : `impl FnOnce() -> R`
 - 返回值类型：`R`
 
-### `lane::publish` {#fn.publish}
+### `integrations::lane::publish` {#fn.publish}
 
 ```rust
 pub unsafe fn publish<C: LaneContract>(
@@ -65,7 +67,7 @@ pub unsafe fn publish<C: LaneContract>(
 - 返回值类型：`Result<Publication>`
 - 对应槽位：[`lane_publish`](../cpp/crossmod.md#lane_publish)
 
-### `lane::list` {#fn.list}
+### `integrations::lane::list` {#fn.list}
 
 ```rust
 pub fn list() -> Vec<LaneInfo>
@@ -76,7 +78,7 @@ pub fn list() -> Vec<LaneInfo>
 - 返回值类型：`Vec<LaneInfo>`
 - 对应槽位：[`lane_list`](../cpp/crossmod.md#lane_list)、[`lane_list`](../cpp/crossmod.md#lane_list)
 
-### `lane::collect_strings` {#fn.collect_strings}
+### `integrations::lane::collect_strings` {#fn.collect_strings}
 
 ```rust
 pub fn collect_strings(call: impl FnOnce(*mut c_void, LaneStrSink) -> u32) -> Vec<String>
@@ -90,7 +92,7 @@ pub fn collect_strings(call: impl FnOnce(*mut c_void, LaneStrSink) -> u32) -> Ve
     - call : `impl FnOnce(*mut c_void, LaneStrSink) -> u32`
 - 返回值类型：`Vec<String>`
 
-### `lane::list_json` {#fn.list_json}
+### `integrations::lane::list_json` {#fn.list_json}
 
 ```rust
 pub fn list_json() -> String
@@ -133,6 +135,8 @@ pub fn is_alive(&self) -> bool
 pub fn fingerprint(&self) -> u64
 ```
 
+返回获取此租约时已验证的提供方指纹。
+
 - 返回值类型：`u64`
 
 ### `Lane::with` {#Lane.with}
@@ -169,6 +173,8 @@ pub struct Publication {
 pub fn id(&self) -> u64
 ```
 
+返回宿主的租约标识符。
+
 - 返回值类型：`u64`
 
 ### `Publication::forget` {#Publication.forget}
@@ -177,11 +183,15 @@ pub fn id(&self) -> u64
 pub fn forget(mut self)
 ```
 
+销毁此守卫后保持通道发布。所属模组卸载时，宿主会撤回该通道。
+
 ## `LaneStr` {#LaneStr}
 
 ```rust
 pub struct LaneStr {
+    /// Pointer to the first UTF-8 byte, or null for an empty span.
     pub ptr: *const u8,
+    /// Number of bytes, not characters.
     pub len: usize,
 }
 ```
@@ -224,7 +234,9 @@ pub unsafe fn try_as_str<'a>(&self) -> Option<&'a str>
 
 ```rust
 pub struct LaneSlice<T> {
+    /// Pointer to the first element, or null for an empty slice.
     pub ptr: *const T,
+    /// Number of elements, not bytes.
     pub len: usize,
 }
 ```
@@ -238,6 +250,8 @@ pub struct LaneSlice<T> {
 ```rust
 pub fn new(v: &[T]) -> LaneSlice<T>
 ```
+
+为 `v` 创建借用视图。在通道调用返回前，须保持 `v` 存活。
 
 - 参数：
     - v : `&[T]`
@@ -260,16 +274,25 @@ pub unsafe fn as_slice<'a>(&self) -> &'a [T]
 ```rust
 pub enum LaneError {
         /// Nobody publishes this name, because the mod is not installed.
-        NotFound { name: String },
+        NotFound {
+            /// Name of the lane that has no active publisher.
+            name: String,
+        },
         /// It is published with a different fingerprint. Fall back to service and pass no pointer.
         Fingerprint {
+            /// Name of the lane whose contract did not match.
             name: String,
+            /// Fingerprint published by the provider.
             theirs: u64,
+            /// Fingerprint required by the consumer.
             ours: u64,
         },
         /// The name is invalid, the lane is its own, the provider is disabled, or the protocol
         /// version does not match.
-        Refused { name: String },
+        Refused {
+            /// Name of the lane the host refused to acquire.
+            name: String,
+        },
         /// The host offers no fast-lane capability.
         Unavailable,
 }
@@ -303,18 +326,23 @@ pub trait LaneContract { /* ... */ }
 
 ```rust
 pub struct LaneInfo {
+    /// Published lane name.
     pub name: String,
     #[serde(rename = "mod")]
     #[serde(default)]
+    /// Name of the mod that published the lane.
     pub owner: String,
     /// The host gives it as a `"0x..."` string.
     #[serde(default)]
     pub fingerprint: String,
     #[serde(default)]
+    /// Lane protocol version.
     pub protocol: u32,
     #[serde(default)]
+    /// Number of active consumers holding a lease.
     pub leases: u32,
     #[serde(default)]
+    /// Whether the provider currently accepts calls.
     pub alive: bool,
 }
 ```

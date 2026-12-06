@@ -6,6 +6,10 @@
 
     **实体：关系、装备、效果、几何（专用函数）（`Actor: relationships, equipment, effects, geometry (dedicated fns)`）**
 
+    **宿主信息。线程安全。（`Host information. Thread-safe.`）**
+
+    在服务器线程读取世界快照。成功时回调一次，返回一个 UTF-8 JSON 值；世界或区块不可用、参数无效或回调为空时返回假。区块查询不会触发加载，快照独立于后续世界变化。
+
 ## 槽位 {#slots}
 
 ### `list_actors` {#list_actors}
@@ -64,9 +68,9 @@ bool (*actor_get_num)(PierActorId id, int32_t prop, double* out);
 - 所在分节：§C 实体（玩家也可以经 `player_resolve` 解析到这里）（`§C actors (players resolve here too, via player_resolve)`）
 - 表内序号：第 34 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Entity::num`](../rust/entity.md#Entity.num)、[`Entity::pos`](../rust/entity.md#Entity.pos)、[`Entity::feet_pos`](../rust/entity.md#Entity.feet_pos)、[`Entity::head_pos`](../rust/entity.md#Entity.head_pos)、[`Entity::velocity`](../rust/entity.md#Entity.velocity)、[`Entity::view_vector`](../rust/entity.md#Entity.view_vector) 等，共 47 个
-    - Go：[`Entity.PosX`](../go/entity.md#Entity.PosX)、[`Entity.PosY`](../go/entity.md#Entity.PosY)、[`Entity.PosZ`](../go/entity.md#Entity.PosZ)、[`Entity.RotPitch`](../go/entity.md#Entity.RotPitch)、[`Entity.RotYaw`](../go/entity.md#Entity.RotYaw)、[`Entity.Dimension`](../go/entity.md#Entity.Dimension) 等，共 59 个
-    - Zig：[`Entity.posX`](../zig/entity.md#Entity.posX)、[`Entity.posY`](../zig/entity.md#Entity.posY)、[`Entity.posZ`](../zig/entity.md#Entity.posZ)、[`Entity.rotPitch`](../zig/entity.md#Entity.rotPitch)、[`Entity.rotYaw`](../zig/entity.md#Entity.rotYaw)、[`Entity.dimension`](../zig/entity.md#Entity.dimension) 等，共 58 个
+    - Rust：[`Entity::num`](../rust/entity.md#Entity.num)、[`Entity::pos`](../rust/entity.md#Entity.pos)、[`Entity::feet_pos`](../rust/entity.md#Entity.feet_pos)、[`Entity::head_pos`](../rust/entity.md#Entity.head_pos)、[`Entity::velocity`](../rust/entity.md#Entity.velocity)、[`Entity::view_vector`](../rust/entity.md#Entity.view_vector) 等，共 48 个
+    - Go：[`Entity.PosX`](../go/entity.md#Entity.PosX)、[`Entity.PosY`](../go/entity.md#Entity.PosY)、[`Entity.PosZ`](../go/entity.md#Entity.PosZ)、[`Entity.RotPitch`](../go/entity.md#Entity.RotPitch)、[`Entity.RotYaw`](../go/entity.md#Entity.RotYaw)、[`Entity.Dimension`](../go/entity.md#Entity.Dimension) 等，共 60 个
+    - Zig：[`Entity.posX`](../zig/entity.md#Entity.posX)、[`Entity.posY`](../zig/entity.md#Entity.posY)、[`Entity.posZ`](../zig/entity.md#Entity.posZ)、[`Entity.rotPitch`](../zig/entity.md#Entity.rotPitch)、[`Entity.rotYaw`](../zig/entity.md#Entity.rotYaw)、[`Entity.dimension`](../zig/entity.md#Entity.dimension) 等，共 59 个
 
 ### `actor_get_str` {#actor_get_str}
 
@@ -335,7 +339,6 @@ SNBT `{type:"entity"|"block"|"none", pos:[x,y,z], entity_id?, block_name?}`
 - 所在分节：实体：关系、装备、效果、几何（专用函数）（`Actor: relationships, equipment, effects, geometry (dedicated fns)`）
 - 表内序号：第 118 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Entity::trace_ray`](../rust/entity.md#Entity.trace_ray)
     - Go：[`Entity.TraceRay`](../go/entity.md#Entity.TraceRay)、[`Raw.ActorTraceRay`](../go/raw.md#Raw.ActorTraceRay)
     - Zig：[`Entity.traceRay`](../zig/entity.md#Entity.traceRay)
 
@@ -401,6 +404,28 @@ bool (*actor_clone)(PierActorId id, int32_t dim, double x, double y, double z, P
     - Go：[`Entity.Clone`](../go/entity.md#Entity.Clone)、[`Raw.ActorClone`](../go/raw.md#Raw.ActorClone)
     - Zig：[`Entity.cloneAt`](../zig/entity.md#Entity.cloneAt)
 
+### `actor_trace_without_liquids` {#actor_trace_without_liquids}
+
+```c
+bool (*actor_trace_without_liquids)(PierActorId actor, float max_dist, bool include_actors, void* ctx, PierStrSink sink);
+```
+
+沿实体视线检测非液体材质的方块。include_actors 为真时也可先命中前方的实体。返回结构与 edit_trace_ray 相同；未命中仍是成功的查询。在服务端线程调用。实体或回调不存在或距离无效时返回 false。
+
+- 调用形式：`api->actor_trace_without_liquids(actor, max_dist, include_actors, ctx, sink)`
+- 参数：
+    - actor : `PierActorId`
+    - max_dist : `float`
+    - include_actors : `bool`
+    - ctx : `void*`
+    - sink : `PierStrSink`
+- 返回值类型：`bool`
+- 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
+- 表内序号：第 259 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Rust：[`Entity::trace_ray_without_liquids`](../rust/entity.md#Entity.trace_ray_without_liquids)
+    - Go：[`Raw.ActorTraceWithoutLiquids`](../go/raw.md#Raw.ActorTraceWithoutLiquids)
+
 ## `PierActorNumProp` {#PierActorNumProp}
 
 `actor_get_num` / `actor_set_num` 的键。(S) 表示可以用 `actor_set_num` 写入。
@@ -452,7 +477,7 @@ bool (*actor_clone)(PierActorId id, int32_t dim, double x, double y, double z, P
 | <span id="PIER_APROP_IS_IN_SNOW"></span>`PIER_APROP_IS_IN_SNOW` | `42` | (G) `Actor::isInSnow` |
 | <span id="PIER_APROP_IS_IN_THUNDERSTORM"></span>`PIER_APROP_IS_IN_THUNDERSTORM` | `43` | (G) `Actor::isInThunderstorm` |
 | <span id="PIER_APROP_IS_FROZEN"></span>`PIER_APROP_IS_FROZEN` | `44` | (G) `Actor::isFrozen` |
-| <span id="PIER_APROP_IS_IN_LOVE"></span>`PIER_APROP_IS_IN_LOVE` | `45` | **这个常量在当前的引擎版本上取不到值**：(G) 从 BDS 1.26.40 起不再支持：`Actor::isInLove` 已被移除 |
+| <span id="PIER_APROP_IS_IN_LOVE"></span>`PIER_APROP_IS_IN_LOVE` | `45` | (G) `Actor::isInLove`，返回实体是否处于繁殖状态。 |
 | <span id="PIER_APROP_DEATH_TIME"></span>`PIER_APROP_DEATH_TIME` | `46` | (G) `Actor::getDeathTime` |
 | <span id="PIER_APROP_HAS_PASSENGER"></span>`PIER_APROP_HAS_PASSENGER` | `47` | (G) `Actor::hasPassenger` |
 | <span id="PIER_APROP_IS_SPRINTING"></span>`PIER_APROP_IS_SPRINTING` | `48` | `Actor::isSprinting` |
@@ -465,6 +490,7 @@ bool (*actor_clone)(PierActorId id, int32_t dim, double x, double y, double z, P
 | <span id="PIER_APROP_IS_SIMULATED_PLAYER"></span>`PIER_APROP_IS_SIMULATED_PLAYER` | `55` | `Actor::isSimulatedPlayer` |
 | <span id="PIER_APROP_ENTITY_TYPE"></span>`PIER_APROP_ENTITY_TYPE` | `56` | `Actor::getEntityTypeId`，含义与 registry_list 实体条目中的类型位相同 |
 | <span id="PIER_APROP_CAN_FLY"></span>`PIER_APROP_CAN_FLY` | `57` | `Actor::canFly` |
+| <span id="PIER_APROP_IS_SURFACE_MOB"></span>`PIER_APROP_IS_SURFACE_MOB` | `58` | 刷怪器记录的地表分类。 |
 
 ## `PierActorStrProp` {#PierActorStrProp}
 
@@ -474,7 +500,7 @@ bool (*actor_clone)(PierActorId id, int32_t dim, double x, double y, double z, P
 |---|---|---|
 | <span id="PIER_ASTR_TYPE_NAME"></span>`PIER_ASTR_TYPE_NAME` | `0` | 取自 `Actor::getTypeName` |
 | <span id="PIER_ASTR_NAME_TAG"></span>`PIER_ASTR_NAME_TAG` | `1` | 取自 `Actor::getNameTag` |
-| <span id="PIER_ASTR_SCORE_TAG"></span>`PIER_ASTR_SCORE_TAG` | `2` | 取自 `Actor::getScoreTag` |
+| <span id="PIER_ASTR_SCORE_TAG"></span>`PIER_ASTR_SCORE_TAG` | `2` | 适用于具有同步 `Score` 字段的实体。 |
 | <span id="PIER_ASTR_FILTERED_NAME"></span>`PIER_ASTR_FILTERED_NAME` | `3` | 取自 `Actor::getFilteredNameTag` |
 | <span id="PIER_ASTR_TAGS"></span>`PIER_ASTR_TAGS` | `4` | `Actor::getTags`，字符串组成的 JSON 数组 |
 | <span id="PIER_ASTR_OWNER_ID"></span>`PIER_ASTR_OWNER_ID` | `5` | `Actor::getOwnerId`，十进制的实体 id，没有主人时为 -1 |
@@ -512,7 +538,7 @@ bool (*actor_clone)(PierActorId id, int32_t dim, double x, double y, double z, P
 | <span id="PIER_AACT_STOP_FIRE"></span>`PIER_AACT_STOP_FIRE` | `24` | 调用 `Actor::extinguishFire` |
 | <span id="PIER_AACT_SET_VELOCITY"></span>`PIER_AACT_SET_VELOCITY` | `25` | `a`、`b`、`c` 为速度，调用 `Actor::setVelocity` |
 | <span id="PIER_AACT_APPLY_IMPULSE"></span>`PIER_AACT_APPLY_IMPULSE` | `26` | `a`、`b`、`c` 为冲量，调用 `Actor::applyImpulse` |
-| <span id="PIER_AACT_SET_SCORE_TAG"></span>`PIER_AACT_SET_SCORE_TAG` | `27` | `sarg` 为文本，调用 `Actor::setScoreTag` |
+| <span id="PIER_AACT_SET_SCORE_TAG"></span>`PIER_AACT_SET_SCORE_TAG` | `27` | `sarg` 是计分文本。实体没有 `Score` 字段时返回失败。 |
 | <span id="PIER_AACT_SET_SKIN_ID"></span>`PIER_AACT_SET_SKIN_ID` | `28` | `a` 为皮肤 id，调用 `Actor::setSkinID` |
 | <span id="PIER_AACT_SET_STRENGTH"></span>`PIER_AACT_SET_STRENGTH` | `29` | `a` 为强度，调用 `Actor::setStrength` |
 | <span id="PIER_AACT_REMOVE_ALL_PASSENGERS"></span>`PIER_AACT_REMOVE_ALL_PASSENGERS` | `30` | 调用 `Actor::removeAllPassengers` |

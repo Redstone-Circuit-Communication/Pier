@@ -12,6 +12,10 @@
 
     The old slots remain (ABI is additive) and still work. The loader now attributes them by the callback's module (address to DLL) and drops pending tasks at unload; mods should still prefer the owned slots below, because attribution by address cannot see a callback that lives in a different module.
 
+    **Host information. Thread-safe.**
+
+    World snapshots. Server thread. A successful call sinks one UTF-8 JSON value. False indicates an unavailable world or chunk, invalid arguments, or a null sink. Chunk queries never load a chunk. The snapshot is independent of later world changes.
+
 ## PierApi: the table header {#PierApi-header}
 
 ### `PierApi.struct_size` {#PierApi.struct_size}
@@ -196,6 +200,25 @@ Number of tasks this mod still has pending. Intended for a mod to assert it has 
     - Rust: [`Host::try_pending_tasks`](../rust/host.md#Host.try_pending_tasks), [`Host::pending_tasks`](../rust/host.md#Host.pending_tasks)
     - Go: [`PendingTasks`](../go/core.md#PendingTasks), [`Raw.SchedulePendingCount`](../go/raw.md#Raw.SchedulePendingCount)
     - Zig: [`pendingTasks`](../zig/core.md#pendingTasks)
+
+### `schedule_on_server_for` {#schedule_on_server_for}
+
+```c
+uint64_t (*schedule_on_server_for)(PierModHandle mod, PierTaskCb cb, void* user);
+```
+
+Queues a mod-owned task on the current dedicated or integrated server thread. Callable from either game thread. Returns zero if no local server exists. The ticket can be canceled with `schedule_cancel`, and cannot execute in a later server instance.
+
+- Call: `api->schedule_on_server_for(mod, cb, user)`
+- Parameters:
+    - mod : `PierModHandle`
+    - cb : `PierTaskCb`
+    - user : `void*`
+- Return type: `uint64_t`
+- Section of abi.h: Host information. Thread-safe.
+- Position in the table: slot 254, counting from 0
+- Callers in each binding:
+    - Rust: [`Host::schedule_on_server`](../rust/host.md#Host.schedule_on_server)
 
 ## Macros {#macros}
 

@@ -165,7 +165,7 @@ pub fn isContainer(self: BlockAt) core.Error!bool
 pub fn isDoor(self: BlockAt) core.Error!bool
 ```
 
-`PIER_BPROP_IS_DOOR`: unsupported since BDS 1.26.40: `BlockType::isDoorBlock` is gone
+`PIER_BPROP_IS_DOOR`: `BlockProperty::Door`
 
 - Return type: `core.Error!bool`
 - Slots: [`block_get_num`](../cpp/block.md#block_get_num)
@@ -209,7 +209,7 @@ pub fn isSlab(self: BlockAt) core.Error!bool
 pub fn isStair(self: BlockAt) core.Error!bool
 ```
 
-`PIER_BPROP_IS_STAIR`: unsupported since BDS 1.26.40: `BlockType::isStairBlock` is gone
+`PIER_BPROP_IS_STAIR`: `BlockProperty::Stair`
 
 - Return type: `core.Error!bool`
 - Slots: [`block_get_num`](../cpp/block.md#block_get_num)
@@ -401,6 +401,50 @@ pub fn mapColor(self: BlockAt) core.Error!f64
 - Return type: `core.Error!f64`
 - Slots: [`block_get_num`](../cpp/block.md#block_get_num)
 
+### `BlockAt.supportsTop` {#BlockAt.supportsTop}
+
+```zig
+pub fn supportsTop(self: BlockAt) core.Error!f64
+```
+
+`PIER_BPROP_SUPPORTS_TOP`: Top face supplies any block support.
+
+- Return type: `core.Error!f64`
+- Slots: [`block_get_num`](../cpp/block.md#block_get_num)
+
+### `BlockAt.networkId` {#BlockAt.networkId}
+
+```zig
+pub fn networkId(self: BlockAt) core.Error!f64
+```
+
+`PIER_BPROP_NETWORK_ID`: Unsigned network ID of the current block permutation.
+
+- Return type: `core.Error!f64`
+- Slots: [`block_get_num`](../cpp/block.md#block_get_num)
+
+### `BlockAt.rawBrightness` {#BlockAt.rawBrightness}
+
+```zig
+pub fn rawBrightness(self: BlockAt) core.Error!f64
+```
+
+`PIER_BPROP_RAW_BRIGHTNESS`: Cell brightness with the current sky darkening applied.
+
+- Return type: `core.Error!f64`
+- Slots: [`block_get_num`](../cpp/block.md#block_get_num)
+
+### `BlockAt.hasComparatorSignal` {#BlockAt.hasComparatorSignal}
+
+```zig
+pub fn hasComparatorSignal(self: BlockAt) core.Error!bool
+```
+
+`PIER_BPROP_HAS_COMPARATOR_SIGNAL`: Whether the block provides comparator output.
+
+- Return type: `core.Error!bool`
+- Slots: [`block_get_num`](../cpp/block.md#block_get_num)
+
 ### `BlockAt.typeName` {#BlockAt.typeName}
 
 ```zig
@@ -572,7 +616,7 @@ The output, when the verb has one, is returned; abi.h names each argument.
 pub fn asItem(self: BlockAt, allocator: std.mem.Allocator, s_arg: []const u8) core.Error![]u8
 ```
 
-`PIER_BACT_AS_ITEM`: → out item SNBT `Block::asItemInstance`
+`PIER_BACT_AS_ITEM`: Item SNBT. sarg="`without_data`" omits block actor data.
 
 The output, when the verb has one, is returned; abi.h names each argument.
 

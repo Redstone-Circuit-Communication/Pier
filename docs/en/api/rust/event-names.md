@@ -1,4 +1,4 @@
-# levilamina::event::names
+# levilamina::plugin::event::names
 
 Event id constants.
 
@@ -9,14 +9,16 @@ and lists nearby ids (§5.3), and these constants move that to compile time.
 Two kinds. A registry event always gets the full name `ll::event::<ClassName>`, with
 no category segment in between. The host accepts a unique suffix too, but a suffix
 becomes ambiguous once upstream adds an event of the same name. A synthetic event, a
-bare name, is one Pier builds with a native detour to fill a point LL does not cover.
+bare name, fills a point LL does not cover. Its source may be a Pier detour or a
+listener to another loaded mod's hook event.
 
 Each entry states whether it can be cancelled. Calling `Event::cancel()` on an event
-that cannot be is a harmless no-op, and it leaves the impression of having blocked it.
+that cannot be returns an error naming the event to block instead, so a listener cannot
+mistake an observation for a successful veto.
 
 ## Functions {#functions}
 
-### `event::names::is_cancellable` {#fn.is_cancellable}
+### `plugin::event::names::is_cancellable` {#fn.is_cancellable}
 
 ```rust
 pub fn is_cancellable(id: &str) -> Option<bool>
@@ -34,7 +36,7 @@ Whether this event can be cancelled.
     - id : `&str`
 - Return type: `Option<bool>`
 
-### `event::names::why_not_cancellable` {#fn.why_not_cancellable}
+### `plugin::event::names::why_not_cancellable` {#fn.why_not_cancellable}
 
 ```rust
 pub fn why_not_cancellable(id: &str) -> Option<&'static str>
@@ -50,6 +52,7 @@ Why an observation-only event cannot be cancelled, and which event to block inst
 
 | Name | Value | Description |
 |---|---|---|
+| <span id="KEY_INPUT"></span>`KEY_INPUT` | `"ll::event::KeyInputEvent"` | Client key input before game handling. Read keyCode and action (0 up, 1 down); cancel to intercept. |
 | <span id="PLAYER_JOIN"></span>`PLAYER_JOIN` | `"ll::event::PlayerJoinEvent"` | Cancellable, as a `Cancellable<ServerPlayerEvent>`. Cancelling refuses the join. |
 | <span id="PLAYER_CONNECT"></span>`PLAYER_CONNECT` | `"ll::event::PlayerConnectEvent"` | Cancellable. |
 | <span id="PLAYER_DISCONNECT"></span>`PLAYER_DISCONNECT` | `"ll::event::PlayerDisconnectEvent"` | Observation only; the player is already leaving and cannot be stopped. |
@@ -64,15 +67,15 @@ Why an observation-only event cannot be cancelled, and which event to block inst
 | <span id="PLAYER_PICK_UP_ITEM"></span>`PLAYER_PICK_UP_ITEM` | `"ll::event::PlayerPickUpItemEvent"` | Cancellable. |
 | <span id="PLAYER_ATTACK"></span>`PLAYER_ATTACK` | `"ll::event::PlayerAttackEvent"` | Cancellable. Note that it cannot tell attacking a player from attacking a mob; that needs [`PLAYER_ATTACK_TARGET`](event-names.md#PLAYER_ATTACK_TARGET), a synthetic event whose payload carries `targetIsPlayer`. |
 | <span id="PLAYER_SWING"></span>`PLAYER_SWING` | `"ll::event::PlayerSwingEvent"` | Observation only. |
-| <span id="PLAYER_JUMP"></span>`PLAYER_JUMP` | `"ll::event::PlayerJumpEvent"` | Observation only. |
+| <span id="PLAYER_JUMP"></span>`PLAYER_JUMP` | `"ll::event::PlayerJumpEvent"` | Cancellable. LeviLamina sends a position correction to the player when cancelled. |
 | <span id="PLAYER_SNEAKING"></span>`PLAYER_SNEAKING` | `"ll::event::PlayerSneakingEvent"` | Cancellable, since the base `PlayerSneakEvent` is a `Cancellable<>`. |
 | <span id="PLAYER_SNEAKED"></span>`PLAYER_SNEAKED` | `"ll::event::PlayerSneakedEvent"` | Cancellable, as above. |
 | <span id="PLAYER_SPRINTING"></span>`PLAYER_SPRINTING` | `"ll::event::PlayerSprintingEvent"` | Observation only: `PlayerSprintEvent` is not Cancellable, unlike Sneak. |
 | <span id="PLAYER_SPRINTED"></span>`PLAYER_SPRINTED` | `"ll::event::PlayerSprintedEvent"` | Observation only, as above. |
 | <span id="PLAYER_ADD_EXPERIENCE"></span>`PLAYER_ADD_EXPERIENCE` | `"ll::event::PlayerAddExperienceEvent"` | Cancellable. |
 | <span id="PLAYER_CHANGE_PERM"></span>`PLAYER_CHANGE_PERM` | `"ll::event::PlayerChangePermEvent"` | Cancellable. |
-| <span id="PLAYER_LEFT_CLICK"></span>`PLAYER_LEFT_CLICK` | `"ll::event::PlayerLeftClickEvent"` | Observation only. It is the base of `PlayerAttackEvent` and `PlayerDestroyBlockEvent`; subscribe to those two to block a specific action. |
-| <span id="PLAYER_RIGHT_CLICK"></span>`PLAYER_RIGHT_CLICK` | `"ll::event::PlayerRightClickEvent"` | Observation only; a base class, as above. |
+| <span id="PLAYER_LEFT_CLICK"></span>`PLAYER_LEFT_CLICK` | `"ll::event::PlayerLeftClickEvent"` | Base class for left clicks. Subscribe to PLAYER_ATTACK, PLAYER_DESTROY_BLOCK or PLAYER_SWING on BDS. |
+| <span id="PLAYER_RIGHT_CLICK"></span>`PLAYER_RIGHT_CLICK` | `"ll::event::PlayerRightClickEvent"` | Base class for right clicks. Subscribe to PLAYER_INTERACT_BLOCK, PLAYER_USE_ITEM or PLAYER_PLACING_BLOCK on BDS. |
 | <span id="ACTOR_HURT"></span>`ACTOR_HURT` | `"ll::event::ActorHurtEvent"` | Cancellable. |
 | <span id="MOB_DIE"></span>`MOB_DIE` | `"ll::event::MobDieEvent"` | Observation only: `MobEvent` is not Cancellable. |
 | <span id="SPAWNING_MOB"></span>`SPAWNING_MOB` | `"ll::event::SpawningMobEvent"` | Cancellable. |
@@ -81,8 +84,8 @@ Why an observation-only event cannot be cancelled, and which event to block inst
 | <span id="FIRE_SPREAD"></span>`FIRE_SPREAD` | `"ll::event::FireSpreadEvent"` | Cancellable. |
 | <span id="SERVER_STARTED"></span>`SERVER_STARTED` | `"ll::event::ServerStartedEvent"` | Observation only. |
 | <span id="SERVER_STOPPING"></span>`SERVER_STOPPING` | `"ll::event::ServerStoppingEvent"` | Observation only. |
-| <span id="SERVER_LEVEL_TICK"></span>`SERVER_LEVEL_TICK` | `"ll::event::ServerLevelTickEvent"` | Observation only, once per tick, so the test has to be cheap or use `Host::schedule`. |
-| <span id="EXECUTING_COMMAND"></span>`EXECUTING_COMMAND` | `"ll::event::ExecutingCommandEvent"` | Cancellable. A command allowlist or an audit hooks here. |
+| <span id="SERVER_LEVEL_TICK"></span>`SERVER_LEVEL_TICK` | `"ll::event::ServerLevelTickEvent"` | LeviLamina publishes this event before the server sub-tick runs. |
+| <span id="EXECUTING_COMMAND"></span>`EXECUTING_COMMAND` | `"ll::event::ExecutingCommandEvent"` | Fires before the server dispatches a command entered by a player. Cancelling stops execution. Commands run directly by [`Player::execute_command`](player.md#Player.execute_command) use the registrar. |
 | <span id="EXECUTED_COMMAND"></span>`EXECUTED_COMMAND` | `"ll::event::ExecutedCommandEvent"` | Observation only; it is already done. |
 | <span id="BLOCK_DESTROY"></span>`BLOCK_DESTROY` | `"BlockDestroyEvent"` | Cancellable. Something removed this cell, without asking who. It fills the largest gap: an enderman taking a grass block, a wither smashing a wall, a creeper crater, a silverfish burrowing into stone, `/setblock ... destroy`, another plugin calling destroyBlock. None of these fired any event before, and plot protection could only watch blocks vanish. Payload: `x` `y` `z` `dim` `dropResources` `block`. Note there is no who: the engine already dropped the source at this layer, and inventing one would only mislead. |
 | <span id="EXPLOSION"></span>`EXPLOSION` | `"ExplosionEvent"` | Cancellable. Cancelling means the explosion does not happen at all, damage and blocks alike. Payload: `x` `y` `z` `dim` `radius` `maxResistance` `fire` `breaksBlocks` `underwater` `sourceIsPlayer` `sourceId` `source`, and `partial` when a field could not be read. |
@@ -143,6 +146,7 @@ Why an observation-only event cannot be cancelled, and which event to block inst
 | <span id="CONTAINER_CHANGE"></span>`CONTAINER_CHANGE` | `"ContainerChangeEvent"` | Observation only. A slot of a container block a player has open changed. It runs after the slot holds the new stack. Payload: `x` `y` `z` `dim` `slot` `oldItem` `oldCount` `newItem` `newCount` `_player`, and `partial` when an item could not be read. `slot` is counted the way the player's screen counts it. |
 | <span id="PLAYER_INVENTORY_CHANGE"></span>`PLAYER_INVENTORY_CHANGE` | `"PlayerInventoryChangeEvent"` | Observation only. A stack in one of a player's containers changed, whatever the cause: a pick-up, a craft, a command, another mod. It is not [`PLAYER_CHANGE_SLOT`](event-names.md#PLAYER_CHANGE_SLOT), which is the held slot moving. It runs after the stack changed, so block the cause instead. Payload: `slot` `oldItem` `oldCount` `newItem` `newCount` `forceBalanced` `x` `y` `z` `dim` `_player`, and `partial` when an item could not be read. |
 | <span id="SCORE_CHANGED"></span>`SCORE_CHANGED` | `"ScoreChangedEvent"` | Observation only. A score has a new value, whoever changed it: a command, a command block, another mod. Payload: `objective` `displayName` `score` `kind` `name` `entityId`, plus `_player` for a player who is online, and `partial` when a field could not be read. `kind` is `player`, `entity` or `fake`, `entityId` is the player's or the entity's id, and `name` is a fake player's name. |
+| <span id="PROJECTILE_CREATED"></span>`PROJECTILE_CREATED` | `"ProjectileCreatedEvent"` | Observation only. A projectile was successfully created by the engine. Payload: `x` `y` `z` `dim` `projectile` `projectileId`, plus `spawner` and `spawnerId` when the engine supplied a spawner, `_player` when it is a player, and `partial` when a field could not be read. The position is the projectile's and the entity fields are type names and unique ids, not live actor handles. |
 | <span id="PROJECTILE_HIT_ENTITY"></span>`PROJECTILE_HIT_ENTITY` | `"ProjectileHitEntityEvent"` | Observation only, emitted before origin. A projectile hit an actor. Payload: `x` `y` `z` `dim` `projectile` `projectileId` `target` `targetId` `targetIsPlayer`, with the position of the projectile. To stop a projectile, refuse its launch at [`PLAYER_SPAWN_PROJECTILE`](event-names.md#PLAYER_SPAWN_PROJECTILE). |
 | <span id="PROJECTILE_HIT_BLOCK"></span>`PROJECTILE_HIT_BLOCK` | `"ProjectileHitBlockEvent"` | Observation only, emitted before origin. A projectile hit a block. Payload: `x` `y` `z` `dim` `block` `projectile` `projectileId`, with the block that was hit. |
 | <span id="ACTOR_TRANSFORM"></span>`ACTOR_TRANSFORM` | `"ActorTransformEvent"` | Observation only. An actor was replaced by another that takes its place under a new id, a villager turning into a zombie villager for one. Payload: `x` `y` `z` `dim` `from` `fromId` `to` `toId`, and `partial` when the new actor could not be read. The position is the new actor's. |
@@ -153,4 +157,30 @@ Why an observation-only event cannot be cancelled, and which event to block inst
 | <span id="BLOCK_FALL"></span>`BLOCK_FALL` | `"BlockFallEvent"` | Cancellable. A block that lost its support is about to turn into a falling block: sand, gravel, an anvil. Cancelling leaves it hanging. Payload: `x` `y` `z` `dim` `block` `creative`, and `partial` when the block could not be read. `creative` is 1 when a creative player's action started it. |
 | <span id="SCULK_BLOCK_GROWTH"></span>`SCULK_BLOCK_GROWTH` | `"SculkBlockGrowthEvent"` | Cancellable. A sculk charge is about to be spent turning a cell into sculk. Cancelling is the engine's answer of a charge that was not used, and the cell stays as it is. A call that belongs to world generation is not asked about. Payload: `x` `y` `z` `dim`. |
 | <span id="DRAGON_RESPAWN"></span>`DRAGON_RESPAWN` | `"DragonRespawnEvent"` | Cancellable. The end fight is about to make the ender dragon again, after it has been killed. The first dragon of a fresh end is not asked about. Cancelling leaves the end without a dragon until the next try. Payload: `dim`, always the end. |
-| <span id="ALL_SYNTHETIC"></span>`ALL_SYNTHETIC` | `&[ BLOCK_DESTROY, EXPLOSION, LIQUID_FLOW, FARMLAND_DECAY, PISTON_PUSH, CHEST_PAIR, SPAWN_ITEM_ACTOR, WEATHER_CHANGE, PLAYER_SLEEP, PLAYER_CHANGE_SLOT, PLAYER_USE_ITEM_COMPLETE, ARMOR_STAND_SWAP_ITEM, PLAYER_ATTACK_ITEM_FRAME, PLAYER_OPERATED_ITEM_FRAME, PLAYER_EDIT_SIGN, PLAYER_ATTACK_TARGET, PLAYER_CHANGE_GAME_MODE, PLAYER_DROP_ITEM, PLAYER_INTERACT_ENTITY, PLAYER_STEP_ON_PRESSURE_PLATE, ACTOR_STEP_ON_PRESSURE_PLATE, PLAYER_SPAWN_PROJECTILE, PLAYER_PUSH_ENTITY, PLAYER_RIDE, ACTOR_RIDE, PLAYER_TAKE_ENTITY, PLAYER_OPEN_CONTAINER, PLAYER_START_DESTROY_BLOCK, PLAYER_CHANGE_DIMENSION, PORTAL_CREATE, HOPPER_TRANSFER, PLAYER_USE_ITEM_ON, HOPPER_SEARCH_ITEM, HOPPER_PUSH_OUT, DISPENSE_ITEM, COMMAND_BLOCK_EXECUTE, WITHER_DESTROY, RESPAWN_ANCHOR_EXPLODE, PLAYER_USE_RESPAWN_ANCHOR, PLAYER_ATTACK_BLOCK, PLAYER_USE_BUCKET_PLACE, PLAYER_USE_BUCKET_TAKE, PLAYER_CONSUME_TOTEM, PLAYER_STOP_SLEEP, EXPLOSION_BLOCKS, BLOCK_INTERACTED, NPC_COMMAND, PLAYER_PULL_FISHING_HOOK, PORTAL_SPAWN_PIG_ZOMBIE, ACTOR_GET_EFFECT, ACTOR_REMOVE_EFFECT, PLAYER_SET_ARMOR, PLAYER_OPEN_INVENTORY, PLAYER_OPEN_CONTAINER_SCREEN, PLAYER_CLOSE_CONTAINER, CONTAINER_CHANGE, PLAYER_INVENTORY_CHANGE, SCORE_CHANGED, PROJECTILE_HIT_ENTITY, PROJECTILE_HIT_BLOCK, ACTOR_TRANSFORM, PLAYER_REQUEST_ITEM_ACTION, ACTOR_DESTROY_BLOCK, ACTOR_PICKUP_ITEM, ACTOR_CHANGE_DIMENSION, DRAGON_EGG_TELEPORT, BLOCK_FALL, SCULK_BLOCK_GROWTH, DRAGON_RESPAWN, ]` | The ids of every synthetic event. Comparing it against [`super::list()`](dimensions.md#fn.list) at startup shows which capability packages this host was built with. |
+| <span id="REDSTONE_UPDATE"></span>`REDSTONE_UPDATE` | `"RedstoneUpdateEvent"` | Cancellable. A circuit component is about to update, or an observer is starting a pulse. `x`, `y`, `z` and `dim` identify the block. `strength` is the new signal level, and `isFirstTime` marks the component's first update. An observer pulse starts at 15 with `isFirstTime` set to false. Cancelling skips this update and lets other components run. Pier uses its own hooks or the enabled iListenAttentively event source. Both deliver the same payload to this subscription. |
+| <span id="PLACEMENT_CHECK"></span>`PLACEMENT_CHECK` | `"PlacementCheckEvent"` | Before mayPlace. Choose allow, deny, ignore_entities or test_as_stone. Includes position, dimension, block, face and placer actor ID. |
+| <span id="CHEST_OPEN_CHECK"></span>`CHEST_OPEN_CHECK` | `"ChestOpenCheckEvent"` | After the lid check with allowed and the interacting player, when available. Choose allow or deny. |
+| <span id="HOPPER_SLOT_WRITE"></span>`HOPPER_SLOT_WRITE` | `"HopperSlotWriteEvent"` | Before a hopper slot write during transfer. Carries dimension, position, output face, slot, item type, display name, custom name and count. Choose consume to write an empty stack. |
+| <span id="PLAYER_INPUT"></span>`PLAYER_INPUT` | `"PlayerInputEvent"` | Before the server handles a player input packet. Cancel to leave the authoritative player stationary. |
+| <span id="PLAYER_PORTAL_CHECK"></span>`PLAYER_PORTAL_CHECK` | `"PlayerPortalCheckEvent"` | Before the player portal eligibility check. Cancel to deny the transition. |
+| <span id="PLAYER_MINE_PROGRESS"></span>`PLAYER_MINE_PROGRESS` | `"PlayerMineProgressEvent"` | Before continuing a mining action. Choose bind_target to set the active target when progress is zero. |
+| <span id="PLAYER_PICK_BLOCK"></span>`PLAYER_PICK_BLOCK` | `"PlayerPickBlockEvent"` | Before a server block pick request. Includes target and with_data. Cancel after supplying the replacement inventory item. |
+| <span id="PLAYER_ITEM_USE_START"></span>`PLAYER_ITEM_USE_START` | `"PlayerItemUseStartEvent"` | Before the server consumes an item. Includes player, method, consume, slot and item identifier. [`Event::used_stack`](event.md#Event.used_stack) reads the original item and its data. |
+| <span id="PLAYER_ITEM_USE_FINISH"></span>`PLAYER_ITEM_USE_FINISH` | `"PlayerItemUseFinishEvent"` | After item use. Includes the original identifier, slot, remaining count and empty flag. Use [`Event::replace_used_stack`](event.md#Event.replace_used_stack) or choose `refill_from_slot`. |
+| <span id="PLAYER_TOTEM_CHECK"></span>`PLAYER_TOTEM_CHECK` | `"PlayerTotemCheckEvent"` | At entry to player totem consumption. Choose consumed to return true or skip to return false after handling the stack. |
+| <span id="PLAYER_LOADED"></span>`PLAYER_LOADED` | `"PlayerLoadedEvent"` | After saved state loads, before returning to the engine. Read `mode` and use [`Event::set_loaded_movement`](event.md#Event.set_loaded_movement) to restore movement for this session. |
+| <span id="PLAYER_MODE_CHANGED"></span>`PLAYER_MODE_CHANGED` | `"PlayerModeChangedEvent"` | After the server applies an authoritative game mode. |
+| <span id="PLAYER_HURT_RESULT"></span>`PLAYER_HURT_RESULT` | `"PlayerHurtResultEvent"` | After the engine processes player damage, including attempts which leave health unchanged. |
+| <span id="BLOCK_LOOT"></span>`BLOCK_LOOT` | `"BlockLootEvent"` | Before loot generation. Choose self_item for one item of the block type, or none for empty drops. |
+| <span id="MOVING_BLOCK_DROPS"></span>`MOVING_BLOCK_DROPS` | `"MovingBlockDropsEvent"` | Before a moving block drops resources. Choose unwrap to restore its carried block and block actor before continuing. |
+| <span id="PISTON_PART_BREAK"></span>`PISTON_PART_BREAK` | `"PistonPartBreakEvent"` | Before piston destruction of a paired block. Includes second, the other cell. Choose drop_secondary to yield the other part and its liquid, then remove it from the pending break list. |
+| <span id="PISTON_COLLISION"></span>`PISTON_COLLISION` | `"PistonCollisionEvent"` | Before a moving block pushes actors. Includes block and slime. Choose preserve_axes to retain prior velocity along axes left at zero. |
+| <span id="FALLING_BLOCK_TELEPORT"></span>`FALLING_BLOCK_TELEPORT` | `"FallingBlockTeleportEvent"` | Before a falling block teleports. Choose keep_falling to continue falling after teleportation. |
+| <span id="PORTAL_SPAWN_ROLL"></span>`PORTAL_SPAWN_ROLL` | `"PortalSpawnRollEvent"` | After the engine approves a portal spawn roll. Choose manual to suppress the default attempt. PortalTickFinishedEvent reports the position after the enclosing tick. |
+| <span id="PORTAL_TICK_FINISHED"></span>`PORTAL_TICK_FINISHED` | `"PortalTickFinishedEvent"` | After a successful roll handled with manual from this portal tick. Includes position, dimension and axis. |
+| <span id="MACHINE_ITEM_COST"></span>`MACHINE_ITEM_COST` | `"MachineItemCostEvent"` | Before a dispenser or dropper spends an item. Choose keep to retain the stack. Inventory insertion still accounts for an item transferred into another container. |
+| <span id="PLAYER_DROPPED_STACK"></span>`PLAYER_DROPPED_STACK` | `"PlayerDroppedStackEvent"` | After a successful player drop. The stack field contains the full item compound and randomly is the throw flag. |
+| <span id="VILLAGE_ADDED"></span>`VILLAGE_ADDED` | `"VillageAddedEvent"` | A village entered its dimension manager. `uuid` and `dim` identify it; `restored` marks entries loaded at dimension initialization. Subscribe before world load to observe initial order. Late listeners can seed their list with `World::village_summaries`. |
+| <span id="VILLAGE_TICK"></span>`VILLAGE_TICK` | `"VillageTickEvent"` | Before a village ticks. Includes its UUID, dimension and current tick. |
+| <span id="SERVER_LEVEL_TICK_END"></span>`SERVER_LEVEL_TICK_END` | `"ServerLevelTickEndEvent"` | Fires on the server thread after each completed world tick. `tick` is the world tick number. Frozen frames produce no event. Stepping or running extra ticks produces one event per tick. |
+| <span id="ALL_SYNTHETIC"></span>`ALL_SYNTHETIC` | `&[ BLOCK_LOOT, MOVING_BLOCK_DROPS, PISTON_PART_BREAK, PISTON_COLLISION, FALLING_BLOCK_TELEPORT, PORTAL_SPAWN_ROLL, PORTAL_TICK_FINISHED, MACHINE_ITEM_COST, PLAYER_DROPPED_STACK, VILLAGE_ADDED, VILLAGE_TICK, SERVER_LEVEL_TICK_END, PLACEMENT_CHECK, CHEST_OPEN_CHECK, HOPPER_SLOT_WRITE, PLAYER_INPUT, PLAYER_PORTAL_CHECK, PLAYER_MINE_PROGRESS, PLAYER_PICK_BLOCK, PLAYER_ITEM_USE_START, PLAYER_ITEM_USE_FINISH, PLAYER_TOTEM_CHECK, PLAYER_LOADED, PLAYER_MODE_CHANGED, PLAYER_HURT_RESULT, BLOCK_DESTROY, EXPLOSION, LIQUID_FLOW, FARMLAND_DECAY, PISTON_PUSH, CHEST_PAIR, SPAWN_ITEM_ACTOR, WEATHER_CHANGE, PLAYER_SLEEP, PLAYER_CHANGE_SLOT, PLAYER_USE_ITEM_COMPLETE, ARMOR_STAND_SWAP_ITEM, PLAYER_ATTACK_ITEM_FRAME, PLAYER_OPERATED_ITEM_FRAME, PLAYER_EDIT_SIGN, PLAYER_ATTACK_TARGET, PLAYER_CHANGE_GAME_MODE, PLAYER_DROP_ITEM, PLAYER_INTERACT_ENTITY, PLAYER_STEP_ON_PRESSURE_PLATE, ACTOR_STEP_ON_PRESSURE_PLATE, PLAYER_SPAWN_PROJECTILE, PROJECTILE_CREATED, PLAYER_PUSH_ENTITY, PLAYER_RIDE, ACTOR_RIDE, PLAYER_TAKE_ENTITY, PLAYER_OPEN_CONTAINER, PLAYER_START_DESTROY_BLOCK, PLAYER_CHANGE_DIMENSION, PORTAL_CREATE, HOPPER_TRANSFER, PLAYER_USE_ITEM_ON, HOPPER_SEARCH_ITEM, HOPPER_PUSH_OUT, DISPENSE_ITEM, COMMAND_BLOCK_EXECUTE, WITHER_DESTROY, RESPAWN_ANCHOR_EXPLODE, PLAYER_USE_RESPAWN_ANCHOR, PLAYER_ATTACK_BLOCK, PLAYER_USE_BUCKET_PLACE, PLAYER_USE_BUCKET_TAKE, PLAYER_CONSUME_TOTEM, PLAYER_STOP_SLEEP, EXPLOSION_BLOCKS, BLOCK_INTERACTED, NPC_COMMAND, PLAYER_PULL_FISHING_HOOK, PORTAL_SPAWN_PIG_ZOMBIE, ACTOR_GET_EFFECT, ACTOR_REMOVE_EFFECT, PLAYER_SET_ARMOR, PLAYER_OPEN_INVENTORY, PLAYER_OPEN_CONTAINER_SCREEN, PLAYER_CLOSE_CONTAINER, CONTAINER_CHANGE, PLAYER_INVENTORY_CHANGE, SCORE_CHANGED, PROJECTILE_HIT_ENTITY, PROJECTILE_HIT_BLOCK, ACTOR_TRANSFORM, PLAYER_REQUEST_ITEM_ACTION, ACTOR_DESTROY_BLOCK, ACTOR_PICKUP_ITEM, ACTOR_CHANGE_DIMENSION, DRAGON_EGG_TELEPORT, BLOCK_FALL, SCULK_BLOCK_GROWTH, DRAGON_RESPAWN, REDSTONE_UPDATE, ]` | The ids of every synthetic event. Comparing it against [`super::list()`](dimensions.md#fn.list) at startup shows which capability packages this host was built with. |

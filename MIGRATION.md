@@ -1153,3 +1153,47 @@ fixture is compared cell by cell with a line-for-line port of the 26.20.2 `PlotG
 ## Rust callback registration safety
 
 The Rust event, bus, service, client-key, and packet callback APIs now require `Fn + Send + Sync` instead of `FnMut + Send`. Bus and service callbacks may run concurrently, and callbacks may still be in flight while a handle is dropped. Move mutable captured state into `Mutex`, `RwLock`, or atomics. The ABI is unchanged.
+
+## Rust 3 module paths and server behavior checks
+
+| Path | Responsibility |
+|---|---|
+| `bindings/rust/pier-rs/src/runtime` | Host access, lifecycle, logging, scheduling and internal FFI helpers. |
+| `bindings/rust/pier-rs/src/game` | Players, entities, items, blocks, dimensions, the world and simulated players. |
+| `bindings/rust/pier-rs/src/plugin` | Event listeners, commands, forms and packets. |
+| `bindings/rust/pier-rs/src/integrations` | Services, the event bus, fast lanes, storage, native access and optional backends. |
+| `bindings/rust/pier-rs/src/data` | Value types, selectors and NBT. |
+| `tools/pier-probe/server-live` | Console-triggered checks of server actions, callbacks and the resulting world state. |
+| `packages/pier-hooks/src/protect/ProjectileCreatedEvent.cpp` | Reports the created projectile and its owner after spawning. |
+| `packages/pier-hooks/src/protect/ProjectileEvent.h` | Shares the spawner hook between launch and creation listeners. |
+| `packages/pier-hooks/src/world/RedstoneUpdateEvent.cpp` | Reports block power changes and applies listener vetoes. |
+| `bindings/go/levilamina/callback_registry.go` | Keeps in-flight Go callbacks alive while a registration is being removed. |
+| `bindings/go/levilamina/callback_registry_test.go` | Checks lookup and removal of callback tokens. |
+| `bindings/go/levilamina/host_test.go` | Checks host access through the Go binding. |
+| `packages/pier-api/src/actors/PlayerView.cpp` | Client-side player mode, appearance and replica lifetime. |
+| `packages/pier-api/src/net/Geometry.cpp` | Mod-owned groups of drawing primitives using the installed BSCI backend. |
+| `packages/pier-api/src/world/Spawning.cpp` | Natural spawn rules, pools and explicit single or herd spawning. |
+| `packages/pier-api/src/world/SpawnLimits.cpp` | Population limits, selected category overrides, initialization and restoration. |
+| `packages/pier-api/src/world/WorldInspection.cpp` | Queues, circuits, structure pieces, portal records and village details in loaded worlds. |
+| `packages/pier-api/src/world/WorldSnapshot.h` | Loaded-chunk lookup and synchronous owned JSON snapshots. |
+| `packages/pier-hooks/src/player/PlayerActions.cpp` | Player input, mining, inventory and mode-related event sources. |
+| `packages/pier-hooks/src/world/BlockMotionEvents.cpp` | Piston collision and falling-block teleport decisions. |
+| `packages/pier-hooks/src/world/Decoration.cpp` | Collection of completed decoration passes without calling mods on generation workers. |
+| `packages/pier-hooks/src/world/InteractionChecks.cpp` | Placement and chest-opening decisions. |
+| `packages/pier-hooks/src/world/MachineItemCostEvent.cpp` | Dropper and dispenser item costs within an activation. |
+| `packages/pier-hooks/src/world/VillageTickEvent.cpp` | Village, dimension and time at the start of a village tick. |
+| `packages/pier-hooks/src/engine/EngineAccess.h` | Shared lifetime and dispatch contract for engine callbacks. |
+| `packages/pier-hooks/src/engine/EngineAccess.cpp` | Exclusive registration, dispatch and owner teardown. |
+| `packages/pier-hooks/src/engine/EngineSettings.cpp` | Reversible chunk cache and worker pool settings. |
+| `packages/pier-hooks/src/engine/EngineImage.h` | Unique instruction lookup for fixed engine settings and tick seed. |
+| `packages/pier-hooks/src/engine/SimulationAccess.cpp` | Push, exposure, circuit, network batch and frame hooks. |
+| `packages/pier-hooks/src/engine/ChunkAccess.cpp` | Borrowed chunk selection and random tick prefetch. |
+| `packages/pier-hooks/src/engine/PublisherAccess.cpp` | Publisher queue ownership and loaded chunk notifications. |
+| `packages/pier-hooks/src/engine/PlayerAccess.cpp` | Validated user snapshots and subclient broadcast selection. |
+| `packages/pier-hooks/src/engine/LocatorAccess.cpp` | Locator pair actions and waypoint updates. |
+| `packages/pier-api/src/world/MapTrackers.cpp` | Saved map tracker enumeration and removal. |
+| `bindings/rust/pier-rs/src/game/engine/mod.rs` | Owner-bound interception handles. |
+| `bindings/rust/pier-rs/src/game/engine/settings.rs` | Engine threshold overrides and map tracker keys. |
+| `bindings/rust/pier-rs/src/game/engine/simulation.rs` | Simulation decisions and frame boundaries. |
+| `bindings/rust/pier-rs/src/game/engine/players.rs` | Player, broadcast and locator decisions. |
+| `bindings/rust/pier-rs/src/game/engine/chunks.rs` | Borrowed chunk and publication APIs. |

@@ -20,50 +20,72 @@ SRC_REL = "bindings/rust/pier-rs/src"
 
 # Source file or directory -> page. Methods go to the page of their type's definition.
 PAGES = [
-    ("lib.rs", "root"), ("context.rs", "root"), ("rt/", "root"),
-    ("player/", "player"), ("sel.rs", "player"),
-    ("entity/", "entity"), ("world/", "world"), ("block/", "block"),
-    ("item.rs", "item"), ("container.rs", "container"),
-    ("event/names.rs", "event-names"), ("event/", "event"),
-    ("command.rs", "command"), ("gui.rs", "gui"), ("scoreboard.rs", "scoreboard"),
-    ("packet.rs", "packet"), ("server.rs", "server"), ("host.rs", "host"),
-    ("bus.rs", "bus"), ("service.rs", "service"), ("lane.rs", "lane"),
-    ("kvdb.rs", "kvdb"), ("money.rs", "money"), ("nbt/", "nbt"), ("sim.rs", "sim"),
-    ("dimensions.rs", "dimensions"), ("client.rs", "client"), ("native.rs", "native"), ("registry.rs", "registry"),
-    ("types.rs", "types"),
+    ("lib.rs", "root"),
+    ("data/mod.rs", "data"), ("data/types.rs", "types"), ("data/nbt/", "nbt"),
+    ("game/mod.rs", "game"), ("game/engine/", "engine"),
+    ("game/player/", "player"), ("game/selector.rs", "player"),
+    ("game/entity/", "entity"), ("game/world/", "world"), ("game/block/", "block"),
+    ("game/item.rs", "item"), ("game/container.rs", "container"),
+    ("game/registry.rs", "registry"), ("game/scoreboard.rs", "scoreboard"),
+    ("game/simulation.rs", "sim"), ("game/dimensions.rs", "dimensions"),
+    ("integrations/mod.rs", "integrations"),
+    ("integrations/bus.rs", "bus"), ("integrations/service.rs", "service"),
+    ("integrations/lane.rs", "lane"), ("integrations/kvdb.rs", "kvdb"),
+    ("integrations/money.rs", "money"), ("integrations/native.rs", "native"),
+    ("integrations/ila.rs", "ila"), ("integrations/geometry.rs", "geometry"),
+    ("plugin/mod.rs", "plugin"),
+    ("plugin/event/names.rs", "event-names"), ("plugin/event/", "event"),
+    ("plugin/command.rs", "command"), ("plugin/gui.rs", "gui"),
+    ("plugin/client.rs", "client"), ("plugin/packet.rs", "packet"),
+    ("runtime/mod.rs", "runtime"), ("runtime/context.rs", "runtime"),
+    ("runtime/host.rs", "host"), ("runtime/server.rs", "server"),
+    ("runtime/internal/", "runtime"),
 ]
 TITLES = {
-    "root": ("levilamina: lifecycle, logging and errors", "levilamina：生命周期、日志与错误"),
-    "player": ("levilamina::player", "levilamina::player · 玩家"),
-    "entity": ("levilamina::entity", "levilamina::entity · 实体"),
-    "world": ("levilamina::world", "levilamina::world · 世界"),
-    "block": ("levilamina::block", "levilamina::block · 方块"),
-    "item": ("levilamina::item", "levilamina::item · 物品"),
-    "container": ("levilamina::container", "levilamina::container · 容器"),
-    "event": ("levilamina::event", "levilamina::event · 事件"),
-    "event-names": ("levilamina::event::names", "levilamina::event::names · 事件名"),
-    "command": ("levilamina::command", "levilamina::command · 命令"),
-    "gui": ("levilamina::gui", "levilamina::gui · 表单"),
-    "scoreboard": ("levilamina::scoreboard", "levilamina::scoreboard · 计分板"),
-    "packet": ("levilamina::packet", "levilamina::packet · 数据包"),
-    "server": ("levilamina::server", "levilamina::server · 服务器"),
-    "host": ("levilamina::Host", "levilamina::Host · 宿主与任务"),
-    "bus": ("levilamina::bus", "levilamina::bus · 事件总线"),
-    "service": ("levilamina::service", "levilamina::service · 服务"),
-    "lane": ("levilamina::lane", "levilamina::lane · 快速通道"),
-    "kvdb": ("levilamina::kvdb", "levilamina::kvdb · 键值数据库"),
-    "money": ("levilamina::money", "levilamina::money · 经济"),
-    "nbt": ("levilamina::nbt", "levilamina::nbt · NBT"),
-    "sim": ("levilamina::sim", "levilamina::sim · 模拟玩家"),
-    "dimensions": ("levilamina::dimensions", "levilamina::dimensions · 自定义维度"),
-    "client": ("levilamina::client", "levilamina::client · 客户端"),
-    "native": ("levilamina::native", "levilamina::native · 原生逃生口"),
-    "registry": ("levilamina::registry", "levilamina::registry · 注册表"),
-    "types": ("levilamina::types", "levilamina::types · 通用类型"),
+    "root": ("levilamina · crate root", "levilamina · crate 根"),
+    "data": ("levilamina::data", "levilamina::data · 共享数据"),
+    "game": ("levilamina::game", "levilamina::game · 游戏世界"),
+    "engine": ("levilamina::game::engine", "levilamina::game::engine · 引擎介入点"),
+    "integrations": ("levilamina::integrations", "levilamina::integrations · 模组集成"),
+    "plugin": ("levilamina::plugin", "levilamina::plugin · 插件功能"),
+    "runtime": ("levilamina::runtime", "levilamina::runtime · 生命周期与宿主"),
+    "player": ("levilamina::game::player", "levilamina::game::player · 玩家"),
+    "entity": ("levilamina::game::entity", "levilamina::game::entity · 实体"),
+    "world": ("levilamina::game::world", "levilamina::game::world · 世界"),
+    "block": ("levilamina::game::block", "levilamina::game::block · 方块"),
+    "item": ("levilamina::game::item", "levilamina::game::item · 物品"),
+    "container": ("levilamina::game::container", "levilamina::game::container · 容器"),
+    "event": ("levilamina::plugin::event", "levilamina::plugin::event · 事件"),
+    "event-names": ("levilamina::plugin::event::names", "levilamina::plugin::event::names · 事件名"),
+    "command": ("levilamina::plugin::command", "levilamina::plugin::command · 命令"),
+    "gui": ("levilamina::plugin::gui", "levilamina::plugin::gui · 表单"),
+    "scoreboard": ("levilamina::game::scoreboard", "levilamina::game::scoreboard · 计分板"),
+    "packet": ("levilamina::plugin::packet", "levilamina::plugin::packet · 数据包"),
+    "server": ("levilamina::runtime::server", "levilamina::runtime::server · 服务器"),
+    "host": ("levilamina::runtime::Host", "levilamina::runtime::Host · 宿主与任务"),
+    "bus": ("levilamina::integrations::bus", "levilamina::integrations::bus · 事件总线"),
+    "service": ("levilamina::integrations::service", "levilamina::integrations::service · 服务"),
+    "lane": ("levilamina::integrations::lane", "levilamina::integrations::lane · 快速通道"),
+    "kvdb": ("levilamina::integrations::kvdb", "levilamina::integrations::kvdb · 键值数据库"),
+    "money": ("levilamina::integrations::money", "levilamina::integrations::money · 经济"),
+    "geometry": ("levilamina::integrations::geometry", "levilamina::integrations::geometry · 绘图"),
+    "ila": ("levilamina::integrations::ila", "levilamina::integrations::ila · ILA 事件"),
+    "nbt": ("levilamina::data::nbt", "levilamina::data::nbt · NBT"),
+    "sim": ("levilamina::game::simulation", "levilamina::game::simulation · 模拟玩家"),
+    "dimensions": ("levilamina::game::dimensions", "levilamina::game::dimensions · 自定义维度"),
+    "client": ("levilamina::plugin::client", "levilamina::plugin::client · 客户端"),
+    "native": ("levilamina::integrations::native", "levilamina::integrations::native · 原生逃生口"),
+    "registry": ("levilamina::game::registry", "levilamina::game::registry · 注册表"),
+    "types": ("levilamina::data::types", "levilamina::data::types · 通用类型"),
 }
-INTRO_FILE = {"root": "lib.rs", "player": "player/mod.rs", "entity": "entity/mod.rs",
-              "world": "world/mod.rs", "block": "block/mod.rs", "event": "event/mod.rs",
-              "nbt": "nbt/mod.rs"}
+INTRO_FILE = {
+    "root": "lib.rs", "data": "data/mod.rs", "game": "game/mod.rs",
+    "integrations": "integrations/mod.rs", "plugin": "plugin/mod.rs",
+    "runtime": "runtime/mod.rs", "player": "game/player/mod.rs",
+    "entity": "game/entity/mod.rs", "world": "game/world/mod.rs",
+    "block": "game/block/mod.rs", "event": "plugin/event/mod.rs",
+    "nbt": "data/nbt/mod.rs",
+}
 
 ITEM = re.compile(
     r"^[ \t]*((?:pub(?:\([^)]*\))?[ \t]+)?)((?:(?:unsafe|const|async|extern|default)\s+)*)"
@@ -262,6 +284,7 @@ class Crate:
         self.items = []        # every fn, type, const, macro found
         self.mods = {}         # module path tuple -> is the `mod` declaration pub
         self.reexports = set()  # names some reachable module re-exports with pub use
+        self.reexport_modules = {}
         self.trait_impls = {}  # type -> [trait names]
         self.intros = {}
         self._read()
@@ -277,7 +300,14 @@ class Crate:
                         self._file(rel, f.read())
 
     def modpath(self, rel):
-        parts = rel[:-3].split("/")
+        # `rt` is intentionally private at the crate root while its implementation lives
+        # under runtime/internal on disk. Keep the physical layout descriptive without
+        # teaching the API parser a fictitious public `runtime::internal` path.
+        prefix = "runtime/internal/"
+        if rel.startswith(prefix):
+            parts = ["rt"] + rel[len(prefix):].split("/")
+        else:
+            parts = rel[:-3].split("/")
         if parts[-1] in ("mod", "lib"):
             parts = parts[:-1]
         return tuple(parts)
@@ -346,6 +376,7 @@ class Crate:
                     body = " ".join(head.split())
                     for n in re.findall(r"(\w+)(?:\s+as\s+(\w+))?\s*(?=[,}]|$)", body.split("use", 1)[1]):
                         self.reexports.add(n[1] or n[0])
+                        self.reexport_modules.setdefault(n[1] or n[0], set()).add(mod)
                 pos = end + 1
                 continue
             if kw == "macro_rules!":
@@ -426,7 +457,7 @@ class Crate:
             if s.startswith("///"):
                 docs.append(s[3:])
                 continue
-            am = re.match(r"^(f64|i32|bool|str)\s+(\w+)\s*=\s*(\w+)\s*;", s)
+            am = re.match(r"^(f64|u32|i32|bool|str)\s+(\w+)\s*=\s*(\w+)\s*;", s)
             if am:
                 kind, name, konst = am.groups()
                 ret = {"str": "String"}.get(kind, kind)
@@ -530,7 +561,9 @@ def build(slot_names):
             if not public or not (c.reachable(it.mod) or it.name in c.reexports):
                 continue
             slug = page_of(it.file)
-            path = "::".join(it.mod)
+            parent = it.mod[:-1]
+            exported = parent in c.reexport_modules.get(it.name, ()) and c.reachable(parent)
+            path = "::".join(parent if exported and not c.reachable(it.mod) else it.mod)
             e = Entry("rust", "fn", it.name, "%s::%s" % (path, it.name) if path else it.name, it.sig,
                       "%s/%s:%d" % (SRC_REL, it.file, it.line), anchor="fn.%s" % it.name)
             g = free_group(slug, "functions", "Functions", "函数", "functions")
@@ -564,6 +597,23 @@ def build(slot_names):
         if src not in pages[slug].sources:
             pages[slug].sources.append(src)
         entries.append(e)
+
+    # Show the public group namespaces on their own landing pages. Rustdoc understands
+    # the nested paths, while this generated reference also gives users a compact map.
+    for slug, rel in (("data", "data/mod.rs"), ("game", "game/mod.rs"),
+                      ("integrations", "integrations/mod.rs"), ("plugin", "plugin/mod.rs"),
+                      ("runtime", "runtime/mod.rs")):
+        with open(os.path.join(CRATE, "src", rel), encoding="utf-8") as f:
+            lines = [line.strip() for line in f]
+            declarations = []
+            for i, line in enumerate(lines):
+                if line.startswith(("pub mod ", "pub use ")):
+                    if i and lines[i - 1].startswith("#[cfg("):
+                        declarations.append(lines[i - 1])
+                    declarations.append(line)
+        group = Group("Modules", "modules", "module")
+        group.decl = "\n".join(declarations)
+        pages[slug].groups.append(group)
 
     with open(os.path.join(CRATE, "src", "lib.rs"), encoding="utf-8") as f:
         lib = f.read()

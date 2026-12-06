@@ -201,7 +201,7 @@ LoadedMods lists all currently loaded Pier mods with their name, version, and di
 func ServerBdsVersion() (string, error)
 ```
 
-ServerBdsVersion reads `PIER_SRV_BDS_VERSION`: `Common::getGameVersionString`
+ServerBdsVersion reads `PIER_SRV_BDS_VERSION`: Version string of the running game.
 
 - Return type: `(string, error)`
 - Slots: [`server_info_str`](../cpp/server.md#server_info_str)
@@ -212,7 +212,7 @@ ServerBdsVersion reads `PIER_SRV_BDS_VERSION`: `Common::getGameVersionString`
 func ServerProtocolVersion() (string, error)
 ```
 
-ServerProtocolVersion reads `PIER_SRV_PROTOCOL_VERSION`: `LevelData::mNetworkVersion`: the protocol the level was last written by. Says how old the save is, not what the server speaks.
+ServerProtocolVersion reads `PIER_SRV_PROTOCOL_VERSION`: Network protocol of the running host, independent of the save.
 
 - Return type: `(string, error)`
 - Slots: [`server_info_str`](../cpp/server.md#server_info_str)
@@ -223,7 +223,7 @@ ServerProtocolVersion reads `PIER_SRV_PROTOCOL_VERSION`: `LevelData::mNetworkVer
 func ServerLevelProtocolVersion() (string, error)
 ```
 
-ServerLevelProtocolVersion reads `PIER_SRV_LEVEL_PROTOCOL_VERSION`: "major.minor.patch" of the running build, from CurrentGameSemVersion. Lets a mod carry its own version→protocol table instead of waiting for a Pier release.
+ServerLevelProtocolVersion reads `PIER_SRV_LEVEL_PROTOCOL_VERSION`: Network protocol last written to the save.
 
 - Return type: `(string, error)`
 - Slots: [`server_info_str`](../cpp/server.md#server_info_str)
@@ -234,7 +234,7 @@ ServerLevelProtocolVersion reads `PIER_SRV_LEVEL_PROTOCOL_VERSION`: "major.minor
 func ServerGameSemVersion() (string, error)
 ```
 
-ServerGameSemVersion reads `PIER_SRV_GAME_SEM_VERSION`: `PIER_SRV_GAME_SEM_VERSION`
+ServerGameSemVersion reads `PIER_SRV_GAME_SEM_VERSION`: Game version of the running host as major.minor.patch.
 
 - Return type: `(string, error)`
 - Slots: [`server_info_str`](../cpp/server.md#server_info_str)
@@ -290,6 +290,17 @@ func ServerEducationFeatures() (string, error)
 ```
 
 ServerEducationFeatures reads `PIER_SRV_EDUCATION_FEATURES`: `LevelData::mEducationFeaturesEnabled`, "1" or "0"
+
+- Return type: `(string, error)`
+- Slots: [`server_info_str`](../cpp/server.md#server_info_str)
+
+### `ServerCurrentServerTick` {#ServerCurrentServerTick}
+
+```go
+func ServerCurrentServerTick() (string, error)
+```
+
+ServerCurrentServerTick reads `PIER_SRV_CURRENT_SERVER_TICK`: Decimal tick ID from the authoritative `Level::getCurrentServerTick`.
 
 - Return type: `(string, error)`
 - Slots: [`server_info_str`](../cpp/server.md#server_info_str)
@@ -353,15 +364,16 @@ SystemProcessId reads `PIER_SYS_PROCESS_ID`: the id of the server process
 
 | Name | Value | Description |
 |---|---|---|
-| <span id="SrvBdsVersion"></span>`SrvBdsVersion` | `0` | SrvBdsVersion is `PIER_SRV_BDS_VERSION`: `Common::getGameVersionString` |
-| <span id="SrvProtocolVersion"></span>`SrvProtocolVersion` | `1` | SrvProtocolVersion is `PIER_SRV_PROTOCOL_VERSION`: `LevelData::mNetworkVersion`: the protocol the level was last written by. Says how old the save is, not what the server speaks. |
-| <span id="SrvLevelProtocolVersion"></span>`SrvLevelProtocolVersion` | `2` | SrvLevelProtocolVersion is `PIER_SRV_LEVEL_PROTOCOL_VERSION`: "major.minor.patch" of the running build, from CurrentGameSemVersion. Lets a mod carry its own version→protocol table instead of waiting for a Pier release. |
-| <span id="SrvGameSemVersion"></span>`SrvGameSemVersion` | `3` | SrvGameSemVersion is `PIER_SRV_GAME_SEM_VERSION`: `PIER_SRV_GAME_SEM_VERSION` |
+| <span id="SrvBdsVersion"></span>`SrvBdsVersion` | `0` | SrvBdsVersion is `PIER_SRV_BDS_VERSION`: Version string of the running game. |
+| <span id="SrvProtocolVersion"></span>`SrvProtocolVersion` | `1` | SrvProtocolVersion is `PIER_SRV_PROTOCOL_VERSION`: Network protocol of the running host, independent of the save. |
+| <span id="SrvLevelProtocolVersion"></span>`SrvLevelProtocolVersion` | `2` | SrvLevelProtocolVersion is `PIER_SRV_LEVEL_PROTOCOL_VERSION`: Network protocol last written to the save. |
+| <span id="SrvGameSemVersion"></span>`SrvGameSemVersion` | `3` | SrvGameSemVersion is `PIER_SRV_GAME_SEM_VERSION`: Game version of the running host as major.minor.patch. |
 | <span id="SrvLoaderVersion"></span>`SrvLoaderVersion` | `4` | SrvLoaderVersion is `PIER_SRV_LOADER_VERSION`: `ll::getLoaderVersion`, the running LeviLamina |
 | <span id="SrvLevelName"></span>`SrvLevelName` | `5` | SrvLevelName is `PIER_SRV_LEVEL_NAME`: `LevelData::mLevelName`, the world name |
 | <span id="SrvIsHardcore"></span>`SrvIsHardcore` | `6` | SrvIsHardcore is `PIER_SRV_IS_HARDCORE`: `LevelData::mIsHardcore`, "1" or "0" |
 | <span id="SrvWorldStartCount"></span>`SrvWorldStartCount` | `7` | SrvWorldStartCount is `PIER_SRV_WORLD_START_COUNT`: `LevelData::mWorldStartCount`, how many times the world was opened |
 | <span id="SrvEducationFeatures"></span>`SrvEducationFeatures` | `8` | SrvEducationFeatures is `PIER_SRV_EDUCATION_FEATURES`: `LevelData::mEducationFeaturesEnabled`, "1" or "0" |
+| <span id="SrvCurrentServerTick"></span>`SrvCurrentServerTick` | `9` | SrvCurrentServerTick is `PIER_SRV_CURRENT_SERVER_TICK`: Decimal tick ID from the authoritative `Level::getCurrentServerTick`. |
 
 ## `Sys*` {#Sys}
 

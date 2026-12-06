@@ -1,4 +1,4 @@
-# levilamina::item
+# levilamina::game::item
 
 Items: a value object and not a handle.
 
@@ -29,6 +29,27 @@ the item registry, such as the stack limit or the attack damage, cross the ABI, 
 host parses the SNBT and builds an engine ItemStack for every call.
 
 - Implements: `Clone`, `PartialEq`, `Eq`, `Hash`, `Debug`, `Display`, `From`
+
+### `ItemStack::mining_speed` {#ItemStack.mining_speed}
+
+```rust
+pub fn mining_speed(
+        &self,
+        stack: &ItemStack,
+        dim: i32,
+        pos: crate::data::types::PositionI32,
+    ) -> Result<f32>
+```
+
+Returns the tool definition's mining speed against a live block using `stack` for modifiers.
+Usually `stack` is the tool itself. A caller comparing tools can also supply the held stack.
+
+- Parameters:
+    - stack : `&ItemStack`
+    - dim : `i32`
+    - pos : `crate::data::types::PositionI32`
+- Return type: `Result<f32>`
+- Slots: [`item_mining_speed`](../cpp/item.md#item_mining_speed)
 
 ### `ItemStack::from_snbt` {#ItemStack.from_snbt}
 
@@ -113,6 +134,8 @@ cannot-be-determined and an answer of 0 must stay apart (contract §5.2).
 pub fn count(&self) -> Result<u8>
 ```
 
+Returns the stack count stored in this item snapshot.
+
 - Return type: `Result<u8>`
 - Slots: [`item_get_num`](../cpp/item.md#item_get_num)
 
@@ -121,6 +144,8 @@ pub fn count(&self) -> Result<u8>
 ```rust
 pub fn max_stack_size(&self) -> Result<u8>
 ```
+
+Returns the maximum stack size allowed for this item type.
 
 - Return type: `Result<u8>`
 - Slots: [`item_get_num`](../cpp/item.md#item_get_num)
@@ -131,6 +156,8 @@ pub fn max_stack_size(&self) -> Result<u8>
 pub fn aux_value(&self) -> Result<i32>
 ```
 
+Returns the item auxiliary value, such as a legacy data value.
+
 - Return type: `Result<i32>`
 - Slots: [`item_get_num`](../cpp/item.md#item_get_num)
 
@@ -139,6 +166,8 @@ pub fn aux_value(&self) -> Result<i32>
 ```rust
 pub fn id(&self) -> Result<i32>
 ```
+
+Returns the numeric runtime item identifier.
 
 - Return type: `Result<i32>`
 - Slots: [`item_get_num`](../cpp/item.md#item_get_num)
@@ -149,6 +178,8 @@ pub fn id(&self) -> Result<i32>
 pub fn damage(&self) -> Result<i32>
 ```
 
+Returns the current durability damage value.
+
 - Return type: `Result<i32>`
 - Slots: [`item_get_num`](../cpp/item.md#item_get_num)
 
@@ -157,6 +188,8 @@ pub fn damage(&self) -> Result<i32>
 ```rust
 pub fn max_damage(&self) -> Result<i32>
 ```
+
+Returns the maximum durability damage before the item breaks.
 
 - Return type: `Result<i32>`
 - Slots: [`item_get_num`](../cpp/item.md#item_get_num)
@@ -167,6 +200,8 @@ pub fn max_damage(&self) -> Result<i32>
 pub fn attack_damage(&self) -> Result<i32>
 ```
 
+Returns the attack damage contributed by this item.
+
 - Return type: `Result<i32>`
 - Slots: [`item_get_num`](../cpp/item.md#item_get_num)
 
@@ -175,6 +210,8 @@ pub fn attack_damage(&self) -> Result<i32>
 ```rust
 pub fn repair_cost(&self) -> Result<i32>
 ```
+
+Returns the anvil repair cost stored on this item.
 
 - Return type: `Result<i32>`
 - Slots: [`item_get_num`](../cpp/item.md#item_get_num)
@@ -185,6 +222,8 @@ pub fn repair_cost(&self) -> Result<i32>
 pub fn enchant_value(&self) -> Result<i32>
 ```
 
+Returns the item type's enchantability value.
+
 - Return type: `Result<i32>`
 - Slots: [`item_get_num`](../cpp/item.md#item_get_num)
 
@@ -193,6 +232,8 @@ pub fn enchant_value(&self) -> Result<i32>
 ```rust
 pub fn use_duration(&self) -> Result<i32>
 ```
+
+Returns the duration, in ticks, of using this item.
 
 - Return type: `Result<i32>`
 - Slots: [`item_get_num`](../cpp/item.md#item_get_num)
@@ -203,6 +244,8 @@ pub fn use_duration(&self) -> Result<i32>
 pub fn is_null(&self) -> Result<bool>
 ```
 
+Returns whether the engine treats this item as an empty or null stack.
+
 - Return type: `Result<bool>`
 - Slots: [`item_get_num`](../cpp/item.md#item_get_num)
 
@@ -211,6 +254,8 @@ pub fn is_null(&self) -> Result<bool>
 ```rust
 pub fn is_block(&self) -> Result<bool>
 ```
+
+Returns whether this item represents a placeable block.
 
 - Return type: `Result<bool>`
 - Slots: [`item_get_num`](../cpp/item.md#item_get_num)
@@ -221,6 +266,8 @@ pub fn is_block(&self) -> Result<bool>
 pub fn is_enchanted(&self) -> Result<bool>
 ```
 
+Returns whether the item has one or more enchantments.
+
 - Return type: `Result<bool>`
 - Slots: [`item_get_num`](../cpp/item.md#item_get_num)
 
@@ -229,6 +276,8 @@ pub fn is_enchanted(&self) -> Result<bool>
 ```rust
 pub fn is_armor(&self) -> Result<bool>
 ```
+
+Returns whether this item is armor.
 
 - Return type: `Result<bool>`
 - Slots: [`item_get_num`](../cpp/item.md#item_get_num)
@@ -239,6 +288,8 @@ pub fn is_armor(&self) -> Result<bool>
 pub fn is_damageable(&self) -> Result<bool>
 ```
 
+Returns whether the item can take durability damage.
+
 - Return type: `Result<bool>`
 - Slots: [`item_get_num`](../cpp/item.md#item_get_num)
 
@@ -247,6 +298,8 @@ pub fn is_damageable(&self) -> Result<bool>
 ```rust
 pub fn is_damaged(&self) -> Result<bool>
 ```
+
+Returns whether the item currently has nonzero durability damage.
 
 - Return type: `Result<bool>`
 - Slots: [`item_get_num`](../cpp/item.md#item_get_num)
@@ -257,6 +310,8 @@ pub fn is_damaged(&self) -> Result<bool>
 pub fn is_unbreakable(&self) -> Result<bool>
 ```
 
+Returns whether the item is marked unbreakable.
+
 - Return type: `Result<bool>`
 - Slots: [`item_get_num`](../cpp/item.md#item_get_num)
 
@@ -265,6 +320,8 @@ pub fn is_unbreakable(&self) -> Result<bool>
 ```rust
 pub fn has_durability(&self) -> Result<bool>
 ```
+
+Returns whether this item type has a durability value.
 
 - Return type: `Result<bool>`
 - Slots: [`item_get_num`](../cpp/item.md#item_get_num)
@@ -275,6 +332,8 @@ pub fn has_durability(&self) -> Result<bool>
 pub fn is_potion(&self) -> Result<bool>
 ```
 
+Returns whether the item is a potion.
+
 - Return type: `Result<bool>`
 - Slots: [`item_get_num`](../cpp/item.md#item_get_num)
 
@@ -283,6 +342,8 @@ pub fn is_potion(&self) -> Result<bool>
 ```rust
 pub fn is_throwable(&self) -> Result<bool>
 ```
+
+Returns whether the item can be thrown as a projectile.
 
 - Return type: `Result<bool>`
 - Slots: [`item_get_num`](../cpp/item.md#item_get_num)
@@ -293,6 +354,8 @@ pub fn is_throwable(&self) -> Result<bool>
 pub fn is_fire_resistant(&self) -> Result<bool>
 ```
 
+Returns whether the item resists fire damage.
+
 - Return type: `Result<bool>`
 - Slots: [`item_get_num`](../cpp/item.md#item_get_num)
 
@@ -301,6 +364,8 @@ pub fn is_fire_resistant(&self) -> Result<bool>
 ```rust
 pub fn is_stackable(&self) -> Result<bool>
 ```
+
+Returns whether the engine allows multiple copies in one stack.
 
 - Return type: `Result<bool>`
 - Slots: [`item_get_num`](../cpp/item.md#item_get_num)
@@ -311,6 +376,8 @@ pub fn is_stackable(&self) -> Result<bool>
 pub fn is_music_disc(&self) -> Result<bool>
 ```
 
+Returns whether the item is a music disc.
+
 - Return type: `Result<bool>`
 - Slots: [`item_get_num`](../cpp/item.md#item_get_num)
 
@@ -319,6 +386,8 @@ pub fn is_music_disc(&self) -> Result<bool>
 ```rust
 pub fn is_offhand(&self) -> Result<bool>
 ```
+
+Returns whether the item is valid for the off-hand slot.
 
 - Return type: `Result<bool>`
 - Slots: [`item_get_num`](../cpp/item.md#item_get_num)
@@ -329,6 +398,8 @@ pub fn is_offhand(&self) -> Result<bool>
 pub fn is_glint(&self) -> Result<bool>
 ```
 
+Returns whether the item displays an enchantment glint.
+
 - Return type: `Result<bool>`
 - Slots: [`item_get_num`](../cpp/item.md#item_get_num)
 
@@ -337,6 +408,8 @@ pub fn is_glint(&self) -> Result<bool>
 ```rust
 pub fn is_bundle(&self) -> Result<bool>
 ```
+
+Returns whether the item is a bundle.
 
 - Return type: `Result<bool>`
 - Slots: [`item_get_num`](../cpp/item.md#item_get_num)
@@ -347,6 +420,8 @@ pub fn is_bundle(&self) -> Result<bool>
 pub fn has_user_data(&self) -> Result<bool>
 ```
 
+Returns whether the item carries custom user NBT.
+
 - Return type: `Result<bool>`
 - Slots: [`item_get_num`](../cpp/item.md#item_get_num)
 
@@ -355,6 +430,8 @@ pub fn has_user_data(&self) -> Result<bool>
 ```rust
 pub fn has_custom_name(&self) -> Result<bool>
 ```
+
+Returns whether the item has a custom display name.
 
 - Return type: `Result<bool>`
 - Slots: [`item_get_num`](../cpp/item.md#item_get_num)
@@ -365,6 +442,8 @@ pub fn has_custom_name(&self) -> Result<bool>
 pub fn is_food(&self) -> Result<bool>
 ```
 
+Returns whether the item can be consumed as food.
+
 - Return type: `Result<bool>`
 - Slots: [`item_get_num`](../cpp/item.md#item_get_num)
 
@@ -373,6 +452,8 @@ pub fn is_food(&self) -> Result<bool>
 ```rust
 pub fn is_dyeable(&self) -> Result<bool>
 ```
+
+Returns whether the item can be dyed.
 
 - Return type: `Result<bool>`
 - Slots: [`item_get_num`](../cpp/item.md#item_get_num)
@@ -383,6 +464,8 @@ pub fn is_dyeable(&self) -> Result<bool>
 pub fn is_hand_equipped(&self) -> Result<bool>
 ```
 
+Returns whether the item is rendered as a hand-held item.
+
 - Return type: `Result<bool>`
 - Slots: [`item_get_num`](../cpp/item.md#item_get_num)
 
@@ -391,6 +474,8 @@ pub fn is_hand_equipped(&self) -> Result<bool>
 ```rust
 pub fn is_liquid_clip(&self) -> Result<bool>
 ```
+
+Returns whether the item can interact with liquid clipping rules.
 
 - Return type: `Result<bool>`
 - Slots: [`item_get_num`](../cpp/item.md#item_get_num)
@@ -401,6 +486,8 @@ pub fn is_liquid_clip(&self) -> Result<bool>
 pub fn is_stacked_by_data(&self) -> Result<bool>
 ```
 
+Returns whether item data values affect stack compatibility.
+
 - Return type: `Result<bool>`
 - Slots: [`item_get_num`](../cpp/item.md#item_get_num)
 
@@ -409,6 +496,8 @@ pub fn is_stacked_by_data(&self) -> Result<bool>
 ```rust
 pub fn cooldown_duration(&self) -> Result<i32>
 ```
+
+Returns the item use cooldown duration in ticks.
 
 - Return type: `Result<i32>`
 - Slots: [`item_get_num`](../cpp/item.md#item_get_num)
@@ -419,6 +508,8 @@ pub fn cooldown_duration(&self) -> Result<i32>
 pub fn is_component_based(&self) -> Result<bool>
 ```
 
+Returns whether the item uses the component-based item definition.
+
 - Return type: `Result<bool>`
 - Slots: [`item_get_num`](../cpp/item.md#item_get_num)
 
@@ -427,6 +518,8 @@ pub fn is_component_based(&self) -> Result<bool>
 ```rust
 pub fn is_humanoid_armor(&self) -> Result<bool>
 ```
+
+Returns whether the item is armor worn by a humanoid actor.
 
 - Return type: `Result<bool>`
 - Slots: [`item_get_num`](../cpp/item.md#item_get_num)
@@ -437,6 +530,8 @@ pub fn is_humanoid_armor(&self) -> Result<bool>
 pub fn armor_value(&self) -> Result<i32>
 ```
 
+Returns the armor points contributed by this item.
+
 - Return type: `Result<i32>`
 - Slots: [`item_get_num`](../cpp/item.md#item_get_num)
 
@@ -445,6 +540,8 @@ pub fn armor_value(&self) -> Result<i32>
 ```rust
 pub fn can_be_depleted(&self) -> Result<bool>
 ```
+
+Returns whether the item type can be depleted through use.
 
 - Return type: `Result<bool>`
 - Slots: [`item_get_num`](../cpp/item.md#item_get_num)
@@ -455,6 +552,8 @@ pub fn can_be_depleted(&self) -> Result<bool>
 pub fn is_useable(&self) -> Result<bool>
 ```
 
+Returns whether the item type has a usable action.
+
 - Return type: `Result<bool>`
 - Slots: [`item_get_num`](../cpp/item.md#item_get_num)
 
@@ -464,6 +563,8 @@ pub fn is_useable(&self) -> Result<bool>
 pub fn can_destroy_in_creative(&self) -> Result<bool>
 ```
 
+Returns whether the item can break blocks in creative mode.
+
 - Return type: `Result<bool>`
 - Slots: [`item_get_num`](../cpp/item.md#item_get_num)
 
@@ -472,6 +573,8 @@ pub fn can_destroy_in_creative(&self) -> Result<bool>
 ```rust
 pub fn shows_durability_in_creative(&self) -> Result<bool>
 ```
+
+Returns whether durability is shown for this item in creative mode.
 
 - Return type: `Result<bool>`
 - Slots: [`item_get_num`](../cpp/item.md#item_get_num)
@@ -495,6 +598,8 @@ Reads a `PIER_ISTR_*` string property.
 pub fn type_name(&self) -> Result<String>
 ```
 
+Returns the namespaced item type identifier, such as `minecraft:stone`.
+
 - Return type: `Result<String>`
 - Slots: [`item_get_str`](../cpp/item.md#item_get_str)
 
@@ -503,6 +608,8 @@ pub fn type_name(&self) -> Result<String>
 ```rust
 pub fn name(&self) -> Result<String>
 ```
+
+Returns the item display name supplied by the engine.
 
 - Return type: `Result<String>`
 - Slots: [`item_get_str`](../cpp/item.md#item_get_str)
@@ -513,6 +620,8 @@ pub fn name(&self) -> Result<String>
 pub fn custom_name(&self) -> Result<String>
 ```
 
+Returns the custom display name, or an empty string when none is set.
+
 - Return type: `Result<String>`
 - Slots: [`item_get_str`](../cpp/item.md#item_get_str)
 
@@ -521,6 +630,8 @@ pub fn custom_name(&self) -> Result<String>
 ```rust
 pub fn hover_name(&self) -> Result<String>
 ```
+
+Returns the name shown when the item is hovered in the inventory.
 
 - Return type: `Result<String>`
 - Slots: [`item_get_str`](../cpp/item.md#item_get_str)
@@ -531,6 +642,8 @@ pub fn hover_name(&self) -> Result<String>
 pub fn raw_name_id(&self) -> Result<String>
 ```
 
+Returns the raw untranslated name identifier.
+
 - Return type: `Result<String>`
 - Slots: [`item_get_str`](../cpp/item.md#item_get_str)
 
@@ -539,6 +652,8 @@ pub fn raw_name_id(&self) -> Result<String>
 ```rust
 pub fn effect_name(&self) -> Result<String>
 ```
+
+Returns the survival-mode effect description. Items without effect text return an empty string.
 
 - Return type: `Result<String>`
 - Slots: [`item_get_str`](../cpp/item.md#item_get_str)
@@ -560,6 +675,8 @@ The custom lore. The host gives an SNBT string list, parsed here into a `Vec<Str
 pub fn can_destroy(&self) -> Result<Vec<String>>
 ```
 
+Returns the block identifiers this item is allowed to destroy in adventure mode.
+
 - Return type: `Result<Vec<String>>`
 - Slots: [`item_get_str`](../cpp/item.md#item_get_str)
 
@@ -568,6 +685,8 @@ pub fn can_destroy(&self) -> Result<Vec<String>>
 ```rust
 pub fn can_place_on(&self) -> Result<Vec<String>>
 ```
+
+Returns the block identifiers this item is allowed to be placed on in adventure mode.
 
 - Return type: `Result<Vec<String>>`
 - Slots: [`item_get_str`](../cpp/item.md#item_get_str)
@@ -591,7 +710,7 @@ property-number dispatch on the host side.
 pub fn color(&self) -> Result<(i32, i32, i32)>
 ```
 
-The color as `{r,g,b}`. Only a dyeable item has one.
+Returns the engine tint as red, green and blue channels in `0..=255`.
 
 - Return type: `Result<(i32, i32, i32)>`
 - Slots: [`item_get_str`](../cpp/item.md#item_get_str)
@@ -634,6 +753,8 @@ As above, returning a new item and leaving this one unchanged.
 pub fn set_custom_name(&mut self, name: &str) -> Result<()>
 ```
 
+Sets the custom display name on this snapshot.
+
 - Parameters:
     - name : `&str`
 - Return type: `Result<()>`
@@ -645,6 +766,8 @@ pub fn set_custom_name(&mut self, name: &str) -> Result<()>
 pub fn reset_name(&mut self) -> Result<()>
 ```
 
+Removes the custom display name from this snapshot.
+
 - Return type: `Result<()>`
 - Slots: [`item_transform`](../cpp/item.md#item_transform)
 
@@ -653,6 +776,8 @@ pub fn reset_name(&mut self) -> Result<()>
 ```rust
 pub fn set_damage(&mut self, damage: i32) -> Result<()>
 ```
+
+Sets the current durability damage value.
 
 - Parameters:
     - damage : `i32`
@@ -665,6 +790,8 @@ pub fn set_damage(&mut self, damage: i32) -> Result<()>
 pub fn set_count(&mut self, count: u8) -> Result<()>
 ```
 
+Sets the stack count on this snapshot.
+
 - Parameters:
     - count : `u8`
 - Return type: `Result<()>`
@@ -675,6 +802,8 @@ pub fn set_count(&mut self, count: u8) -> Result<()>
 ```rust
 pub fn set_unbreakable(&mut self, on: bool) -> Result<()>
 ```
+
+Sets or clears the unbreakable flag.
 
 - Parameters:
     - on : `bool`
@@ -687,6 +816,8 @@ pub fn set_unbreakable(&mut self, on: bool) -> Result<()>
 pub fn hurt_and_break(&mut self, damage: i32) -> Result<()>
 ```
 
+Applies damage as if the item had been used, including break behavior.
+
 - Parameters:
     - damage : `i32`
 - Return type: `Result<()>`
@@ -697,6 +828,8 @@ pub fn hurt_and_break(&mut self, damage: i32) -> Result<()>
 ```rust
 pub fn set_repair_cost(&mut self, cost: i32) -> Result<()>
 ```
+
+Sets the anvil repair cost stored on the item.
 
 - Parameters:
     - cost : `i32`
@@ -709,6 +842,8 @@ pub fn set_repair_cost(&mut self, cost: i32) -> Result<()>
 pub fn clear_lore(&mut self) -> Result<()>
 ```
 
+Removes all lore lines from the item.
+
 - Return type: `Result<()>`
 - Slots: [`item_transform`](../cpp/item.md#item_transform)
 
@@ -718,6 +853,8 @@ pub fn clear_lore(&mut self) -> Result<()>
 pub fn remove_enchants(&mut self) -> Result<()>
 ```
 
+Removes all enchantments from the item.
+
 - Return type: `Result<()>`
 - Slots: [`item_transform`](../cpp/item.md#item_transform)
 
@@ -726,6 +863,8 @@ pub fn remove_enchants(&mut self) -> Result<()>
 ```rust
 pub fn set_lore(&mut self, lines: &[&str]) -> Result<()>
 ```
+
+Replaces the item lore with the supplied lines.
 
 - Parameters:
     - lines : `&[&str]`
@@ -738,6 +877,8 @@ pub fn set_lore(&mut self, lines: &[&str]) -> Result<()>
 pub fn set_can_destroy(&mut self, blocks: &[&str]) -> Result<()>
 ```
 
+Replaces the list of blocks this item can destroy in adventure mode.
+
 - Parameters:
     - blocks : `&[&str]`
 - Return type: `Result<()>`
@@ -748,6 +889,8 @@ pub fn set_can_destroy(&mut self, blocks: &[&str]) -> Result<()>
 ```rust
 pub fn set_can_place_on(&mut self, blocks: &[&str]) -> Result<()>
 ```
+
+Replaces the list of blocks this item can be placed on in adventure mode.
 
 - Parameters:
     - blocks : `&[&str]`
@@ -774,6 +917,8 @@ Adds an enchantment. A level of 0 removes it, as far as the engine is concerned.
 pub fn enchants(&self) -> Result<Vec<Enchant>>
 ```
 
+Returns the enchantments attached to this item snapshot.
+
 - Return type: `Result<Vec<Enchant>>`
 - Slots: [`item_get_enchants`](../cpp/item.md#item_get_enchants)
 
@@ -796,13 +941,9 @@ Replaces the whole enchantment set and returns a new item.
 pub fn matches(&self, other: &ItemStack) -> Result<bool>
 ```
 
-Whether two items are the same kind of thing.
-
-The criterion comes from the engine, `ItemStack::matches`, and is not string equality:
-fields such as count and durability take no part, while comparing SNBT text would
-include them.
-A missing slot returns `Err` and does not fall back to a text comparison, which would
-make the criterion differ between hosts.
+Compares the snapshots with Bedrock's `matchesItem`. Stack counts may differ;
+item identity, auxiliary value and item data are compared by the engine.
+Returns `Err` if the host does not provide item comparison.
 
 - Parameters:
     - other : `&ItemStack`
@@ -816,6 +957,7 @@ pub struct Enchant {
     /// The enchantment id. Whether the host reports a numeric id or a name depends on the
     /// BDS version, and it is carried through unchanged.
     pub id: String,
+    /// Enchantment level reported by the host.
     pub level: i32,
 }
 ```

@@ -1,8 +1,6 @@
-# levilamina::scoreboard · 计分板
+# levilamina::game::scoreboard · 计分板
 
-计分板。
-
-所有操作都经过一个复用的槽位 `scoreboard_op`，由 `op` 决定做什么。这一层把每个 op 包成一个具名方法，并把「读不到分数」和「分数为 0」分开；直接用这个槽位时，两者给出的是同样的空输出（契约 §5.2）。
+管理服务端计分板上的计分项和参与者分数。
 
 ## `Scoreboard` {#Scoreboard}
 
@@ -19,6 +17,8 @@ pub struct Scoreboard(/* private */);
 ```rust
 pub fn get() -> Scoreboard
 ```
+
+返回服务端记分板的句柄。
 
 - 返回值类型：`Scoreboard`
 
@@ -42,6 +42,8 @@ pub fn add_objective(&self, name: &str, display_name: &str) -> Result<()>
 pub fn remove_objective(&self, name: &str) -> Result<()>
 ```
 
+按标识符移除记分项。
+
 - 参数：
     - name : `&str`
 - 返回值类型：`Result<()>`
@@ -53,6 +55,8 @@ pub fn remove_objective(&self, name: &str) -> Result<()>
 pub fn objectives(&self) -> Result<Vec<Objective>>
 ```
 
+列出服务端当前注册的记分项。
+
 - 返回值类型：`Result<Vec<Objective>>`
 - 对应槽位：[`scoreboard_op`](../cpp/scoreboard.md#scoreboard_op)
 
@@ -62,9 +66,7 @@ pub fn objectives(&self) -> Result<Vec<Objective>>
 pub fn score(&self, objective: &str, who: &str) -> Result<Option<i64>>
 ```
 
-读取一个分数。
-
-这个人在这个计分项上没有分数时返回 `Ok(None)`，只有计分项不存在才是 `Err`。直接用这个槽位时，这两种情况和分数为 0 会合成同一个空输出，所以这里按输出是否为空把它们分开，计分项不存在的情况留给 op 本身去报告。
+已记录的零分返回 `Ok(Some(0))`，参与者在此计分项下没有分数时返回 `Ok(None)`。读取不存在的计分项会返回错误。
 
 - 参数：
     - objective : `&str`
@@ -93,6 +95,8 @@ pub fn set_score(&self, objective: &str, who: &str, value: i64) -> Result<i64>
 pub fn add_score(&self, objective: &str, who: &str, delta: i64) -> Result<i64>
 ```
 
+给参与者的分数加上 `delta` 并返回更新后的分数。
+
 - 参数：
     - objective : `&str`
     - who : `&str`
@@ -105,6 +109,8 @@ pub fn add_score(&self, objective: &str, who: &str, delta: i64) -> Result<i64>
 ```rust
 pub fn reduce_score(&self, objective: &str, who: &str, delta: i64) -> Result<i64>
 ```
+
+从参与者的分数中减去 `delta` 并返回更新后的分数。
 
 - 参数：
     - objective : `&str`
@@ -133,6 +139,8 @@ pub fn reset_score(&self, objective: &str, who: &str) -> Result<()>
 pub fn set_display(&self, slot: DisplaySlot, objective: &str) -> Result<()>
 ```
 
+在指定的记分板显示槽中显示一个记分项。
+
 - 参数：
     - slot : `DisplaySlot`
     - objective : `&str`
@@ -145,6 +153,8 @@ pub fn set_display(&self, slot: DisplaySlot, objective: &str) -> Result<()>
 pub fn clear_display(&self, slot: DisplaySlot) -> Result<()>
 ```
 
+清除指定显示槽当前显示的记分项。
+
 - 参数：
     - slot : `DisplaySlot`
 - 返回值类型：`Result<()>`
@@ -154,8 +164,11 @@ pub fn clear_display(&self, slot: DisplaySlot) -> Result<()>
 
 ```rust
 pub enum DisplaySlot {
+        /// The sidebar shown beside the gameplay view.
         Sidebar,
+        /// The player-list display slot.
         List,
+        /// The score displayed below player names.
         BelowName,
 }
 ```
@@ -178,7 +191,9 @@ pub fn as_str(self) -> &'static str
 
 ```rust
 pub struct Objective {
+    /// Objective identifier used by scoreboard operations.
     pub name: String,
+    /// Human-readable objective title.
     pub display_name: String,
 }
 ```

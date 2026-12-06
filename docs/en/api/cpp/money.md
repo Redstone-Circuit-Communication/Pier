@@ -34,7 +34,7 @@ Balance. Returns -1 on failure (empty xuid, database error, or absent backend); 
 - Section of abi.h: Money (appended)
 - Position in the table: slot 92, counting from 0
 - Callers in each binding:
-    - Rust: [`money::balance`](../rust/money.md#fn.balance)
+    - Rust: [`integrations::money::balance`](../rust/money.md#fn.balance)
     - Go: [`Money`](../go/money.md#Money), [`Raw.GetMoney`](../go/raw.md#Raw.GetMoney)
     - Zig: [`money.balance`](../zig/money.md#money.balance)
 
@@ -54,7 +54,7 @@ Set to money, which is a target balance rather than a delta.
 - Section of abi.h: Money (appended)
 - Position in the table: slot 93, counting from 0
 - Callers in each binding:
-    - Rust: [`money::set`](../rust/money.md#fn.set)
+    - Rust: [`integrations::money::set`](../rust/money.md#fn.set)
     - Go: [`SetMoney`](../go/money.md#SetMoney), [`Raw.SetMoney`](../go/raw.md#Raw.SetMoney)
     - Zig: [`money.set`](../zig/money.md#money.set)
 
@@ -72,7 +72,7 @@ bool (*add_money)(PierStr xuid, int64_t money);
 - Section of abi.h: Money (appended)
 - Position in the table: slot 94, counting from 0
 - Callers in each binding:
-    - Rust: [`money::add`](../rust/money.md#fn.add)
+    - Rust: [`integrations::money::add`](../rust/money.md#fn.add)
     - Go: [`AddMoney`](../go/money.md#AddMoney), [`Raw.AddMoney`](../go/raw.md#Raw.AddMoney)
     - Zig: [`money.add`](../zig/money.md#money.add)
 
@@ -90,7 +90,7 @@ bool (*reduce_money)(PierStr xuid, int64_t money);
 - Section of abi.h: Money (appended)
 - Position in the table: slot 95, counting from 0
 - Callers in each binding:
-    - Rust: [`money::reduce`](../rust/money.md#fn.reduce)
+    - Rust: [`integrations::money::reduce`](../rust/money.md#fn.reduce)
     - Go: [`ReduceMoney`](../go/money.md#ReduceMoney), [`Raw.ReduceMoney`](../go/raw.md#Raw.ReduceMoney)
     - Zig: [`money.reduce`](../zig/money.md#money.reduce)
 
@@ -112,7 +112,7 @@ An empty from or to means created from or destroyed into nothing. What the payee
 - Section of abi.h: Money (appended)
 - Position in the table: slot 96, counting from 0
 - Callers in each binding:
-    - Rust: [`money::transfer`](../rust/money.md#fn.transfer)
+    - Rust: [`integrations::money::transfer`](../rust/money.md#fn.transfer)
     - Go: [`TransferMoney`](../go/money.md#TransferMoney), [`Raw.TransMoney`](../go/raw.md#Raw.TransMoney)
     - Zig: [`money.transfer`](../zig/money.md#money.transfer)
 
@@ -131,7 +131,7 @@ void (*money_get_hist)(PierStr xuid, int32_t timediff, void* ctx, PierStrSink si
 - Section of abi.h: Money (appended)
 - Position in the table: slot 97, counting from 0
 - Callers in each binding:
-    - Rust: [`money::try_history`](../rust/money.md#fn.try_history), [`money::history`](../rust/money.md#fn.history)
+    - Rust: [`integrations::money::try_history`](../rust/money.md#fn.try_history), [`integrations::money::history`](../rust/money.md#fn.history)
     - Go: [`MoneyHistory`](../go/money.md#MoneyHistory), [`Raw.MoneyGetHist`](../go/raw.md#Raw.MoneyGetHist)
     - Zig: [`money.history`](../zig/money.md#money.history)
 
@@ -147,7 +147,7 @@ void (*money_clear_hist)(int32_t difftime);
 - Section of abi.h: Money (appended)
 - Position in the table: slot 98, counting from 0
 - Callers in each binding:
-    - Rust: [`money::try_clear_history`](../rust/money.md#fn.try_clear_history), [`money::clear_history`](../rust/money.md#fn.clear_history)
+    - Rust: [`integrations::money::try_clear_history`](../rust/money.md#fn.try_clear_history), [`integrations::money::clear_history`](../rust/money.md#fn.clear_history)
     - Go: [`ClearMoneyHistory`](../go/money.md#ClearMoneyHistory), [`Raw.MoneyClearHist`](../go/raw.md#Raw.MoneyClearHist)
     - Zig: [`money.clearHistory`](../zig/money.md#money.clearHistory)
 
@@ -165,7 +165,7 @@ Register a before callback, which may veto. Several mods may each register one w
 - Section of abi.h: Money (appended)
 - Position in the table: slot 99, counting from 0
 - Callers in each binding:
-    - Rust: [`money::on_before`](../rust/money.md#fn.on_before), [`money::on_before_with`](../rust/money.md#fn.on_before_with)
+    - Rust: [`integrations::money::on_before`](../rust/money.md#fn.on_before), [`integrations::money::on_before_with`](../rust/money.md#fn.on_before_with)
     - Go: [`OnMoneyBefore`](../go/money.md#OnMoneyBefore)
     - Zig: [`money.onBefore`](../zig/money.md#money.onBefore)
 
@@ -183,7 +183,7 @@ As above, but invoked after the change has happened; the return value is ignored
 - Section of abi.h: Money (appended)
 - Position in the table: slot 100, counting from 0
 - Callers in each binding:
-    - Rust: [`money::on_after`](../rust/money.md#fn.on_after), [`money::on_after_with`](../rust/money.md#fn.on_after_with)
+    - Rust: [`integrations::money::on_after`](../rust/money.md#fn.on_after), [`integrations::money::on_after_with`](../rust/money.md#fn.on_after_with)
     - Go: [`OnMoneyAfter`](../go/money.md#OnMoneyAfter)
     - Zig: [`money.onAfter`](../zig/money.md#money.onAfter)
 
@@ -201,7 +201,7 @@ void (*money_ranking)(uint16_t num, void* ctx, PierStrSink sink);
 - Section of abi.h: Money (appended)
 - Position in the table: slot 101, counting from 0
 - Callers in each binding:
-    - Rust: [`money::try_ranking`](../rust/money.md#fn.try_ranking), [`money::ranking`](../rust/money.md#fn.ranking)
+    - Rust: [`integrations::money::try_ranking`](../rust/money.md#fn.try_ranking), [`integrations::money::ranking`](../rust/money.md#fn.ranking)
     - Go: [`MoneyRanking`](../go/money.md#MoneyRanking), [`Raw.MoneyRanking`](../go/raw.md#Raw.MoneyRanking)
     - Zig: [`money.ranking`](../zig/money.md#money.ranking)
 

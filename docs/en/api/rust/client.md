@@ -1,4 +1,4 @@
-# levilamina::client
+# levilamina::plugin::client
 
 Client-only capabilities.
 
@@ -18,7 +18,7 @@ Not the server thread. A hotkey callback must not touch server state. It impleme
 
 ## Functions {#functions}
 
-### `client::is_available` {#fn.is_available}
+### `plugin::client::is_available` {#fn.is_available}
 
 ```rust
 pub fn is_available() -> bool
@@ -30,7 +30,7 @@ are filled.
 - Return type: `bool`
 - Slots: [`client_is_in_level`](../cpp/client.md#client_is_in_level)
 
-### `client::is_in_level` {#fn.is_in_level}
+### `plugin::client::is_in_level` {#fn.is_in_level}
 
 ```rust
 pub fn is_in_level() -> Result<bool>
@@ -41,7 +41,7 @@ Whether the client is currently in a world.
 - Return type: `Result<bool>`
 - Slots: [`client_is_in_level`](../cpp/client.md#client_is_in_level)
 
-### `client::local_player_name` {#fn.local_player_name}
+### `plugin::client::local_player_name` {#fn.local_player_name}
 
 ```rust
 pub fn local_player_name() -> Result<String>
@@ -52,7 +52,7 @@ The name of the local player. Not being in a world is an `Err`.
 - Return type: `Result<String>`
 - Slots: [`client_get_local_player`](../cpp/client.md#client_get_local_player)
 
-### `client::screen_name` {#fn.screen_name}
+### `plugin::client::screen_name` {#fn.screen_name}
 
 ```rust
 pub fn screen_name() -> Result<String>
@@ -63,7 +63,7 @@ The current screen name, such as `"hud_screen"` or `"pause_screen"`.
 - Return type: `Result<String>`
 - Slots: [`client_get_screen_name`](../cpp/client.md#client_get_screen_name)
 
-### `client::register_key` {#fn.register_key}
+### `plugin::client::register_key` {#fn.register_key}
 
 ```rust
 pub fn register_key(
@@ -88,7 +88,7 @@ The callback receives (action, focus impact) and both run on the client thread.
 - Return type: `Result<KeyBinding>`
 - Slots: [`client_register_key`](../cpp/client.md#client_register_key)
 
-### `client::property` {#fn.property}
+### `plugin::client::property` {#fn.property}
 
 ```rust
 pub fn property(prop: i32) -> Result<f64>
@@ -104,7 +104,7 @@ the local player read while the client is not in a world.
 - Return type: `Result<f64>`
 - Slots: [`client_get_num`](../cpp/client.md#client_get_num)
 
-### `client::local_position` {#fn.local_position}
+### `plugin::client::local_position` {#fn.local_position}
 
 ```rust
 pub fn local_position() -> Result<[f64; 3]>
@@ -115,7 +115,7 @@ The local player's feet position as `[x, y, z]`, the point `get_player_position`
 - Return type: `Result<[f64; 3]>`
 - Slots: [`client_get_num`](../cpp/client.md#client_get_num)
 
-### `client::local_rotation` {#fn.local_rotation}
+### `plugin::client::local_rotation` {#fn.local_rotation}
 
 ```rust
 pub fn local_rotation() -> Result<(f32, f32)>
@@ -126,7 +126,7 @@ The local player's `(pitch, yaw)` in degrees; a negative pitch looks up.
 - Return type: `Result<(f32, f32)>`
 - Slots: [`client_get_num`](../cpp/client.md#client_get_num)
 
-### `client::local_dimension` {#fn.local_dimension}
+### `plugin::client::local_dimension` {#fn.local_dimension}
 
 ```rust
 pub fn local_dimension() -> Result<i32>
@@ -137,7 +137,7 @@ The id of the dimension the local player is in.
 - Return type: `Result<i32>`
 - Slots: [`client_get_num`](../cpp/client.md#client_get_num)
 
-### `client::gui_scale` {#fn.gui_scale}
+### `plugin::client::gui_scale` {#fn.gui_scale}
 
 ```rust
 pub fn gui_scale() -> Result<f32>
@@ -148,7 +148,7 @@ The GUI scale this client draws with.
 - Return type: `Result<f32>`
 - Slots: [`client_get_num`](../cpp/client.md#client_get_num)
 
-### `client::server_ping_ms` {#fn.server_ping_ms}
+### `plugin::client::server_ping_ms` {#fn.server_ping_ms}
 
 ```rust
 pub fn server_ping_ms() -> Result<u64>
@@ -159,7 +159,7 @@ The round trip to the server in milliseconds, as this client measures it.
 - Return type: `Result<u64>`
 - Slots: [`client_get_num`](../cpp/client.md#client_get_num)
 
-### `client::is_showing_menu` {#fn.is_showing_menu}
+### `plugin::client::is_showing_menu` {#fn.is_showing_menu}
 
 ```rust
 pub fn is_showing_menu() -> Result<bool>
@@ -170,7 +170,7 @@ Whether a menu screen is showing.
 - Return type: `Result<bool>`
 - Slots: [`client_get_num`](../cpp/client.md#client_get_num)
 
-### `client::is_showing_pause_screen` {#fn.is_showing_pause_screen}
+### `plugin::client::is_showing_pause_screen` {#fn.is_showing_pause_screen}
 
 ```rust
 pub fn is_showing_pause_screen() -> Result<bool>
@@ -181,7 +181,7 @@ Whether the pause screen is showing.
 - Return type: `Result<bool>`
 - Slots: [`client_get_num`](../cpp/client.md#client_get_num)
 
-### `client::is_playing` {#fn.is_playing}
+### `plugin::client::is_playing` {#fn.is_playing}
 
 ```rust
 pub fn is_playing() -> Result<bool>
@@ -192,7 +192,7 @@ Whether the client is playing a world.
 - Return type: `Result<bool>`
 - Slots: [`client_get_num`](../cpp/client.md#client_get_num)
 
-### `client::is_in_realm` {#fn.is_in_realm}
+### `plugin::client::is_in_realm` {#fn.is_in_realm}
 
 ```rust
 pub fn is_in_realm() -> Result<bool>
@@ -203,7 +203,7 @@ Whether the world is a Realm.
 - Return type: `Result<bool>`
 - Slots: [`client_get_num`](../cpp/client.md#client_get_num)
 
-### `client::is_game_input_enabled` {#fn.is_game_input_enabled}
+### `plugin::client::is_game_input_enabled` {#fn.is_game_input_enabled}
 
 ```rust
 pub fn is_game_input_enabled() -> Result<bool>
@@ -214,7 +214,7 @@ Whether game input reaches the world, which a screen on top takes away.
 - Return type: `Result<bool>`
 - Slots: [`client_get_num`](../cpp/client.md#client_get_num)
 
-### `client::top_screen_name` {#fn.top_screen_name}
+### `plugin::client::top_screen_name` {#fn.top_screen_name}
 
 ```rust
 pub fn top_screen_name() -> Result<String>
@@ -225,7 +225,20 @@ The topmost screen of the client's screen stack.
 - Return type: `Result<String>`
 - Slots: [`client_get_str`](../cpp/client.md#client_get_str)
 
-### `client::show_message` {#fn.show_message}
+### `plugin::client::send_command` {#fn.send_command}
+
+```rust
+pub fn send_command(command: &str) -> Result<()>
+```
+
+Sends a command as the local player. Success means sent; the server checks permissions and reports the result.
+
+- Parameters:
+    - command : `&str`
+- Return type: `Result<()>`
+- Slots: [`client_action`](../cpp/client.md#client_action)
+
+### `plugin::client::show_message` {#fn.show_message}
 
 ```rust
 pub fn show_message(text: &str) -> Result<()>
@@ -238,7 +251,7 @@ Shows `text` in this client's chat. Nothing is sent to a server.
 - Return type: `Result<()>`
 - Slots: [`client_action`](../cpp/client.md#client_action)
 
-### `client::set_title` {#fn.set_title}
+### `plugin::client::set_title` {#fn.set_title}
 
 ```rust
 pub fn set_title(text: &str) -> Result<()>
@@ -251,7 +264,7 @@ Shows `text` as the title on this client.
 - Return type: `Result<()>`
 - Slots: [`client_action`](../cpp/client.md#client_action)
 
-### `client::set_subtitle` {#fn.set_subtitle}
+### `plugin::client::set_subtitle` {#fn.set_subtitle}
 
 ```rust
 pub fn set_subtitle(text: &str) -> Result<()>
@@ -264,7 +277,7 @@ Shows `text` as the subtitle on this client.
 - Return type: `Result<()>`
 - Slots: [`client_action`](../cpp/client.md#client_action)
 
-### `client::set_action_bar` {#fn.set_action_bar}
+### `plugin::client::set_action_bar` {#fn.set_action_bar}
 
 ```rust
 pub fn set_action_bar(text: &str) -> Result<()>
@@ -277,7 +290,7 @@ Shows `text` above the hotbar on this client.
 - Return type: `Result<()>`
 - Slots: [`client_action`](../cpp/client.md#client_action)
 
-### `client::show_tip` {#fn.show_tip}
+### `plugin::client::show_tip` {#fn.show_tip}
 
 ```rust
 pub fn show_tip(text: &str) -> Result<()>
@@ -290,7 +303,7 @@ Shows `text` as a tip on this client.
 - Return type: `Result<()>`
 - Slots: [`client_action`](../cpp/client.md#client_action)
 
-### `client::play_ui_sound` {#fn.play_ui_sound}
+### `plugin::client::play_ui_sound` {#fn.play_ui_sound}
 
 ```rust
 pub fn play_ui_sound(name: &str, volume: f32, pitch: f32) -> Result<()>
@@ -305,7 +318,7 @@ Plays a UI sound by name on this client, such as `"random.click"`.
 - Return type: `Result<()>`
 - Slots: [`client_action`](../cpp/client.md#client_action)
 
-### `client::grab_mouse` {#fn.grab_mouse}
+### `plugin::client::grab_mouse` {#fn.grab_mouse}
 
 ```rust
 pub fn grab_mouse() -> Result<()>
@@ -316,7 +329,7 @@ Captures the mouse for the game, as a click into the world does.
 - Return type: `Result<()>`
 - Slots: [`client_action`](../cpp/client.md#client_action)
 
-### `client::release_mouse` {#fn.release_mouse}
+### `plugin::client::release_mouse` {#fn.release_mouse}
 
 ```rust
 pub fn release_mouse() -> Result<()>
@@ -327,7 +340,7 @@ Releases the mouse to the screen.
 - Return type: `Result<()>`
 - Slots: [`client_action`](../cpp/client.md#client_action)
 
-### `client::set_input_disabled` {#fn.set_input_disabled}
+### `plugin::client::set_input_disabled` {#fn.set_input_disabled}
 
 ```rust
 pub fn set_input_disabled(disabled: bool) -> Result<()>
@@ -340,7 +353,7 @@ Disables or enables game input.
 - Return type: `Result<()>`
 - Slots: [`client_action`](../cpp/client.md#client_action)
 
-### `client::leave_level` {#fn.leave_level}
+### `plugin::client::leave_level` {#fn.leave_level}
 
 ```rust
 pub fn leave_level() -> Result<()>
@@ -351,7 +364,7 @@ Leaves the current world for the menus. The engine does it asynchronously.
 - Return type: `Result<()>`
 - Slots: [`client_action`](../cpp/client.md#client_action)
 
-### `client::registered_keys` {#fn.registered_keys}
+### `plugin::client::registered_keys` {#fn.registered_keys}
 
 ```rust
 pub fn registered_keys() -> Result<Vec<String>>
@@ -362,7 +375,7 @@ Every key binding name the key registry holds, whichever mod registered it.
 - Return type: `Result<Vec<String>>`
 - Slots: [`client_list_keys`](../cpp/client.md#client_list_keys)
 
-### `client::has_key` {#fn.has_key}
+### `plugin::client::has_key` {#fn.has_key}
 
 ```rust
 pub fn has_key(name: &str) -> Result<bool>
@@ -375,7 +388,7 @@ Whether a key binding of this name is registered.
 - Return type: `Result<bool>`
 - Slots: [`client_list_keys`](../cpp/client.md#client_list_keys)
 
-### `client::show_popup` {#fn.show_popup}
+### `plugin::client::show_popup` {#fn.show_popup}
 
 ```rust
 pub fn show_popup(message: &str, subtitle: &str) -> Result<()>
@@ -389,7 +402,7 @@ Shows a popup with an optional subtitle on this client.
 - Return type: `Result<()>`
 - Slots: [`client_action`](../cpp/client.md#client_action)
 
-### `client::show_dev_console_message` {#fn.show_dev_console_message}
+### `plugin::client::show_dev_console_message` {#fn.show_dev_console_message}
 
 ```rust
 pub fn show_dev_console_message(text: &str) -> Result<()>
@@ -402,7 +415,7 @@ Writes `text` to the client's developer console.
 - Return type: `Result<()>`
 - Slots: [`client_action`](../cpp/client.md#client_action)
 
-### `client::set_suspend_input` {#fn.set_suspend_input}
+### `plugin::client::set_suspend_input` {#fn.set_suspend_input}
 
 ```rust
 pub fn set_suspend_input(suspended: bool) -> Result<()>
@@ -415,7 +428,7 @@ Suspends or resumes all input.
 - Return type: `Result<()>`
 - Slots: [`client_action`](../cpp/client.md#client_action)
 
-### `client::set_suspend_directional_input` {#fn.set_suspend_directional_input}
+### `plugin::client::set_suspend_directional_input` {#fn.set_suspend_directional_input}
 
 ```rust
 pub fn set_suspend_directional_input(suspended: bool) -> Result<()>
@@ -428,7 +441,7 @@ Suspends or resumes movement input.
 - Return type: `Result<()>`
 - Slots: [`client_action`](../cpp/client.md#client_action)
 
-### `client::set_game_input_enabled` {#fn.set_game_input_enabled}
+### `plugin::client::set_game_input_enabled` {#fn.set_game_input_enabled}
 
 ```rust
 pub fn set_game_input_enabled(enabled: bool) -> Result<()>
@@ -441,7 +454,7 @@ Enables or disables game input.
 - Return type: `Result<()>`
 - Slots: [`client_action`](../cpp/client.md#client_action)
 
-### `client::refocus_mouse` {#fn.refocus_mouse}
+### `plugin::client::refocus_mouse` {#fn.refocus_mouse}
 
 ```rust
 pub fn refocus_mouse(lost: bool) -> Result<()>
@@ -454,7 +467,7 @@ Gives the mouse back to the game; `lost` tells the engine the focus was lost.
 - Return type: `Result<()>`
 - Slots: [`client_action`](../cpp/client.md#client_action)
 
-### `client::mute_audio` {#fn.mute_audio}
+### `plugin::client::mute_audio` {#fn.mute_audio}
 
 ```rust
 pub fn mute_audio() -> Result<()>
@@ -465,7 +478,7 @@ Mutes the client's audio.
 - Return type: `Result<()>`
 - Slots: [`client_action`](../cpp/client.md#client_action)
 
-### `client::unmute_audio` {#fn.unmute_audio}
+### `plugin::client::unmute_audio` {#fn.unmute_audio}
 
 ```rust
 pub fn unmute_audio() -> Result<()>
@@ -476,7 +489,7 @@ Unmutes the client's audio.
 - Return type: `Result<()>`
 - Slots: [`client_action`](../cpp/client.md#client_action)
 
-### `client::fade_out_music` {#fn.fade_out_music}
+### `plugin::client::fade_out_music` {#fn.fade_out_music}
 
 ```rust
 pub fn fade_out_music() -> Result<()>
@@ -487,7 +500,7 @@ Fades out the music that is playing.
 - Return type: `Result<()>`
 - Slots: [`client_action`](../cpp/client.md#client_action)
 
-### `client::set_gui_scale_offset` {#fn.set_gui_scale_offset}
+### `plugin::client::set_gui_scale_offset` {#fn.set_gui_scale_offset}
 
 ```rust
 pub fn set_gui_scale_offset(offset: i32) -> Result<()>
@@ -500,7 +513,7 @@ Sets the GUI scale offset.
 - Return type: `Result<()>`
 - Slots: [`client_action`](../cpp/client.md#client_action)
 
-### `client::reset_player_movement` {#fn.reset_player_movement}
+### `plugin::client::reset_player_movement` {#fn.reset_player_movement}
 
 ```rust
 pub fn reset_player_movement() -> Result<()>
@@ -511,7 +524,7 @@ Resets the local player's movement input.
 - Return type: `Result<()>`
 - Slots: [`client_action`](../cpp/client.md#client_action)
 
-### `client::push_leave_game_screen` {#fn.push_leave_game_screen}
+### `plugin::client::push_leave_game_screen` {#fn.push_leave_game_screen}
 
 ```rust
 pub fn push_leave_game_screen() -> Result<()>
@@ -522,7 +535,7 @@ Opens the screen that asks whether to leave the world.
 - Return type: `Result<()>`
 - Slots: [`client_action`](../cpp/client.md#client_action)
 
-### `client::open_content_log_history` {#fn.open_content_log_history}
+### `plugin::client::open_content_log_history` {#fn.open_content_log_history}
 
 ```rust
 pub fn open_content_log_history() -> Result<()>
@@ -533,7 +546,7 @@ Opens the content log history.
 - Return type: `Result<()>`
 - Slots: [`client_action`](../cpp/client.md#client_action)
 
-### `client::set_clipboard` {#fn.set_clipboard}
+### `plugin::client::set_clipboard` {#fn.set_clipboard}
 
 ```rust
 pub fn set_clipboard(text: &str) -> Result<()>
@@ -546,7 +559,7 @@ Writes `text` to the system clipboard.
 - Return type: `Result<()>`
 - Slots: [`client_action`](../cpp/client.md#client_action)
 
-### `client::navigate_how_to_play` {#fn.navigate_how_to_play}
+### `plugin::client::navigate_how_to_play` {#fn.navigate_how_to_play}
 
 ```rust
 pub fn navigate_how_to_play(topic: &str) -> Result<()>
@@ -559,7 +572,7 @@ Opens the How to Play screen at `topic`, or at its start for an empty topic.
 - Return type: `Result<()>`
 - Slots: [`client_action`](../cpp/client.md#client_action)
 
-### `client::options` {#fn.options}
+### `plugin::client::options` {#fn.options}
 
 ```rust
 pub fn options() -> Result<Vec<(String, String)>>
@@ -570,7 +583,7 @@ Every client option as `(key, value)` pairs, in the text form `options.txt` stor
 - Return type: `Result<Vec<(String, String)>>`
 - Slots: [`client_option_list`](../cpp/client.md#client_option_list)
 
-### `client::option` {#fn.option}
+### `plugin::client::option` {#fn.option}
 
 ```rust
 pub fn option(key: &str) -> Result<String>
@@ -583,7 +596,7 @@ One client option by its `options.txt` key, such as `"gfx_field_of_view"`.
 - Return type: `Result<String>`
 - Slots: [`client_option_get`](../cpp/client.md#client_option_get)
 
-### `client::set_option` {#fn.set_option}
+### `plugin::client::set_option` {#fn.set_option}
 
 ```rust
 pub fn set_option(key: &str, value: &str) -> Result<()>
@@ -1320,6 +1333,8 @@ One registered hotkey. Dropping it deregisters.
 pub fn name(&self) -> &str
 ```
 
+Returns the name used to register this hotkey.
+
 - Return type: `&str`
 
 ### `KeyBinding::key_codes` {#KeyBinding.key_codes}
@@ -1346,7 +1361,9 @@ Keeps it alive until the mod unloads, when the host clears it.
 
 ```rust
 pub enum KeyAction {
+        /// The key was released.
         Up,
+        /// The key was pressed.
         Down,
         /// The host reported an action code this side does not recognize.
         Unknown(i32),
@@ -1363,6 +1380,8 @@ A key action.
 pub fn from_i32(v: i32) -> KeyAction
 ```
 
+Converts a host action code into a known action or `KeyAction::Unknown`.
+
 - Parameters:
     - v : `i32`
 - Return type: `KeyAction`
@@ -1372,5 +1391,7 @@ pub fn from_i32(v: i32) -> KeyAction
 ```rust
 pub fn is_down(self) -> bool
 ```
+
+Returns `true` only for `KeyAction::Down`.
 
 - Return type: `bool`

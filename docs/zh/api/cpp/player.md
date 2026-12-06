@@ -38,6 +38,10 @@
 
     **以玩家身份执行命令（`Commands as a player`）**
 
+    **宿主信息。线程安全。（`Host information. Thread-safe.`）**
+
+    在服务器线程读取世界快照。成功时回调一次，返回一个 UTF-8 JSON 值；世界或区块不可用、参数无效或回调为空时返回假。区块查询不会触发加载，快照独立于后续世界变化。
+
 ## 槽位 {#slots}
 
 ### `get_player_position` {#get_player_position}
@@ -94,7 +98,7 @@ bool (*player_resolve)(PierPlayerSel sel, PierActorId* out);
 - 所在分节：§B 玩家管理（`§B player management`）
 - 表内序号：第 22 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Player::is_online`](../rust/player.md#Player.is_online)、[`Player::as_entity`](../rust/player.md#Player.as_entity)
+    - Rust：[`Player::is_online`](../rust/player.md#Player.is_online)、[`Player::as_entity`](../rust/player.md#Player.as_entity)、[`Player::display_selected_item_nbt`](../rust/player.md#Player.display_selected_item_nbt)
     - Go：[`Player.Resolve`](../go/player.md#Player.Resolve)、[`Player.IsOnline`](../go/player.md#Player.IsOnline)、[`Raw.PlayerResolve`](../go/raw.md#Raw.PlayerResolve)
     - Zig：[`Player.asEntity`](../zig/player.md#Player.asEntity)、[`Player.isOnline`](../zig/player.md#Player.isOnline)
 
@@ -286,9 +290,9 @@ bool (*player_action)(
 - 所在分节：§B 玩家管理（`§B player management`）
 - 表内序号：第 31 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Player::act`](../rust/player.md#Player.act)、[`Player::set_ability`](../rust/player.md#Player.set_ability)、[`Player::set_ability_raw`](../rust/player.md#Player.set_ability_raw)、[`Player::can_use_ability`](../rust/player.md#Player.can_use_ability)、[`Player::set_permission_level`](../rust/player.md#Player.set_permission_level)、[`Player::stop_sleeping`](../rust/player.md#Player.stop_sleeping) 等，共 25 个
-    - Go：[`Player.SetAbility`](../go/player.md#Player.SetAbility)、[`Player.CanUseAbilityAction`](../go/player.md#Player.CanUseAbilityAction)、[`Player.SetSelectedSlot`](../go/player.md#Player.SetSelectedSlot)、[`Player.GiveItem`](../go/player.md#Player.GiveItem)、[`Player.SetSpawnPoint`](../go/player.md#Player.SetSpawnPoint)、[`Player.ClearTitle`](../go/player.md#Player.ClearTitle) 等，共 31 个
-    - Zig：[`Player.setAbility`](../zig/player.md#Player.setAbility)、[`Player.canUseAbilityAction`](../zig/player.md#Player.canUseAbilityAction)、[`Player.setSelectedSlot`](../zig/player.md#Player.setSelectedSlot)、[`Player.giveItem`](../zig/player.md#Player.giveItem)、[`Player.setSpawnPoint`](../zig/player.md#Player.setSpawnPoint)、[`Player.clearTitle`](../zig/player.md#Player.clearTitle) 等，共 30 个
+    - Rust：[`Player::act`](../rust/player.md#Player.act)、[`Player::set_ability`](../rust/player.md#Player.set_ability)、[`Player::set_ability_raw`](../rust/player.md#Player.set_ability_raw)、[`Player::can_use_ability`](../rust/player.md#Player.can_use_ability)、[`Player::set_permission_level`](../rust/player.md#Player.set_permission_level)、[`Player::stop_sleeping`](../rust/player.md#Player.stop_sleeping) 等，共 30 个
+    - Go：[`Player.SetAbility`](../go/player.md#Player.SetAbility)、[`Player.CanUseAbilityAction`](../go/player.md#Player.CanUseAbilityAction)、[`Player.SetSelectedSlot`](../go/player.md#Player.SetSelectedSlot)、[`Player.GiveItem`](../go/player.md#Player.GiveItem)、[`Player.SetSpawnPoint`](../go/player.md#Player.SetSpawnPoint)、[`Player.ClearTitle`](../go/player.md#Player.ClearTitle) 等，共 34 个
+    - Zig：[`Player.setAbility`](../zig/player.md#Player.setAbility)、[`Player.canUseAbilityAction`](../zig/player.md#Player.canUseAbilityAction)、[`Player.setSelectedSlot`](../zig/player.md#Player.setSelectedSlot)、[`Player.giveItem`](../zig/player.md#Player.giveItem)、[`Player.setSpawnPoint`](../zig/player.md#Player.setSpawnPoint)、[`Player.clearTitle`](../zig/player.md#Player.clearTitle) 等，共 33 个
 
 ### `player_send_message_typed` {#player_send_message_typed}
 
@@ -528,6 +532,83 @@ bool (*player_execute_command)(PierPlayerSel sel, PierStr cmd, void* ctx,
     - Go：[`Player.ExecuteCommand`](../go/player.md#Player.ExecuteCommand)
     - Zig：[`Player.executeCommand`](../zig/player.md#Player.executeCommand)
 
+### `player_send_time_scale` {#player_send_time_scale}
+
+```c
+bool (*player_send_time_scale)(PierPlayerSel player, float scale);
+```
+
+向选中玩家发送一次 SimTimeScale 世界事件，不改变服务器计时器或玩家能力。
+
+- 调用形式：`api->player_send_time_scale(player, scale)`
+- 参数：
+    - player : `PierPlayerSel`
+    - scale : `float`
+- 返回值类型：`bool`
+- 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
+- 表内序号：第 233 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Rust：[`Player::send_time_scale`](../rust/player.md#Player.send_time_scale)
+    - Go：[`Raw.PlayerSendTimeScale`](../go/raw.md#Raw.PlayerSendTimeScale)
+
+### `player_view_mode` {#player_view_mode}
+
+```c
+bool (*player_view_mode)(PierPlayerSel player, int32_t mode);
+```
+
+仅改变客户端显示的游戏模式。传入 -1 恢复服务端模式并重新同步玩家能力。
+
+- 调用形式：`api->player_view_mode(player, mode)`
+- 参数：
+    - player : `PierPlayerSel`
+    - mode : `int32_t`
+- 返回值类型：`bool`
+- 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
+- 表内序号：第 244 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Rust：[`Player::set_view_mode`](../rust/player.md#Player.set_view_mode)
+    - Go：[`Raw.PlayerViewMode`](../go/raw.md#Raw.PlayerViewMode)
+
+### `player_create_replica` {#player_create_replica}
+
+```c
+uint64_t (*player_create_replica)(PierModHandle mod, PierPlayerSel viewer, PierPlayerSel source);
+```
+
+向观察者显示仅存在于其客户端的玩家替身。替身使用新的身份标识，并带有来源玩家的外观和皮肤。返回归模组所有的句柄，失败返回零。
+
+- 调用形式：`api->player_create_replica(mod, viewer, source)`
+- 参数：
+    - mod : `PierModHandle`
+    - viewer : `PierPlayerSel`
+    - source : `PierPlayerSel`
+- 返回值类型：`uint64_t`
+- 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
+- 表内序号：第 245 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Rust：[`Player::show_replica`](../rust/player.md#Player.show_replica)
+    - Go：[`Raw.PlayerCreateReplica`](../go/raw.md#Raw.PlayerCreateReplica)
+
+### `player_remove_replica` {#player_remove_replica}
+
+```c
+bool (*player_remove_replica)(PierModHandle mod, uint64_t id);
+```
+
+移除由当前模组创建的替身。观察者离线时也会释放其句柄。
+
+- 调用形式：`api->player_remove_replica(mod, id)`
+- 参数：
+    - mod : `PierModHandle`
+    - id : `uint64_t`
+- 返回值类型：`bool`
+- 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
+- 表内序号：第 246 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Rust：[`PlayerReplica::remove`](../rust/player.md#PlayerReplica.remove)
+    - Go：[`Raw.PlayerRemoveReplica`](../go/raw.md#Raw.PlayerRemoveReplica)
+
 ## `PierPlayerNumProp` {#PierPlayerNumProp}
 
 `player_get_num` / `player_set_num` 的键。(G) 表示只能读，(S) 表示可以写。
@@ -548,7 +629,7 @@ bool (*player_execute_command)(PierPlayerSel sel, PierStr cmd, void* ctx,
 | <span id="PIER_PPROP_IS_FLYING"></span>`PIER_PPROP_IS_FLYING` | `11` | (G) `Player::isFlying` |
 | <span id="PIER_PPROP_CAN_JUMP"></span>`PIER_PPROP_CAN_JUMP` | `12` | (G) `Player::canJump` |
 | <span id="PIER_PPROP_IS_EMOTING"></span>`PIER_PPROP_IS_EMOTING` | `13` | (G) `Player::isEmoting` |
-| <span id="PIER_PPROP_IS_IN_RAID"></span>`PIER_PPROP_IS_IN_RAID` | `14` | (G) `Player::isInRaid` |
+| <span id="PIER_PPROP_IS_IN_RAID"></span>`PIER_PPROP_IS_IN_RAID` | `14` | (G) 玩家的脚下位置是否落在进行中的袭击范围内。 |
 | <span id="PIER_PPROP_IS_HURT"></span>`PIER_PPROP_IS_HURT` | `15` | (G) `Player::isHurt` |
 | <span id="PIER_PPROP_IS_SCOPING"></span>`PIER_PPROP_IS_SCOPING` | `16` | (G) `Player::isScoping` |
 | <span id="PIER_PPROP_CAN_SLEEP"></span>`PIER_PPROP_CAN_SLEEP` | `17` | (G) `Player::canSleep` |
@@ -593,7 +674,7 @@ bool (*player_execute_command)(PierPlayerSel sel, PierStr cmd, void* ctx,
 | <span id="PIER_PSTR_LAST_DEATH_DIMENSION"></span>`PIER_PSTR_LAST_DEATH_DIMENSION` | `7` | 维度 id，以字符串表示 |
 | <span id="PIER_PSTR_NETWORK_STATUS"></span>`PIER_PSTR_NETWORK_STATUS` | `8` | SNBT `{ping,avg_ping,packet_loss,max_ping}` |
 | <span id="PIER_PSTR_PLATFORM_ONLINE_ID"></span>`PIER_PSTR_PLATFORM_ONLINE_ID` | `9` | 取自 `Player::getPlatformOnlineId` |
-| <span id="PIER_PSTR_RESPAWN_POS"></span>`PIER_PSTR_RESPAWN_POS` | `10` | SNBT `{x,y,z,dim}`：这名玩家会在哪里重生。不会为空：没有床的玩家报告的是世界出生点，这两种情况区分不开。 |
+| <span id="PIER_PSTR_RESPAWN_POS"></span>`PIER_PSTR_RESPAWN_POS` | `10` | 以 SNBT `{x,y,z,dim}` 返回预计重生位置。玩家未设置个人重生点时使用世界出生点，见 `PIER_PPROP_HAS_RESPAWN_POSITION`。 |
 | <span id="PIER_PSTR_SELECTED_ITEM"></span>`PIER_PSTR_SELECTED_ITEM` | `11` | `Player::getSelectedItem`，物品 SNBT |
 | <span id="PIER_PSTR_DEVICE_MODEL"></span>`PIER_PSTR_DEVICE_MODEL` | `12` | `ConnectionRequest::getDeviceModel`；没有连接请求的玩家读取失败 |
 
@@ -633,3 +714,6 @@ bool (*player_execute_command)(PierPlayerSel sel, PierStr cmd, void* ctx,
 | <span id="PIER_PACT_STOP_SLEEPING"></span>`PIER_PACT_STOP_SLEEPING` | `27` | a：非零时强制唤醒。`Player::stopSleepInBed`；没在睡觉时返回 false |
 | <span id="PIER_PACT_CAUSE_EXHAUSTION"></span>`PIER_PACT_CAUSE_EXHAUSTION` | `28` | a：数量，必须为正。`Player::causeFoodExhaustion` |
 | <span id="PIER_PACT_EAT"></span>`PIER_PACT_EAT` | `29` | sarg：物品 SNBT。`Player::eat`，按这个物品的食物值进食 |
+| <span id="PIER_PACT_SYNC_ABILITIES"></span>`PIER_PACT_SYNC_ABILITIES` | `30` | 向此玩家同步当前的能力层和权限。 |
+| <span id="PIER_PACT_SWAP_INVENTORY_SLOTS"></span>`PIER_PACT_SWAP_INVENTORY_SLOTS` | `31` | a 和 b 是主库存槽位的整数下标。在服务端执行原生交换。刷新库存后，其所有者会收到新内容。 |
+| <span id="PIER_PACT_REQUEST_INVENTORY_SWAP"></span>`PIER_PACT_REQUEST_INVENTORY_SWAP` | `32` | a 和 b 是主库存槽位的整数下标。在客户端宿主上，读取选定玩家的两个槽位，为本地玩家发送普通库存事务。找不到本地玩家或选定了其他玩家时返回 false。 |

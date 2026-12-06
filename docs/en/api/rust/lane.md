@@ -1,8 +1,8 @@
-# levilamina::lane
+# levilamina::integrations::lane
 
 The same-toolchain fast lane: a direct function-table call that bypasses JSON.
 
-The division with [`crate::service`](service.md): service is a cross-language `(name, JSON) -> JSON`
+The division with [`crate::integrations::service`](service.md): service is a cross-language `(name, JSON) -> JSON`
 channel that always holds, while a lane passes raw data and vtable pointers and holds
 only when both sides were built by the same toolchain. A fingerprint mismatch yields no
 pointer and falls back to service.
@@ -16,16 +16,20 @@ The discipline for each call after acquiring one is in [`Lane::with`](lane.md#La
 
 ## Functions {#functions}
 
-### `lane::acquire` {#fn.acquire}
+### `integrations::lane::acquire` {#fn.acquire}
 
 ```rust
 pub fn acquire<C: LaneContract>() -> std::result::Result<Lane<C>, LaneError>
 ```
 
+Acquires a typed lease for the lane declared by `C`.
+
+Fails if it is unavailable, missing, refused, or has a different build fingerprint.
+
 - Return type: `std::result::Result<Lane<C>, LaneError>`
 - Slots: [`lane_acquire`](../cpp/crossmod.md#lane_acquire), [`lane_acquire`](../cpp/crossmod.md#lane_acquire)
 
-### `lane::guard` {#fn.guard}
+### `integrations::lane::guard` {#fn.guard}
 
 ```rust
 pub fn guard<R>(fallback: R, f: impl FnOnce() -> R) -> R
@@ -48,7 +52,7 @@ answer lets a bug make a decision that belongs to business logic.
     - f : `impl FnOnce() -> R`
 - Return type: `R`
 
-### `lane::publish` {#fn.publish}
+### `integrations::lane::publish` {#fn.publish}
 
 ```rust
 pub unsafe fn publish<C: LaneContract>(
@@ -80,7 +84,7 @@ The caller must guarantee that:
 - Return type: `Result<Publication>`
 - Slots: [`lane_publish`](../cpp/crossmod.md#lane_publish)
 
-### `lane::list` {#fn.list}
+### `integrations::lane::list` {#fn.list}
 
 ```rust
 pub fn list() -> Vec<LaneInfo>
@@ -91,7 +95,7 @@ Every lane. It passes no pointer at all, so it suits looking at what exists firs
 - Return type: `Vec<LaneInfo>`
 - Slots: [`lane_list`](../cpp/crossmod.md#lane_list), [`lane_list`](../cpp/crossmod.md#lane_list)
 
-### `lane::collect_strings` {#fn.collect_strings}
+### `integrations::lane::collect_strings` {#fn.collect_strings}
 
 ```rust
 pub fn collect_strings(call: impl FnOnce(*mut c_void, LaneStrSink) -> u32) -> Vec<String>
@@ -107,7 +111,7 @@ make the whole query unanswerable.
     - call : `impl FnOnce(*mut c_void, LaneStrSink) -> u32`
 - Return type: `Vec<String>`
 
-### `lane::list_json` {#fn.list_json}
+### `integrations::lane::list_json` {#fn.list_json}
 
 ```rust
 pub fn list_json() -> String
@@ -150,6 +154,8 @@ happens-before relationship with it.
 ```rust
 pub fn fingerprint(&self) -> u64
 ```
+
+Returns the provider fingerprint verified when this lease was acquired.
 
 - Return type: `u64`
 
@@ -194,6 +200,8 @@ One publication. Dropping it withdraws the lane.
 pub fn id(&self) -> u64
 ```
 
+Returns the host lease identifier.
+
 - Return type: `u64`
 
 ### `Publication::forget` {#Publication.forget}
@@ -202,11 +210,17 @@ pub fn id(&self) -> u64
 pub fn forget(mut self)
 ```
 
+Leaves the lane published after this guard is dropped.
+
+The host still withdraws it when the owning mod unloads.
+
 ## `LaneStr` {#LaneStr}
 
 ```rust
 pub struct LaneStr {
+    /// Pointer to the first UTF-8 byte, or null for an empty span.
     pub ptr: *const u8,
+    /// Number of bytes, not characters.
     pub len: usize,
 }
 ```
@@ -253,7 +267,9 @@ do not necessarily pass this test.
 
 ```rust
 pub struct LaneSlice<T> {
+    /// Pointer to the first element, or null for an empty slice.
     pub ptr: *const T,
+    /// Number of elements, not bytes.
     pub len: usize,
 }
 ```
@@ -267,6 +283,8 @@ A contiguous span of same-typed elements passed over a lane.
 ```rust
 pub fn new(v: &[T]) -> LaneSlice<T>
 ```
+
+Creates a borrowed view over `v`; keep `v` alive until the lane call returns.
 
 - Parameters:
     - v : `&[T]`
@@ -288,16 +306,25 @@ pub unsafe fn as_slice<'a>(&self) -> &'a [T]
 ```rust
 pub enum LaneError {
         /// Nobody publishes this name, because the mod is not installed.
-        NotFound { name: String },
+        NotFound {
+            /// Name of the lane that has no active publisher.
+            name: String,
+        },
         /// It is published with a different fingerprint. Fall back to service and pass no pointer.
         Fingerprint {
+            /// Name of the lane whose contract did not match.
             name: String,
+            /// Fingerprint published by the provider.
             theirs: u64,
+            /// Fingerprint required by the consumer.
             ours: u64,
         },
         /// The name is invalid, the lane is its own, the provider is disabled, or the protocol
         /// version does not match.
-        Refused { name: String },
+        Refused {
+            /// Name of the lane the host refused to acquire.
+            name: String,
+        },
         /// The host offers no fast-lane capability.
         Unavailable,
 }
@@ -335,18 +362,23 @@ identical constant by hand is wrong, and is exactly what it guards against.
 
 ```rust
 pub struct LaneInfo {
+    /// Published lane name.
     pub name: String,
     #[serde(rename = "mod")]
     #[serde(default)]
+    /// Name of the mod that published the lane.
     pub owner: String,
     /// The host gives it as a `"0x..."` string.
     #[serde(default)]
     pub fingerprint: String,
     #[serde(default)]
+    /// Lane protocol version.
     pub protocol: u32,
     #[serde(default)]
+    /// Number of active consumers holding a lease.
     pub leases: u32,
     #[serde(default)]
+    /// Whether the provider currently accepts calls.
     pub alive: bool,
 }
 ```

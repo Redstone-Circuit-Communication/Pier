@@ -1,4 +1,4 @@
-# levilamina::registry · 注册表
+# levilamina::game::registry · 注册表
 
 引擎自己的注册表：正在运行的游戏里的每一种方块、每一种物品、每一种实体和每一条命令，连同按规则从中挑选时需要的信息。
 
@@ -6,7 +6,7 @@
 
 ## 函数 {#functions}
 
-### `registry::blocks` {#fn.blocks}
+### `game::registry::blocks` {#fn.blocks}
 
 ```rust
 pub fn blocks() -> Result<Vec<BlockType>>
@@ -17,7 +17,7 @@ pub fn blocks() -> Result<Vec<BlockType>>
 - 返回值类型：`Result<Vec<BlockType>>`
 - 对应槽位：[`registry_list`](../cpp/registry.md#registry_list)
 
-### `registry::items` {#fn.items}
+### `game::registry::items` {#fn.items}
 
 ```rust
 pub fn items() -> Result<Vec<ItemType>>
@@ -28,7 +28,7 @@ pub fn items() -> Result<Vec<ItemType>>
 - 返回值类型：`Result<Vec<ItemType>>`
 - 对应槽位：[`registry_list`](../cpp/registry.md#registry_list)
 
-### `registry::entities` {#fn.entities}
+### `game::registry::entities` {#fn.entities}
 
 ```rust
 pub fn entities() -> Result<Vec<EntityType>>
@@ -39,7 +39,7 @@ pub fn entities() -> Result<Vec<EntityType>>
 - 返回值类型：`Result<Vec<EntityType>>`
 - 对应槽位：[`registry_list`](../cpp/registry.md#registry_list)
 
-### `registry::commands` {#fn.commands}
+### `game::registry::commands` {#fn.commands}
 
 ```rust
 pub fn commands() -> Result<Vec<CommandType>>
@@ -54,10 +54,13 @@ pub fn commands() -> Result<Vec<CommandType>>
 
 ```rust
 pub struct EntityType {
+    /// Namespaced entity identifier, such as `minecraft:zombie`.
     pub name: String,
     #[serde(default)]
+    /// Whether the creative inventory has a spawn egg for this entity.
     pub spawn_egg: bool,
     #[serde(default)]
+    /// Whether the engine permits this entity to be summoned.
     pub summonable: bool,
     /// An experiment has to be on for it to exist.
     #[serde(default)]
@@ -78,6 +81,8 @@ pub struct EntityType {
 pub fn is_mob(&self) -> bool
 ```
 
+判断此实体类型是否为生物。
+
 - 返回值类型：`bool`
 
 ### `EntityType::is_monster` {#EntityType.is_monster}
@@ -85,6 +90,8 @@ pub fn is_mob(&self) -> bool
 ```rust
 pub fn is_monster(&self) -> bool
 ```
+
+判断此实体类型是否归为怪物。
 
 - 返回值类型：`bool`
 
@@ -104,34 +111,45 @@ pub fn is_animal(&self) -> bool
 pub fn is_water_animal(&self) -> bool
 ```
 
+判断此实体类型是否归为水生生物。
+
 - 返回值类型：`bool`
 
 ## `BlockType` {#BlockType}
 
 ```rust
 pub struct BlockType {
+    /// Namespaced block identifier, such as `minecraft:stone`.
     pub name: String,
     /// A [`category`] value.
     #[serde(default, deserialize_with = "whole")]
     pub category: i32,
     #[serde(default)]
+    /// Whether the block has a solid collision shape.
     pub solid: bool,
     #[serde(default)]
+    /// Whether the block is part of the base game rather than an add-on.
     pub vanilla: bool,
     #[serde(default)]
+    /// Whether the block can hold an inventory.
     pub container: bool,
     /// Gives a redstone signal of its own, as a lever or a button does.
     #[serde(default)]
     pub signal: bool,
     #[serde(default)]
+    /// Whether the block has fence-like connection behavior.
     pub fence: bool,
     #[serde(default)]
+    /// Whether the block behaves as a rail.
     pub rail: bool,
     #[serde(default)]
+    /// Whether the block is a slab.
     pub slab: bool,
     #[serde(default)]
+    /// Whether the block is a wall.
     pub wall: bool,
     #[serde(default)]
+    /// Whether the block is a crop.
     pub crop: bool,
     /// Holds a block entity: a chest, a sign, a spawner, a bed.
     #[serde(default)]
@@ -140,6 +158,7 @@ pub struct BlockType {
     #[serde(default)]
     pub destroy: f64,
     #[serde(default)]
+    /// Explosion resistance reported by the block registry.
     pub resistance: f64,
     /// The light it emits, 0 to 15.
     #[serde(default, deserialize_with = "whole")]
@@ -158,11 +177,13 @@ pub struct BlockType {
 
 ```rust
 pub struct ItemType {
+    /// Namespaced item identifier, such as `minecraft:diamond`.
     pub name: String,
     /// 0 common, 1 uncommon, 2 rare, 3 epic.
     #[serde(default, deserialize_with = "whole")]
     pub rarity: i32,
     #[serde(default, deserialize_with = "whole")]
+    /// Maximum stack size for this item type.
     pub stack: i32,
     /// A [`category`] value.
     #[serde(default, deserialize_with = "whole")]
@@ -210,10 +231,10 @@ pub struct CommandType {
 
 | 名称 | 值 | 说明 |
 |---|---|---|
-| <span id="ALL"></span>`ALL` | `0` |  |
-| <span id="CONSTRUCTION"></span>`CONSTRUCTION` | `1` |  |
-| <span id="NATURE"></span>`NATURE` | `2` |  |
-| <span id="EQUIPMENT"></span>`EQUIPMENT` | `3` |  |
-| <span id="ITEMS"></span>`ITEMS` | `4` |  |
+| <span id="ALL"></span>`ALL` | `0` | 所有创造模式物品分类。 |
+| <span id="CONSTRUCTION"></span>`CONSTRUCTION` | `1` | 建筑方块和建筑材料。 |
+| <span id="NATURE"></span>`NATURE` | `2` | 植物、地形方块等自然方块。 |
+| <span id="EQUIPMENT"></span>`EQUIPMENT` | `3` | 可穿戴和可使用的装备。 |
+| <span id="ITEMS"></span>`ITEMS` | `4` | 常规物品栏物品。 |
 | <span id="COMMAND_ONLY"></span>`COMMAND_ONLY` | `5` | 只能通过命令获得：屏障、命令方块、结构方块之类。 |
-| <span id="UNDEFINED"></span>`UNDEFINED` | `6` |  |
+| <span id="UNDEFINED"></span>`UNDEFINED` | `6` | 未归入创造模式分类的物品或方块。 |

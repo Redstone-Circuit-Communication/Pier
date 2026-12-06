@@ -1,10 +1,10 @@
-# levilamina::money · 经济
+# levilamina::integrations::money · 经济
 
-经济。
+适用于兼容 LLMoney 的后端。需要启用 Cargo feature `llmoney`；启用它不会在服务器上安装或启动经济后端。
 
-**后端是延迟加载的，整组接口在缺少后端时降级，不会崩溃**
+**可选经济后端**
 
-没有安装经济后端，或者后端被禁用时，每个槽位返回各自的失败值。这一层把它们转成 `Err`，只有 [`balance`](money.md#fn.balance) 例外；见它自己的文档。
+未安装或已禁用后端时，[`balance`](money.md#fn.balance)、[`set`](money.md#fn.set)、[`add`](money.md#fn.add)、[`reduce`](money.md#fn.reduce) 和 [`transfer`](money.md#fn.transfer) 返回错误。[`try_history`](money.md#fn.try_history) 和 [`try_ranking`](money.md#fn.try_ranking) 返回空列表。[`try_clear_history`](money.md#fn.try_clear_history) 正常返回，记录保持原样。已经注册的监听器会在后端可用时开始接收事件。
 
 **金额从不为负，转账要扣税**
 
@@ -12,7 +12,7 @@
 
 ## 函数 {#functions}
 
-### `money::balance` {#fn.balance}
+### `integrations::money::balance` {#fn.balance}
 
 ```rust
 pub fn balance(xuid: &str) -> Result<i64>
@@ -29,7 +29,7 @@ pub fn balance(xuid: &str) -> Result<i64>
 - 返回值类型：`Result<i64>`
 - 对应槽位：[`get_money`](../cpp/money.md#get_money)
 
-### `money::set` {#fn.set}
+### `integrations::money::set` {#fn.set}
 
 ```rust
 pub fn set(xuid: &str, amount: i64) -> Result<()>
@@ -43,11 +43,13 @@ pub fn set(xuid: &str, amount: i64) -> Result<()>
 - 返回值类型：`Result<()>`
 - 对应槽位：[`set_money`](../cpp/money.md#set_money)
 
-### `money::add` {#fn.add}
+### `integrations::money::add` {#fn.add}
 
 ```rust
 pub fn add(xuid: &str, delta: i64) -> Result<()>
 ```
+
+向账户余额增加一个非负金额。
 
 - 参数：
     - xuid : `&str`
@@ -55,11 +57,13 @@ pub fn add(xuid: &str, delta: i64) -> Result<()>
 - 返回值类型：`Result<()>`
 - 对应槽位：[`add_money`](../cpp/money.md#add_money)
 
-### `money::reduce` {#fn.reduce}
+### `integrations::money::reduce` {#fn.reduce}
 
 ```rust
 pub fn reduce(xuid: &str, delta: i64) -> Result<()>
 ```
+
+从账户余额中扣除一个非负金额。
 
 - 参数：
     - xuid : `&str`
@@ -67,7 +71,7 @@ pub fn reduce(xuid: &str, delta: i64) -> Result<()>
 - 返回值类型：`Result<()>`
 - 对应槽位：[`reduce_money`](../cpp/money.md#reduce_money)
 
-### `money::transfer` {#fn.transfer}
+### `integrations::money::transfer` {#fn.transfer}
 
 ```rust
 pub fn transfer(from: &str, to: &str, value: i64, note: &str) -> Result<()>
@@ -83,7 +87,7 @@ pub fn transfer(from: &str, to: &str, value: i64, note: &str) -> Result<()>
 - 返回值类型：`Result<()>`
 - 对应槽位：[`trans_money`](../cpp/money.md#trans_money)
 
-### `money::try_history` {#fn.try_history}
+### `integrations::money::try_history` {#fn.try_history}
 
 ```rust
 pub fn try_history(xuid: &str, seconds: i32) -> Result<Vec<String>>
@@ -97,7 +101,7 @@ pub fn try_history(xuid: &str, seconds: i32) -> Result<Vec<String>>
 - 返回值类型：`Result<Vec<String>>`
 - 对应槽位：[`money_get_hist`](../cpp/money.md#money_get_hist)
 
-### `money::history` {#fn.history}
+### `integrations::money::history` {#fn.history}
 
 !!! warning "已弃用（自 26.51.2 起）"
 
@@ -115,7 +119,7 @@ pub fn history(xuid: &str, seconds: i32) -> Vec<String>
 - 返回值类型：`Vec<String>`
 - 对应槽位：[`money_get_hist`](../cpp/money.md#money_get_hist)
 
-### `money::try_clear_history` {#fn.try_clear_history}
+### `integrations::money::try_clear_history` {#fn.try_clear_history}
 
 ```rust
 pub fn try_clear_history(seconds: i32) -> Result<()>
@@ -128,7 +132,7 @@ pub fn try_clear_history(seconds: i32) -> Result<()>
 - 返回值类型：`Result<()>`
 - 对应槽位：[`money_clear_hist`](../cpp/money.md#money_clear_hist)
 
-### `money::clear_history` {#fn.clear_history}
+### `integrations::money::clear_history` {#fn.clear_history}
 
 !!! warning "已弃用（自 26.51.2 起）"
 
@@ -144,7 +148,7 @@ pub fn clear_history(seconds: i32)
     - seconds : `i32`
 - 对应槽位：[`money_clear_hist`](../cpp/money.md#money_clear_hist)
 
-### `money::try_ranking` {#fn.try_ranking}
+### `integrations::money::try_ranking` {#fn.try_ranking}
 
 ```rust
 pub fn try_ranking(top_n: u16) -> Result<Vec<String>>
@@ -157,7 +161,7 @@ pub fn try_ranking(top_n: u16) -> Result<Vec<String>>
 - 返回值类型：`Result<Vec<String>>`
 - 对应槽位：[`money_ranking`](../cpp/money.md#money_ranking)
 
-### `money::ranking` {#fn.ranking}
+### `integrations::money::ranking` {#fn.ranking}
 
 !!! warning "已弃用（自 26.51.2 起）"
 
@@ -174,7 +178,7 @@ pub fn ranking(top_n: u16) -> Vec<String>
 - 返回值类型：`Vec<String>`
 - 对应槽位：[`money_ranking`](../cpp/money.md#money_ranking)
 
-### `money::on_before` {#fn.on_before}
+### `integrations::money::on_before` {#fn.on_before}
 
 ```rust
 pub fn on_before(callback: sys::PierMoneyCb) -> Result<()>
@@ -193,7 +197,7 @@ ABI 在这里接收一个裸函数指针，没有 `user` 参数，所以它装�
 - 返回值类型：`Result<()>`
 - 对应槽位：[`money_listen_before_event`](../cpp/money.md#money_listen_before_event)
 
-### `money::on_after` {#fn.on_after}
+### `integrations::money::on_after` {#fn.on_after}
 
 ```rust
 pub fn on_after(callback: sys::PierMoneyCb) -> Result<()>
@@ -206,7 +210,7 @@ pub fn on_after(callback: sys::PierMoneyCb) -> Result<()>
 - 返回值类型：`Result<()>`
 - 对应槽位：[`money_listen_after_event`](../cpp/money.md#money_listen_after_event)
 
-### `money::on_before_with` {#fn.on_before_with}
+### `integrations::money::on_before_with` {#fn.on_before_with}
 
 ```rust
 pub fn on_before_with(f: impl FnMut(&MoneyEvent) -> bool + Send + 'static) -> Result<()>
@@ -221,7 +225,7 @@ pub fn on_before_with(f: impl FnMut(&MoneyEvent) -> bool + Send + 'static) -> Re
 - 返回值类型：`Result<()>`
 - 对应槽位：[`money_listen_before_event`](../cpp/money.md#money_listen_before_event)
 
-### `money::on_after_with` {#fn.on_after_with}
+### `integrations::money::on_after_with` {#fn.on_after_with}
 
 ```rust
 pub fn on_after_with(f: impl FnMut(&MoneyEvent) + Send + 'static) -> Result<()>
@@ -234,7 +238,7 @@ pub fn on_after_with(f: impl FnMut(&MoneyEvent) + Send + 'static) -> Result<()>
 - 返回值类型：`Result<()>`
 - 对应槽位：[`money_listen_after_event`](../cpp/money.md#money_listen_after_event)
 
-### `money::event_from_raw` {#fn.event_from_raw}
+### `integrations::money::event_from_raw` {#fn.event_from_raw}
 
 ```rust
 pub unsafe fn event_from_raw(
@@ -260,7 +264,7 @@ pub unsafe fn event_from_raw(
     - value : `i64`
 - 返回值类型：`MoneyEvent`
 
-### `money::guard` {#fn.guard}
+### `integrations::money::guard` {#fn.guard}
 
 ```rust
 pub fn guard(f: impl FnOnce() -> bool) -> bool
@@ -278,10 +282,15 @@ panic 跨过 `extern "C"` 是未定义行为，而经济回调是由宿主直接
 
 ```rust
 pub enum MoneyEventKind {
+        /// A balance was set to a target amount.
         Set,
+        /// An amount was added to a balance.
         Add,
+        /// An amount was deducted from a balance.
         Reduce,
+        /// A transfer moved value between accounts.
         Trans,
+        /// An event kind from a newer backend, preserved as its raw number.
         Unknown(i32),
 }
 ```
@@ -312,6 +321,7 @@ pub struct MoneyEvent {
     pub from: String,
     /// The xuid of the recipient. An empty string means destroyed into nothing.
     pub to: String,
+    /// Amount changed by this event, in the backend currency units.
     pub value: i64,
 }
 ```

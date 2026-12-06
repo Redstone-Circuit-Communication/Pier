@@ -1,35 +1,43 @@
 # Rust 接口
 
-`pier-rs` 包的 crate 名是 `levilamina`。每个模块一页；`Player`、`Entity`、`World` 这类类型的方法分在好几个源文件里，都合到它定义所在的那一页。
+`pier-rs` 包导出的 crate 名是 `levilamina`。公开 API 按职责分为 `runtime`、`game`、`plugin`、`integrations` 和 `data` 五组；每组先给出总览，再按子模块列出具体接口。
 
 `levilamina::sys` 是 `abi.h` 的逐格镜像（`pier-sys-rs` 包），其中的槽位、常量和结构体见 [C++ 接口](../cpp/index.md)。
 
 | 页面 | 函数和方法 | 类型 | 常量 |
 |---|---|---|---|
-| [crate 根](root.md) | 25 | 7 | 0 |
-| [玩家](player.md) | 130 | 4 | 0 |
-| [实体](entity.md) | 116 | 4 | 0 |
-| [世界](world.md) | 53 | 11 | 1 |
-| [方块](block.md) | 65 | 2 | 0 |
-| [物品](item.md) | 77 | 2 | 0 |
-| [容器](container.md) | 14 | 2 | 0 |
-| [事件](event.md) | 39 | 7 | 0 |
-| [事件名](event-names.md) | 2 | 0 | 104 |
-| [命令](command.md) | 26 | 7 | 0 |
-| [表单](gui.md) | 31 | 5 | 0 |
-| [计分板](scoreboard.md) | 12 | 3 | 0 |
-| [数据包](packet.md) | 16 | 7 | 0 |
-| [服务器](server.md) | 12 | 1 | 0 |
-| [宿主与任务](host.md) | 36 | 2 | 0 |
-| [事件总线](bus.md) | 7 | 2 | 0 |
-| [服务](service.md) | 13 | 4 | 0 |
-| [快速通道](lane.md) | 16 | 9 | 0 |
-| [键值数据库](kvdb.md) | 10 | 1 | 0 |
-| [经济](money.md) | 19 | 2 | 0 |
-| [NBT](nbt.md) | 48 | 5 | 0 |
-| [模拟玩家](sim.md) | 27 | 1 | 0 |
-| [自定义维度](dimensions.md) | 22 | 8 | 0 |
-| [客户端](client.md) | 129 | 3 | 0 |
-| [原生逃生口](native.md) | 11 | 2 | 5 |
-| [注册表](registry.md) | 8 | 4 | 7 |
-| [通用类型](types.md) | 25 | 17 | 0 |
+| [crate 根](root.md) | 0 | 0 | 0 |
+| [共享数据](data.md) | 0 | 0 | 0 |
+| [游戏世界](game.md) | 0 | 0 | 0 |
+| [game::engine · 引擎介入点](engine.md) | 41 | 24 | 0 |
+| [模组集成](integrations.md) | 0 | 0 | 0 |
+| [插件功能](plugin.md) | 0 | 0 | 0 |
+| [生命周期与宿主](runtime.md) | 25 | 7 | 0 |
+| [game::player · 玩家](player.md) | 141 | 5 | 0 |
+| [game::entity · 实体](entity.md) | 119 | 4 | 0 |
+| [game::world · 世界](world.md) | 72 | 29 | 1 |
+| [game::block · 方块](block.md) | 73 | 2 | 0 |
+| [game::item · 物品](item.md) | 78 | 2 | 0 |
+| [game::container · 容器](container.md) | 14 | 2 | 0 |
+| [plugin::event · 事件](event.md) | 46 | 9 | 0 |
+| [plugin::event::names · 事件名](event-names.md) | 2 | 0 | 132 |
+| [plugin::command · 命令](command.md) | 31 | 7 | 0 |
+| [plugin::gui · 表单](gui.md) | 31 | 5 | 0 |
+| [game::scoreboard · 计分板](scoreboard.md) | 12 | 3 | 0 |
+| [plugin::packet · 数据包](packet.md) | 16 | 7 | 0 |
+| [runtime::server · 服务器](server.md) | 21 | 7 | 0 |
+| [runtime::Host · 宿主与任务](host.md) | 38 | 3 | 0 |
+| [integrations::bus · 事件总线](bus.md) | 7 | 2 | 0 |
+| [integrations::service · 服务](service.md) | 13 | 4 | 0 |
+| [integrations::lane · 快速通道](lane.md) | 16 | 9 | 0 |
+| [integrations::kvdb · 键值数据库](kvdb.md) | 11 | 1 | 0 |
+| [integrations::money · 经济](money.md) | 19 | 2 | 0 |
+| [integrations::geometry · 绘图](geometry.md) | 2 | 4 | 0 |
+| [integrations::ila · ILA 事件](ila.md) | 3 | 1 | 0 |
+| [data::nbt · NBT](nbt.md) | 48 | 6 | 0 |
+| [game::simulation · 模拟玩家](sim.md) | 28 | 1 | 0 |
+| [game::dimensions · 自定义维度](dimensions.md) | 22 | 8 | 0 |
+| [plugin::client · 客户端](client.md) | 130 | 3 | 0 |
+| [integrations::native · 原生逃生口](native.md) | 11 | 2 | 5 |
+| [game::registry · 注册表](registry.md) | 8 | 4 | 7 |
+| [data::types · 通用类型](types.md) | 25 | 17 | 0 |

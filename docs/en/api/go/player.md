@@ -647,7 +647,7 @@ IsEmoting reads `PIER_PPROP_IS_EMOTING`: (G) `Player::isEmoting`
 func (p Player) IsInRaid() (bool, error)
 ```
 
-IsInRaid reads `PIER_PPROP_IS_IN_RAID`: (G) `Player::isInRaid`
+IsInRaid reads `PIER_PPROP_IS_IN_RAID`: (G) Player feet inside the bounds of an ongoing raid
 
 - Return type: `(bool, error)`
 - Slots: [`player_get_num`](../cpp/player.md#player_get_num)
@@ -1065,7 +1065,7 @@ PlatformOnlineId reads `PIER_PSTR_PLATFORM_ONLINE_ID`: `Player::getPlatformOnlin
 func (p Player) RespawnPos() (string, error)
 ```
 
-RespawnPos reads `PIER_PSTR_RESPAWN_POS`: SNBT {x,y,z,dim}: where this player would respawn. Never empty; a player with no bed reports the world spawn, and the two are not distinguishable.
+RespawnPos reads `PIER_PSTR_RESPAWN_POS`: Expected respawn location as SNBT {x,y,z,dim}. Players without a personal respawn position use the world spawn. See `PIER_PPROP_HAS_RESPAWN_POSITION`.
 
 - Return type: `(string, error)`
 - Slots: [`player_get_str`](../cpp/player.md#player_get_str)
@@ -1632,6 +1632,60 @@ The output, when the verb has one, is returned; abi.h names each argument.
 - Return type: `(string, error)`
 - Slots: [`player_action`](../cpp/player.md#player_action)
 
+### `Player.SyncAbilities` {#Player.SyncAbilities}
+
+```go
+func (p Player) SyncAbilities(sarg string, a, b, c float64) (string, error)
+```
+
+SyncAbilities runs `PIER_PACT_SYNC_ABILITIES`: Sends the current ability layers and permissions to this player.
+
+The output, when the verb has one, is returned; abi.h names each argument.
+
+- Parameters:
+    - sarg : `string`
+    - a : `float64`
+    - b : `float64`
+    - c : `float64`
+- Return type: `(string, error)`
+- Slots: [`player_action`](../cpp/player.md#player_action)
+
+### `Player.SwapInventorySlots` {#Player.SwapInventorySlots}
+
+```go
+func (p Player) SwapInventorySlots(sarg string, a, b, c float64) (string, error)
+```
+
+SwapInventorySlots runs `PIER_PACT_SWAP_INVENTORY_SLOTS`: a, b: integral main inventory slots. Applies the native exchange on the server. Refresh the inventory to send the contents to its owner.
+
+The output, when the verb has one, is returned; abi.h names each argument.
+
+- Parameters:
+    - sarg : `string`
+    - a : `float64`
+    - b : `float64`
+    - c : `float64`
+- Return type: `(string, error)`
+- Slots: [`player_action`](../cpp/player.md#player_action)
+
+### `Player.RequestInventorySwap` {#Player.RequestInventorySwap}
+
+```go
+func (p Player) RequestInventorySwap(sarg string, a, b, c float64) (string, error)
+```
+
+RequestInventorySwap runs `PIER_PACT_REQUEST_INVENTORY_SWAP`: a, b: integral main inventory slots. On a client host, sends a normal inventory transaction for the local player, using these slots as read from the selected player. Returns false without a local player or for a different player.
+
+The output, when the verb has one, is returned; abi.h names each argument.
+
+- Parameters:
+    - sarg : `string`
+    - a : `float64`
+    - b : `float64`
+    - c : `float64`
+- Return type: `(string, error)`
+- Slots: [`player_action`](../cpp/player.md#player_action)
+
 ## `PlayerInfo` {#PlayerInfo}
 
 ```go
@@ -1711,7 +1765,7 @@ PlayerPos is where a player is; Found is false when nobody matched.
 | <span id="PPropIsFlying"></span>`PPropIsFlying` | `11` | PPropIsFlying is `PIER_PPROP_IS_FLYING`: (G) `Player::isFlying` |
 | <span id="PPropCanJump"></span>`PPropCanJump` | `12` | PPropCanJump is `PIER_PPROP_CAN_JUMP`: (G) `Player::canJump` |
 | <span id="PPropIsEmoting"></span>`PPropIsEmoting` | `13` | PPropIsEmoting is `PIER_PPROP_IS_EMOTING`: (G) `Player::isEmoting` |
-| <span id="PPropIsInRaid"></span>`PPropIsInRaid` | `14` | PPropIsInRaid is `PIER_PPROP_IS_IN_RAID`: (G) `Player::isInRaid` |
+| <span id="PPropIsInRaid"></span>`PPropIsInRaid` | `14` | PPropIsInRaid is `PIER_PPROP_IS_IN_RAID`: (G) Player feet inside the bounds of an ongoing raid |
 | <span id="PPropIsHurt"></span>`PPropIsHurt` | `15` | PPropIsHurt is `PIER_PPROP_IS_HURT`: (G) `Player::isHurt` |
 | <span id="PPropIsScoping"></span>`PPropIsScoping` | `16` | PPropIsScoping is `PIER_PPROP_IS_SCOPING`: (G) `Player::isScoping` |
 | <span id="PPropCanSleep"></span>`PPropCanSleep` | `17` | PPropCanSleep is `PIER_PPROP_CAN_SLEEP`: (G) `Player::canSleep` |
@@ -1754,7 +1808,7 @@ PlayerPos is where a player is; Found is false when nobody matched.
 | <span id="PStrLastDeathDimension"></span>`PStrLastDeathDimension` | `7` | PStrLastDeathDimension is `PIER_PSTR_LAST_DEATH_DIMENSION`: dimension id as string |
 | <span id="PStrNetworkStatus"></span>`PStrNetworkStatus` | `8` | PStrNetworkStatus is `PIER_PSTR_NETWORK_STATUS`: SNBT {ping,`avg_ping`,`packet_loss`,`max_ping`} |
 | <span id="PStrPlatformOnlineId"></span>`PStrPlatformOnlineId` | `9` | PStrPlatformOnlineId is `PIER_PSTR_PLATFORM_ONLINE_ID`: `Player::getPlatformOnlineId` |
-| <span id="PStrRespawnPos"></span>`PStrRespawnPos` | `10` | PStrRespawnPos is `PIER_PSTR_RESPAWN_POS`: SNBT {x,y,z,dim}: where this player would respawn. Never empty; a player with no bed reports the world spawn, and the two are not distinguishable. |
+| <span id="PStrRespawnPos"></span>`PStrRespawnPos` | `10` | PStrRespawnPos is `PIER_PSTR_RESPAWN_POS`: Expected respawn location as SNBT {x,y,z,dim}. Players without a personal respawn position use the world spawn. See `PIER_PPROP_HAS_RESPAWN_POSITION`. |
 | <span id="PStrSelectedItem"></span>`PStrSelectedItem` | `11` | PStrSelectedItem is `PIER_PSTR_SELECTED_ITEM`: `Player::getSelectedItem` as item SNBT |
 | <span id="PStrDeviceModel"></span>`PStrDeviceModel` | `12` | PStrDeviceModel is `PIER_PSTR_DEVICE_MODEL`: `ConnectionRequest::getDeviceModel`; fails for a player with no connection request |
 
@@ -1792,3 +1846,6 @@ PlayerPos is where a player is; Found is false when nobody matched.
 | <span id="PActStopSleeping"></span>`PActStopSleeping` | `27` | PActStopSleeping is `PIER_PACT_STOP_SLEEPING`: a: non-zero wakes forcefully. `Player::stopSleepInBed`; false when not asleep |
 | <span id="PActCauseExhaustion"></span>`PActCauseExhaustion` | `28` | PActCauseExhaustion is `PIER_PACT_CAUSE_EXHAUSTION`: a: amount, positive. `Player::causeFoodExhaustion` |
 | <span id="PActEat"></span>`PActEat` | `29` | PActEat is `PIER_PACT_EAT`: sarg: item SNBT. `Player::eat`, the food value of that item |
+| <span id="PActSyncAbilities"></span>`PActSyncAbilities` | `30` | PActSyncAbilities is `PIER_PACT_SYNC_ABILITIES`: Sends the current ability layers and permissions to this player. |
+| <span id="PActSwapInventorySlots"></span>`PActSwapInventorySlots` | `31` | PActSwapInventorySlots is `PIER_PACT_SWAP_INVENTORY_SLOTS`: a, b: integral main inventory slots. Applies the native exchange on the server. Refresh the inventory to send the contents to its owner. |
+| <span id="PActRequestInventorySwap"></span>`PActRequestInventorySwap` | `32` | PActRequestInventorySwap is `PIER_PACT_REQUEST_INVENTORY_SWAP`: a, b: integral main inventory slots. On a client host, sends a normal inventory transaction for the local player, using these slots as read from the selected player. Returns false without a local player or for a different player. |

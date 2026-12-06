@@ -11,7 +11,7 @@ Three channels, for three different shapes of question.
 ## Services: ask a question, get an answer
 
 ```rust
-use levilamina::service;
+use levilamina::integrations::service;
 
 // Providing
 let _reg = service::register("plot:owner", |_name, req| {
@@ -72,7 +72,7 @@ attributing to an empty name is not, which is why the function never returns `So
 ## The bus: tell everyone
 
 ```rust
-use levilamina::bus;
+use levilamina::integrations::bus;
 
 let _sub = bus::subscribe("plot:claimed", |topic, payload| {
     // returning true is a veto, which only publish_vetoable reads

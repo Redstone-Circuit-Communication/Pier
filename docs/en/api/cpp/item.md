@@ -14,6 +14,10 @@
 
     **Appended: bulk block reads and writes**
 
+    **Host information. Thread-safe.**
+
+    World snapshots. Server thread. A successful call sinks one UTF-8 JSON value. False indicates an unavailable world or chunk, invalid arguments, or a null sink. Chunk queries never load a chunk. The snapshot is independent of later world changes.
+
 ## Slots {#slots}
 
 ### `item_get_num` {#item_get_num}
@@ -219,7 +223,7 @@ SNBT \[{id, level},…\]
 bool (*item_set_enchants)(PierStr item_snbt, PierStr enchants_snbt, void* ctx, PierStrSink out);
 ```
 
-`enchants_snbt` = \[{id, level},…\]; out = new item SNBT. NULL on every current host: writing enchantments is not implemented, and `item_get_enchants` is the read side.
+Replace the enchantments on a snapshot. Input is \[{id,level},…\], with unique names or numeric IDs and positive vanilla levels. An empty list clears the set. On failure no output is emitted.
 
 - Call: `api->item_set_enchants(item_snbt, enchants_snbt, ctx, out)`
 - Parameters:
@@ -240,6 +244,8 @@ bool (*item_set_enchants)(PierStr item_snbt, PierStr enchants_snbt, void* ctx, P
 ```c
 bool (*item_matches)(PierStr a, PierStr b);
 ```
+
+Compares two item snapshots with Bedrock's matchesItem, ignoring stack count. Returns false for an unreadable snapshot or a mismatch. Server thread only.
 
 - Call: `api->item_matches(a, b)`
 - Parameters:
@@ -311,6 +317,29 @@ Every slot of a container in one call: the sink receives (slot, item SNBT) for e
     - Rust: [`Container::items`](../rust/container.md#Container.items)
     - Go: [`ContainerItems`](../go/item.md#ContainerItems), [`Container.Items`](../go/item.md#Container.Items)
     - Zig: [`container.Container.items`](../zig/item.md#container.Container.items)
+
+### `item_mining_speed` {#item_mining_speed}
+
+```c
+bool (*item_mining_speed)(PierStr tool, PierStr stack, int32_t dim, int32_t x, int32_t y, int32_t z, float* speed);
+```
+
+Evaluates the tool definition against a concrete block and the supplied stack context on the server thread.
+
+- Call: `api->item_mining_speed(tool, stack, dim, x, y, z, speed)`
+- Parameters:
+    - tool : `PierStr`
+    - stack : `PierStr`
+    - dim : `int32_t`
+    - x : `int32_t`
+    - y : `int32_t`
+    - z : `int32_t`
+    - speed : `float*`
+- Return type: `bool`
+- Section of abi.h: Host information. Thread-safe.
+- Position in the table: slot 247, counting from 0
+- Callers in each binding:
+    - Rust: [`ItemStack::mining_speed`](../rust/item.md#ItemStack.mining_speed)
 
 ## `PierItemNumProp` {#PierItemNumProp}
 

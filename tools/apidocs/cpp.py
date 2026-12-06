@@ -40,6 +40,10 @@ TOPICS = [
 ]
 
 SLOT_RULES = [
+    (r"engine_\w+|chunk_cache_\w+|worker_backlog(?:_override)?|map_(entity_trackers|remove_entity_trackers)", "server"),
+    (r"chunk_\w+|block_entities_in_box|circuit_component|village_details|portal_records|decoration_\w+|spawn_density|spawn_conditions|spawn_set_\w+|spawn_cluster|spawn_natural_mob|spawn_override_caps|draw_geometry|remove_geometry", "world"),
+    (r"simulation_\w+|set_block_tick_limit|last_server_tick_ns", "server"),
+    (r"replace_block_preserving_entity", "edit"),
     (r"log|gaming_status|schedule\w*", "core"),
     (r"subscribe_event|unsubscribe_event|list_events", "events"),
     (r"execute_command|register_command\w*|update_command_soft_enum", "commands"),
@@ -79,6 +83,7 @@ ENUM_PAGES = {
 }
 
 DEFINE_RULES = [
+    (r"PIER_ENGINE_\w+", "server"),
     (r"PIER_(ABI|MAIN|FLAG)_\w+", "core"),
     (r"PIER_(SERVICE|LANE)_\w+", "crossmod"),
     (r"PIER_PKT_\w+", "packet"),
@@ -87,6 +92,7 @@ DEFINE_RULES = [
 ]
 
 TYPE_RULES = [
+    (r"Pier(Engine\w+|ChunkPos|ChunkChoice|ChunkSelection|VisibilityQuery|CircuitLink|PlayerIteration|TickLocation|RandomTickAccess|PublishedChunk|Waypoint\w+|SentLocation|LocatorPair|FrameBoundary|PacketRecipient)", "server"),
     (r"PierApi|PierModVTable|PierMainFn|PierModHandle|PierTaskCb", "core"),
     (r"PierEventCb|PierListenerHandle", "events"),
     (r"PierCommandCb|PierCmdOutputSink", "commands"),

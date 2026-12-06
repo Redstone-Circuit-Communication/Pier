@@ -1,4 +1,4 @@
-# levilamina::dimensions
+# levilamina::game::dimensions
 
 Custom dimensions: the facade of the optional `pier-dimensions` capability package.
 
@@ -16,7 +16,7 @@ host stores the file hash and every bound value with the dimension.
 
 ## Functions {#functions}
 
-### `dimensions::is_available` {#fn.is_available}
+### `game::dimensions::is_available` {#fn.is_available}
 
 ```rust
 pub fn is_available() -> bool
@@ -27,7 +27,7 @@ Whether this host was built with the custom dimension capability.
 - Return type: `bool`
 - Slots: [`md_is_available`](../cpp/dimensions.md#md_is_available), [`md_is_available`](../cpp/dimensions.md#md_is_available)
 
-### `dimensions::dimension_id` {#fn.dimension_id}
+### `game::dimensions::dimension_id` {#fn.dimension_id}
 
 ```rust
 pub fn dimension_id(name: &str) -> Option<i32>
@@ -47,7 +47,7 @@ documentation.
 - Return type: `Option<i32>`
 - Slots: [`md_get_dimension_id`](../cpp/dimensions.md#md_get_dimension_id), [`md_get_dimension_id`](../cpp/dimensions.md#md_get_dimension_id)
 
-### `dimensions::list` {#fn.list}
+### `game::dimensions::list` {#fn.list}
 
 ```rust
 pub fn list() -> Vec<ExistingDimension>
@@ -64,7 +64,7 @@ assigned a dimension id that collides with theirs.
 - Return type: `Vec<ExistingDimension>`
 - Slots: [`md_list_dimensions`](../cpp/dimensions.md#md_list_dimensions), [`md_list_dimensions`](../cpp/dimensions.md#md_list_dimensions)
 
-### `dimensions::set_rule` {#fn.set_rule}
+### `game::dimensions::set_rule` {#fn.set_rule}
 
 ```rust
 pub fn set_rule(dimension: i32, rule: DimensionRule, allow: bool) -> Result<()>
@@ -79,7 +79,7 @@ Sets one per-dimension rule.
 - Return type: `Result<()>`
 - Slots: [`md_set_dimension_rule`](../cpp/dimensions.md#md_set_dimension_rule)
 
-### `dimensions::rule` {#fn.rule}
+### `game::dimensions::rule` {#fn.rule}
 
 ```rust
 pub fn rule(dimension: i32, rule: DimensionRule) -> Result<Option<bool>>
@@ -96,7 +96,7 @@ also answers `Ok(None)`; the ABI gives no way to tell the two apart.
 - Return type: `Result<Option<bool>>`
 - Slots: [`md_get_dimension_rule`](../cpp/dimensions.md#md_get_dimension_rule)
 
-### `dimensions::clear_rules` {#fn.clear_rules}
+### `game::dimensions::clear_rules` {#fn.clear_rules}
 
 ```rust
 pub fn clear_rules(dimension: i32) -> Result<()>
@@ -109,7 +109,7 @@ Clears every rule of a dimension, for when the world was deleted.
 - Return type: `Result<()>`
 - Slots: [`md_clear_dimension_rules`](../cpp/dimensions.md#md_clear_dimension_rules)
 
-### `dimensions::set_plot_merges` {#fn.set_plot_merges}
+### `game::dimensions::set_plot_merges` {#fn.set_plot_merges}
 
 ```rust
 pub fn set_plot_merges(dimension: i32, merges: &[PlotMerge]) -> Result<()>
@@ -133,7 +133,7 @@ match: with `period = cell + gap`, a column `(x, z)` is inside a cell when
 - Return type: `Result<()>`
 - Slots: [`md_set_plot_merges`](../cpp/dimensions.md#md_set_plot_merges)
 
-### `dimensions::add_dimension` {#fn.add_dimension}
+### `game::dimensions::add_dimension` {#fn.add_dimension}
 
 ```rust
 pub fn add_dimension(name: &str, spec_snbt: &str) -> Result<i32>
@@ -151,7 +151,7 @@ carries the string across. A pack terrain is refused here; see [`add_dimension_p
 - Return type: `Result<i32>`
 - Slots: [`md_add_dimension`](../cpp/dimensions.md#md_add_dimension)
 
-### `dimensions::add_dimension_pack` {#fn.add_dimension_pack}
+### `game::dimensions::add_dimension_pack` {#fn.add_dimension_pack}
 
 ```rust
 pub fn add_dimension_pack(
@@ -178,7 +178,7 @@ same path returns them as JSON.
 - Return type: `std::result::Result<i32, PackError>`
 - Slots: [`md_add_dimension_pack`](../cpp/dimensions.md#md_add_dimension_pack)
 
-### `dimensions::pack_inspect` {#fn.pack_inspect}
+### `game::dimensions::pack_inspect` {#fn.pack_inspect}
 
 ```rust
 pub fn pack_inspect(config_path: &str) -> std::result::Result<String, PackError>
@@ -192,7 +192,7 @@ registering anything. A refusal carries the host's problem lines.
 - Return type: `std::result::Result<String, PackError>`
 - Slots: [`md_pack_inspect`](../cpp/dimensions.md#md_pack_inspect)
 
-### `dimensions::retire_dimension` {#fn.retire_dimension}
+### `game::dimensions::retire_dimension` {#fn.retire_dimension}
 
 ```rust
 pub fn retire_dimension(name: &str) -> Result<bool>
@@ -217,7 +217,7 @@ second call.
 - Return type: `Result<bool>`
 - Slots: [`md_retire_dimension`](../cpp/dimensions.md#md_retire_dimension)
 
-### `dimensions::add_dimension_generated` {#fn.add_dimension_generated}
+### `game::dimensions::add_dimension_generated` {#fn.add_dimension_generated}
 
 ```rust
 pub fn add_dimension_generated(name: &str, spec_snbt: &str, terrain: Terrain) -> Result<i32>
@@ -241,7 +241,7 @@ built during the attempt may still hold it. Register once per dimension.
 - Return type: `Result<i32>`
 - Slots: [`md_add_dimension_generated`](../cpp/dimensions.md#md_add_dimension_generated)
 
-### `dimensions::set_dimension_cells` {#fn.set_dimension_cells}
+### `game::dimensions::set_dimension_cells` {#fn.set_dimension_cells}
 
 ```rust
 pub fn set_dimension_cells(dim_id: i32, cell: i32, gap: i32) -> Result<()>
@@ -265,10 +265,15 @@ nothing to answer from.
 
 ```rust
 pub enum GeneratorType {
+        /// The standard overworld generator.
         Overworld = 1,
+        /// A flat-world generator.
         Flat = 2,
+        /// The nether generator.
         Nether = 3,
+        /// The End generator.
         TheEnd = 4,
+        /// A void generator with no terrain by default.
         Void = 5,
 }
 ```
@@ -288,6 +293,10 @@ lower-case string of [`GeneratorType::spec_name`](dimensions.md#GeneratorType.sp
 pub fn from_i32(v: i32) -> Option<GeneratorType>
 ```
 
+Converts a host generator value to a known generator type.
+
+Returns `None` when the value is not recognized.
+
 - Parameters:
     - v : `i32`
 - Return type: `Option<GeneratorType>`
@@ -297,6 +306,8 @@ pub fn from_i32(v: i32) -> Option<GeneratorType>
 ```rust
 pub fn as_i32(self) -> i32
 ```
+
+Returns the numeric generator value used by the host.
 
 - Return type: `i32`
 
@@ -328,7 +339,9 @@ parameters and in old saves. Use it when assembling something for the engine, no
 
 ```rust
 pub struct PlotMerge {
+    /// X coordinate of the plot cell.
     pub x: i32,
+    /// Z coordinate of the plot cell.
     pub z: i32,
     /// A bit set where 1 is north, 2 east, 4 south and 8 west.
     pub mask: u32,
@@ -344,6 +357,8 @@ The merge marks of one plot.
 ```rust
 pub fn is_empty(&self) -> bool
 ```
+
+Returns whether no neighboring plot directions are enabled.
 
 - Return type: `bool`
 
@@ -369,16 +384,27 @@ in the wrong direction.
 
 ```rust
 pub enum DimensionRule {
+        /// Allow monsters to spawn in the dimension.
         SpawnMonster = 0,
+        /// Allow animals to spawn in the dimension.
         SpawnAnimal = 1,
+        /// Allow spawners to create mobs in the dimension.
         SpawnSpawner = 2,
+        /// Allow explosions to break blocks.
         ExplodeBlocks = 3,
+        /// Allow fire to spread and ignite blocks.
         FireSpread = 4,
+        /// Allow mobs to alter blocks and interact with the environment.
         MobGriefing = 5,
+        /// Allow projectiles to affect the dimension.
         Projectile = 6,
+        /// Allow pistons to push blocks.
         PistonPush = 7,
+        /// Allow liquids to flow between cells.
         LiquidFlow = 8,
+        /// Allow farmland to decay when affected by entities.
         FarmlandDecay = 9,
+        /// Allow actors to ride vehicles.
         Ride = 10,
         /// Blocks only a piston push crossing a cell boundary, leaving the cell interior alone. It
         /// applies together with [`DimensionRule::PistonPush`] and either one forbidding stops
@@ -420,25 +446,41 @@ explicitly.
 pub fn as_i32(self) -> i32
 ```
 
+Returns the numeric rule value used by the host.
+
 - Return type: `i32`
 
 ## `PackStatus` {#PackStatus}
 
 ```rust
 pub enum PackStatus {
+        /// The pack config path is invalid or outside the allowed server-root path.
         BadPath,
+        /// The pack configuration file could not be read.
         ConfigUnreadable,
+        /// The pack configuration file is malformed or has invalid fields.
         ConfigInvalid,
+        /// The pack binary could not be read.
         BinaryUnreadable,
+        /// The pack binary is corrupt or fails its structural checks.
         Corrupt,
+        /// The binary kind does not match the terrain kind requested by the spec.
         KindMismatch,
+        /// The stored pack hash does not match the binary on disk.
         HashMismatch,
+        /// The pack uses a format or feature this host does not support.
         Unsupported,
+        /// The spec parameters do not match the pack configuration.
         Params,
+        /// A value violates a constraint declared by the pack.
         Constraint,
+        /// The requested dimension height is outside the pack limits.
         Height,
+        /// The stored dimension metadata does not match the pack.
         StoredMismatch,
+        /// The dimension spec is invalid for this pack.
         Spec,
+        /// The host does not provide the required pack operation.
         Host,
         /// A code this SDK does not know; the host is newer than the mirror.
         Other(i32),
@@ -454,6 +496,8 @@ Why the host refused a pack; the values are `PIER_PACK_*`.
 ```rust
 pub fn from_code(code: i32) -> PackStatus
 ```
+
+Converts a host result code, preserving unknown codes in `PackStatus::Other`.
 
 - Parameters:
     - code : `i32`
@@ -509,7 +553,9 @@ Returning false means the chunk could not be filled; the host writes air and log
 
 ```rust
 pub struct ExistingDimension {
+    /// Registered dimension name.
     pub name: String,
+    /// Numeric dimension identifier assigned by the host.
     pub dim: i32,
     /// The raw generation parameters, interpreted by the caller.
     pub snbt: String,
@@ -524,7 +570,9 @@ One custom dimension that has been registered.
 
 ```rust
 pub struct PackError {
+    /// Classified reason for the refusal.
     pub status: PackStatus,
+    /// Human-readable diagnostic lines returned by the host, when available.
     pub problems: Vec<String>,
 }
 ```
@@ -538,9 +586,11 @@ the call produced any.
 
 ```rust
 pub struct Terrain {
+    /// Deterministic, thread-safe chunk generator retained by the host after registration.
     pub source: Box<dyn ChunkSource>,
     /// Entry 0 must be `minecraft:air`: the host reads it as "nothing was written here".
     pub materials: Vec<String>,
+    /// Biome palette; callback indices refer to this vector.
     pub biomes: Vec<String>,
 }
 ```

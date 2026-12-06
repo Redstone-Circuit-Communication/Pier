@@ -647,7 +647,7 @@ func (p Player) IsEmoting() (bool, error)
 func (p Player) IsInRaid() (bool, error)
 ```
 
-读取 `PIER_PPROP_IS_IN_RAID`：(G) `Player::isInRaid`
+读取 `PIER_PPROP_IS_IN_RAID`：(G) 玩家的脚下位置是否落在进行中的袭击范围内。
 
 - 返回值类型：`(bool, error)`
 - 对应槽位：[`player_get_num`](../cpp/player.md#player_get_num)
@@ -1065,7 +1065,7 @@ func (p Player) PlatformOnlineId() (string, error)
 func (p Player) RespawnPos() (string, error)
 ```
 
-读取 `PIER_PSTR_RESPAWN_POS`：SNBT `{x,y,z,dim}`：这名玩家会在哪里重生。不会为空：没有床的玩家报告的是世界出生点，这两种情况区分不开。
+读取 `PIER_PSTR_RESPAWN_POS`：以 SNBT `{x,y,z,dim}` 返回预计重生位置。玩家未设置个人重生点时使用世界出生点，见 `PIER_PPROP_HAS_RESPAWN_POSITION`。
 
 - 返回值类型：`(string, error)`
 - 对应槽位：[`player_get_str`](../cpp/player.md#player_get_str)
@@ -1632,6 +1632,60 @@ func (p Player) Eat(sarg string, a, b, c float64) (string, error)
 - 返回值类型：`(string, error)`
 - 对应槽位：[`player_action`](../cpp/player.md#player_action)
 
+### `Player.SyncAbilities` {#Player.SyncAbilities}
+
+```go
+func (p Player) SyncAbilities(sarg string, a, b, c float64) (string, error)
+```
+
+执行 `PIER_PACT_SYNC_ABILITIES`：向此玩家同步当前的能力层和权限。
+
+这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
+
+- 参数：
+    - sarg : `string`
+    - a : `float64`
+    - b : `float64`
+    - c : `float64`
+- 返回值类型：`(string, error)`
+- 对应槽位：[`player_action`](../cpp/player.md#player_action)
+
+### `Player.SwapInventorySlots` {#Player.SwapInventorySlots}
+
+```go
+func (p Player) SwapInventorySlots(sarg string, a, b, c float64) (string, error)
+```
+
+执行 `PIER_PACT_SWAP_INVENTORY_SLOTS`：a 和 b 是主库存槽位的整数下标。在服务端执行原生交换。刷新库存后，其所有者会收到新内容。
+
+这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
+
+- 参数：
+    - sarg : `string`
+    - a : `float64`
+    - b : `float64`
+    - c : `float64`
+- 返回值类型：`(string, error)`
+- 对应槽位：[`player_action`](../cpp/player.md#player_action)
+
+### `Player.RequestInventorySwap` {#Player.RequestInventorySwap}
+
+```go
+func (p Player) RequestInventorySwap(sarg string, a, b, c float64) (string, error)
+```
+
+执行 `PIER_PACT_REQUEST_INVENTORY_SWAP`：a 和 b 是主库存槽位的整数下标。在客户端宿主上，读取选定玩家的两个槽位，为本地玩家发送普通库存事务。找不到本地玩家或选定了其他玩家时返回 false。
+
+这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
+
+- 参数：
+    - sarg : `string`
+    - a : `float64`
+    - b : `float64`
+    - c : `float64`
+- 返回值类型：`(string, error)`
+- 对应槽位：[`player_action`](../cpp/player.md#player_action)
+
 ## `PlayerInfo` {#PlayerInfo}
 
 ```go
@@ -1711,7 +1765,7 @@ type PlayerPos struct {
 | <span id="PPropIsFlying"></span>`PPropIsFlying` | `11` | 即 `PIER_PPROP_IS_FLYING`：(G) `Player::isFlying` |
 | <span id="PPropCanJump"></span>`PPropCanJump` | `12` | 即 `PIER_PPROP_CAN_JUMP`：(G) `Player::canJump` |
 | <span id="PPropIsEmoting"></span>`PPropIsEmoting` | `13` | 即 `PIER_PPROP_IS_EMOTING`：(G) `Player::isEmoting` |
-| <span id="PPropIsInRaid"></span>`PPropIsInRaid` | `14` | 即 `PIER_PPROP_IS_IN_RAID`：(G) `Player::isInRaid` |
+| <span id="PPropIsInRaid"></span>`PPropIsInRaid` | `14` | 即 `PIER_PPROP_IS_IN_RAID`：(G) 玩家的脚下位置是否落在进行中的袭击范围内。 |
 | <span id="PPropIsHurt"></span>`PPropIsHurt` | `15` | 即 `PIER_PPROP_IS_HURT`：(G) `Player::isHurt` |
 | <span id="PPropIsScoping"></span>`PPropIsScoping` | `16` | 即 `PIER_PPROP_IS_SCOPING`：(G) `Player::isScoping` |
 | <span id="PPropCanSleep"></span>`PPropCanSleep` | `17` | 即 `PIER_PPROP_CAN_SLEEP`：(G) `Player::canSleep` |
@@ -1754,7 +1808,7 @@ type PlayerPos struct {
 | <span id="PStrLastDeathDimension"></span>`PStrLastDeathDimension` | `7` | 即 `PIER_PSTR_LAST_DEATH_DIMENSION`：维度 id，以字符串表示 |
 | <span id="PStrNetworkStatus"></span>`PStrNetworkStatus` | `8` | 即 `PIER_PSTR_NETWORK_STATUS`：SNBT `{ping,avg_ping,packet_loss,max_ping}` |
 | <span id="PStrPlatformOnlineId"></span>`PStrPlatformOnlineId` | `9` | 即 `PIER_PSTR_PLATFORM_ONLINE_ID`：取自 `Player::getPlatformOnlineId` |
-| <span id="PStrRespawnPos"></span>`PStrRespawnPos` | `10` | 即 `PIER_PSTR_RESPAWN_POS`：SNBT `{x,y,z,dim}`：这名玩家会在哪里重生。不会为空：没有床的玩家报告的是世界出生点，这两种情况区分不开。 |
+| <span id="PStrRespawnPos"></span>`PStrRespawnPos` | `10` | 即 `PIER_PSTR_RESPAWN_POS`：以 SNBT `{x,y,z,dim}` 返回预计重生位置。玩家未设置个人重生点时使用世界出生点，见 `PIER_PPROP_HAS_RESPAWN_POSITION`。 |
 | <span id="PStrSelectedItem"></span>`PStrSelectedItem` | `11` | 即 `PIER_PSTR_SELECTED_ITEM`：`Player::getSelectedItem`，物品 SNBT |
 | <span id="PStrDeviceModel"></span>`PStrDeviceModel` | `12` | 即 `PIER_PSTR_DEVICE_MODEL`：`ConnectionRequest::getDeviceModel`；没有连接请求的玩家读取失败 |
 
@@ -1792,3 +1846,6 @@ type PlayerPos struct {
 | <span id="PActStopSleeping"></span>`PActStopSleeping` | `27` | 即 `PIER_PACT_STOP_SLEEPING`：a：非零时强制唤醒。`Player::stopSleepInBed`；没在睡觉时返回 false |
 | <span id="PActCauseExhaustion"></span>`PActCauseExhaustion` | `28` | 即 `PIER_PACT_CAUSE_EXHAUSTION`：a：数量，必须为正。`Player::causeFoodExhaustion` |
 | <span id="PActEat"></span>`PActEat` | `29` | 即 `PIER_PACT_EAT`：sarg：物品 SNBT。`Player::eat`，按这个物品的食物值进食 |
+| <span id="PActSyncAbilities"></span>`PActSyncAbilities` | `30` | 即 `PIER_PACT_SYNC_ABILITIES`：向此玩家同步当前的能力层和权限。 |
+| <span id="PActSwapInventorySlots"></span>`PActSwapInventorySlots` | `31` | 即 `PIER_PACT_SWAP_INVENTORY_SLOTS`：a 和 b 是主库存槽位的整数下标。在服务端执行原生交换。刷新库存后，其所有者会收到新内容。 |
+| <span id="PActRequestInventorySwap"></span>`PActRequestInventorySwap` | `32` | 即 `PIER_PACT_REQUEST_INVENTORY_SWAP`：a 和 b 是主库存槽位的整数下标。在客户端宿主上，读取选定玩家的两个槽位，为本地玩家发送普通库存事务。找不到本地玩家或选定了其他玩家时返回 false。 |

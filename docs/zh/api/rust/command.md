@@ -1,4 +1,4 @@
-# levilamina::command · 命令
+# levilamina::plugin::command · 命令
 
 自定义命令。
 
@@ -14,7 +14,7 @@
 
 ## 函数 {#functions}
 
-### `command::register` {#fn.register}
+### `plugin::command::register` {#fn.register}
 
 ```rust
 pub fn register(
@@ -35,9 +35,30 @@ pub fn register(
     - permission : `CommandPermission`
     - handler : `impl FnMut(&mut Invocation<'_>) + Send + 'static`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`register_command`](../cpp/commands.md#register_command)
+- 对应槽位：[`client_register_command`](../cpp/client.md#client_register_command)、[`register_command`](../cpp/commands.md#register_command)
 
-### `command::builder` {#fn.builder}
+### `plugin::command::client_register` {#fn.client_register}
+
+```rust
+pub fn client_register(
+    name: &str,
+    description: &str,
+    permission: CommandPermission,
+    handler: impl FnMut(&mut Invocation<'_>) + Send + 'static,
+) -> Result<()>
+```
+
+在本地客户端命令注册器中注册接收原始参数文本的命令。
+
+- 参数：
+    - name : `&str`
+    - description : `&str`
+    - permission : `CommandPermission`
+    - handler : `impl FnMut(&mut Invocation<'_>) + Send + 'static`
+- 返回值类型：`Result<()>`
+- 对应槽位：[`client_register_command`](../cpp/client.md#client_register_command)、[`register_command`](../cpp/commands.md#register_command)
+
+### `plugin::command::builder` {#fn.builder}
 
 ```rust
 pub fn builder(
@@ -55,7 +76,7 @@ pub fn builder(
     - permission : `CommandPermission`
 - 返回值类型：`CommandBuilder`
 
-### `command::register_enum` {#fn.register_enum}
+### `plugin::command::register_enum` {#fn.register_enum}
 
 ```rust
 pub fn register_enum(name: &str, values: &[(&str, u64)]) -> Result<()>
@@ -67,9 +88,23 @@ pub fn register_enum(name: &str, values: &[(&str, u64)]) -> Result<()>
     - name : `&str`
     - values : `&[(&str, u64)]`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`register_command_enum`](../cpp/commands.md#register_command_enum)
+- 对应槽位：[`client_register_command_enum`](../cpp/client.md#client_register_command_enum)、[`register_command_enum`](../cpp/commands.md#register_command_enum)
 
-### `command::register_soft_enum` {#fn.register_soft_enum}
+### `plugin::command::client_register_enum` {#fn.client_register_enum}
+
+```rust
+pub fn client_register_enum(name: &str, values: &[(&str, u64)]) -> Result<()>
+```
+
+注册本地客户端命令使用的静态枚举。
+
+- 参数：
+    - name : `&str`
+    - values : `&[(&str, u64)]`
+- 返回值类型：`Result<()>`
+- 对应槽位：[`client_register_command_enum`](../cpp/client.md#client_register_command_enum)、[`register_command_enum`](../cpp/commands.md#register_command_enum)
+
+### `plugin::command::register_soft_enum` {#fn.register_soft_enum}
 
 ```rust
 pub fn register_soft_enum(name: &str, values: &[&str]) -> Result<()>
@@ -81,20 +116,51 @@ pub fn register_soft_enum(name: &str, values: &[&str]) -> Result<()>
     - name : `&str`
     - values : `&[&str]`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`register_command_soft_enum`](../cpp/commands.md#register_command_soft_enum)
+- 对应槽位：[`client_register_command_soft_enum`](../cpp/client.md#client_register_command_soft_enum)、[`register_command_soft_enum`](../cpp/commands.md#register_command_soft_enum)
 
-### `command::update_soft_enum` {#fn.update_soft_enum}
+### `plugin::command::client_register_soft_enum` {#fn.client_register_soft_enum}
+
+```rust
+pub fn client_register_soft_enum(name: &str, values: &[&str]) -> Result<()>
+```
+
+注册本地客户端命令使用的可变枚举。
+
+- 参数：
+    - name : `&str`
+    - values : `&[&str]`
+- 返回值类型：`Result<()>`
+- 对应槽位：[`client_register_command_soft_enum`](../cpp/client.md#client_register_command_soft_enum)、[`register_command_soft_enum`](../cpp/commands.md#register_command_soft_enum)
+
+### `plugin::command::update_soft_enum` {#fn.update_soft_enum}
 
 ```rust
 pub fn update_soft_enum(name: &str, op: SoftEnumOp, values: &[&str]) -> Result<()>
 ```
+
+对已注册的软枚举执行替换、追加或移除操作。枚举名未注册时返回错误。
 
 - 参数：
     - name : `&str`
     - op : `SoftEnumOp`
     - values : `&[&str]`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`update_command_soft_enum`](../cpp/commands.md#update_command_soft_enum)
+- 对应槽位：[`client_update_command_soft_enum`](../cpp/client.md#client_update_command_soft_enum)、[`update_command_soft_enum`](../cpp/commands.md#update_command_soft_enum)
+
+### `plugin::command::client_update_soft_enum` {#fn.client_update_soft_enum}
+
+```rust
+pub fn client_update_soft_enum(name: &str, op: SoftEnumOp, values: &[&str]) -> Result<()>
+```
+
+更新本地客户端命令注册器中的可变枚举。
+
+- 参数：
+    - name : `&str`
+    - op : `SoftEnumOp`
+    - values : `&[&str]`
+- 返回值类型：`Result<()>`
+- 对应槽位：[`client_update_command_soft_enum`](../cpp/client.md#client_update_command_soft_enum)、[`update_command_soft_enum`](../cpp/commands.md#update_command_soft_enum)
 
 ## `Invocation` {#Invocation}
 
@@ -180,6 +246,8 @@ pub fn arg(&mut self, name: &str) -> Option<&NbtValue>
 pub fn arg_str(&mut self, name: &str) -> Option<&str>
 ```
 
+按名称读取字符串参数。缺失或类型不符时返回 `None`。
+
 - 参数：
     - name : `&str`
 - 返回值类型：`Option<&str>`
@@ -189,6 +257,8 @@ pub fn arg_str(&mut self, name: &str) -> Option<&str>
 ```rust
 pub fn arg_i64(&mut self, name: &str) -> Option<i64>
 ```
+
+按名称读取整数参数。缺失或类型不符时返回 `None`。
 
 - 参数：
     - name : `&str`
@@ -200,6 +270,8 @@ pub fn arg_i64(&mut self, name: &str) -> Option<i64>
 pub fn arg_f64(&mut self, name: &str) -> Option<f64>
 ```
 
+按名称读取浮点参数。缺失或类型不符时返回 `None`。
+
 - 参数：
     - name : `&str`
 - 返回值类型：`Option<f64>`
@@ -209,6 +281,8 @@ pub fn arg_f64(&mut self, name: &str) -> Option<f64>
 ```rust
 pub fn arg_bool(&mut self, name: &str) -> Option<bool>
 ```
+
+按名称读取布尔参数。缺失或类型不符时返回 `None`。
 
 - 参数：
     - name : `&str`
@@ -232,6 +306,8 @@ pub struct OverloadBuilder {
 pub fn required(self, name: &str, kind: ParamType) -> OverloadBuilder
 ```
 
+为此重载添加一个必填参数。
+
 - 参数：
     - name : `&str`
     - kind : `ParamType`
@@ -242,6 +318,8 @@ pub fn required(self, name: &str, kind: ParamType) -> OverloadBuilder
 ```rust
 pub fn optional(self, name: &str, kind: ParamType) -> OverloadBuilder
 ```
+
+为此重载添加一个可选参数。
 
 - 参数：
     - name : `&str`
@@ -275,6 +353,8 @@ pub fn text(self, name: &str, literal: &str) -> OverloadBuilder
 pub fn required_enum(self, name: &str, kind: ParamType, enum_name: &str) -> OverloadBuilder
 ```
 
+按已注册的枚举名，为此重载添加必填的枚举或软枚举参数。
+
 - 参数：
     - name : `&str`
     - kind : `ParamType`
@@ -287,11 +367,73 @@ pub fn required_enum(self, name: &str, kind: ParamType, enum_name: &str) -> Over
 pub fn optional_enum(self, name: &str, kind: ParamType, enum_name: &str) -> OverloadBuilder
 ```
 
+按已注册的枚举名，为此重载添加可选的枚举或软枚举参数。
+
 - 参数：
     - name : `&str`
     - kind : `ParamType`
     - enum_name : `&str`
 - 返回值类型：`OverloadBuilder`
+
+## `CommandBuilder` {#CommandBuilder}
+
+```rust
+pub struct CommandBuilder {
+    // private fields
+}
+```
+
+带类型化重载的命令。
+
+每个重载解析的输入必须不同：两个重载接受同样的单词时，由引擎从中挑一个，处理函数不能依赖挑的是哪一个（契约 §6.1）。接收相同参数的并列单词合成一个枚举参数；带有自己参数的单词用字面量。
+
+```rust
+command::register_enum("plot_simple", &[("menu", 0), ("help", 1), ("status", 2)])?;
+command::builder("plot", "Plots", CommandPermission::Any)
+    .overload(|o| o.required_enum("simple", ParamType::Enum, "plot_simple"))
+    .overload(|o| o.text("verb", "rate").required("score", ParamType::Int))
+    .register(handler)?;
+```
+
+- 实现的 trait：`Debug`
+
+### `CommandBuilder::client` {#CommandBuilder.client}
+
+```rust
+pub fn client(mut self) -> Self
+```
+
+在客户端本地注册此命令。客户端重建命令表后，需要再次注册。
+
+- 返回值类型：`Self`
+
+### `CommandBuilder::overload` {#CommandBuilder.overload}
+
+```rust
+pub fn overload(
+        mut self,
+        build: impl FnOnce(OverloadBuilder) -> OverloadBuilder,
+    ) -> CommandBuilder
+```
+
+按参数声明构建并添加一个带类型的重载。
+
+- 参数：
+    - build : `impl FnOnce(OverloadBuilder) -> OverloadBuilder,`
+- 返回值类型：`CommandBuilder`
+
+### `CommandBuilder::register` {#CommandBuilder.register}
+
+```rust
+pub fn register(self, handler: impl FnMut(&mut Invocation<'_>) + Send + 'static) -> Result<()>
+```
+
+注册这条命令。至少要有一个重载：没有重载时宿主会直接拒绝，所以这里提前拦下并说明原因，免得只留下一个光秃秃的注册失败让人去猜。
+
+- 参数：
+    - handler : `impl FnMut(&mut Invocation<'_>) + Send + 'static`
+- 返回值类型：`Result<()>`
+- 对应槽位：[`client_register_command_ex`](../cpp/client.md#client_register_command_ex)、[`register_command_ex`](../cpp/commands.md#register_command_ex)
 
 ## `CommandOrigin` {#CommandOrigin}
 
@@ -317,6 +459,8 @@ pub struct CommandOrigin {
 pub fn is_console(&self) -> bool
 ```
 
+判断此命令是否由专用服务器控制台输入。
+
 - 返回值类型：`bool`
 
 ### `CommandOrigin::player_name` {#CommandOrigin.player_name}
@@ -325,68 +469,25 @@ pub fn is_console(&self) -> bool
 pub fn player_name(&self) -> Option<&str>
 ```
 
-来源是玩家时，玩家的名字。
+当命令来源是玩家时返回其名称。
 
-注意这是名字，不是身份：权限判断要用 `kind` 加上自己的玩家表，原因见 [`crate::sel`](player.md#PlayerSel)。
+注意这是名称而非身份：权限判断应结合 `kind` 查询玩家，而不是仅凭名称；原因见 [`crate::game::selector`](player.md)。
 
 - 返回值类型：`Option<&str>`
-
-## `CommandBuilder` {#CommandBuilder}
-
-```rust
-pub struct CommandBuilder {
-    // private fields
-}
-```
-
-带类型化重载的命令。
-
-每个重载解析的输入必须不同：两个重载接受同样的单词时，由引擎从中挑一个，处理函数不能依赖挑的是哪一个（契约 §6.1）。接收相同参数的并列单词合成一个枚举参数；带有自己参数的单词用字面量。
-
-```rust
-command::register_enum("plot_simple", &[("menu", 0), ("help", 1), ("status", 2)])?;
-command::builder("plot", "Plots", CommandPermission::Any)
-    .overload(|o| o.required_enum("simple", ParamType::Enum, "plot_simple"))
-    .overload(|o| o.text("verb", "rate").required("score", ParamType::Int))
-    .register(handler)?;
-```
-
-- 实现的 trait：`Debug`
-
-### `CommandBuilder::overload` {#CommandBuilder.overload}
-
-```rust
-pub fn overload(
-        mut self,
-        build: impl FnOnce(OverloadBuilder) -> OverloadBuilder,
-    ) -> CommandBuilder
-```
-
-- 参数：
-    - build : `impl FnOnce(OverloadBuilder) -> OverloadBuilder,`
-- 返回值类型：`CommandBuilder`
-
-### `CommandBuilder::register` {#CommandBuilder.register}
-
-```rust
-pub fn register(self, handler: impl FnMut(&mut Invocation<'_>) + Send + 'static) -> Result<()>
-```
-
-注册这条命令。至少要有一个重载：没有重载时宿主会直接拒绝，所以这里提前拦下并说明原因，免得只留下一个光秃秃的注册失败让人去猜。
-
-- 参数：
-    - handler : `impl FnMut(&mut Invocation<'_>) + Send + 'static`
-- 返回值类型：`Result<()>`
-- 对应槽位：[`register_command_ex`](../cpp/commands.md#register_command_ex)
 
 ## `CommandPermission` {#CommandPermission}
 
 ```rust
 pub enum CommandPermission {
+        /// No permission level beyond the command being registered.
         Any = 0,
+        /// The game-director permission level.
         GameDirectors = 1,
+        /// The administrator permission level.
         Admin = 2,
+        /// The host permission level.
         Host = 3,
+        /// The owner permission level.
         Owner = 4,
 }
 ```
@@ -401,31 +502,55 @@ pub enum CommandPermission {
 pub fn as_i32(self) -> i32
 ```
 
+返回引擎使用的数值权限等级。
+
 - 返回值类型：`i32`
 
 ## `ParamType` {#ParamType}
 
 ```rust
 pub enum ParamType {
+        /// A signed integer argument.
         Int,
+        /// A boolean argument.
         Bool,
+        /// A floating-point argument.
         Float,
+        /// A single string argument.
         String,
+        /// A value from a registered static command enum.
         Enum,
+        /// A value from a registered runtime-updatable soft enum.
         SoftEnum,
+        /// An actor argument.
         Actor,
+        /// A player argument.
         Player,
+        /// A block position argument.
         BlockPos,
+        /// A three-dimensional position argument.
         Vec3,
+        /// The remaining raw command text.
         RawText,
+        /// A message argument parsed by the command system.
         Message,
+        /// A JSON argument.
         Json,
+        /// An item argument.
         Item,
+        /// A block identifier argument.
         BlockName,
+        /// An effect identifier argument.
         Effect,
+        /// An engine dimension name, returned to the handler as its integer ID.
+        Dimension,
+        /// An actor type argument.
         ActorType,
+        /// A command argument.
         Command,
+        /// A floating-point value that may be relative to the current value.
         RelativeFloat,
+        /// A file path argument.
         FilePath,
 }
 ```
@@ -450,8 +575,11 @@ ABI 上的写法。宿主按这个字符串分派，拼错会让整个重载被�
 
 ```rust
 pub enum SoftEnumOp {
+        /// Replaces the complete value set.
         Set = 0,
+        /// Adds the supplied values without replacing existing values.
         Add = 1,
+        /// Removes the supplied values from the set.
         Remove = 2,
 }
 ```

@@ -1,4 +1,4 @@
-# levilamina::event · 事件
+# levilamina::plugin::event · 事件
 
 事件：订阅、读取载荷、修改载荷、取消。
 
@@ -12,7 +12,7 @@
 
 ## 函数 {#functions}
 
-### `event::subscribe` {#fn.subscribe}
+### `plugin::event::subscribe` {#fn.subscribe}
 
 ```rust
 pub fn subscribe(
@@ -40,7 +40,7 @@ let l = event::subscribe(names::PLAYER_CHAT, |ev| {
 - 返回值类型：`Result<Listener>`
 - 对应槽位：[`subscribe_event`](../cpp/events.md#subscribe_event)
 
-### `event::subscribe_with` {#fn.subscribe_with}
+### `plugin::event::subscribe_with` {#fn.subscribe_with}
 
 ```rust
 pub fn subscribe_with(
@@ -59,7 +59,7 @@ pub fn subscribe_with(
 - 返回值类型：`Result<Listener>`
 - 对应槽位：[`subscribe_event`](../cpp/events.md#subscribe_event)
 
-### `event::list` {#fn.list}
+### `plugin::event::list` {#fn.list}
 
 ```rust
 pub fn list() -> Vec<String>
@@ -72,7 +72,18 @@ pub fn list() -> Vec<String>
 - 返回值类型：`Vec<String>`
 - 对应槽位：[`list_events`](../cpp/events.md#list_events)
 
-### `event::exists` {#fn.exists}
+### `plugin::event::try_list` {#fn.try_list}
+
+```rust
+pub fn try_list() -> Result<Vec<String>>
+```
+
+列出已注册的 ID；宿主没有注册表枚举槽位时返回错误。多个事件源可能注册同一个 ID。
+
+- 返回值类型：`Result<Vec<String>>`
+- 对应槽位：[`list_events`](../cpp/events.md#list_events)
+
+### `plugin::event::exists` {#fn.exists}
 
 ```rust
 pub fn exists(id: &str) -> bool
@@ -157,6 +168,8 @@ pub fn str_at(&mut self, path: &str) -> Result<&str>
 pub fn i64_at(&mut self, path: &str) -> Result<i64>
 ```
 
+读取事件数据中的整数字段。字段缺失或类型不符时返回错误。
+
 - 参数：
     - path : `&str`
 - 返回值类型：`Result<i64>`
@@ -166,6 +179,8 @@ pub fn i64_at(&mut self, path: &str) -> Result<i64>
 ```rust
 pub fn i32_at(&mut self, path: &str) -> Result<i32>
 ```
+
+读取事件数据中的整数字段，并检查其值是否在 `i32` 范围内。
 
 - 参数：
     - path : `&str`
@@ -177,6 +192,8 @@ pub fn i32_at(&mut self, path: &str) -> Result<i32>
 pub fn f64_at(&mut self, path: &str) -> Result<f64>
 ```
 
+将事件数据中的数值字段读为 `f64`。
+
 - 参数：
     - path : `&str`
 - 返回值类型：`Result<f64>`
@@ -186,6 +203,8 @@ pub fn f64_at(&mut self, path: &str) -> Result<f64>
 ```rust
 pub fn bool_at(&mut self, path: &str) -> Result<bool>
 ```
+
+读取事件数据中的布尔字段，并区分字段缺失和类型不符的错误。
 
 - 参数：
     - path : `&str`
@@ -208,6 +227,8 @@ pub fn opt_str(&mut self, path: &str) -> Option<String>
 ```rust
 pub fn opt_i64(&mut self, path: &str) -> Option<i64>
 ```
+
+读取可选整数字段。字段缺失或值无效时均返回 `None`。
 
 - 参数：
     - path : `&str`
@@ -265,7 +286,7 @@ pub fn player(&mut self) -> Option<PlayerIdentity>
 pub fn pos(&mut self) -> Result<(i32, i32, i32)>
 ```
 
-事件里的方块或位置坐标，即平铺的三个字段 `x`、`y`、`z`，这是合成事件的形状。
+从顶层的 `x`、`y`、`z`、`pos` 或交互目标 `blockPos` 读取整数方块坐标。顶层坐标优先，坐标不全、类型错误或超出 `i32` 范围时返回错误。
 
 - 返回值类型：`Result<(i32, i32, i32)>`
 
@@ -275,7 +296,7 @@ pub fn pos(&mut self) -> Result<(i32, i32, i32)>
 pub fn pos_f64(&mut self) -> Result<(f64, f64, f64)>
 ```
 
-同上，但用浮点数，用于玩家位置之类。
+从顶层的 `x`、`y`、`z`、`pos` 或交互目标 `blockPos` 读取 `f64` 坐标。顶层坐标优先，坐标缺失或类型错误时返回错误。
 
 - 返回值类型：`Result<(f64, f64, f64)>`
 
@@ -331,6 +352,17 @@ pub fn uncancel(&mut self)
 
 用于「先拦下、再判断、结果发现可以放行」的两段式决策。注意它只能撤销这个回调自己写的取消：别的模组在更早的优先级上做的取消撤销不了，宿主的事件总线也不允许把否决变回同意。
 
+### `Event::choose_action` {#Event.choose_action}
+
+```rust
+pub fn choose_action(&mut self, action: &str)
+```
+
+选择该决策事件支持的动作。按监听优先级采用第一个非空动作。
+
+- 参数：
+    - action : `&str`
+
 ### `Event::set` {#Event.set}
 
 ```rust
@@ -357,6 +389,60 @@ pub fn edit(&mut self, f: impl FnOnce(&mut NbtValue))
 
 - 参数：
     - f : `impl FnOnce(&mut NbtValue)`
+
+### `Event::used_stack` {#Event.used_stack}
+
+```rust
+pub fn used_stack(&mut self) -> Result<ItemStack>
+```
+
+从 [`names::PLAYER_USE_ITEM`](event-names.md#PLAYER_USE_ITEM)、[`names::PLAYER_INTERACT_BLOCK`](event-names.md#PLAYER_INTERACT_BLOCK) 或 [`names::PLAYER_ITEM_USE_START`](event-names.md#PLAYER_ITEM_USE_START) 读取这次操作实际使用的物品及其自定义数据。
+
+- 返回值类型：`Result<ItemStack>`
+
+### `Event::interaction_block` {#Event.interaction_block}
+
+```rust
+pub fn interaction_block(&mut self) -> Result<Option<InteractionBlock>>
+```
+
+读取 [`names::PLAYER_INTERACT_BLOCK`](event-names.md#PLAYER_INTERACT_BLOCK) 的目标方块。引擎没有传入方块时返回 `None`。
+
+- 返回值类型：`Result<Option<InteractionBlock>>`
+
+### `Event::spawned_mob` {#Event.spawned_mob}
+
+```rust
+pub fn spawned_mob(&mut self) -> Result<Option<Entity>>
+```
+
+读取 [`names::SPAWNED_MOB`](event-names.md#SPAWNED_MOB) 实际创建的实体。生成失败时返回 `Ok(None)`。
+
+- 返回值类型：`Result<Option<Entity>>`
+
+### `Event::replace_used_stack` {#Event.replace_used_stack}
+
+```rust
+pub fn replace_used_stack(&mut self, item: &ItemStack) -> Result<()>
+```
+
+在 [`names::PLAYER_ITEM_USE_FINISH`](event-names.md#PLAYER_ITEM_USE_FINISH) 中替换引擎返回的物品栈。宿主直接写回物品参数，不借用选中槽位。调用者提供非空物品栈，并自行更新来源槽位。
+
+- 参数：
+    - item : `&ItemStack`
+- 返回值类型：`Result<()>`
+
+### `Event::set_loaded_movement` {#Event.set_loaded_movement}
+
+```rust
+pub fn set_loaded_movement(&mut self, movement: LoadedMovement) -> Result<()>
+```
+
+直接在正在读档的玩家上恢复移动状态，无需查找尚未上线的玩家。仅用于 [`names::PLAYER_LOADED`](event-names.md#PLAYER_LOADED)。速度和时间倍率必须是非负有限数。
+
+- 参数：
+    - movement : `LoadedMovement`
+- 返回值类型：`Result<()>`
 
 ## `Wiring` {#Wiring}
 
@@ -386,6 +472,8 @@ let wiring = Wiring::new("plots")
 ```rust
 pub fn new(owner: impl Into<String>) -> Wiring
 ```
+
+创建归指定模组所有的事件订阅组。
 
 - 参数：
     - owner : `impl Into<String>`
@@ -485,8 +573,11 @@ pub fn forget(mut self)
 
 ```rust
 pub struct PlayerIdentity {
+    /// Player display name at the time of the event.
     pub name: String,
+    /// Xbox user identifier, when available.
     pub xuid: String,
+    /// Engine UUID identifying the player.
     pub uuid: String,
 }
 ```
@@ -504,14 +595,12 @@ pub struct PlayerIdentity {
 ### `PlayerIdentity::selector` {#PlayerIdentity.selector}
 
 ```rust
-pub fn selector(&self) -> crate::sel::PlayerSel
+pub fn selector(&self) -> crate::game::selector::PlayerSel
 ```
 
-返回一个可以用来调用接口的选择器。
+返回可用于调用 API 的玩家选择器。优先使用经过身份验证的 XUID。离线模式下 XUID 为空时依次使用 UUID 和名称。退回到名称时，[`crate::game::selector::PlayerSel::is_stable`](player.md#PlayerSel.is_stable) 为假，因为选择器也可能匹配可更改的显示名。权限和经济操作应考虑这一点。参见 `selector` 模块。
 
-优先用 xuid，因为它伪造不了。xuid 为空（离线模式）时，依次退回到 uuid 和名字。退回到 `Name` 时，[`PlayerSel::is_stable`](player.md#PlayerSel.is_stable) 为 false，权限或经济判断遇到这种情况要当心，因为名字会经过显示名的回退；见 `sel` 模块。
-
-- 返回值类型：`crate::sel::PlayerSel`
+- 返回值类型：`crate::game::selector::PlayerSel`
 
 ### `PlayerIdentity::is_identified` {#PlayerIdentity.is_identified}
 
@@ -559,11 +648,16 @@ pub fn forget(mut self)
 
 ```rust
 pub enum Priority {
+        /// Runs before listeners at lower priorities.
         Highest = 0,
+        /// Runs after `Highest` and before `Normal` listeners.
         High = 1,
         #[default]
+        /// Default listener priority.
         Normal = 2,
+        /// Runs after `Normal` listeners.
         Low = 3,
+        /// Runs after listeners at all higher priorities.
         Lowest = 4,
 }
 ```
@@ -571,6 +665,44 @@ pub enum Priority {
 分发的优先级。值越小越先运行，和 ABI 里的 0 到 4 对齐。
 
 - 实现的 trait：`Debug`、`Clone`、`Copy`、`PartialEq`、`Eq`、`PartialOrd`、`Ord`、`Default`
+
+## `LoadedMovement` {#LoadedMovement}
+
+```rust
+pub struct LoadedMovement {
+    /// Whether the player starts flying.
+    pub flying: Option<bool>,
+    /// Whether the player can move through blocks.
+    pub no_clip: Option<bool>,
+    /// Horizontal flight speed in Bedrock ability units.
+    pub fly_speed: Option<f32>,
+    /// Vertical flight speed in Bedrock ability units.
+    pub vertical_fly_speed: Option<f32>,
+    /// Client simulation scale to send to this player, without changing the server clock.
+    pub time_scale: Option<f32>,
+}
+```
+
+在玩家能力首次同步前恢复移动设置。`None` 保留该字段的值；各字段由优先级最高且设置了它的监听者决定。
+
+- 实现的 trait：`Debug`、`Clone`、`Copy`、`PartialEq`、`Default`
+
+## `InteractionBlock` {#InteractionBlock}
+
+```rust
+pub struct InteractionBlock {
+    /// Namespaced block type identifier.
+    pub type_name: String,
+    /// Display name built by the engine for this permutation.
+    pub display_name: String,
+    /// Legacy variant of the interacted block.
+    pub variant: i32,
+}
+```
+
+监听器收到玩家交互事件时，从该次调用取得的目标方块信息。
+
+- 实现的 trait：`Debug`、`Clone`、`PartialEq`、`Eq`
 
 ## `EventRef` {#EventRef}
 
@@ -586,4 +718,4 @@ pub type EventRef<'a> = Event<'a>;
 pub type EventPriority = Priority;
 ```
 
-早先的一代把优先级叫作 `EventPriority`。
+早期版本将此优先级类型命名为 `EventPriority`。

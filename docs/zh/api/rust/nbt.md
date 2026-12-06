@@ -1,17 +1,17 @@
-# levilamina::nbt · NBT
+# levilamina::data::nbt · NBT
 
-NBT 值：跨越边界的所有结构化数据的载体。
+NBT 值是跨越边界传递结构化数据的载体。
 
-Pier 的 ABI 上不传递任何结构体。事件载荷、表单、物品、方块状态、实体快照、命令参数、服务的请求和回答，全都是 SNBT 字符串，所以从一段 SNBT 里读出某个字段，是模组代码里最常做的事。
+Pier ABI 不传递结构体。事件负载、表单、物品、方块状态、实体快照、命令参数、服务请求和响应都使用 SNBT 字符串，因此从 SNBT 中读取字段是模组代码最常见的操作之一。
 
-有两族访问函数，含义不同：
+访问器分为两类，含义不同：
 
-- `opt_*` 返回 `Option`：有就给我，剩下的我自己处理。
-- `get_*` 返回 `Result`，缺少键和类型不符是两种不同的错误，消息里带着键名和实际的类型。保护判断（权限、地皮、经济）用这一族，遇到 `Err` 就拒绝。把两者合成一种回答会有什么后果，见 [`crate::event`](event.md)。
+* `opt_*` 返回 `Option`：有值时交给调用方自行处理其余情况。
+* `get_*` 返回 `Result`：缺少键与类型不匹配是不同错误，错误信息包含键名和实际类型。权限、地块保护或经济判断等保护决策应使用这一类，并在 `Err` 时拒绝操作。 [`crate::plugin::event`](event.md) 说明了把两种情况合并处理会造成什么后果。
 
 ## 函数 {#functions}
 
-### `nbt::binary::to_binary` {#fn.to_binary}
+### `data::nbt::binary::to_binary` {#fn.to_binary}
 
 ```rust
 pub fn to_binary(snbt: &str, fmt: NbtFormat) -> Result<Vec<u8>>
@@ -25,7 +25,7 @@ pub fn to_binary(snbt: &str, fmt: NbtFormat) -> Result<Vec<u8>>
 - 返回值类型：`Result<Vec<u8>>`
 - 对应槽位：[`nbt_snbt_to_binary`](../cpp/data.md#nbt_snbt_to_binary)
 
-### `nbt::binary::from_binary` {#fn.from_binary}
+### `data::nbt::binary::from_binary` {#fn.from_binary}
 
 ```rust
 pub fn from_binary(data: &[u8], fmt: NbtFormat) -> Result<String>
@@ -43,17 +43,29 @@ pub fn from_binary(data: &[u8], fmt: NbtFormat) -> Result<String>
 
 ```rust
 pub enum NbtValue {
+        /// A signed 8-bit integer tag.
         Byte(i8),
+        /// A signed 16-bit integer tag.
         Short(i16),
+        /// A signed 32-bit integer tag.
         Int(i32),
+        /// A signed 64-bit integer tag.
         Long(i64),
+        /// A 32-bit floating-point tag.
         Float(f32),
+        /// A 64-bit floating-point tag.
         Double(f64),
+        /// A UTF-8 string tag.
         String(String),
+        /// An ordered list of NBT values.
         List(Vec<NbtValue>),
+        /// A map of named child tags.
         Compound(BTreeMap<String, NbtValue>),
+        /// A packed array of signed bytes.
         ByteArray(Vec<i8>),
+        /// A packed array of 32-bit integers.
         IntArray(Vec<i32>),
+        /// A packed array of 64-bit integers.
         LongArray(Vec<i64>),
 }
 ```
@@ -200,6 +212,8 @@ pub fn as_bool(&self) -> Option<bool>
 pub fn as_str(&self) -> Option<&str>
 ```
 
+将字符串标签作为字符串返回，其他类型返回 `None`。
+
 - 返回值类型：`Option<&str>`
 
 ### `NbtValue::as_list` {#NbtValue.as_list}
@@ -207,6 +221,8 @@ pub fn as_str(&self) -> Option<&str>
 ```rust
 pub fn as_list(&self) -> Option<&[NbtValue]>
 ```
+
+返回对列表的借用，其他类型返回 `None`。
 
 - 返回值类型：`Option<&[NbtValue]>`
 
@@ -216,6 +232,8 @@ pub fn as_list(&self) -> Option<&[NbtValue]>
 pub fn as_compound(&self) -> Option<&BTreeMap<String, NbtValue>>
 ```
 
+返回对复合标签的借用，其他类型返回 `None`。
+
 - 返回值类型：`Option<&BTreeMap<String, NbtValue>>`
 
 ### `NbtValue::as_compound_mut` {#NbtValue.as_compound_mut}
@@ -223,6 +241,8 @@ pub fn as_compound(&self) -> Option<&BTreeMap<String, NbtValue>>
 ```rust
 pub fn as_compound_mut(&mut self) -> Option<&mut BTreeMap<String, NbtValue>>
 ```
+
+返回对复合标签的可变借用，其他类型返回 `None`。
 
 - 返回值类型：`Option<&mut BTreeMap<String, NbtValue>>`
 
@@ -252,6 +272,8 @@ pub fn as_block_pos(&self) -> Option<(i32, i32, i32)>
 pub fn is_compound(&self) -> bool
 ```
 
+判断此值是否为复合标签。
+
 - 返回值类型：`bool`
 
 ### `NbtValue::is_list` {#NbtValue.is_list}
@@ -259,6 +281,8 @@ pub fn is_compound(&self) -> bool
 ```rust
 pub fn is_list(&self) -> bool
 ```
+
+判断此值是否为列表标签。
 
 - 返回值类型：`bool`
 
@@ -279,6 +303,8 @@ pub fn get(&self, key: &str) -> Option<&NbtValue>
 ```rust
 pub fn get_mut(&mut self, key: &str) -> Option<&mut NbtValue>
 ```
+
+若此值为复合标签且包含指定的直接子键，则返回该子项的可变引用。
 
 - 参数：
     - key : `&str`
@@ -315,6 +341,8 @@ pub fn insert(&mut self, key: impl Into<String>, value: NbtValue) -> bool
 pub fn remove(&mut self, key: &str) -> Option<NbtValue>
 ```
 
+移除指定的直接子键并返回其值。键缺失或当前值不是复合标签时返回 `None`。
+
 - 参数：
     - key : `&str`
 - 返回值类型：`Option<NbtValue>`
@@ -324,6 +352,8 @@ pub fn remove(&mut self, key: &str) -> Option<NbtValue>
 ```rust
 pub fn contains(&self, key: &str) -> bool
 ```
+
+判断复合标签是否包含指定的直接子键。
 
 - 参数：
     - key : `&str`
@@ -373,6 +403,8 @@ pub fn get_i64(&self, path: &str) -> NbtResult<i64>
 pub fn get_i32(&self, path: &str) -> NbtResult<i32>
 ```
 
+读取 `path` 处的整数，并检查值是否在 `i32` 范围内。
+
 - 参数：
     - path : `&str`
 - 返回值类型：`NbtResult<i32>`
@@ -382,6 +414,8 @@ pub fn get_i32(&self, path: &str) -> NbtResult<i32>
 ```rust
 pub fn get_f64(&self, path: &str) -> NbtResult<f64>
 ```
+
+将 `path` 处的数值标签读为 `f64`。
 
 - 参数：
     - path : `&str`
@@ -393,6 +427,8 @@ pub fn get_f64(&self, path: &str) -> NbtResult<f64>
 pub fn get_bool(&self, path: &str) -> NbtResult<bool>
 ```
 
+将 `path` 处的 NBT 整数读为布尔值。零为 `false`，非零为 `true`。
+
 - 参数：
     - path : `&str`
 - 返回值类型：`NbtResult<bool>`
@@ -402,6 +438,8 @@ pub fn get_bool(&self, path: &str) -> NbtResult<bool>
 ```rust
 pub fn get_str(&self, path: &str) -> NbtResult<&str>
 ```
+
+读取 `path` 处的字符串标签。
 
 - 参数：
     - path : `&str`
@@ -413,6 +451,8 @@ pub fn get_str(&self, path: &str) -> NbtResult<&str>
 pub fn get_list(&self, path: &str) -> NbtResult<&[NbtValue]>
 ```
 
+读取 `path` 处的列表标签。
+
 - 参数：
     - path : `&str`
 - 返回值类型：`NbtResult<&[NbtValue]>`
@@ -422,6 +462,8 @@ pub fn get_list(&self, path: &str) -> NbtResult<&[NbtValue]>
 ```rust
 pub fn get_vec3(&self, path: &str) -> NbtResult<(f64, f64, f64)>
 ```
+
+将 `path` 处包含三个数字的列表读为 `(x, y, z)` 坐标。
 
 - 参数：
     - path : `&str`
@@ -433,6 +475,8 @@ pub fn get_vec3(&self, path: &str) -> NbtResult<(f64, f64, f64)>
 pub fn get_block_pos(&self, path: &str) -> NbtResult<(i32, i32, i32)>
 ```
 
+将 `path` 处包含三个整数的列表读为方块坐标。
+
 - 参数：
     - path : `&str`
 - 返回值类型：`NbtResult<(i32, i32, i32)>`
@@ -442,6 +486,8 @@ pub fn get_block_pos(&self, path: &str) -> NbtResult<(i32, i32, i32)>
 ```rust
 pub fn opt_i64(&self, path: &str) -> Option<i64>
 ```
+
+读取 `path` 处的整数标签。标签缺失、类型不是整数或路径无法索引时返回 `None`。
 
 - 参数：
     - path : `&str`
@@ -453,6 +499,8 @@ pub fn opt_i64(&self, path: &str) -> Option<i64>
 pub fn opt_i32(&self, path: &str) -> Option<i32>
 ```
 
+将 `path` 处的整数标签读为 `i32`。缺失、类型不符或溢出时返回 `None`。
+
 - 参数：
     - path : `&str`
 - 返回值类型：`Option<i32>`
@@ -462,6 +510,8 @@ pub fn opt_i32(&self, path: &str) -> Option<i32>
 ```rust
 pub fn opt_f64(&self, path: &str) -> Option<f64>
 ```
+
+将 `path` 处的数值标签读为 `f64`，无法读取时返回 `None`。
 
 - 参数：
     - path : `&str`
@@ -473,6 +523,8 @@ pub fn opt_f64(&self, path: &str) -> Option<f64>
 pub fn opt_bool(&self, path: &str) -> Option<bool>
 ```
 
+将 `path` 处的整数读为布尔值，无法读取时返回 `None`。
+
 - 参数：
     - path : `&str`
 - 返回值类型：`Option<bool>`
@@ -482,6 +534,8 @@ pub fn opt_bool(&self, path: &str) -> Option<bool>
 ```rust
 pub fn opt_str(&self, path: &str) -> Option<&str>
 ```
+
+读取 `path` 处的字符串，无法读取时返回 `None`。
 
 - 参数：
     - path : `&str`
@@ -571,23 +625,51 @@ pub enum NbtFormat {
 pub fn as_i32(self) -> i32
 ```
 
+返回宿主 ABI 使用的编码值。
+
 - 返回值类型：`i32`
+
+## `NbtPathPart` {#NbtPathPart}
+
+```rust
+pub enum NbtPathPart<'a> {
+        /// A literal compound key, including any dots or brackets in its name.
+        Key(&'a str),
+        /// A zero-based list index.
+        Index(usize),
+}
+```
+
+从复合标签或列表选择子标签的一步。空路径选取根标签。
+
+- 实现的 trait：`Debug`、`Clone`、`Copy`、`PartialEq`、`Eq`、`serde::Serialize`
 
 ## `NbtError` {#NbtError}
 
 ```rust
 pub enum NbtError {
         /// The key is simply not there.
-        Missing { path: String },
+        Missing {
+            /// The key path that could not be found.
+            path: String,
+        },
         /// The key is there with a type other than the one requested.
         WrongType {
+            /// The path whose value had the wrong tag type.
             path: String,
+            /// The expected type.
             want: &'static str,
+            /// The actual type found at `path`.
             got: &'static str,
         },
         /// Reading a key on something that is not a compound tag, or an index on something that is
         /// not a list.
-        NotIndexable { path: String, got: &'static str },
+        NotIndexable {
+            /// The parent path that is not a compound or list.
+            path: String,
+            /// The actual type found at `path`.
+            got: &'static str,
+        },
 }
 ```
 
@@ -607,7 +689,9 @@ pub type NbtResult<T> = std::result::Result<T, NbtError>;
 
 ```rust
 pub struct ParseError {
+    /// Byte offset of the first character that could not be parsed.
     pub at: usize,
+    /// Human-readable reason parsing failed.
     pub what: String,
 }
 ```

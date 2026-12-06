@@ -1,4 +1,4 @@
-# levilamina::player
+# levilamina::game::player
 
 Players: addressed by selector and resolved again on every call.
 
@@ -7,14 +7,39 @@ Players: addressed by selector and resolved again on every call.
 When `PlayerSel::Name` matches no account name on the host side it falls back to the display
 name, which another mod can change. A player setting their display name to the account name of
 an offline player redirects every by-name call onto themselves. Permission, economy and
-ownership decisions all use [`Player::by_xuid`](player.md#Player.by_xuid); see the module documentation of [`crate::sel`](player.md#PlayerSel).
+ownership decisions all use [`Player::by_xuid`](player.md#Player.by_xuid); see the module documentation of [`crate::game::selector`](player.md).
 
 **A player is an actor too**
 
 [`Player::as_entity`](player.md#Player.as_entity) goes through `player_resolve` for an `ActorUniqueID`, after which the
-whole of [`crate::entity::Entity`](entity.md#Entity) applies. The two APIs are complementary: player-specific
+whole of [`crate::game::entity::Entity`](entity.md#Entity) applies. The two APIs are complementary: player-specific
 things such as inventory, ability bits, titles and kicking are here, and actor-general ones such
 as health, teleporting and tags are there.
+
+## Functions {#functions}
+
+### `game::selector::dimension_selector` {#fn.dimension_selector}
+
+```rust
+pub fn dimension_selector(dim: i32) -> Option<String>
+```
+
+The name of a dimension in command text, for `execute in <sel> run ...`.
+
+The three vanilla dimensions have fixed names. The name of a custom dimension, with an
+id of 3 or above, comes from [`crate::game::dimensions::list`](dimensions.md#fn.list), so that branch crosses the
+ABI once and is slower than the three vanilla ones.
+
+A `None` means the dimension has no usable selector: the id is negative, or it was
+never registered.
+`dim.to_string()` must not be used as a fallback: `execute in 3` is not a valid command,
+the assembled command fails on the engine side, and the failure message shows nothing
+about the cause being here.
+
+- Parameters:
+    - dim : `i32`
+- Return type: `Option<String>`
+- Slots: [`md_list_dimensions`](../cpp/dimensions.md#md_list_dimensions)
 
 ## `Player` {#Player}
 
@@ -59,6 +84,8 @@ By xuid: unique, unforgeable and unchangeable by the player.
 pub fn by_uuid(uuid: impl Into<String>) -> Player
 ```
 
+Creates a player selector from the engine UUID.
+
 - Parameters:
     - uuid : `impl Into<String>`
 - Return type: `Player`
@@ -69,6 +96,8 @@ pub fn by_uuid(uuid: impl Into<String>) -> Player
 pub fn from_sel(sel: PlayerSel) -> Player
 ```
 
+Creates a player handle from an existing selector.
+
 - Parameters:
     - sel : `PlayerSel`
 - Return type: `Player`
@@ -78,6 +107,8 @@ pub fn from_sel(sel: PlayerSel) -> Player
 ```rust
 pub fn sel(&self) -> &PlayerSel
 ```
+
+Returns the selector used by this player handle.
 
 - Return type: `&PlayerSel`
 
@@ -192,6 +223,8 @@ sends an empty string.
 pub fn game_type(&self) -> Result<GameMode>
 ```
 
+Returns the player game mode.
+
 - Return type: `Result<GameMode>`
 - Slots: [`player_get_num`](../cpp/player.md#player_get_num)
 
@@ -201,6 +234,8 @@ pub fn game_type(&self) -> Result<GameMode>
 pub fn permission_level(&self) -> Result<PlayerPermission>
 ```
 
+Returns the player permission level.
+
 - Return type: `Result<PlayerPermission>`
 - Slots: [`player_get_num`](../cpp/player.md#player_get_num)
 
@@ -209,6 +244,8 @@ pub fn permission_level(&self) -> Result<PlayerPermission>
 ```rust
 pub fn set_level(&self, level: i32) -> Result<()>
 ```
+
+Sets the player experience level.
 
 - Parameters:
     - level : `i32`
@@ -234,6 +271,8 @@ The experience bar progress, from 0 to 1.
 pub fn set_hunger(&self, v: f64) -> Result<()>
 ```
 
+Sets the player hunger value.
+
 - Parameters:
     - v : `f64`
 - Return type: `Result<()>`
@@ -245,6 +284,8 @@ pub fn set_hunger(&self, v: f64) -> Result<()>
 pub fn set_saturation(&self, v: f64) -> Result<()>
 ```
 
+Sets the player saturation value.
+
 - Parameters:
     - v : `f64`
 - Return type: `Result<()>`
@@ -255,6 +296,8 @@ pub fn set_saturation(&self, v: f64) -> Result<()>
 ```rust
 pub fn set_exhaustion(&self, v: f64) -> Result<()>
 ```
+
+Sets the player exhaustion value.
 
 - Parameters:
     - v : `f64`
@@ -299,11 +342,27 @@ connection id, so this reports it truthfully as an `Err` rather than handing ove
 - Return type: `Result<u64>`
 - Slots: [`player_conn_id`](../cpp/player.md#player_conn_id)
 
+### `Player::send_time_scale` {#Player.send_time_scale}
+
+```rust
+pub fn send_time_scale(&self, scale: f32) -> Result<()>
+```
+
+Sends the client a simulation time multiplier. Send 1.0 to restore normal time.
+Flight speed is a separate floating-point player ability.
+
+- Parameters:
+    - scale : `f32`
+- Return type: `Result<()>`
+- Slots: [`player_send_time_scale`](../cpp/player.md#player_send_time_scale)
+
 ### `Player::disconnect` {#Player.disconnect}
 
 ```rust
 pub fn disconnect(&self, reason: &str) -> Result<()>
 ```
+
+Disconnects the player with the supplied reason.
 
 - Parameters:
     - reason : `&str`
@@ -316,16 +375,15 @@ pub fn disconnect(&self, reason: &str) -> Result<()>
 pub fn execute_command(&self, cmd: &str) -> Result<String>
 ```
 
-Runs `cmd` as this player and returns what it printed. Server thread only.
+Runs `cmd` with this player's permissions and returns the command output. Server thread only.
 
-The player is the origin of the command: `@s` is the player, relative coordinates are
-the player's position, and the permission level the engine sees is the player's own,
-where [`Host::execute_command`](host.md#Host.execute_command) runs at the console's.
-`cmd` is the command without the slash; one leading slash is accepted and dropped.
+`@s` selects the player and relative coordinates use the player's position. One leading
+slash is accepted. LeviLamina executes this call directly through its command registrar.
+The `ExecutingCommandEvent` and `ExecutedCommandEvent` listeners observe player input
+through the server command dispatcher. They do not receive calls to this method.
 
-The `Err` cases are told apart by their message: the host is too old to have the slot,
-the player is offline or the level is not ready so nothing ran, and the command itself
-failed, where the message carries the engine's output.
+Returns an error if the host lacks the operation, the player or level is unavailable,
+or the command fails. Command failures include the output returned by the engine.
 
 - Parameters:
     - cmd : `&str`
@@ -337,6 +395,8 @@ failed, where the message carries the engine's output.
 ```rust
 pub fn set_gamemode(&self, mode: GameMode) -> Result<()>
 ```
+
+Sets the player game mode.
 
 - Parameters:
     - mode : `GameMode`
@@ -416,6 +476,8 @@ bits.
 pub fn can_use_ability(&self, ability: Ability) -> Result<bool>
 ```
 
+Returns whether the player is currently permitted to use the given ability.
+
 - Parameters:
     - ability : `Ability`
 - Return type: `Result<bool>`
@@ -426,6 +488,8 @@ pub fn can_use_ability(&self, ability: Ability) -> Result<bool>
 ```rust
 pub fn set_permission_level(&self, level: PlayerPermission) -> Result<()>
 ```
+
+Sets the player permission level.
 
 - Parameters:
     - level : `PlayerPermission`
@@ -477,6 +541,8 @@ Feeds the player the food value of an item, given as item SNBT.
 pub fn set_selected_slot(&self, slot: i32) -> Result<()>
 ```
 
+Selects a hotbar slot by its zero-based index.
+
 - Parameters:
     - slot : `i32`
 - Return type: `Result<()>`
@@ -488,6 +554,8 @@ pub fn set_selected_slot(&self, slot: i32) -> Result<()>
 pub fn give_item(&self, item: &ItemStack) -> Result<()>
 ```
 
+Gives the player a copy of the item snapshot.
+
 - Parameters:
     - item : `&ItemStack`
 - Return type: `Result<()>`
@@ -498,6 +566,8 @@ pub fn give_item(&self, item: &ItemStack) -> Result<()>
 ```rust
 pub fn set_spawn_point(&self, dim: i32, x: i32, y: i32, z: i32) -> Result<()>
 ```
+
+Sets the player respawn point in the specified dimension.
 
 - Parameters:
     - dim : `i32`
@@ -513,6 +583,8 @@ pub fn set_spawn_point(&self, dim: i32, x: i32, y: i32, z: i32) -> Result<()>
 pub fn add_experience(&self, xp: i32) -> Result<()>
 ```
 
+Adds the specified amount of experience points.
+
 - Parameters:
     - xp : `i32`
 - Return type: `Result<()>`
@@ -523,6 +595,8 @@ pub fn add_experience(&self, xp: i32) -> Result<()>
 ```rust
 pub fn add_levels(&self, levels: i32) -> Result<()>
 ```
+
+Adds the specified number of experience levels.
 
 - Parameters:
     - levels : `i32`
@@ -535,6 +609,8 @@ pub fn add_levels(&self, levels: i32) -> Result<()>
 pub fn set_chunk_radius(&self, radius: i32) -> Result<()>
 ```
 
+Sets the chunk-view radius requested for this player.
+
 - Parameters:
     - radius : `i32`
 - Return type: `Result<()>`
@@ -545,6 +621,8 @@ pub fn set_chunk_radius(&self, radius: i32) -> Result<()>
 ```rust
 pub fn set_enchantment_seed(&self, seed: i32) -> Result<()>
 ```
+
+Sets the seed used for this player's enchantment offers.
 
 - Parameters:
     - seed : `i32`
@@ -557,6 +635,8 @@ pub fn set_enchantment_seed(&self, seed: i32) -> Result<()>
 pub fn play_emote(&self, piece_id: &str) -> Result<()>
 ```
 
+Plays the emote identified by its animation piece ID.
+
 - Parameters:
     - piece_id : `&str`
 - Return type: `Result<()>`
@@ -568,6 +648,8 @@ pub fn play_emote(&self, piece_id: &str) -> Result<()>
 pub fn resend_all_chunks(&self) -> Result<()>
 ```
 
+Requests that the client receive its visible chunks again.
+
 - Return type: `Result<()>`
 - Slots: [`player_action`](../cpp/player.md#player_action)
 
@@ -577,6 +659,8 @@ pub fn resend_all_chunks(&self) -> Result<()>
 pub fn open_inventory(&self) -> Result<()>
 ```
 
+Opens the player inventory on the client.
+
 - Return type: `Result<()>`
 - Slots: [`player_action`](../cpp/player.md#player_action)
 
@@ -585,6 +669,8 @@ pub fn open_inventory(&self) -> Result<()>
 ```rust
 pub fn start_riding(&self, vehicle: Entity) -> Result<()>
 ```
+
+Mounts the player on the specified vehicle entity.
 
 - Parameters:
     - vehicle : `Entity`
@@ -597,6 +683,8 @@ pub fn start_riding(&self, vehicle: Entity) -> Result<()>
 pub fn stop_riding(&self) -> Result<()>
 ```
 
+Dismounts the player from the current vehicle.
+
 - Return type: `Result<()>`
 - Slots: [`player_action`](../cpp/player.md#player_action)
 
@@ -605,6 +693,8 @@ pub fn stop_riding(&self) -> Result<()>
 ```rust
 pub fn attack(&self, target: Entity) -> Result<()>
 ```
+
+Makes the player attack the target entity.
 
 - Parameters:
     - target : `Entity`
@@ -617,6 +707,8 @@ pub fn attack(&self, target: Entity) -> Result<()>
 pub fn interact(&self, target: Entity) -> Result<()>
 ```
 
+Makes the player interact with the target entity.
+
 - Parameters:
     - target : `Entity`
 - Return type: `Result<()>`
@@ -627,6 +719,8 @@ pub fn interact(&self, target: Entity) -> Result<()>
 ```rust
 pub fn drop_item(&self, item: &ItemStack, random: bool) -> Result<()>
 ```
+
+Drops the item snapshot, optionally using the engine's randomized drop behavior.
 
 - Parameters:
     - item : `&ItemStack`
@@ -655,6 +749,8 @@ A per-player sidebar. `lines` runs from top to bottom.
 pub fn clear_sidebar(&self, objective: &str) -> Result<()>
 ```
 
+Clears this player's sidebar for the named objective.
+
 - Parameters:
     - objective : `&str`
 - Return type: `Result<()>`
@@ -665,6 +761,10 @@ pub fn clear_sidebar(&self, objective: &str) -> Result<()>
 ```rust
 pub fn send_message(&self, msg: &str) -> Result<()>
 ```
+
+Sends `msg` to the player using the default text packet type.
+
+Returns an error if the player is offline or the host cannot send the message.
 
 - Parameters:
     - msg : `&str`
@@ -714,6 +814,8 @@ part, a combination the host refuses outright.
 pub fn set_title(&self, text: &str) -> Result<()>
 ```
 
+Sets the player's main title, reusing the client's current title timings.
+
 - Parameters:
     - text : `&str`
 - Return type: `Result<()>`
@@ -724,6 +826,8 @@ pub fn set_title(&self, text: &str) -> Result<()>
 ```rust
 pub fn set_subtitle(&self, text: &str) -> Result<()>
 ```
+
+Sets the player's subtitle, reusing the client's current title timings.
 
 - Parameters:
     - text : `&str`
@@ -736,6 +840,8 @@ pub fn set_subtitle(&self, text: &str) -> Result<()>
 pub fn set_actionbar(&self, text: &str) -> Result<()>
 ```
 
+Sets the player's action-bar text, reusing the client's current title timings.
+
 - Parameters:
     - text : `&str`
 - Return type: `Result<()>`
@@ -746,6 +852,8 @@ pub fn set_actionbar(&self, text: &str) -> Result<()>
 ```rust
 pub fn clear_title(&self) -> Result<()>
 ```
+
+Clears the player's current title and subtitle.
 
 - Return type: `Result<()>`
 - Slots: [`player_send_title`](../cpp/player.md#player_send_title)
@@ -795,6 +903,8 @@ is preferred wherever one exists.
 pub fn inventory(&self) -> Container
 ```
 
+Returns a handle to the player's main inventory.
+
 - Return type: `Container`
 
 ### `Player::ender_chest` {#Player.ender_chest}
@@ -802,6 +912,8 @@ pub fn inventory(&self) -> Container
 ```rust
 pub fn ender_chest(&self) -> Container
 ```
+
+Returns a handle to the player's ender chest storage.
 
 - Return type: `Container`
 
@@ -811,6 +923,8 @@ pub fn ender_chest(&self) -> Container
 pub fn armor(&self) -> Container
 ```
 
+Returns a handle to the player's armor slots.
+
 - Return type: `Container`
 
 ### `Player::offhand_container` {#Player.offhand_container}
@@ -818,6 +932,8 @@ pub fn armor(&self) -> Container
 ```rust
 pub fn offhand_container(&self) -> Container
 ```
+
+Returns a handle to the player's one-slot off-hand container.
 
 - Return type: `Container`
 
@@ -843,6 +959,19 @@ keeps showing the old item.
 - Parameters:
     - item : `&ItemStack`
 - Return type: `Result<()>`
+
+### `Player::display_selected_item_nbt` {#Player.display_selected_item_nbt}
+
+```rust
+pub fn display_selected_item_nbt(&self, path: &[NbtPathPart<'_>]) -> Result<String>
+```
+
+Formats the selected inventory item's saved NBT for chat, preserving the original tag types.
+
+- Parameters:
+    - path : `&[NbtPathPart<'_>]`
+- Return type: `Result<String>`
+- Slots: [`player_resolve`](../cpp/player.md#player_resolve)
 
 ### `Player::carried_item` {#Player.carried_item}
 
@@ -874,11 +1003,45 @@ One inventory slot.
 pub fn set_item(&self, slot: i32, item: &ItemStack) -> Result<()>
 ```
 
+Replaces one inventory slot with `item`.
+
+Call [`Container::refresh`](container.md#Container.refresh) after writing if the client must immediately see the change.
+
 - Parameters:
     - slot : `i32`
     - item : `&ItemStack`
 - Return type: `Result<()>`
 - Slots: [`player_set_item`](../cpp/player.md#player_set_item)
+
+### `Player::swap_inventory_slots` {#Player.swap_inventory_slots}
+
+```rust
+pub fn swap_inventory_slots(&self, from: i32, to: i32) -> Result<()>
+```
+
+Exchanges two main inventory slots on the server. Call [`Container::refresh`](container.md#Container.refresh) to update the client.
+Identical slot indices succeed. An invalid slot or a client-side player returns an error.
+
+- Parameters:
+    - from : `i32`
+    - to : `i32`
+- Return type: `Result<()>`
+- Slots: [`player_action`](../cpp/player.md#player_action)
+
+### `Player::request_inventory_swap` {#Player.request_inventory_swap}
+
+```rust
+pub fn request_inventory_swap(&self, from: i32, to: i32) -> Result<()>
+```
+
+Sends a normal two-slot swap transaction for the local player on a client host.
+Equal items need no packet. A dedicated host, a different player or an invalid slot returns an error.
+
+- Parameters:
+    - from : `i32`
+    - to : `i32`
+- Return type: `Result<()>`
+- Slots: [`player_action`](../cpp/player.md#player_action)
 
 ### `Player::equipment` {#Player.equipment}
 
@@ -886,7 +1049,7 @@ pub fn set_item(&self, slot: i32, item: &ItemStack) -> Result<()>
 pub fn equipment(&self) -> Result<Vec<(i32, ItemStack)>>
 ```
 
-The full equipment set. For the `slot` numbering see [`crate::types::EquipSlot`](types.md#EquipSlot).
+The full equipment set. For the `slot` numbering see [`crate::data::types::EquipSlot`](types.md#EquipSlot).
 
 - Return type: `Result<Vec<(i32, ItemStack)>>`
 - Slots: [`player_get_equipment`](../cpp/player.md#player_get_equipment)
@@ -909,11 +1072,40 @@ over unchanged and stated rather than guessed at on the caller's behalf
 - Return type: `Result<i32>`
 - Slots: [`player_get_cooldown`](../cpp/player.md#player_get_cooldown)
 
+### `Player::start_using_item` {#Player.start_using_item}
+
+```rust
+pub fn start_using_item(&self, item: &ItemStack, duration_ticks: i32) -> Result<()>
+```
+
+Starts using `item` in the main hand for `duration_ticks` game ticks.
+
+- Parameters:
+    - item : `&ItemStack`
+    - duration_ticks : `i32`
+- Return type: `Result<()>`
+- Slots: [`player_action`](../cpp/player.md#player_action)
+
+### `Player::stop_using_item` {#Player.stop_using_item}
+
+```rust
+pub fn stop_using_item(&self) -> Result<()>
+```
+
+Releases the item the player is currently using.
+
+- Return type: `Result<()>`
+- Slots: [`player_action`](../cpp/player.md#player_action)
+
 ### `Player::start_cooldown` {#Player.start_cooldown}
 
 ```rust
 pub fn start_cooldown(&self, item_name: &str, ticks: i32) -> Result<()>
 ```
+
+Starts an item cooldown for `ticks` game ticks.
+
+Returns an error if the player is offline or the host does not recognize `item_name`.
 
 - Parameters:
     - item_name : `&str`
@@ -976,8 +1168,8 @@ pub fn locale_code(&self) -> Result<String>
 pub fn respawn_pos(&self) -> Result<String>
 ```
 
-`{x,y,z,dim}` as SNBT: where this player would respawn. Never empty -- a player
-with no bed reports the world spawn, and the two cannot be told apart.
+Returns the expected respawn location as SNBT with fields `x`, `y`, `z` and `dim`.
+A player without a personal spawn uses the world spawn. See [`Player::has_respawn_position`](player.md#Player.has_respawn_position).
 
 - Return type: `Result<String>`
 - Slots: [`player_get_str`](../cpp/player.md#player_get_str)
@@ -1230,6 +1422,8 @@ pub fn is_emoting(&self) -> Result<bool>
 pub fn is_in_raid(&self) -> Result<bool>
 ```
 
+Returns whether the player's feet are inside an ongoing village raid in the current dimension.
+
 - Return type: `Result<bool>`
 - Slots: [`player_get_num`](../cpp/player.md#player_get_num)
 
@@ -1250,6 +1444,8 @@ Currently inside the invulnerability frames after taking damage.
 pub fn is_scoping(&self) -> Result<bool>
 ```
 
+Returns whether the active item is using the spyglass animation.
+
 - Return type: `Result<bool>`
 - Slots: [`player_get_num`](../cpp/player.md#player_get_num)
 
@@ -1267,6 +1463,8 @@ pub fn can_sleep(&self) -> Result<bool>
 ```rust
 pub fn has_respawn_position(&self) -> Result<bool>
 ```
+
+Returns whether a personal respawn position is set.
 
 - Return type: `Result<bool>`
 - Slots: [`player_get_num`](../cpp/player.md#player_get_num)
@@ -1408,6 +1606,43 @@ The device model the client reported when it connected.
 - Return type: `Result<String>`
 - Slots: [`player_get_str`](../cpp/player.md#player_get_str)
 
+### `Player::set_view_mode` {#Player.set_view_mode}
+
+```rust
+pub fn set_view_mode(&self, mode: Option<GameMode>) -> Result<()>
+```
+
+Changes only the mode displayed by this client. `None` restores its authoritative mode and abilities.
+
+- Parameters:
+    - mode : `Option<GameMode>`
+- Return type: `Result<()>`
+- Slots: [`player_view_mode`](../cpp/player.md#player_view_mode)
+
+### `Player::sync_abilities` {#Player.sync_abilities}
+
+```rust
+pub fn sync_abilities(&self) -> Result<()>
+```
+
+Sends the current server-side ability layers and permissions to this client.
+
+- Return type: `Result<()>`
+- Slots: [`player_action`](../cpp/player.md#player_action)
+
+### `Player::show_replica` {#Player.show_replica}
+
+```rust
+pub fn show_replica(&self, source: &Player) -> Result<PlayerReplica>
+```
+
+Shows this viewer a client-only copy of `source`, including its skin, equipment and position.
+
+- Parameters:
+    - source : `&Player`
+- Return type: `Result<PlayerReplica>`
+- Slots: [`player_create_replica`](../cpp/player.md#player_create_replica)
+
 ## `PlayerSel` {#PlayerSel}
 
 ```rust
@@ -1434,6 +1669,8 @@ How to point at a player.
 pub fn name(v: impl Into<String>) -> PlayerSel
 ```
 
+Creates a selector by name. Name selectors may match a mutable display name.
+
 - Parameters:
     - v : `impl Into<String>`
 - Return type: `PlayerSel`
@@ -1444,6 +1681,8 @@ pub fn name(v: impl Into<String>) -> PlayerSel
 pub fn xuid(v: impl Into<String>) -> PlayerSel
 ```
 
+Creates a selector by XUID, the preferred key for persistent player identity.
+
 - Parameters:
     - v : `impl Into<String>`
 - Return type: `PlayerSel`
@@ -1453,6 +1692,8 @@ pub fn xuid(v: impl Into<String>) -> PlayerSel
 ```rust
 pub fn uuid(v: impl Into<String>) -> PlayerSel
 ```
+
+Creates a selector by UUID in its canonical string form.
 
 - Parameters:
     - v : `impl Into<String>`
@@ -1473,6 +1714,8 @@ The underlying `kind` value, 0, 1 or 2, aligned with `abi.h`.
 ```rust
 pub fn value(&self) -> &str
 ```
+
+Returns the name, XUID, or UUID stored in this selector.
 
 - Return type: `&str`
 
@@ -1504,10 +1747,15 @@ seeing an inexplicable `false` at the call site.
 
 ```rust
 pub struct PlayerInfo {
+    /// Current display name of the player.
     pub name: String,
+    /// Xbox user identifier; empty on servers where it is unavailable.
     pub xuid: String,
+    /// Engine UUID identifying this player.
     pub uuid: String,
+    /// Current dimension ID, or `None` while the host cannot report it.
     pub dimension: Option<i32>,
+    /// Current world position, or `None` while the host cannot report it.
     pub pos: Option<PositionF64>,
 }
 ```
@@ -1537,12 +1785,38 @@ back to the name and says so, so a caller knows the key is unreliable.
 
 - Return type: `PlayerSel`
 
+## `PlayerReplica` {#PlayerReplica}
+
+```rust
+pub struct PlayerReplica {
+    // private fields
+}
+```
+
+A client-only player model. Dropping the handle removes the replica from the viewer's world.
+
+- Implements: `Drop`
+
+### `PlayerReplica::remove` {#PlayerReplica.remove}
+
+```rust
+pub fn remove(&mut self) -> Result<()>
+```
+
+Removes the replica now. Can be retried when the host reports a failure.
+
+- Return type: `Result<()>`
+- Slots: [`player_remove_replica`](../cpp/player.md#player_remove_replica)
+
 ## `NetworkStatus` {#NetworkStatus}
 
 ```rust
 pub struct NetworkStatus {
+    /// Most recent round-trip latency, in milliseconds.
     pub ping: i32,
+    /// Average round-trip latency, in milliseconds.
     pub avg_ping: i32,
+    /// Maximum round-trip latency, in milliseconds.
     pub max_ping: i32,
     /// Per mille, exactly as the host gives it.
     pub packet_loss: i32,

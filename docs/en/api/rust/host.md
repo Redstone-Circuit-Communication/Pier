@@ -1,4 +1,4 @@
-# levilamina::Host
+# levilamina::runtime::Host
 
 The host and the system themselves: the capabilities that involve no game concept.
 
@@ -23,6 +23,8 @@ The host facade. Zero sized and freely `Copy`.
 pub fn get() -> Host
 ```
 
+Returns a handle to the current host.
+
 - Return type: `Host`
 
 ### `Host::gaming_status` {#Host.gaming_status}
@@ -42,24 +44,28 @@ Which stage the server is in. The ABI marks it thread safe, so any thread may as
 pub fn schedule(&self, f: impl FnOnce() + Send + 'static) -> Result<TaskId>
 ```
 
-Hands a piece of work back to the server thread to run as soon as possible. Thread
-safe.
-
-The closure is boxed and handed to the host, taken back and run inside the callback,
-and freed immediately afterwards. Ownership stays on the mod side throughout, which
-follows contract §3: no ownership crosses the boundary, what is passed is an opaque
-pointer and the host only hands it back unchanged.
-
-It goes through `schedule_for`, which carries a mod handle, and not the ownerless
-`schedule`. A task on the ownerless slot still fires after the mod unloads and jumps
-into an already unmapped code segment. A task with a handle is accounted per mod by the
-host and the whole batch is discarded at unload, with a warning suggesting you cancel
-them yourself. The returned [`TaskId`](root.md#TaskId) works with [`Host::cancel`](host.md#Host.cancel).
+Runs a closure on the host's default game thread, the client thread on a client host.
+The returned ticket can be canceled with [`Host::cancel`](host.md#Host.cancel).
 
 - Parameters:
     - f : `impl FnOnce() + Send + 'static`
 - Return type: `Result<TaskId>`
 - Slots: [`schedule_for`](../cpp/core.md#schedule_for)
+
+### `Host::schedule_on_server` {#Host.schedule_on_server}
+
+```rust
+pub fn schedule_on_server(&self, f: impl FnOnce() + Send + 'static) -> Result<TaskId>
+```
+
+Runs a closure on the current dedicated or integrated server thread. Use this in a
+client key handler to query the authoritative player and execute a command as that player.
+A remote-only client returns an error. A queued task belongs to the current server session.
+
+- Parameters:
+    - f : `impl FnOnce() + Send + 'static`
+- Return type: `Result<TaskId>`
+- Slots: [`schedule_on_server_for`](../cpp/core.md#schedule_on_server_for)
 
 ### `Host::schedule_after` {#Host.schedule_after}
 
@@ -224,16 +230,8 @@ loaded mods and their locations at runtime.
 pub fn protocol_version(&self) -> Result<u32>
 ```
 
-The network protocol version of the server, derived from the running build's
-game version.
-
-**The host fails this on a version it does not know and on any pre-release
-build.** An `Err` means cannot-be-determined, which must stay apart from a
-protocol version of 0 (contract §5.2) — that is why this returns a `Result`.
-
-When it fails, read `Self::game_sem_version` and map it yourself. Do not reach
-for `Self::level_protocol_version`: that is the save's tag, and on any world
-older than the server it is a different number.
+Returns the network protocol reported by the running loader, not the version
+stored in the save. See `Self::level_protocol_version` for the latter.
 
 - Return type: `Result<u32>`
 - Slots: [`server_info_str`](../cpp/server.md#server_info_str)
@@ -258,11 +256,7 @@ such is the bug this pair of accessors was split to prevent.
 pub fn game_sem_version(&self) -> Result<String>
 ```
 
-`"major.minor.patch"` of the running build, from `CurrentGameSemVersion`.
-
-Carry your own version→protocol table off this when `Self::protocol_version`
-does not know a build: a Pier release should not be on the critical path for
-supporting a BDS that shipped yesterday.
+Returns `major.minor.patch` for the running game build.
 
 - Return type: `Result<String>`
 - Slots: [`server_info_str`](../cpp/server.md#server_info_str)
@@ -300,11 +294,24 @@ The name of the loaded world.
 - Return type: `Result<String>`
 - Slots: [`server_info_str`](../cpp/server.md#server_info_str)
 
+### `Host::server_tick` {#Host.server_tick}
+
+```rust
+pub fn server_tick(&self) -> Result<u64>
+```
+
+Reads the authoritative server tick ID used for player interactions and HUD updates.
+
+- Return type: `Result<u64>`
+- Slots: [`server_info_str`](../cpp/server.md#server_info_str)
+
 ### `Host::is_hardcore` {#Host.is_hardcore}
 
 ```rust
 pub fn is_hardcore(&self) -> Result<bool>
 ```
+
+Returns whether the current world uses hardcore rules.
 
 - Return type: `Result<bool>`
 - Slots: [`server_info_str`](../cpp/server.md#server_info_str)
@@ -326,6 +333,8 @@ How many times the world has been opened.
 pub fn education_features_enabled(&self) -> Result<bool>
 ```
 
+Returns whether education edition features are enabled.
+
 - Return type: `Result<bool>`
 - Slots: [`server_info_str`](../cpp/server.md#server_info_str)
 
@@ -343,16 +352,20 @@ The BDS version string, from `Common::getGameVersionString`.
 ### `Host::packets` {#Host.packets}
 
 ```rust
-pub fn packets(&self) -> crate::packet::Packets
+pub fn packets(&self) -> crate::plugin::packet::Packets
 ```
 
-- Return type: `crate::packet::Packets`
+Returns the packet hook registry for this host.
+
+- Return type: `crate::plugin::packet::Packets`
 
 ### `Host::current_tick` {#Host.current_tick}
 
 ```rust
 pub fn current_tick(&self) -> Option<u64>
 ```
+
+Returns the current server tick when the host can report it.
 
 - Return type: `Option<u64>`
 - Slots: [`get_current_tick`](../cpp/server.md#get_current_tick)
@@ -362,6 +375,8 @@ pub fn current_tick(&self) -> Option<u64>
 ```rust
 pub fn player_count(&self) -> Option<i32>
 ```
+
+Returns the online player count when the host can report it.
 
 - Return type: `Option<i32>`
 - Slots: [`get_player_count`](../cpp/server.md#get_player_count)
@@ -432,6 +447,8 @@ Whether this host runs under Wine, and `false` when the host cannot tell.
 pub fn os_name(&self) -> Result<String>
 ```
 
+Returns the operating-system name reported by the host.
+
 - Return type: `Result<String>`
 - Slots: [`sys_info_str`](../cpp/server.md#sys_info_str)
 
@@ -452,16 +469,20 @@ The operating system version string.
 pub fn locale(&self) -> Result<String>
 ```
 
+Returns the server locale identifier, when available.
+
 - Return type: `Result<String>`
 - Slots: [`sys_info_str`](../cpp/server.md#sys_info_str)
 
 ### `Host::local_time` {#Host.local_time}
 
 ```rust
-pub fn local_time(&self) -> Result<crate::types::LocalTime>
+pub fn local_time(&self) -> Result<crate::data::types::LocalTime>
 ```
 
-- Return type: `Result<crate::types::LocalTime>`
+Returns the host local date and time.
+
+- Return type: `Result<crate::data::types::LocalTime>`
 - Slots: [`sys_info_str`](../cpp/server.md#sys_info_str)
 
 ### `Host::world` {#Host.world}
@@ -493,9 +514,13 @@ Server runtime control: freezing ticks, warping them, and performance sampling.
 
 ```rust
 pub enum GamingStatus {
+        /// The host has not entered a more specific gameplay state.
         Default,
+        /// The world is starting.
         Starting,
+        /// The world is running.
         Running,
+        /// The world is stopping.
         Stopping,
         /// The host reported a value this side does not recognize. This is not an error, since
         /// the host may be newer than the mod (contract §2.2). `Unknown(i32)` is used rather than
@@ -508,3 +533,20 @@ pub enum GamingStatus {
 The run stage of the server, mirroring `ll::GamingStatus`.
 
 - Implements: `Debug`, `Clone`, `Copy`, `PartialEq`, `Eq`, `From`
+
+## `LoadedMod` {#LoadedMod}
+
+```rust
+pub struct LoadedMod {
+    /// The mod's name from its manifest.
+    pub name: String,
+    /// The mod's version string.
+    pub version: String,
+    /// The mod's installation directory (e.g., "C:\BDS\mods\mod_name").
+    pub dir: String,
+}
+```
+
+Information about a loaded Pier mod.
+
+- Implements: `Debug`, `Clone`, `PartialEq`, `Eq`

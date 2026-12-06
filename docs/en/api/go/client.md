@@ -1427,6 +1427,24 @@ abi.h names each argument; an unused one is ignored.
 - Return type: `error`
 - Slots: [`client_action`](../cpp/client.md#client_action)
 
+### `ClientSendCommand` {#ClientSendCommand}
+
+```go
+func ClientSendCommand(sarg string, a, b, c float64) error
+```
+
+ClientSendCommand runs `PIER_CACT_SEND_COMMAND`: sarg: command requested by the local player.
+
+abi.h names each argument; an unused one is ignored.
+
+- Parameters:
+    - sarg : `string`
+    - a : `float64`
+    - b : `float64`
+    - c : `float64`
+- Return type: `error`
+- Slots: [`client_action`](../cpp/client.md#client_action)
+
 ## `KeyBinding` {#KeyBinding}
 
 ```go
@@ -1594,3 +1612,4 @@ IsZero reports whether the handle names nothing.
 | <span id="CActOpenContentLogHistory"></span>`CActOpenContentLogHistory` | `22` | CActOpenContentLogHistory is `PIER_CACT_OPEN_CONTENT_LOG_HISTORY`: `IClientInstance::openContentLogHistory` |
 | <span id="CActSetClipboard"></span>`CActSetClipboard` | `23` | CActSetClipboard is `PIER_CACT_SET_CLIPBOARD`: sarg: text, empty allowed. `AppPlatform::setClipboard` |
 | <span id="CActNavigateHowToPlay"></span>`CActNavigateHowToPlay` | `24` | CActNavigateHowToPlay is `PIER_CACT_NAVIGATE_HOW_TO_PLAY`: sarg: the topic, empty allowed. `IClientInstance::navigateToHowToPlayScreen` |
+| <span id="CActSendCommand"></span>`CActSendCommand` | `25` | CActSendCommand is `PIER_CACT_SEND_COMMAND`: sarg: command requested by the local player. |

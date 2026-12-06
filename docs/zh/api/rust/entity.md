@@ -1,4 +1,4 @@
-# levilamina::entity · 实体
+# levilamina::game::entity · 实体
 
 实体：所有用 `ActorUniqueID` 指定的东西，玩家也包括在内。
 
@@ -20,11 +20,25 @@ pub struct Entity(/* private */);
 
 - 实现的 trait：`Debug`、`Clone`、`Copy`、`PartialEq`、`Eq`、`Hash`、`PartialOrd`、`Ord`、`Display`
 
+### `Entity::display_nbt` {#Entity.display_nbt}
+
+```rust
+pub fn display_nbt(&self, path: &[NbtPathPart<'_>]) -> Result<String>
+```
+
+按聊天栏样式显示实体的存档 NBT。传入 `&[]` 显示整个标签。
+
+- 参数：
+    - path : `&[NbtPathPart<'_>]`
+- 返回值类型：`Result<String>`
+
 ### `Entity::from_id` {#Entity.from_id}
 
 ```rust
 pub fn from_id(id: i64) -> Entity
 ```
+
+按运行时实体 ID 创建句柄，创建时不检查该实体是否已加载。
 
 - 参数：
     - id : `i64`
@@ -35,6 +49,8 @@ pub fn from_id(id: i64) -> Entity
 ```rust
 pub fn id(&self) -> i64
 ```
+
+返回运行时实体 ID。
 
 - 返回值类型：`i64`
 
@@ -71,6 +87,8 @@ pub fn exists(&self) -> bool
 ```rust
 pub fn snapshot(&self) -> Result<NbtValue>
 ```
+
+以 NBT 复合标签读取实体当前的存档数据。
 
 - 返回值类型：`Result<NbtValue>`
 - 对应槽位：[`actor_snapshot`](../cpp/entity.md#actor_snapshot)
@@ -118,6 +136,8 @@ pub fn pos(&self) -> Result<PositionF64>
 pub fn feet_pos(&self) -> Result<PositionF64>
 ```
 
+返回实体脚部的世界坐标。
+
 - 返回值类型：`Result<PositionF64>`
 - 对应槽位：[`actor_get_num`](../cpp/entity.md#actor_get_num)
 
@@ -127,6 +147,8 @@ pub fn feet_pos(&self) -> Result<PositionF64>
 pub fn head_pos(&self) -> Result<PositionF64>
 ```
 
+返回实体头部的世界坐标。
+
 - 返回值类型：`Result<PositionF64>`
 - 对应槽位：[`actor_get_num`](../cpp/entity.md#actor_get_num)
 
@@ -135,6 +157,8 @@ pub fn head_pos(&self) -> Result<PositionF64>
 ```rust
 pub fn velocity(&self) -> Result<PositionF64>
 ```
+
+以 `(x, y, z)` 分量返回实体速度。
 
 - 返回值类型：`Result<PositionF64>`
 - 对应槽位：[`actor_get_num`](../cpp/entity.md#actor_get_num)
@@ -184,6 +208,8 @@ pub fn act(&self, action: i32, sarg: &str, a: f64, b: f64, c: f64) -> Result<Str
 pub fn kill(&self) -> Result<()>
 ```
 
+杀死此实体。
+
 - 返回值类型：`Result<()>`
 - 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
 
@@ -192,6 +218,8 @@ pub fn kill(&self) -> Result<()>
 ```rust
 pub fn despawn(&self) -> Result<()>
 ```
+
+直接移除此实体，跳过击杀操作。
 
 - 返回值类型：`Result<()>`
 - 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
@@ -202,6 +230,8 @@ pub fn despawn(&self) -> Result<()>
 pub fn clear_effects(&self) -> Result<()>
 ```
 
+移除此实体的所有状态效果。
+
 - 返回值类型：`Result<()>`
 - 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
 
@@ -210,6 +240,8 @@ pub fn clear_effects(&self) -> Result<()>
 ```rust
 pub fn stop_fire(&self) -> Result<()>
 ```
+
+熄灭此实体身上的火。
 
 - 返回值类型：`Result<()>`
 - 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
@@ -220,6 +252,8 @@ pub fn stop_fire(&self) -> Result<()>
 pub fn remove_all_passengers(&self) -> Result<()>
 ```
 
+让骑乘此实体的所有乘客下车。
+
 - 返回值类型：`Result<()>`
 - 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
 
@@ -228,6 +262,8 @@ pub fn remove_all_passengers(&self) -> Result<()>
 ```rust
 pub fn heal(&self, amount: f64) -> Result<()>
 ```
+
+恢复指定数量的生命值。
 
 - 参数：
     - amount : `f64`
@@ -240,6 +276,8 @@ pub fn heal(&self, amount: f64) -> Result<()>
 pub fn hurt(&self, amount: f64) -> Result<()>
 ```
 
+造成指定数值的普通伤害。
+
 - 参数：
     - amount : `f64`
 - 返回值类型：`Result<()>`
@@ -251,6 +289,8 @@ pub fn hurt(&self, amount: f64) -> Result<()>
 pub fn burn(&self, damage: f64) -> Result<()>
 ```
 
+造成火焰伤害，不设置燃烧时长。
+
 - 参数：
     - damage : `f64`
 - 返回值类型：`Result<()>`
@@ -261,6 +301,8 @@ pub fn burn(&self, damage: f64) -> Result<()>
 ```rust
 pub fn set_on_fire(&self, seconds: i32) -> Result<()>
 ```
+
+按秒设置实体的燃烧时长。
 
 - 参数：
     - seconds : `i32`
@@ -304,6 +346,8 @@ pub fn teleport_to(&self, dim: i32, x: f64, y: f64, z: f64) -> Result<()>
 pub fn set_rotation(&self, pitch: f64, yaw: f64) -> Result<()>
 ```
 
+通过俯仰角和偏航角设置实体朝向。
+
 - 参数：
     - pitch : `f64`
     - yaw : `f64`
@@ -338,6 +382,8 @@ pub fn owner_id(&self) -> Result<i64>
 pub fn set_sitting(&self, sitting: bool) -> Result<()>
 ```
 
+设置实体是否坐下。
+
 - 参数：
     - sitting : `bool`
 - 返回值类型：`Result<()>`
@@ -360,14 +406,14 @@ pub fn start_riding(&self, vehicle: &Entity, force: bool) -> Result<()>
 ### `Entity::attribute_info` {#Entity.attribute_info}
 
 ```rust
-pub fn attribute_info(&self, name: &str) -> Result<crate::types::AttributeValue>
+pub fn attribute_info(&self, name: &str) -> Result<crate::data::types::AttributeValue>
 ```
 
 按名字（例如 `"minecraft:health"` 或 `"minecraft:movement"`）读取一个属性的当前值、最小值、最大值和默认值。
 
 - 参数：
     - name : `&str`
-- 返回值类型：`Result<crate::types::AttributeValue>`
+- 返回值类型：`Result<crate::data::types::AttributeValue>`
 - 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::set_attribute` {#Entity.set_attribute}
@@ -375,6 +421,8 @@ pub fn attribute_info(&self, name: &str) -> Result<crate::types::AttributeValue>
 ```rust
 pub fn set_attribute(&self, name: &str, value: f32) -> Result<()>
 ```
+
+设置指定属性的当前值，例如 `minecraft:health`。
 
 - 参数：
     - name : `&str`
@@ -388,6 +436,8 @@ pub fn set_attribute(&self, name: &str, value: f32) -> Result<()>
 pub fn set_attribute_max(&self, name: &str, value: f32) -> Result<()>
 ```
 
+设置指定属性的最大值。
+
 - 参数：
     - name : `&str`
     - value : `f32`
@@ -399,6 +449,8 @@ pub fn set_attribute_max(&self, name: &str, value: f32) -> Result<()>
 ```rust
 pub fn set_attribute_default(&self, name: &str, value: f32) -> Result<()>
 ```
+
+设置指定属性的默认值。
 
 - 参数：
     - name : `&str`
@@ -423,6 +475,8 @@ pub fn attribute_names(&self) -> Result<Vec<String>>
 pub fn set_velocity(&self, x: f64, y: f64, z: f64) -> Result<()>
 ```
 
+使用给定的 `(x, y, z)` 分量替换实体速度。
+
 - 参数：
     - x : `f64`
     - y : `f64`
@@ -435,6 +489,8 @@ pub fn set_velocity(&self, x: f64, y: f64, z: f64) -> Result<()>
 ```rust
 pub fn apply_impulse(&self, x: f64, y: f64, z: f64) -> Result<()>
 ```
+
+按给定的 `(x, y, z)` 分量向实体施加冲量。
 
 - 参数：
     - x : `f64`
@@ -449,6 +505,8 @@ pub fn apply_impulse(&self, x: f64, y: f64, z: f64) -> Result<()>
 pub fn set_name_tag(&self, name: &str) -> Result<()>
 ```
 
+设置实体上方显示的名称。
+
 - 参数：
     - name : `&str`
 - 返回值类型：`Result<()>`
@@ -459,6 +517,8 @@ pub fn set_name_tag(&self, name: &str) -> Result<()>
 ```rust
 pub fn set_name_tag_visible(&self, on: bool) -> Result<()>
 ```
+
+显示或隐藏实体上方的名称标签。
 
 - 参数：
     - on : `bool`
@@ -471,6 +531,8 @@ pub fn set_name_tag_visible(&self, on: bool) -> Result<()>
 pub fn set_score_tag(&self, text: &str) -> Result<()>
 ```
 
+设置实体名称下方的计分文本。实体没有计分字段时返回错误。
+
 - 参数：
     - text : `&str`
 - 返回值类型：`Result<()>`
@@ -481,6 +543,8 @@ pub fn set_score_tag(&self, text: &str) -> Result<()>
 ```rust
 pub fn add_tag(&self, tag: &str) -> Result<bool>
 ```
+
+添加标签，并返回标签集合是否发生变化。
 
 - 参数：
     - tag : `&str`
@@ -493,6 +557,8 @@ pub fn add_tag(&self, tag: &str) -> Result<bool>
 pub fn remove_tag(&self, tag: &str) -> Result<bool>
 ```
 
+移除标签，并返回标签集合是否发生变化。
+
 - 参数：
     - tag : `&str`
 - 返回值类型：`Result<bool>`
@@ -503,6 +569,8 @@ pub fn remove_tag(&self, tag: &str) -> Result<bool>
 ```rust
 pub fn has_tag(&self, tag: &str) -> Result<bool>
 ```
+
+判断实体当前是否具有指定标签。
 
 - 参数：
     - tag : `&str`
@@ -537,6 +605,8 @@ pub fn add_effect(
 pub fn remove_effect(&self, effect: &str) -> Result<()>
 ```
 
+移除实体身上指定的状态效果。
+
 - 参数：
     - effect : `&str`
 - 返回值类型：`Result<()>`
@@ -561,6 +631,8 @@ pub fn attribute(&self, name: &str) -> Result<f64>
 pub fn set_variant(&self, v: i32) -> Result<()>
 ```
 
+设置此实体类型使用的变种值。
+
 - 参数：
     - v : `i32`
 - 返回值类型：`Result<()>`
@@ -571,6 +643,8 @@ pub fn set_variant(&self, v: i32) -> Result<()>
 ```rust
 pub fn set_mark_variant(&self, v: i32) -> Result<()>
 ```
+
+设置此实体类型使用的花纹变种值。
 
 - 参数：
     - v : `i32`
@@ -583,6 +657,8 @@ pub fn set_mark_variant(&self, v: i32) -> Result<()>
 pub fn set_persistent(&self) -> Result<()>
 ```
 
+将实体标为持久存在，使其免于常规自然消失。
+
 - 返回值类型：`Result<()>`
 - 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
 
@@ -591,6 +667,8 @@ pub fn set_persistent(&self) -> Result<()>
 ```rust
 pub fn set_invisible(&self, on: bool) -> Result<()>
 ```
+
+设置实体是否隐形。
 
 - 参数：
     - on : `bool`
@@ -603,6 +681,8 @@ pub fn set_invisible(&self, on: bool) -> Result<()>
 pub fn set_sneaking(&self, on: bool) -> Result<()>
 ```
 
+设置实体是否潜行。
+
 - 参数：
     - on : `bool`
 - 返回值类型：`Result<()>`
@@ -613,6 +693,8 @@ pub fn set_sneaking(&self, on: bool) -> Result<()>
 ```rust
 pub fn set_skin_id(&self, id: i32) -> Result<()>
 ```
+
+设置实体元数据中的数值皮肤 ID。
 
 - 参数：
     - id : `i32`
@@ -625,6 +707,8 @@ pub fn set_skin_id(&self, id: i32) -> Result<()>
 pub fn set_strength(&self, v: i32) -> Result<()>
 ```
 
+设置此实体类型使用的力量值。
+
 - 参数：
     - v : `i32`
 - 返回值类型：`Result<()>`
@@ -635,6 +719,8 @@ pub fn set_strength(&self, v: i32) -> Result<()>
 ```rust
 pub fn set_target(&self, target: Entity) -> Result<()>
 ```
+
+设置此实体的当前目标。
 
 - 参数：
     - target : `Entity`
@@ -647,6 +733,8 @@ pub fn set_target(&self, target: Entity) -> Result<()>
 pub fn set_owner(&self, owner: Entity) -> Result<()>
 ```
 
+设置拥有此实体的实体。
+
 - 参数：
     - owner : `Entity`
 - 返回值类型：`Result<()>`
@@ -658,6 +746,8 @@ pub fn set_owner(&self, owner: Entity) -> Result<()>
 pub fn set_leash_holder(&self, holder: Entity) -> Result<()>
 ```
 
+设置牵引此实体的拴绳持有者。
+
 - 参数：
     - holder : `Entity`
 - 返回值类型：`Result<()>`
@@ -668,6 +758,8 @@ pub fn set_leash_holder(&self, holder: Entity) -> Result<()>
 ```rust
 pub fn execute_event(&self, event: &str) -> Result<()>
 ```
+
+运行实体类型定义的指定名称的实体事件。
 
 - 参数：
     - event : `&str`
@@ -700,7 +792,7 @@ pub fn name_tag(&self) -> Result<String>
 pub fn score_tag(&self) -> Result<String>
 ```
 
-名字下方的那一行。
+读取名称下方的计分文本。实体没有计分字段时返回错误。
 
 - 返回值类型：`Result<String>`
 - 对应槽位：[`actor_get_str`](../cpp/entity.md#actor_get_str)
@@ -934,6 +1026,8 @@ pub fn is_invulnerable(&self) -> Result<bool>
 pub fn is_frozen(&self) -> Result<bool>
 ```
 
+返回实体在细雪中的冻结程度是否已达到上限。
+
 - 返回值类型：`Result<bool>`
 - 对应槽位：[`actor_get_num`](../cpp/entity.md#actor_get_num)
 
@@ -1078,6 +1172,17 @@ pub fn entity_type(&self) -> Result<i32>
 - 返回值类型：`Result<i32>`
 - 对应槽位：[`actor_get_num`](../cpp/entity.md#actor_get_num)
 
+### `Entity::is_surface_mob` {#Entity.is_surface_mob}
+
+```rust
+pub fn is_surface_mob(&self) -> Result<bool>
+```
+
+刷怪器是否将该实体归为地表生物。
+
+- 返回值类型：`Result<bool>`
+- 对应槽位：[`actor_get_num`](../cpp/entity.md#actor_get_num)
+
 ### `Entity::can_fly` {#Entity.can_fly}
 
 ```rust
@@ -1122,6 +1227,8 @@ pub fn vehicle(&self) -> Result<Option<Entity>>
 pub fn first_passenger(&self) -> Result<Option<Entity>>
 ```
 
+返回引擎报告的第一名乘客。没有乘客时返回 `None`。
+
 - 返回值类型：`Result<Option<Entity>>`
 - 对应槽位：[`actor_get_first_passenger`](../cpp/entity.md#actor_get_first_passenger)
 
@@ -1131,6 +1238,8 @@ pub fn first_passenger(&self) -> Result<Option<Entity>>
 pub fn owner(&self) -> Result<Option<Entity>>
 ```
 
+返回实体的所有者。宿主报告没有所有者时返回 `None`。
+
 - 返回值类型：`Result<Option<Entity>>`
 - 对应槽位：[`actor_get_owner`](../cpp/entity.md#actor_get_owner)
 
@@ -1139,6 +1248,8 @@ pub fn owner(&self) -> Result<Option<Entity>>
 ```rust
 pub fn target(&self) -> Result<Option<Entity>>
 ```
+
+返回实体的当前攻击目标。没有目标时返回 `None`。
 
 - 返回值类型：`Result<Option<Entity>>`
 - 对应槽位：[`actor_get_target`](../cpp/entity.md#actor_get_target)
@@ -1189,6 +1300,8 @@ pub fn clone_at(&self, dim: i32, x: f64, y: f64, z: f64) -> Result<Entity>
 pub fn equipped_item(&self, slot: EquipSlot) -> Result<ItemStack>
 ```
 
+读取 `slot` 中装备的物品。空槽返回空气物品。
+
 - 参数：
     - slot : `EquipSlot`
 - 返回值类型：`Result<ItemStack>`
@@ -1199,6 +1312,8 @@ pub fn equipped_item(&self, slot: EquipSlot) -> Result<ItemStack>
 ```rust
 pub fn set_equipped_item(&self, slot: EquipSlot, item: &ItemStack) -> Result<()>
 ```
+
+替换 `slot` 中装备的物品。实体已消失或物品数据被拒绝时返回错误。
 
 - 参数：
     - slot : `EquipSlot`
@@ -1238,6 +1353,8 @@ pub fn status_flag(&self, flag_index: i32) -> Result<bool>
 pub fn set_status_flag(&self, flag_index: i32, value: bool) -> Result<()>
 ```
 
+按数值索引设置 `ActorFlags` 中的一位。标志未知、只读或实体已消失时，宿主会拒绝写入。
+
 - 参数：
     - flag_index : `i32`
     - value : `bool`
@@ -1255,14 +1372,14 @@ pub fn trace_ray(
     ) -> Result<RayHit>
 ```
 
-沿着这个实体的视线发射一条射线，以精确坐标报告命中点。
+沿实体视线投射射线。命中时返回精确坐标以及实体 ID 或方块坐标、面和名称；未命中返回 `RayHit::None`。
 
 - 参数：
     - max_dist : `f32`
     - include_actors : `bool`
     - include_blocks : `bool`
 - 返回值类型：`Result<RayHit>`
-- 对应槽位：[`actor_trace_ray`](../cpp/entity.md#actor_trace_ray)
+- 对应槽位：[`edit_trace_ray`](../cpp/edit.md#edit_trace_ray)
 
 ### `Entity::trace_ray_blocks` {#Entity.trace_ray_blocks}
 
@@ -1275,9 +1392,7 @@ pub fn trace_ray_blocks(
     ) -> Result<RayHit>
 ```
 
-同上，但以方块格报告命中点，并带上命中的面。
-
-两个槽位都保留，因为它们回答的问题不同：放方块需要格子坐标和面，画粒子需要精确坐标，而把后者向下取整当作前者，在方块边界上会差一格。
+与 [`Entity::trace_ray`](entity.md#Entity.trace_ray) 投射同一条射线，包含准确的方块格和命中面。
 
 - 参数：
     - max_dist : `f32`
@@ -1286,13 +1401,31 @@ pub fn trace_ray_blocks(
 - 返回值类型：`Result<RayHit>`
 - 对应槽位：[`edit_trace_ray`](../cpp/edit.md#edit_trace_ray)
 
+### `Entity::trace_ray_without_liquids` {#Entity.trace_ray_without_liquids}
+
+```rust
+pub fn trace_ray_without_liquids(self, max_dist: f32, include_actors: bool) -> Result<RayHit>
+```
+
+穿过液体材质寻找后方的第一个方块。将 `include_actors` 设为真还会检测沿途的实体。未命中返回 `RayHit::None`。
+
+- 参数：
+    - max_dist : `f32`
+    - include_actors : `bool`
+- 返回值类型：`Result<RayHit>`
+- 对应槽位：[`actor_trace_without_liquids`](../cpp/entity.md#actor_trace_without_liquids)
+
 ## `Effect` {#Effect}
 
 ```rust
 pub struct Effect {
+    /// Effect identifier as text. A host that supplies numeric IDs reports speed as `"1"`.
     pub id: String,
+    /// Remaining duration in game ticks.
     pub ticks: i32,
+    /// Effect strength, using the host amplifier value.
     pub amplifier: i32,
+    /// Whether particles and the effect icon are visible.
     pub visible: bool,
 }
 ```
@@ -1305,20 +1438,24 @@ pub struct Effect {
 
 ```rust
 pub struct Aabb {
+    /// Minimum world-space coordinate on each axis.
     pub min: PositionF64,
+    /// Maximum world-space coordinate on each axis.
     pub max: PositionF64,
 }
 ```
 
 实体的轴对齐碰撞箱。
 
-- 实现的 trait：`Debug`、`Clone`、`Copy`、`PartialEq`
+- 实现的 trait：`serde::Deserialize`、`Debug`、`Clone`、`Copy`、`PartialEq`
 
 ## `ActorEntry` {#ActorEntry}
 
 ```rust
 pub struct ActorEntry {
+    /// Runtime actor identifier.
     pub id: i64,
+    /// Namespaced actor type identifier.
     pub type_name: String,
 }
 ```

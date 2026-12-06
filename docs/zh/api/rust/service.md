@@ -1,4 +1,4 @@
-# levilamina::service · 服务
+# levilamina::integrations::service · 服务
 
 跨模组服务：一问一答。
 
@@ -10,7 +10,7 @@
 
 ## 函数 {#functions}
 
-### `service::call` {#fn.call}
+### `integrations::service::call` {#fn.call}
 
 ```rust
 pub fn call(name: &str, request: &str) -> CallResult<String>
@@ -24,7 +24,7 @@ pub fn call(name: &str, request: &str) -> CallResult<String>
 - 返回值类型：`CallResult<String>`
 - 对应槽位：[`service_call`](../cpp/crossmod.md#service_call)
 
-### `service::call_json` {#fn.call_json}
+### `integrations::service::call_json` {#fn.call_json}
 
 ```rust
 pub fn call_json<T: DeserializeOwned>(name: &str, request: &str) -> CallResult<T>
@@ -47,7 +47,7 @@ let worlds: Vec<World> = service::call_json("plot:worlds", "{}")?;
 - 返回值类型：`CallResult<T>`
 - 对应槽位：[`service_call`](../cpp/crossmod.md#service_call)
 
-### `service::call_with` {#fn.call_with}
+### `integrations::service::call_with` {#fn.call_with}
 
 ```rust
 pub fn call_with<Q: serde::Serialize, T: DeserializeOwned>(
@@ -64,7 +64,7 @@ pub fn call_with<Q: serde::Serialize, T: DeserializeOwned>(
 - 返回值类型：`CallResult<T>`
 - 对应槽位：[`service_call`](../cpp/crossmod.md#service_call)
 
-### `service::call_optional` {#fn.call_optional}
+### `integrations::service::call_optional` {#fn.call_optional}
 
 ```rust
 pub fn call_optional(name: &str, request: &str) -> CallResult<Option<String>>
@@ -80,7 +80,7 @@ pub fn call_optional(name: &str, request: &str) -> CallResult<Option<String>>
 - 返回值类型：`CallResult<Option<String>>`
 - 对应槽位：[`service_call`](../cpp/crossmod.md#service_call)
 
-### `service::exists` {#fn.exists}
+### `integrations::service::exists` {#fn.exists}
 
 ```rust
 pub fn exists(name: &str) -> bool
@@ -95,7 +95,7 @@ pub fn exists(name: &str) -> bool
 - 返回值类型：`bool`
 - 对应槽位：[`service_list`](../cpp/crossmod.md#service_list)
 
-### `service::list_json` {#fn.list_json}
+### `integrations::service::list_json` {#fn.list_json}
 
 ```rust
 pub fn list_json() -> String
@@ -108,7 +108,7 @@ pub fn list_json() -> String
 - 返回值类型：`String`
 - 对应槽位：[`service_list`](../cpp/crossmod.md#service_list)
 
-### `service::list` {#fn.list}
+### `integrations::service::list` {#fn.list}
 
 ```rust
 pub fn list() -> Vec<ServiceInfo>
@@ -119,7 +119,7 @@ pub fn list() -> Vec<ServiceInfo>
 - 返回值类型：`Vec<ServiceInfo>`
 - 对应槽位：[`service_list`](../cpp/crossmod.md#service_list)
 
-### `service::caller` {#fn.caller}
+### `integrations::service::caller` {#fn.caller}
 
 ```rust
 pub fn caller() -> Option<String>
@@ -134,7 +134,7 @@ pub fn caller() -> Option<String>
 - 返回值类型：`Option<String>`
 - 对应槽位：[`service_caller`](../cpp/crossmod.md#service_caller)
 
-### `service::register` {#fn.register}
+### `integrations::service::register` {#fn.register}
 
 ```rust
 pub fn register(
@@ -165,7 +165,7 @@ let _reg = service::register("plot:worlds", |_name, _req| {
 - 返回值类型：`Result<Registration>`
 - 对应槽位：[`service_register`](../cpp/crossmod.md#service_register)
 
-### `service::register_json` {#fn.register_json}
+### `integrations::service::register_json` {#fn.register_json}
 
 ```rust
 pub fn register_json<Q, R, F>(name: &str, provider: F) -> Result<Registration>
@@ -205,6 +205,8 @@ pub struct Registration {
 pub fn id(&self) -> u64
 ```
 
+返回宿主分配的注册标识符。
+
 - 返回值类型：`u64`
 
 ### `Registration::name` {#Registration.name}
@@ -212,6 +214,8 @@ pub fn id(&self) -> u64
 ```rust
 pub fn name(&self) -> &str
 ```
+
+返回已注册的服务名。
 
 - 返回值类型：`&str`
 
@@ -221,19 +225,37 @@ pub fn name(&self) -> &str
 pub fn forget(mut self)
 ```
 
+销毁此守卫后保留服务注册。宿主管理回调，直至模组卸载。
+
 ## `CallError` {#CallError}
 
 ```rust
 pub enum CallError {
         /// Nobody provides this name, because it is not installed, not enabled, or misspelled.
-        NotFound { name: String },
+        NotFound {
+            /// Requested service name.
+            name: String,
+        },
         /// The provider ran and said no this time. `message` is what it wrote back.
-        Provider { name: String, message: String },
+        Provider {
+            /// Requested service name.
+            name: String,
+            /// Error message returned by the provider.
+            message: String,
+        },
         /// The host refused the call: an invalid name, a call to itself, or a call depth exceeded
         /// by a cycle.
-        Refused { name: String },
+        Refused {
+            /// Service name the host refused to call.
+            name: String,
+        },
         /// The reply arrived and does not parse into the requested type.
-        Decode { name: String, detail: String },
+        Decode {
+            /// Service name whose response failed to decode.
+            name: String,
+            /// Deserialization error detail.
+            detail: String,
+        },
         /// The host offers no service capability, being older or built without that capability
         /// package.
         Unavailable,
@@ -256,6 +278,7 @@ pub type CallResult<T> = std::result::Result<T, CallError>;
 
 ```rust
 pub struct ServiceInfo {
+    /// Registered service name.
     pub name: String,
     /// The name of the providing mod.
     #[serde(default)]

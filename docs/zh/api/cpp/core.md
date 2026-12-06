@@ -12,6 +12,10 @@
 
     旧槽位仍然保留（ABI 只追加），也照样能用。加载器现在按回调所在的模块（由地址找到 DLL）给它们归属，卸载时丢掉还没执行的任务。模组仍然应当优先使用下面这些带归属的槽位，因为按地址归属看不到放在另一个模块里的回调。
 
+    **宿主信息。线程安全。（`Host information. Thread-safe.`）**
+
+    在服务器线程读取世界快照。成功时回调一次，返回一个 UTF-8 JSON 值；世界或区块不可用、参数无效或回调为空时返回假。区块查询不会触发加载，快照独立于后续世界变化。
+
 ## PierApi：表头字段 {#PierApi-header}
 
 ### `PierApi.struct_size` {#PierApi.struct_size}
@@ -196,6 +200,25 @@ uint32_t (*schedule_pending_count)(PierModHandle mod);
     - Rust：[`Host::try_pending_tasks`](../rust/host.md#Host.try_pending_tasks)、[`Host::pending_tasks`](../rust/host.md#Host.pending_tasks)
     - Go：[`PendingTasks`](../go/core.md#PendingTasks)、[`Raw.SchedulePendingCount`](../go/raw.md#Raw.SchedulePendingCount)
     - Zig：[`pendingTasks`](../zig/core.md#pendingTasks)
+
+### `schedule_on_server_for` {#schedule_on_server_for}
+
+```c
+uint64_t (*schedule_on_server_for)(PierModHandle mod, PierTaskCb cb, void* user);
+```
+
+将属于模组的任务排入当前专用服务器或集成服务器的线程。客户端或服务端游戏线程均可调用。没有本地服务器时返回零。可用 schedule_cancel 取消任务。任务仅在提交时的服务器实例上执行。
+
+- 调用形式：`api->schedule_on_server_for(mod, cb, user)`
+- 参数：
+    - mod : `PierModHandle`
+    - cb : `PierTaskCb`
+    - user : `void*`
+- 返回值类型：`uint64_t`
+- 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
+- 表内序号：第 254 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Rust：[`Host::schedule_on_server`](../rust/host.md#Host.schedule_on_server)
 
 ## 宏 {#macros}
 

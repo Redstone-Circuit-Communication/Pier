@@ -288,7 +288,7 @@ pub fn isEmoting(self: Player) core.Error!bool
 pub fn isInRaid(self: Player) core.Error!bool
 ```
 
-`PIER_PPROP_IS_IN_RAID`：(G) `Player::isInRaid`
+`PIER_PPROP_IS_IN_RAID`：(G) 玩家的脚下位置是否落在进行中的袭击范围内。
 
 - 返回值类型：`core.Error!bool`
 - 对应槽位：[`player_get_num`](../cpp/player.md#player_get_num)
@@ -726,7 +726,7 @@ pub fn platformOnlineId(self: Player, allocator: std.mem.Allocator) core.Error![
 pub fn respawnPos(self: Player, allocator: std.mem.Allocator) core.Error![]u8
 ```
 
-`PIER_PSTR_RESPAWN_POS`：SNBT `{x,y,z,dim}`：这名玩家会在哪里重生。不会为空：没有床的玩家报告的是世界出生点，这两种情况区分不开。
+`PIER_PSTR_RESPAWN_POS`：以 SNBT `{x,y,z,dim}` 返回预计重生位置。玩家未设置个人重生点时使用世界出生点，见 `PIER_PPROP_HAS_RESPAWN_POSITION`。
 
 - 参数：
     - allocator : `std.mem.Allocator`
@@ -1317,6 +1317,63 @@ pub fn eat(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f
 ```
 
 `PIER_PACT_EAT`：sarg：物品 SNBT。`Player::eat`，按这个物品的食物值进食
+
+这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
+
+- 参数：
+    - allocator : `std.mem.Allocator`
+    - s_arg : `[]const u8`
+    - n_a : `f64`
+    - n_b : `f64`
+    - n_c : `f64`
+- 返回值类型：`core.Error![]u8`
+- 对应槽位：[`player_action`](../cpp/player.md#player_action)
+
+### `Player.syncAbilities` {#Player.syncAbilities}
+
+```zig
+pub fn syncAbilities(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
+```
+
+`PIER_PACT_SYNC_ABILITIES`：向此玩家同步当前的能力层和权限。
+
+这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
+
+- 参数：
+    - allocator : `std.mem.Allocator`
+    - s_arg : `[]const u8`
+    - n_a : `f64`
+    - n_b : `f64`
+    - n_c : `f64`
+- 返回值类型：`core.Error![]u8`
+- 对应槽位：[`player_action`](../cpp/player.md#player_action)
+
+### `Player.swapInventorySlots` {#Player.swapInventorySlots}
+
+```zig
+pub fn swapInventorySlots(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
+```
+
+`PIER_PACT_SWAP_INVENTORY_SLOTS`：a 和 b 是主库存槽位的整数下标。在服务端执行原生交换。刷新库存后，其所有者会收到新内容。
+
+这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
+
+- 参数：
+    - allocator : `std.mem.Allocator`
+    - s_arg : `[]const u8`
+    - n_a : `f64`
+    - n_b : `f64`
+    - n_c : `f64`
+- 返回值类型：`core.Error![]u8`
+- 对应槽位：[`player_action`](../cpp/player.md#player_action)
+
+### `Player.requestInventorySwap` {#Player.requestInventorySwap}
+
+```zig
+pub fn requestInventorySwap(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
+```
+
+`PIER_PACT_REQUEST_INVENTORY_SWAP`：a 和 b 是主库存槽位的整数下标。在客户端宿主上，读取选定玩家的两个槽位，为本地玩家发送普通库存事务。找不到本地玩家或选定了其他玩家时返回 false。
 
 这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
 

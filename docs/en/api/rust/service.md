@@ -1,4 +1,4 @@
-# levilamina::service
+# levilamina::integrations::service
 
 Cross-mod services: one question, one answer.
 
@@ -16,7 +16,7 @@ name, and the second is a refusal by business logic.
 
 ## Functions {#functions}
 
-### `service::call` {#fn.call}
+### `integrations::service::call` {#fn.call}
 
 ```rust
 pub fn call(name: &str, request: &str) -> CallResult<String>
@@ -30,7 +30,7 @@ Calls a service and returns the raw reply text.
 - Return type: `CallResult<String>`
 - Slots: [`service_call`](../cpp/crossmod.md#service_call)
 
-### `service::call_json` {#fn.call_json}
+### `integrations::service::call_json` {#fn.call_json}
 
 ```rust
 pub fn call_json<T: DeserializeOwned>(name: &str, request: &str) -> CallResult<T>
@@ -55,7 +55,7 @@ let worlds: Vec<World> = service::call_json("plot:worlds", "{}")?;
 - Return type: `CallResult<T>`
 - Slots: [`service_call`](../cpp/crossmod.md#service_call)
 
-### `service::call_with` {#fn.call_with}
+### `integrations::service::call_with` {#fn.call_with}
 
 ```rust
 pub fn call_with<Q: serde::Serialize, T: DeserializeOwned>(
@@ -72,7 +72,7 @@ As above, with the request side serialized through `serde` as well.
 - Return type: `CallResult<T>`
 - Slots: [`service_call`](../cpp/crossmod.md#service_call)
 
-### `service::call_optional` {#fn.call_optional}
+### `integrations::service::call_optional` {#fn.call_optional}
 
 ```rust
 pub fn call_optional(name: &str, request: &str) -> CallResult<Option<String>>
@@ -90,7 +90,7 @@ otherwise. Such code used to be written as
 - Return type: `CallResult<Option<String>>`
 - Slots: [`service_call`](../cpp/crossmod.md#service_call)
 
-### `service::exists` {#fn.exists}
+### `integrations::service::exists` {#fn.exists}
 
 ```rust
 pub fn exists(name: &str) -> bool
@@ -107,7 +107,7 @@ This really parses it.
 - Return type: `bool`
 - Slots: [`service_list`](../cpp/crossmod.md#service_list)
 
-### `service::list_json` {#fn.list_json}
+### `integrations::service::list_json` {#fn.list_json}
 
 ```rust
 pub fn list_json() -> String
@@ -120,7 +120,7 @@ For when [`list`](dimensions.md#fn.list) cannot parse it, or the host added a fi
 - Return type: `String`
 - Slots: [`service_list`](../cpp/crossmod.md#service_list)
 
-### `service::list` {#fn.list}
+### `integrations::service::list` {#fn.list}
 
 ```rust
 pub fn list() -> Vec<ServiceInfo>
@@ -131,7 +131,7 @@ Every currently registered service.
 - Return type: `Vec<ServiceInfo>`
 - Slots: [`service_list`](../cpp/crossmod.md#service_list)
 
-### `service::caller` {#fn.caller}
+### `integrations::service::caller` {#fn.caller}
 
 ```rust
 pub fn caller() -> Option<String>
@@ -153,7 +153,7 @@ defensible while "attribute to the empty name" is not.
 - Return type: `Option<String>`
 - Slots: [`service_caller`](../cpp/crossmod.md#service_caller)
 
-### `service::register` {#fn.register}
+### `integrations::service::register` {#fn.register}
 
 ```rust
 pub fn register(
@@ -184,7 +184,7 @@ A few host-side rules, which cannot be changed here and are worth knowing:
 - Return type: `Result<Registration>`
 - Slots: [`service_register`](../cpp/crossmod.md#service_register)
 
-### `service::register_json` {#fn.register_json}
+### `integrations::service::register_json` {#fn.register_json}
 
 ```rust
 pub fn register_json<Q, R, F>(name: &str, provider: F) -> Result<Registration>
@@ -227,6 +227,8 @@ remains at unload.
 pub fn id(&self) -> u64
 ```
 
+Returns the host registration identifier.
+
 - Return type: `u64`
 
 ### `Registration::name` {#Registration.name}
@@ -234,6 +236,8 @@ pub fn id(&self) -> u64
 ```rust
 pub fn name(&self) -> &str
 ```
+
+Returns the registered service name.
 
 - Return type: `&str`
 
@@ -243,19 +247,39 @@ pub fn name(&self) -> &str
 pub fn forget(mut self)
 ```
 
+Keeps the service registered after this guard is dropped.
+
+The host still owns its callback until mod unload.
+
 ## `CallError` {#CallError}
 
 ```rust
 pub enum CallError {
         /// Nobody provides this name, because it is not installed, not enabled, or misspelled.
-        NotFound { name: String },
+        NotFound {
+            /// Requested service name.
+            name: String,
+        },
         /// The provider ran and said no this time. `message` is what it wrote back.
-        Provider { name: String, message: String },
+        Provider {
+            /// Requested service name.
+            name: String,
+            /// Error message returned by the provider.
+            message: String,
+        },
         /// The host refused the call: an invalid name, a call to itself, or a call depth exceeded
         /// by a cycle.
-        Refused { name: String },
+        Refused {
+            /// Service name the host refused to call.
+            name: String,
+        },
         /// The reply arrived and does not parse into the requested type.
-        Decode { name: String, detail: String },
+        Decode {
+            /// Service name whose response failed to decode.
+            name: String,
+            /// Deserialization error detail.
+            detail: String,
+        },
         /// The host offers no service capability, being older or built without that capability
         /// package.
         Unavailable,
@@ -278,6 +302,7 @@ The result of a call.
 
 ```rust
 pub struct ServiceInfo {
+    /// Registered service name.
     pub name: String,
     /// The name of the providing mod.
     #[serde(default)]

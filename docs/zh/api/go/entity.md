@@ -745,9 +745,7 @@ func (e Entity) IsFrozen() (bool, error)
 func (e Entity) IsInLove() (bool, error)
 ```
 
-读取 `PIER_APROP_IS_IN_LOVE`：(G) 从 BDS 1.26.40 起不再支持：`Actor::isInLove` 已被移除
-
-在当前所有的引擎版本上，宿主读这一项都没有结果：(G) 从 BDS 1.26.40 起不再支持：`Actor::isInLove` 已被移除
+读取 `PIER_APROP_IS_IN_LOVE`：(G) `Actor::isInLove`，返回实体是否处于繁殖状态。
 
 - 返回值类型：`(bool, error)`
 - 对应槽位：[`actor_get_num`](../cpp/entity.md#actor_get_num)
@@ -884,6 +882,17 @@ func (e Entity) CanFly() (bool, error)
 - 返回值类型：`(bool, error)`
 - 对应槽位：[`actor_get_num`](../cpp/entity.md#actor_get_num)
 
+### `Entity.IsSurfaceMob` {#Entity.IsSurfaceMob}
+
+```go
+func (e Entity) IsSurfaceMob() (bool, error)
+```
+
+读取 `PIER_APROP_IS_SURFACE_MOB`：刷怪器记录的地表分类。
+
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`actor_get_num`](../cpp/entity.md#actor_get_num)
+
 ### `Entity.TypeName` {#Entity.TypeName}
 
 ```go
@@ -912,7 +921,7 @@ func (e Entity) NameTag() (string, error)
 func (e Entity) ScoreTag() (string, error)
 ```
 
-读取 `PIER_ASTR_SCORE_TAG`：取自 `Actor::getScoreTag`
+读取 `PIER_ASTR_SCORE_TAG`：适用于具有同步 `Score` 字段的实体。
 
 - 返回值类型：`(string, error)`
 - 对应槽位：[`actor_get_str`](../cpp/entity.md#actor_get_str)
@@ -1442,7 +1451,7 @@ func (e Entity) ApplyImpulse(sarg string, a, b, c float64) (string, error)
 func (e Entity) SetScoreTag(sarg string, a, b, c float64) (string, error)
 ```
 
-执行 `PIER_AACT_SET_SCORE_TAG`：`sarg` 为文本，调用 `Actor::setScoreTag`
+执行 `PIER_AACT_SET_SCORE_TAG`：`sarg` 是计分文本。实体没有 `Score` 字段时返回失败。
 
 这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
 
@@ -1806,7 +1815,7 @@ EquippedItem 和 SetEquippedItem 使用的装备槽。
 | <span id="APropIsInSnow"></span>`APropIsInSnow` | `42` | 即 `PIER_APROP_IS_IN_SNOW`：(G) `Actor::isInSnow` |
 | <span id="APropIsInThunderstorm"></span>`APropIsInThunderstorm` | `43` | 即 `PIER_APROP_IS_IN_THUNDERSTORM`：(G) `Actor::isInThunderstorm` |
 | <span id="APropIsFrozen"></span>`APropIsFrozen` | `44` | 即 `PIER_APROP_IS_FROZEN`：(G) `Actor::isFrozen` |
-| <span id="APropIsInLove"></span>`APropIsInLove` | `45` | **这个常量在当前的引擎版本上取不到值**：即 `PIER_APROP_IS_IN_LOVE`：(G) 从 BDS 1.26.40 起不再支持：`Actor::isInLove` 已被移除 |
+| <span id="APropIsInLove"></span>`APropIsInLove` | `45` | 即 `PIER_APROP_IS_IN_LOVE`：(G) `Actor::isInLove`，返回实体是否处于繁殖状态。 |
 | <span id="APropDeathTime"></span>`APropDeathTime` | `46` | 即 `PIER_APROP_DEATH_TIME`：(G) `Actor::getDeathTime` |
 | <span id="APropHasPassenger"></span>`APropHasPassenger` | `47` | 即 `PIER_APROP_HAS_PASSENGER`：(G) `Actor::hasPassenger` |
 | <span id="APropIsSprinting"></span>`APropIsSprinting` | `48` | 即 `PIER_APROP_IS_SPRINTING`：`Actor::isSprinting` |
@@ -1819,6 +1828,7 @@ EquippedItem 和 SetEquippedItem 使用的装备槽。
 | <span id="APropIsSimulatedPlayer"></span>`APropIsSimulatedPlayer` | `55` | 即 `PIER_APROP_IS_SIMULATED_PLAYER`：`Actor::isSimulatedPlayer` |
 | <span id="APropEntityType"></span>`APropEntityType` | `56` | 即 `PIER_APROP_ENTITY_TYPE`：`Actor::getEntityTypeId`，含义与 registry_list 实体条目中的类型位相同 |
 | <span id="APropCanFly"></span>`APropCanFly` | `57` | 即 `PIER_APROP_CAN_FLY`：`Actor::canFly` |
+| <span id="APropIsSurfaceMob"></span>`APropIsSurfaceMob` | `58` | 即 `PIER_APROP_IS_SURFACE_MOB`：刷怪器记录的地表分类。 |
 
 ## `AStr*` {#AStr}
 
@@ -1826,7 +1836,7 @@ EquippedItem 和 SetEquippedItem 使用的装备槽。
 |---|---|---|
 | <span id="AStrTypeName"></span>`AStrTypeName` | `0` | 即 `PIER_ASTR_TYPE_NAME`：取自 `Actor::getTypeName` |
 | <span id="AStrNameTag"></span>`AStrNameTag` | `1` | 即 `PIER_ASTR_NAME_TAG`：取自 `Actor::getNameTag` |
-| <span id="AStrScoreTag"></span>`AStrScoreTag` | `2` | 即 `PIER_ASTR_SCORE_TAG`：取自 `Actor::getScoreTag` |
+| <span id="AStrScoreTag"></span>`AStrScoreTag` | `2` | 即 `PIER_ASTR_SCORE_TAG`：适用于具有同步 `Score` 字段的实体。 |
 | <span id="AStrFilteredName"></span>`AStrFilteredName` | `3` | 即 `PIER_ASTR_FILTERED_NAME`：取自 `Actor::getFilteredNameTag` |
 | <span id="AStrTags"></span>`AStrTags` | `4` | 即 `PIER_ASTR_TAGS`：`Actor::getTags`，字符串组成的 JSON 数组 |
 | <span id="AStrOwnerId"></span>`AStrOwnerId` | `5` | 即 `PIER_ASTR_OWNER_ID`：`Actor::getOwnerId`，十进制的实体 id，没有主人时为 -1 |
@@ -1862,7 +1872,7 @@ EquippedItem 和 SetEquippedItem 使用的装备槽。
 | <span id="AActStopFire"></span>`AActStopFire` | `24` | 即 `PIER_AACT_STOP_FIRE`：调用 `Actor::extinguishFire` |
 | <span id="AActSetVelocity"></span>`AActSetVelocity` | `25` | 即 `PIER_AACT_SET_VELOCITY`：`a`、`b`、`c` 为速度，调用 `Actor::setVelocity` |
 | <span id="AActApplyImpulse"></span>`AActApplyImpulse` | `26` | 即 `PIER_AACT_APPLY_IMPULSE`：`a`、`b`、`c` 为冲量，调用 `Actor::applyImpulse` |
-| <span id="AActSetScoreTag"></span>`AActSetScoreTag` | `27` | 即 `PIER_AACT_SET_SCORE_TAG`：`sarg` 为文本，调用 `Actor::setScoreTag` |
+| <span id="AActSetScoreTag"></span>`AActSetScoreTag` | `27` | 即 `PIER_AACT_SET_SCORE_TAG`：`sarg` 是计分文本。实体没有 `Score` 字段时返回失败。 |
 | <span id="AActSetSkinId"></span>`AActSetSkinId` | `28` | 即 `PIER_AACT_SET_SKIN_ID`：`a` 为皮肤 id，调用 `Actor::setSkinID` |
 | <span id="AActSetStrength"></span>`AActSetStrength` | `29` | 即 `PIER_AACT_SET_STRENGTH`：`a` 为强度，调用 `Actor::setStrength` |
 | <span id="AActRemoveAllPassengers"></span>`AActRemoveAllPassengers` | `30` | 即 `PIER_AACT_REMOVE_ALL_PASSENGERS`：调用 `Actor::removeAllPassengers` |

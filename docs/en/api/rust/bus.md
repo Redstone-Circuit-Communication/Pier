@@ -1,8 +1,8 @@
-# levilamina::bus
+# levilamina::integrations::bus
 
 The cross-mod event bus: broadcast, with no return value.
 
-Complementary to [`crate::service`](service.md): the bus is one to many, returns nothing and guarantees no
+Complementary to [`crate::integrations::service`](service.md): the bus is one to many, returns nothing and guarantees no
 order, while a service is one to one, returns a value and holds its name exclusively.
 
 **A mod does not receive its own publish**
@@ -19,7 +19,7 @@ callback type is `Fn + Send + Sync`; use interior mutability for captured state.
 
 ## Functions {#functions}
 
-### `bus::subscribe` {#fn.subscribe}
+### `integrations::bus::subscribe` {#fn.subscribe}
 
 ```rust
 pub fn subscribe(
@@ -39,7 +39,7 @@ ordinary [`publish`](bus.md#fn.publish) ignores the return value.
 - Return type: `Result<Subscription>`
 - Slots: [`bus_subscribe`](../cpp/crossmod.md#bus_subscribe)
 
-### `bus::publish` {#fn.publish}
+### `integrations::bus::publish` {#fn.publish}
 
 ```rust
 pub fn publish(topic: &str, payload: &str) -> Result<u32>
@@ -54,7 +54,7 @@ meaning nobody is listening.
 - Return type: `Result<u32>`
 - Slots: [`bus_publish`](../cpp/crossmod.md#bus_publish)
 
-### `bus::publish_vetoable` {#fn.publish_vetoable}
+### `integrations::bus::publish_vetoable` {#fn.publish_vetoable}
 
 ```rust
 pub fn publish_vetoable(topic: &str, payload: &str) -> Result<Vetoable>
@@ -68,7 +68,7 @@ Broadcasts and collects the veto bit.
 - Return type: `Result<Vetoable>`
 - Slots: [`bus_publish_vetoable`](../cpp/crossmod.md#bus_publish_vetoable)
 
-### `bus::subscriber_count` {#fn.subscriber_count}
+### `integrations::bus::subscriber_count` {#fn.subscriber_count}
 
 ```rust
 pub fn subscriber_count(topic: &str) -> u32
@@ -103,6 +103,8 @@ One subscription. Dropping it unsubscribes.
 pub fn id(&self) -> u64
 ```
 
+Returns the host-assigned identifier for this subscription.
+
 - Return type: `u64`
 
 ### `Subscription::topic` {#Subscription.topic}
@@ -111,6 +113,8 @@ pub fn id(&self) -> u64
 pub fn topic(&self) -> &str
 ```
 
+Returns the topic this subscription listens to.
+
 - Return type: `&str`
 
 ### `Subscription::forget` {#Subscription.forget}
@@ -118,6 +122,10 @@ pub fn topic(&self) -> &str
 ```rust
 pub fn forget(mut self)
 ```
+
+Keeps the subscription active until the host unloads this mod.
+
+Unlike dropping the value, this does not ask the host to unsubscribe.
 
 ## `Vetoable` {#Vetoable}
 

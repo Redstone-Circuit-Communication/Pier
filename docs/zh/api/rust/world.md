@@ -1,14 +1,14 @@
-# levilamina::world · 世界
+# levilamina::game::world · 世界
 
-世界：关卡层面的读写，包括时间、天气、难度、游戏规则、生物群系和区块。
+世界 API：在关卡层读取和写入时间、天气、难度、游戏规则、生物群系及区块。
 
-和 [`crate::host`](host.md) 的分界在于说的是宿主还是世界。服务器阶段、调度、执行命令属于宿主，换一个游戏也成立；时间、天气、区块属于世界。
+[`crate::runtime::host`](host.md) 与 [`crate::game::world`](world.md) 的边界在于它们描述的对象：服务器阶段、任务调度和执行命令属于宿主，在其他游戏中也成立；时间、天气和区块则属于世界。
 
-关卡本身的开关在这里，改变世界里的东西在 `edit`，拼装命令在 `commands`。
+关卡本身的开关在这里；改变世界内容的操作在 `edit`，组装命令的操作在 `commands`。
 
 ## 函数 {#functions}
 
-### `world::commands::split_box` {#fn.split_box}
+### `game::world::split_box` {#fn.split_box}
 
 ```rust
 pub fn split_box(from: PositionI32, to: PositionI32) -> Vec<Box3D>
@@ -23,7 +23,7 @@ pub fn split_box(from: PositionI32, to: PositionI32) -> Vec<Box3D>
     - to : `PositionI32`
 - 返回值类型：`Vec<Box3D>`
 
-### `world::commands::is_valid_ticking_area_name` {#fn.is_valid_ticking_area_name}
+### `game::world::is_valid_ticking_area_name` {#fn.is_valid_ticking_area_name}
 
 ```rust
 pub fn is_valid_ticking_area_name(name: &str) -> bool
@@ -43,7 +43,7 @@ pub fn is_valid_ticking_area_name(name: &str) -> bool
 pub struct World(/* private */);
 ```
 
-关卡门面。零大小。
+当前服务端世界的零大小句柄。世界由宿主管理，句柄不会延长其生命周期。
 
 - 实现的 trait：`Clone`、`Copy`、`Debug`
 
@@ -53,6 +53,8 @@ pub struct World(/* private */);
 pub fn get() -> World
 ```
 
+返回当前服务端世界的句柄。
+
 - 返回值类型：`World`
 
 ### `World::time` {#World.time}
@@ -60,6 +62,8 @@ pub fn get() -> World
 ```rust
 pub fn time(&self) -> Result<i64>
 ```
+
+以游戏刻返回当前世界时间。
 
 - 返回值类型：`Result<i64>`
 - 对应槽位：[`get_time`](../cpp/world.md#get_time)
@@ -69,6 +73,8 @@ pub fn time(&self) -> Result<i64>
 ```rust
 pub fn set_time(&self, t: i64) -> Result<()>
 ```
+
+按游戏刻设置世界时间。
 
 - 参数：
     - t : `i64`
@@ -80,6 +86,8 @@ pub fn set_time(&self, t: i64) -> Result<()>
 ```rust
 pub fn set_weather(&self, weather: Weather) -> Result<()>
 ```
+
+设置世界天气。
 
 - 参数：
     - weather : `Weather`
@@ -116,6 +124,8 @@ pub fn update_weather(
 pub fn difficulty(&self) -> Result<Difficulty>
 ```
 
+返回当前世界难度。
+
 - 返回值类型：`Result<Difficulty>`
 - 对应槽位：[`get_difficulty`](../cpp/world.md#get_difficulty)
 
@@ -124,6 +134,8 @@ pub fn difficulty(&self) -> Result<Difficulty>
 ```rust
 pub fn set_difficulty(&self, d: Difficulty) -> Result<()>
 ```
+
+设置世界难度。
 
 - 参数：
     - d : `Difficulty`
@@ -135,6 +147,8 @@ pub fn set_difficulty(&self, d: Difficulty) -> Result<()>
 ```rust
 pub fn seed(&self) -> Result<i64>
 ```
+
+返回世界种子。
 
 - 返回值类型：`Result<i64>`
 - 对应槽位：[`get_seed`](../cpp/world.md#get_seed)
@@ -158,6 +172,8 @@ pub fn game_rule(&self, name: &str) -> Result<GameRuleValue>
 pub fn set_game_rule(&self, name: &str, value: &str) -> Result<()>
 ```
 
+按引擎规则名和文本值设置游戏规则。值必须符合该规则的类型。
+
 - 参数：
     - name : `&str`
     - value : `&str`
@@ -170,6 +186,8 @@ pub fn set_game_rule(&self, name: &str, value: &str) -> Result<()>
 pub fn default_spawn(&self) -> Result<PositionI32>
 ```
 
+返回世界默认出生点的方块坐标。
+
 - 返回值类型：`Result<PositionI32>`
 - 对应槽位：[`level_get_default_spawn`](../cpp/world.md#level_get_default_spawn)
 
@@ -178,6 +196,8 @@ pub fn default_spawn(&self) -> Result<PositionI32>
 ```rust
 pub fn set_default_spawn(&self, x: i32, y: i32, z: i32) -> Result<()>
 ```
+
+设置世界默认出生点的方块坐标。
 
 - 参数：
     - x : `i32`
@@ -203,6 +223,8 @@ pub fn save(&self) -> Result<()>
 pub fn sleep_status(&self) -> Result<SleepStatus>
 ```
 
+返回世界判定能否跳过夜晚时使用的各项玩家人数。
+
 - 返回值类型：`Result<SleepStatus>`
 - 对应槽位：[`level_get_sleep_status`](../cpp/world.md#level_get_sleep_status)
 
@@ -211,6 +233,8 @@ pub fn sleep_status(&self) -> Result<SleepStatus>
 ```rust
 pub fn biome(&self, dim: i32, x: i32, y: i32, z: i32) -> Result<String>
 ```
+
+返回指定维度中一个方块坐标处的生物群系标识符。
 
 - 参数：
     - dim : `i32`
@@ -436,6 +460,8 @@ pub fn rain_level(&self, dim: i32) -> crate::Result<f64>
 pub fn target_rain_level(&self, dim: i32) -> crate::Result<f64>
 ```
 
+返回指定维度的目标降雨强度。
+
 - 参数：
     - dim : `i32`
 - 返回值类型：`crate::Result<f64>`
@@ -460,6 +486,8 @@ pub fn lightning_level(&self, dim: i32) -> crate::Result<f64>
 pub fn target_lightning_level(&self, dim: i32) -> crate::Result<f64>
 ```
 
+返回指定维度的目标雷电强度。
+
 - 参数：
     - dim : `i32`
 - 返回值类型：`crate::Result<f64>`
@@ -471,6 +499,8 @@ pub fn target_lightning_level(&self, dim: i32) -> crate::Result<f64>
 pub fn fog_level(&self, dim: i32) -> crate::Result<f64>
 ```
 
+返回指定维度的当前雾强度。
+
 - 参数：
     - dim : `i32`
 - 返回值类型：`crate::Result<f64>`
@@ -481,6 +511,8 @@ pub fn fog_level(&self, dim: i32) -> crate::Result<f64>
 ```rust
 pub fn sky_flash_time(&self, dim: i32) -> crate::Result<i32>
 ```
+
+返回指定维度中天空闪光的剩余时间。
 
 - 参数：
     - dim : `i32`
@@ -541,6 +573,8 @@ pub fn add_ticking_area(
 pub fn remove_ticking_area(&self, dim: i32, name: &str) -> Result<()>
 ```
 
+从 `dim` 移除指定名称的常加载区域。名称须非空，且只能包含 ASCII 字母、数字或下划线。
+
 - 参数：
     - dim : `i32`
     - name : `&str`
@@ -561,6 +595,21 @@ pub fn list_ticking_areas(&self, dim: i32) -> Result<Vec<String>>
     - dim : `i32`
 - 返回值类型：`Result<Vec<String>>`
 - 对应槽位：[`md_list_dimensions`](../cpp/dimensions.md#md_list_dimensions)
+
+### `World::is_chunk_saved` {#World.is_chunk_saved}
+
+```rust
+pub fn is_chunk_saved(&self, dim: i32, cx: i32, cz: i32) -> Result<bool>
+```
+
+查询区块存储中是否有已保存的记录，也可查询未加载区块。
+
+- 参数：
+    - dim : `i32`
+    - cx : `i32`
+    - cz : `i32`
+- 返回值类型：`Result<bool>`
+- 对应槽位：[`chunk_saved`](../cpp/world.md#chunk_saved)
 
 ### `World::scan` {#World.scan}
 
@@ -672,6 +721,8 @@ pub fn set_blocks(
 pub fn spawn_mob(&self, dim: i32, type_name: &str, x: f64, y: f64, z: f64) -> Result<Entity>
 ```
 
+在 `dim` 的指定世界坐标生成 `type_name` 类型的生物。成功时返回新实体的句柄，类型未知或维度不可用时返回错误。
+
 - 参数：
     - dim : `i32`
     - type_name : `&str`
@@ -743,7 +794,7 @@ pub fn explode(
 pub fn spawn_particle(&self, dim: i32, effect: &str, x: f64, y: f64, z: f64) -> Result<()>
 ```
 
-整个维度都看得到的粒子。只显示给一个人看，请用 [`crate::player::Player::spawn_particle`](player.md#Player.spawn_particle)。
+向整个维度中的玩家显示粒子。只向某个玩家显示时使用 [`crate::game::player::Player::spawn_particle`](player.md#Player.spawn_particle)。
 
 - 参数：
     - dim : `i32`
@@ -760,7 +811,7 @@ pub fn spawn_particle(&self, dim: i32, effect: &str, x: f64, y: f64, z: f64) -> 
 pub fn find_path(&self, who: Entity, x: i32, y: i32, z: i32) -> Result<NbtValue>
 ```
 
-为一个实体计算到目标格子的路径。
+预览前往目标方块的路径。`nodes` 包含沿途的方块坐标，未到达目标方块时 `reached` 为假。实体没有导航能力时返回错误。
 
 - 参数：
     - who : `Entity`
@@ -770,11 +821,252 @@ pub fn find_path(&self, who: Entity, x: i32, y: i32, z: i32) -> Result<NbtValue>
 - 返回值类型：`Result<NbtValue>`
 - 对应槽位：[`level_find_path`](../cpp/world.md#level_find_path)
 
+### `World::block_entities_in` {#World.block_entities_in}
+
+```rust
+pub fn block_entities_in(&self, dim: i32, bounds: Aabb) -> Result<Vec<PositionI32>>
+```
+
+按引擎顺序列出查到的活动方块实体坐标。结果可能包含同一区块内位于包围盒外的坐标；需要精确范围时请自行筛选。无匹配项时返回空列表，边界无效或维度未加载时返回错误。
+
+- 参数：
+    - dim : `i32`
+    - bounds : `Aabb`
+- 返回值类型：`Result<Vec<PositionI32>>`
+- 对应槽位：[`block_entities_in_box`](../cpp/world.md#block_entities_in_box)
+
+### `World::chunk_ticks` {#World.chunk_ticks}
+
+```rust
+pub fn chunk_ticks(
+        &self,
+        dim: i32,
+        cx: i32,
+        cz: i32,
+        queue: TickQueue,
+    ) -> Result<Vec<BlockTick>>
+```
+
+读取下一批待处理刻的堆，不推进队列。展示时可按 `(due, priority)` 排序。
+
+- 参数：
+    - dim : `i32`
+    - cx : `i32`
+    - cz : `i32`
+    - queue : `TickQueue`
+- 返回值类型：`Result<Vec<BlockTick>>`
+- 对应槽位：[`chunk_ticks`](../cpp/world.md#chunk_ticks)
+
+### `World::chunk_structures` {#World.chunk_structures}
+
+```rust
+pub fn chunk_structures(&self, dim: i32, cx: i32, cz: i32) -> Result<ChunkStructures>
+```
+
+读取区块内的硬编码刷怪点与结构片段包围盒，不触发区块加载。
+
+- 参数：
+    - dim : `i32`
+    - cx : `i32`
+    - cz : `i32`
+- 返回值类型：`Result<ChunkStructures>`
+- 对应槽位：[`chunk_structures`](../cpp/world.md#chunk_structures)
+
+### `World::chunk_circuits` {#World.chunk_circuits}
+
+```rust
+pub fn chunk_circuits(&self, dim: i32, cx: i32, cz: i32) -> Result<Vec<PositionI32>>
+```
+
+列出已加载区块中活动红石元件的位置。
+
+- 参数：
+    - dim : `i32`
+    - cx : `i32`
+    - cz : `i32`
+- 返回值类型：`Result<Vec<PositionI32>>`
+- 对应槽位：[`chunk_circuits`](../cpp/world.md#chunk_circuits)
+
+### `World::circuit_component` {#World.circuit_component}
+
+```rust
+pub fn circuit_component(
+        &self,
+        dim: i32,
+        pos: PositionI32,
+    ) -> Result<Option<CircuitComponent>>
+```
+
+读取元件及其连接。区块已加载但该位置没有元件时返回 `Ok(None)`。
+
+- 参数：
+    - dim : `i32`
+    - pos : `PositionI32`
+- 返回值类型：`Result<Option<CircuitComponent>>`
+- 对应槽位：[`circuit_component`](../cpp/world.md#circuit_component)
+
+### `World::village_summaries` {#World.village_summaries}
+
+```rust
+pub fn village_summaries(&self, dim: i32) -> Result<Vec<VillageSummary>>
+```
+
+按引擎精度读取村庄中心与边界，也支持只提供原村庄槽位的宿主。
+
+- 参数：
+    - dim : `i32`
+- 返回值类型：`Result<Vec<VillageSummary>>`
+- 对应槽位：[`villages`](../cpp/world.md#villages)
+
+### `World::village_details` {#World.village_details}
+
+```rust
+pub fn village_details(&self, dim: i32, uuid: &str) -> Result<Option<VillageDetails>>
+```
+
+读取村民、兴趣点绑定和袭击边界。村庄已消失时返回 `Ok(None)`。
+
+- 参数：
+    - dim : `i32`
+    - uuid : `&str`
+- 返回值类型：`Result<Option<VillageDetails>>`
+- 对应槽位：[`village_details`](../cpp/world.md#village_details)
+
+### `World::portal_records` {#World.portal_records}
+
+```rust
+pub fn portal_records(&self) -> Result<Vec<PortalRecord>>
+```
+
+列出传送门管理器中各维度的现有记录。
+
+- 返回值类型：`Result<Vec<PortalRecord>>`
+- 对应槽位：[`portal_records`](../cpp/world.md#portal_records)
+
+### `World::set_global_spawn_cap` {#World.set_global_spawn_cap}
+
+```rust
+pub fn set_global_spawn_cap(&self, cap: Option<u32>) -> Result<()>
+```
+
+覆盖全局自然刷怪限额。传入 `None` 或卸载持有该设置的模组可恢复原版行为。
+
+- 参数：
+    - cap : `Option<u32>`
+- 返回值类型：`Result<()>`
+- 对应槽位：[`spawn_set_global_cap`](../cpp/world.md#spawn_set_global_cap)
+
+### `World::spawn_natural_mob` {#World.spawn_natural_mob}
+
+```rust
+pub fn spawn_natural_mob(
+        &self,
+        dim: i32,
+        type_name: &str,
+        floor: PositionI32,
+    ) -> Result<crate::game::entity::Entity>
+```
+
+在已加载的地面上方自然生成指定种类的一只生物。引擎按刷怪类别决定落点：陆生生物向方块中心偏移，水生类别位于块角。
+
+- 参数：
+    - dim : `i32`
+    - type_name : `&str`
+    - floor : `PositionI32`
+- 返回值类型：`Result<crate::game::entity::Entity>`
+- 对应槽位：[`spawn_natural_mob`](../cpp/world.md#spawn_natural_mob)
+
+### `World::spawn_cluster` {#World.spawn_cluster}
+
+```rust
+pub fn spawn_cluster(
+        &self,
+        dim: i32,
+        pos: PositionI32,
+        global_cap: u32,
+    ) -> Result<Vec<String>>
+```
+
+在指定地面或空气方块下方尝试自然生成一群生物。空列表表示没有生物通过刷怪规则。`global_cap` 是调用方配置的种群上限，原版为 200。
+
+- 参数：
+    - dim : `i32`
+    - pos : `PositionI32`
+    - global_cap : `u32`
+- 返回值类型：`Result<Vec<String>>`
+- 对应槽位：[`spawn_cluster`](../cpp/world.md#spawn_cluster)
+
+### `World::spawn_density` {#World.spawn_density}
+
+```rust
+pub fn spawn_density(&self, dim: i32, cx: i32, cz: i32) -> Result<SpawnDensity>
+```
+
+刷新并读取已加载区块周围的地表、地下两个刷怪池。
+
+- 参数：
+    - dim : `i32`
+    - cx : `i32`
+    - cz : `i32`
+- 返回值类型：`Result<SpawnDensity>`
+- 对应槽位：[`spawn_density`](../cpp/world.md#spawn_density)
+
+### `World::spawn_conditions` {#World.spawn_conditions}
+
+```rust
+pub fn spawn_conditions(&self, dim: i32, pos: PositionI32) -> Result<Option<SpawnConditions>>
+```
+
+在地面方块评估自然刷怪规则。如果该位置不是刷怪地面，返回 `None`。
+
+- 参数：
+    - dim : `i32`
+    - pos : `PositionI32`
+- 返回值类型：`Result<Option<SpawnConditions>>`
+- 对应槽位：[`spawn_conditions`](../cpp/world.md#spawn_conditions)
+
+### `World::override_spawn_caps` {#World.override_spawn_caps}
+
+```rust
+pub fn override_spawn_caps(
+        &self,
+        dim: i32,
+        surface: bool,
+        limits: [Option<f32>; 7],
+    ) -> Result<()>
+```
+
+覆盖指定的刷怪分类上限，尚未初始化的维度同样生效。None 保留该分类原值；移除全部覆盖或卸载模组会还原该刷怪池。
+
+- 参数：
+    - dim : `i32`
+    - surface : `bool`
+    - limits : `[Option<f32>; 7]`
+- 返回值类型：`Result<()>`
+- 对应槽位：[`spawn_override_caps`](../cpp/world.md#spawn_override_caps)
+
+### `World::set_spawn_density_caps` {#World.set_spawn_density_caps}
+
+```rust
+pub fn set_spawn_density_caps(&self, dim: i32, surface: bool, caps: [f32; 7]) -> Result<()>
+```
+
+替换一个维度中某一刷怪池的七项分类上限。可先通过 `spawn_density` 读取原值。
+
+- 参数：
+    - dim : `i32`
+    - surface : `bool`
+    - caps : `[f32; 7]`
+- 返回值类型：`Result<()>`
+- 对应槽位：[`spawn_set_density_caps`](../cpp/world.md#spawn_set_density_caps)
+
 ## `IndexedScan` {#IndexedScan}
 
 ```rust
 pub struct IndexedScan {
+    /// Each distinct block state present in the region, stored once.
     pub palette: Vec<PaletteEntry>,
+    /// One entry per scanned cell, referring to `palette` by index.
     pub cells: Vec<BlockCell>,
 }
 ```
@@ -811,7 +1103,7 @@ pub fn palette_specs(&self) -> Vec<&str>
 pub fn non_air_count(&self) -> usize
 ```
 
-按调色板里的名字，统计不是空气的格子数。
+按方块调色板名称统计扫描范围内非空气方块的格数。
 
 - 返回值类型：`usize`
 
@@ -819,7 +1111,9 @@ pub fn non_air_count(&self) -> usize
 
 ```rust
 pub struct Scan {
+    /// Blocks found in the scanned region.
     pub blocks: Vec<BlockInfo>,
+    /// Actors found in the scanned region.
     pub entities: Vec<EntityInfo>,
 }
 ```
@@ -846,6 +1140,8 @@ pub fn block_map(&self) -> std::collections::HashMap<PositionI32, &BlockInfo>
 pub fn non_air_count(&self) -> usize
 ```
 
+统计扫描范围内非空气方块的数量。
+
 - 返回值类型：`usize`
 
 ### `Scan::entity_count` {#Scan.entity_count}
@@ -858,12 +1154,56 @@ pub fn entity_count(&self) -> usize
 
 - 返回值类型：`usize`
 
+## `DecorationWatch` {#DecorationWatch}
+
+```rust
+pub struct DecorationWatch(/* private */);
+```
+
+为当前模组持续收集区块装饰数据，直到句柄释放。请在服务器线程定期取走结果。
+
+- 实现的 trait：`Drop`
+
+### `DecorationWatch::start` {#DecorationWatch.start}
+
+```rust
+pub fn start() -> Result<Self>
+```
+
+开始独立收集。每个模组同一时间可持有一个收集流。
+
+- 返回值类型：`Result<Self>`
+- 对应槽位：[`decoration_watch`](../cpp/world.md#decoration_watch)
+
+### `DecorationWatch::start_lossless` {#DecorationWatch.start_lossless}
+
+```rust
+pub fn start_lossless() -> Result<Self>
+```
+
+保留所有已完成的装饰批次，包括集中生成的大量区块，直到调用 `Self::take` 或释放监听。可在服务端线程每刻取走一次，释放未读取批次占用的内存。
+
+- 返回值类型：`Result<Self>`
+- 对应槽位：[`decoration_watch_all`](../cpp/world.md#decoration_watch_all)
+
+### `DecorationWatch::take` {#DecorationWatch.take}
+
+```rust
+pub fn take(&self) -> Result<Vec<Decoration>>
+```
+
+取走上次读取以来已完成的装饰批次；处理结果时世界仍可继续生成。通过 `Self::start` 创建的监听积压超过 4096 个未读批次时会报错并重置窗口。`Self::start_lossless` 会保留全部批次。
+
+- 返回值类型：`Result<Vec<Decoration>>`
+- 对应槽位：[`decoration_take`](../cpp/world.md#decoration_take)
+
 ## `EntityInfo` {#EntityInfo}
 
 ```rust
 pub struct EntityInfo {
     /// The cell the actor is in, its position floored.
     pub cell: PositionI32,
+    /// Namespaced actor type identifier.
     pub type_name: String,
     /// The full NBT of `Actor::save`.
     pub snbt: String,
@@ -878,6 +1218,7 @@ pub struct EntityInfo {
 
 ```rust
 pub struct PaletteEntry {
+    /// Namespaced block identifier for this palette entry.
     pub name: String,
     /// The full block serialization, name + states + version, as SNBT.
     pub snbt: String,
@@ -892,7 +1233,9 @@ pub struct PaletteEntry {
 
 ```rust
 pub struct BlockCell {
+    /// World block coordinate represented by this cell.
     pub pos: PositionI32,
+    /// Index into the palette associated with this scan or write.
     pub index: u32,
 }
 ```
@@ -905,22 +1248,28 @@ pub struct BlockCell {
 
 ```rust
 pub struct VillageInfo {
+    /// Engine identifier of the village.
     pub uuid: String,
+    /// Block containing the center. [`VillageSummary::center`] preserves half-block coordinates.
     pub center: PositionI32,
+    /// Bounding box rounded outward to block coordinates.
     pub bounds: Bounds,
+    /// Number of entries in the unclaimed POI stacks.
     pub poi_count: i32,
 }
 ```
 
 一个村庄。
 
-- 实现的 trait：`Debug`、`Clone`、`PartialEq`
+- 实现的 trait：`Debug`、`Clone`、`PartialEq`、`From`
 
 ## `StructureInfo` {#StructureInfo}
 
 ```rust
 pub struct StructureInfo {
+    /// Namespaced structure kind, such as a stronghold or monument.
     pub kind: String,
+    /// Bounding box occupied by the structure.
     pub bounds: Bounds,
 }
 ```
@@ -933,8 +1282,11 @@ pub struct StructureInfo {
 
 ```rust
 pub enum GameRuleValue {
+        /// A boolean game-rule value.
         Bool(bool),
+        /// An integer game-rule value.
         Int(i64),
+        /// A floating-point game-rule value.
         Float(f64),
 }
 ```
@@ -947,8 +1299,11 @@ pub enum GameRuleValue {
 
 ```rust
 pub struct SleepStatus {
+    /// Whether the world currently considers the required players asleep.
     pub sleeping: bool,
+    /// Number of players counted toward the sleep check.
     pub total_players: i32,
+    /// Number of players currently sleeping.
     pub active_sleeping: i32,
 }
 ```
@@ -964,6 +1319,353 @@ pub type Box3D = (PositionI32, PositionI32);
 ```
 
 以整格表示的长方体，写作 `(min, max)`。
+
+## `FeaturePlacement` {#FeaturePlacement}
+
+```rust
+pub struct FeaturePlacement {
+    /// Spring, fire, glowstone, mushroom, ore, scattered_ore, end_island, chorus or end_gateway.
+    pub kind: String,
+    /// World position supplied to the generator.
+    pub pos: PositionI32,
+    /// Placed block type for mushrooms and ores.
+    pub block: Option<String>,
+    /// Block at the start position before glowstone generation.
+    pub at: Option<String>,
+    /// Block above the start position before glowstone generation.
+    pub above: Option<String>,
+    /// Root position for an outermost chorus placement.
+    pub root: Option<PositionI32>,
+    /// Island layer radii in descending Y order, evaluated with a copy of the placement RNG.
+    #[serde(default)]
+    pub layer_radii: Vec<f32>,
+    /// Scattered ore candidates within six blocks of the origin.
+    #[serde(default)]
+    pub samples: Vec<OreSample>,
+}
+```
+
+一次装饰过程中按执行顺序记录的地物放置输入。
+
+- 实现的 trait：`Debug`、`Clone`、`Deserialize`
+
+## `OreSample` {#OreSample}
+
+```rust
+pub struct OreSample {
+    /// Predicted block position in world coordinates.
+    pub pos: PositionI32,
+    /// Whether the position shifted by the origin-to-candidate chunk delta is solid inside the origin chunk.
+    pub neighbor_test_solid: bool,
+}
+```
+
+散布矿石地物随机游走访问的一个位置。
+
+- 实现的 trait：`Debug`、`Clone`、`Deserialize`
+
+## `Decoration` {#Decoration}
+
+```rust
+pub struct Decoration {
+    /// Dimension identifier, currently Nether or End.
+    pub dim: i32,
+    /// Decorated chunk coordinates.
+    pub chunk: [i32; 2],
+    /// Saved flags at entry for the 3 by 3 neighborhood, ordered by increasing Z then X.
+    pub saved: [bool; 9],
+    /// The result returned by the engine generator.
+    pub completed: bool,
+    /// Ordered placement inputs recorded during the pass.
+    pub features: Vec<FeaturePlacement>,
+}
+```
+
+一次已完成的生成器调用。同一区块可能有多批记录。
+
+- 实现的 trait：`Debug`、`Clone`、`Deserialize`
+
+## `TickQueue` {#TickQueue}
+
+```rust
+pub enum TickQueue {
+        /// Block updates explicitly scheduled for a later tick.
+        Scheduled,
+        /// Updates stored in the chunk's random tick queue.
+        Random,
+}
+```
+
+每个已加载区块独立维护的两种方块刻队列。
+
+- 实现的 trait：`Clone`、`Copy`、`Debug`、`PartialEq`、`Eq`
+
+## `BlockTick` {#BlockTick}
+
+```rust
+pub struct BlockTick {
+    /// World-space block position.
+    pub pos: PositionI32,
+    /// Namespaced block identifier.
+    pub block: String,
+    /// Absolute level tick at which this entry becomes eligible.
+    pub due: u64,
+    /// Engine ordering offset for entries due on the same tick.
+    pub priority: i32,
+    /// Whether this entry was marked for removal.
+    pub removed: bool,
+}
+```
+
+一个待处理的条目。引擎已标记待移除的条目也会返回。
+
+- 实现的 trait：`Debug`、`Clone`、`PartialEq`、`Eq`、`Deserialize`
+
+## `ChunkStructures` {#ChunkStructures}
+
+```rust
+pub struct ChunkStructures {
+    /// Individual hardcoded structure spawning positions.
+    pub spawn_positions: Vec<PositionI32>,
+    /// Structure-piece boxes from this chunk's component registry, with inclusive endpoints.
+    pub pieces: Vec<Bounds>,
+}
+```
+
+保存在已加载区块内的结构元数据。
+
+- 实现的 trait：`Debug`、`Clone`、`PartialEq`、`Eq`、`Deserialize`
+
+## `CircuitSource` {#CircuitSource}
+
+```rust
+pub struct CircuitSource {
+    /// Block position of the source component.
+    pub pos: PositionI32,
+    /// Strength lost along the link.
+    pub dampening: i32,
+    /// Whether the source powers the component directly.
+    pub direct: bool,
+    /// Current source strength, or `None` for a link awaiting removal.
+    pub strength: Option<i32>,
+}
+```
+
+引擎红石电路图中指向此元件的一条连接。
+
+- 实现的 trait：`Debug`、`Clone`、`PartialEq`、`Eq`、`Deserialize`
+
+## `CircuitComponent` {#CircuitComponent}
+
+```rust
+pub struct CircuitComponent {
+    /// Current strength reported by this component.
+    pub strength: i32,
+    /// Engine facing code.
+    pub direction: u8,
+    /// Whether this component is secondarily powered.
+    pub secondary: bool,
+    /// Whether consumers can power this component.
+    pub consumer: bool,
+    /// Whether this component can interrupt power.
+    pub stops_power: bool,
+    /// Whether this is a half pulse.
+    pub half_pulse: bool,
+    /// Upstream components in engine order.
+    pub sources: Vec<CircuitSource>,
+    /// Positions in this component's downstream association list.
+    pub associated: Vec<PositionI32>,
+}
+```
+
+一个位置的实时红石元件状态，包括用于传播信号的连接。
+
+- 实现的 trait：`Debug`、`Clone`、`PartialEq`、`Eq`、`Deserialize`
+
+## `VillageSummary` {#VillageSummary}
+
+```rust
+pub struct VillageSummary {
+    /// Persistent village UUID.
+    pub uuid: String,
+    /// Midpoint of the village bounds in blocks.
+    pub center: PositionF64,
+    /// Exact village bounds in world space.
+    pub bounds: Aabb,
+    /// Entries in the unclaimed POI stacks. Claimed links are available in [`VillageDetails`].
+    pub unclaimed_poi_count: i32,
+}
+```
+
+已加载村庄的摘要，保留引擎坐标的小数部分。
+
+- 实现的 trait：`Debug`、`Clone`、`PartialEq`
+
+## `Dweller` {#Dweller}
+
+```rust
+pub struct Dweller {
+    /// Actor unique ID, even when the actor is unloaded.
+    pub actor: i64,
+    /// Bedrock dweller role index.
+    pub role: u8,
+    /// Village manager's last saved block position.
+    pub last_pos: PositionI32,
+    /// Last tick recorded for the resident.
+    pub last_tick: u64,
+}
+```
+
+村庄四张角色表之一中的住民条目。
+
+- 实现的 trait：`Debug`、`Clone`、`PartialEq`、`Eq`、`Deserialize`
+
+## `PointOfInterest` {#PointOfInterest}
+
+```rust
+pub struct PointOfInterest {
+    /// Location of the point of interest.
+    pub pos: PositionI32,
+    /// Bedrock POI type (0 bed, 1 meeting area, 2 job site).
+    pub kind: i32,
+    /// Registered POI name.
+    pub name: String,
+    /// Unique ID of the claiming actor, absent for an unclaimed entry.
+    pub owner: Option<i64>,
+    /// Index in the resident's binding array or the manager's unclaimed stacks.
+    pub slot: u8,
+    /// Number of owners recorded on the POI itself.
+    pub owner_count: u64,
+    /// Maximum number of owners.
+    pub capacity: u64,
+    /// Radius recorded by the village manager.
+    pub radius: f32,
+    /// Selection weight.
+    pub weight: u64,
+}
+```
+
+已认领或未认领的兴趣点。由多个实体共享的兴趣点可能出现多次。
+
+- 实现的 trait：`Debug`、`Clone`、`PartialEq`、`Deserialize`
+
+## `VillageDetails` {#VillageDetails}
+
+```rust
+pub struct VillageDetails {
+    /// Static raid bounds in world coordinates.
+    pub raid_bounds: Aabb,
+    /// Residents, grouped by their role field.
+    pub dwellers: Vec<Dweller>,
+    /// Live POI entries, omitting expired weak links.
+    pub points_of_interest: Vec<PointOfInterest>,
+}
+```
+
+按需读取的单个村庄详情。
+
+- 实现的 trait：`Debug`、`Clone`、`PartialEq`、`Deserialize`
+
+## `PortalRecord` {#PortalRecord}
+
+```rust
+pub struct PortalRecord {
+    /// Dimension containing the portal.
+    pub dimension: i32,
+    /// Base block position.
+    pub pos: PositionI32,
+    /// Width recorded by the engine.
+    pub span: i8,
+    /// Direction increment on the x axis.
+    pub x_step: i8,
+    /// Direction increment on the z axis.
+    pub z_step: i8,
+}
+```
+
+传送门管理器维护的一条记录。
+
+- 实现的 trait：`Debug`、`Clone`、`PartialEq`、`Eq`、`Deserialize`
+
+## `SpawnPool` {#SpawnPool}
+
+```rust
+pub struct SpawnPool {
+    /// Animal, monster, water animal, villager, ambient, cat and pillager counts, in that order.
+    pub counts: [i32; 7],
+    /// Dimension limits in the same category order. Limits may be fractional.
+    pub caps: [f32; 7],
+    /// Current counts keyed by canonical entity identifier.
+    pub by_type: BTreeMap<String, i32>,
+}
+```
+
+地表或地下刷怪池的一组计数。
+
+- 实现的 trait：`Debug`、`Clone`、`PartialEq`、`Deserialize`
+
+## `SpawnDensity` {#SpawnDensity}
+
+```rust
+pub struct SpawnDensity {
+    /// Global spawnable mob tick count.
+    pub active: u32,
+    /// Surface pool counters and limits.
+    pub surface: SpawnPool,
+    /// Underground pool counters and limits.
+    pub underground: SpawnPool,
+}
+```
+
+针对一个已加载区块刷新的刷怪密度计数。
+
+- 实现的 trait：`Debug`、`Clone`、`PartialEq`、`Deserialize`
+
+## `SpawnCandidate` {#SpawnCandidate}
+
+```rust
+pub struct SpawnCandidate {
+    /// Canonical entity identifier.
+    pub name: String,
+    /// Weight relative to other matching rules.
+    pub weight: i32,
+    /// Whether the engine would accept the block immediately above the floor.
+    pub position_ok: bool,
+    /// Per-type cap on the surface. Negative means unlimited.
+    pub surface_cap: i32,
+    /// Per-type cap underground. Negative means unlimited.
+    pub underground_cap: i32,
+}
+```
+
+一条通过环境检查的生物群系刷怪规则。
+
+- 实现的 trait：`Debug`、`Clone`、`PartialEq`、`Eq`、`Deserialize`
+
+## `SpawnConditions` {#SpawnConditions}
+
+```rust
+pub struct SpawnConditions {
+    /// Whether this is the first spawn floor from the top of the column.
+    pub surface: bool,
+    /// Whether the spawning space meets the water requirement.
+    pub water: bool,
+    /// Whether the spawning space meets the bubble column requirement.
+    pub bubble: bool,
+    /// Whether the spawning space meets the lava requirement.
+    pub lava: bool,
+    /// Brightness used to evaluate the biome rules.
+    pub brightness: i32,
+    /// Biome identifier at the supplied floor.
+    pub biome: String,
+    /// Matching rules in engine order.
+    pub candidates: Vec<SpawnCandidate>,
+}
+```
+
+在指定刷怪地面上评估的条件。
+
+- 实现的 trait：`Debug`、`Clone`、`PartialEq`、`Eq`、`Deserialize`
 
 ## 常量 {#constants}
 

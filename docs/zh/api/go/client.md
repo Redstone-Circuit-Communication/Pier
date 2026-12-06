@@ -1427,6 +1427,24 @@ func ClientNavigateHowToPlay(sarg string, a, b, c float64) error
 - 返回值类型：`error`
 - 对应槽位：[`client_action`](../cpp/client.md#client_action)
 
+### `ClientSendCommand` {#ClientSendCommand}
+
+```go
+func ClientSendCommand(sarg string, a, b, c float64) error
+```
+
+执行 `PIER_CACT_SEND_COMMAND`：sarg：本地玩家请求执行的命令。
+
+每个参数的含义见 abi.h；用不到的参数会被忽略。
+
+- 参数：
+    - sarg : `string`
+    - a : `float64`
+    - b : `float64`
+    - c : `float64`
+- 返回值类型：`error`
+- 对应槽位：[`client_action`](../cpp/client.md#client_action)
+
 ## `KeyBinding` {#KeyBinding}
 
 ```go
@@ -1594,3 +1612,4 @@ func (h KeyHandle) IsZero() bool
 | <span id="CActOpenContentLogHistory"></span>`CActOpenContentLogHistory` | `22` | 即 `PIER_CACT_OPEN_CONTENT_LOG_HISTORY`：`IClientInstance::openContentLogHistory` |
 | <span id="CActSetClipboard"></span>`CActSetClipboard` | `23` | 即 `PIER_CACT_SET_CLIPBOARD`：sarg：文本，可以为空。`AppPlatform::setClipboard` |
 | <span id="CActNavigateHowToPlay"></span>`CActNavigateHowToPlay` | `24` | 即 `PIER_CACT_NAVIGATE_HOW_TO_PLAY`：sarg：主题，可以为空。`IClientInstance::navigateToHowToPlayScreen` |
+| <span id="CActSendCommand"></span>`CActSendCommand` | `25` | 即 `PIER_CACT_SEND_COMMAND`：sarg：本地玩家请求执行的命令。 |

@@ -1,16 +1,16 @@
-# levilamina::event::names · 事件名
+# levilamina::plugin::event::names · 事件名
 
-事件 id 常量。
+事件 ID 常量。
 
-事件 id 是字符串，拼错的代价是订阅悄悄成功，回调却一次都不触发。宿主会报告解析失败，并列出相近的 id（§5.3），这些常量把这一步提前到了编译期。
+事件 ID 是字符串。拼写错误会让订阅成功但回调永远不触发。宿主会报告解析失败并列出相近的 ID（§5.3），这些常量把这种错误提前到编译期。
 
-分两类。注册表里的事件总是用完整的名字 `ll::event::<类名>`，中间没有分类段。宿主也接受唯一的后缀，但上游一旦加了同名的事件，后缀就会有歧义。合成事件的名字只有一个单词，是 Pier 用原生钩子构造的，用来补上 LL 没有覆盖的点。
+注册表事件使用完整名称 `ll::event::<类名>`，中间没有分类段。宿主也接受唯一后缀，但上游加入同名事件后，后缀会产生歧义。合成事件使用裸名称，补充 LL 未覆盖的事件点。它的数据源可以是 Pier 的 detour，也可以是对其他已加载模组 hook 事件的监听器。
 
-每一项都写明了能不能取消。对不能取消的事件调用 `Event::cancel()`，不会出错，也不起作用，还会留下「已经拦住了」的印象。
+每项都说明是否可以取消。对不可取消的事件调用 `Event::cancel()` 会返回错误，并指出应该拦截哪个事件，防止监听器把观察结果当作成功的否决。
 
 ## 函数 {#functions}
 
-### `event::names::is_cancellable` {#fn.is_cancellable}
+### `plugin::event::names::is_cancellable` {#fn.is_cancellable}
 
 ```rust
 pub fn is_cancellable(id: &str) -> Option<bool>
@@ -26,7 +26,7 @@ pub fn is_cancellable(id: &str) -> Option<bool>
     - id : `&str`
 - 返回值类型：`Option<bool>`
 
-### `event::names::why_not_cancellable` {#fn.why_not_cancellable}
+### `plugin::event::names::why_not_cancellable` {#fn.why_not_cancellable}
 
 ```rust
 pub fn why_not_cancellable(id: &str) -> Option<&'static str>
@@ -42,6 +42,7 @@ pub fn why_not_cancellable(id: &str) -> Option<&'static str>
 
 | 名称 | 值 | 说明 |
 |---|---|---|
+| <span id="KEY_INPUT"></span>`KEY_INPUT` | `"ll::event::KeyInputEvent"` | 游戏处理前的客户端按键输入。keyCode 为键码；action 为 0 表示松开、1 表示按下。取消事件可拦截按键。 |
 | <span id="PLAYER_JOIN"></span>`PLAYER_JOIN` | `"ll::event::PlayerJoinEvent"` | 可以取消，类型是 `Cancellable<ServerPlayerEvent>`。取消就是拒绝加入。 |
 | <span id="PLAYER_CONNECT"></span>`PLAYER_CONNECT` | `"ll::event::PlayerConnectEvent"` | 可以取消。 |
 | <span id="PLAYER_DISCONNECT"></span>`PLAYER_DISCONNECT` | `"ll::event::PlayerDisconnectEvent"` | 只能观察；玩家已经在离开，拦不住。 |
@@ -56,15 +57,15 @@ pub fn why_not_cancellable(id: &str) -> Option<&'static str>
 | <span id="PLAYER_PICK_UP_ITEM"></span>`PLAYER_PICK_UP_ITEM` | `"ll::event::PlayerPickUpItemEvent"` | 可以取消。 |
 | <span id="PLAYER_ATTACK"></span>`PLAYER_ATTACK` | `"ll::event::PlayerAttackEvent"` | 可以取消。注意它分不清攻击的是玩家还是生物；要区分得用 [`PLAYER_ATTACK_TARGET`](event-names.md#PLAYER_ATTACK_TARGET)，那是一个合成事件，载荷里带着 `targetIsPlayer`。 |
 | <span id="PLAYER_SWING"></span>`PLAYER_SWING` | `"ll::event::PlayerSwingEvent"` | 只能观察。 |
-| <span id="PLAYER_JUMP"></span>`PLAYER_JUMP` | `"ll::event::PlayerJumpEvent"` | 只能观察。 |
+| <span id="PLAYER_JUMP"></span>`PLAYER_JUMP` | `"ll::event::PlayerJumpEvent"` | 可取消。取消后，LeviLamina 会向玩家发送位置校正。 |
 | <span id="PLAYER_SNEAKING"></span>`PLAYER_SNEAKING` | `"ll::event::PlayerSneakingEvent"` | 可以取消，因为基类 `PlayerSneakEvent` 是 `Cancellable<>`。 |
 | <span id="PLAYER_SNEAKED"></span>`PLAYER_SNEAKED` | `"ll::event::PlayerSneakedEvent"` | 可以取消，同上。 |
 | <span id="PLAYER_SPRINTING"></span>`PLAYER_SPRINTING` | `"ll::event::PlayerSprintingEvent"` | 只能观察：和潜行不同，`PlayerSprintEvent` 不是 Cancellable。 |
 | <span id="PLAYER_SPRINTED"></span>`PLAYER_SPRINTED` | `"ll::event::PlayerSprintedEvent"` | 只能观察，同上。 |
 | <span id="PLAYER_ADD_EXPERIENCE"></span>`PLAYER_ADD_EXPERIENCE` | `"ll::event::PlayerAddExperienceEvent"` | 可以取消。 |
 | <span id="PLAYER_CHANGE_PERM"></span>`PLAYER_CHANGE_PERM` | `"ll::event::PlayerChangePermEvent"` | 可以取消。 |
-| <span id="PLAYER_LEFT_CLICK"></span>`PLAYER_LEFT_CLICK` | `"ll::event::PlayerLeftClickEvent"` | 只能观察。它是 `PlayerAttackEvent` 和 `PlayerDestroyBlockEvent` 的基类；要拦具体的动作，请订阅那两个。 |
-| <span id="PLAYER_RIGHT_CLICK"></span>`PLAYER_RIGHT_CLICK` | `"ll::event::PlayerRightClickEvent"` | 只能观察；同样是基类。 |
+| <span id="PLAYER_LEFT_CLICK"></span>`PLAYER_LEFT_CLICK` | `"ll::event::PlayerLeftClickEvent"` | 左键事件的基类。在 BDS 上可订阅 `PLAYER_ATTACK`、`PLAYER_DESTROY_BLOCK` 或 `PLAYER_SWING`。 |
+| <span id="PLAYER_RIGHT_CLICK"></span>`PLAYER_RIGHT_CLICK` | `"ll::event::PlayerRightClickEvent"` | 右键事件的基类。在 BDS 上可订阅 `PLAYER_INTERACT_BLOCK`、`PLAYER_USE_ITEM` 或 `PLAYER_PLACING_BLOCK`。 |
 | <span id="ACTOR_HURT"></span>`ACTOR_HURT` | `"ll::event::ActorHurtEvent"` | 可以取消。 |
 | <span id="MOB_DIE"></span>`MOB_DIE` | `"ll::event::MobDieEvent"` | 只能观察：`MobEvent` 不是 Cancellable。 |
 | <span id="SPAWNING_MOB"></span>`SPAWNING_MOB` | `"ll::event::SpawningMobEvent"` | 可以取消。 |
@@ -73,8 +74,8 @@ pub fn why_not_cancellable(id: &str) -> Option<&'static str>
 | <span id="FIRE_SPREAD"></span>`FIRE_SPREAD` | `"ll::event::FireSpreadEvent"` | 可以取消。 |
 | <span id="SERVER_STARTED"></span>`SERVER_STARTED` | `"ll::event::ServerStartedEvent"` | 只能观察。 |
 | <span id="SERVER_STOPPING"></span>`SERVER_STOPPING` | `"ll::event::ServerStoppingEvent"` | 只能观察。 |
-| <span id="SERVER_LEVEL_TICK"></span>`SERVER_LEVEL_TICK` | `"ll::event::ServerLevelTickEvent"` | 只能观察，每刻一次，所以判断必须很快，或者改用 `Host::schedule`。 |
-| <span id="EXECUTING_COMMAND"></span>`EXECUTING_COMMAND` | `"ll::event::ExecutingCommandEvent"` | 可以取消。命令白名单或者审计就挂在这里。 |
+| <span id="SERVER_LEVEL_TICK"></span>`SERVER_LEVEL_TICK` | `"ll::event::ServerLevelTickEvent"` | LeviLamina 在服务器子刻开始时发布此事件。 |
+| <span id="EXECUTING_COMMAND"></span>`EXECUTING_COMMAND` | `"ll::event::ExecutingCommandEvent"` | 服务器分发玩家输入的命令前触发。取消后命令不会执行。[`Player::execute_command`](player.md#Player.execute_command) 直接通过命令注册器运行。 |
 | <span id="EXECUTED_COMMAND"></span>`EXECUTED_COMMAND` | `"ll::event::ExecutedCommandEvent"` | 只能观察；已经发生了。 |
 | <span id="BLOCK_DESTROY"></span>`BLOCK_DESTROY` | `"BlockDestroyEvent"` | 可以取消。有东西移除了这一格，不问是谁。 它补上了最大的一块空缺：末影人搬走草方块、凋灵撞碎墙、苦力怕炸出的坑、蠹虫钻进石头、`/setblock ... destroy`、另一个插件调用 destroyBlock。以前这些都不触发任何事件，地皮保护只能看着方块消失。 载荷：`x` `y` `z` `dim` `dropResources` `block`。注意里面没有「是谁」：引擎在这一层已经丢掉了来源，编一个出来只会误导人。 |
 | <span id="EXPLOSION"></span>`EXPLOSION` | `"ExplosionEvent"` | 可以取消。取消就是这次爆炸完全不发生，伤害和方块都不受影响。 载荷：`x` `y` `z` `dim` `radius` `maxResistance` `fire` `breaksBlocks` `underwater` `sourceIsPlayer` `sourceId` `source`，有字段读不出来时还带 `partial`。 |
@@ -135,6 +136,7 @@ pub fn why_not_cancellable(id: &str) -> Option<&'static str>
 | <span id="CONTAINER_CHANGE"></span>`CONTAINER_CHANGE` | `"ContainerChangeEvent"` | 只观察。玩家打开着的容器方块的一个格子变了。它在格子已经装上新物品之后才运行。 载荷：`x` `y` `z` `dim` `slot` `oldItem` `oldCount` `newItem` `newCount` `_player`，物品读不出来时还带 `partial`。`slot` 按玩家界面的数法计。 |
 | <span id="PLAYER_INVENTORY_CHANGE"></span>`PLAYER_INVENTORY_CHANGE` | `"PlayerInventoryChangeEvent"` | 只观察。玩家某个容器里的一叠物品变了，不管原因：捡起、合成、命令、别的模组。它不是 [`PLAYER_CHANGE_SLOT`](event-names.md#PLAYER_CHANGE_SLOT)，那个是手持格子在动。它在物品变了之后才运行，所以要拦就拦原因。 载荷：`slot` `oldItem` `oldCount` `newItem` `newCount` `forceBalanced` `x` `y` `z` `dim` `_player`，物品读不出来时还带 `partial`。 |
 | <span id="SCORE_CHANGED"></span>`SCORE_CHANGED` | `"ScoreChangedEvent"` | 只观察。一个分数有了新值，不管是谁改的：命令、命令方块、别的模组。 载荷：`objective` `displayName` `score` `kind` `name` `entityId`，在线的玩家还带 `_player`，有字段读不出来时带 `partial`。`kind` 是 `player`、`entity` 或 `fake`，`entityId` 是玩家或实体的 id，`name` 是虚拟玩家的名字。 |
+| <span id="PROJECTILE_CREATED"></span>`PROJECTILE_CREATED` | `"ProjectileCreatedEvent"` | 只观察。引擎成功创建了一个投射物。 载荷：`x` `y` `z` `dim` `projectile` `projectileId`；引擎提供了生成者时还带 `spawner` 和 `spawnerId`，生成者是玩家时还带 `_player`；字段读不出来时带 `partial`。坐标是投射物的位置，实体字段是类型名和唯一 ID，不是存活实体句柄。 |
 | <span id="PROJECTILE_HIT_ENTITY"></span>`PROJECTILE_HIT_ENTITY` | `"ProjectileHitEntityEvent"` | 只观察，在 origin 之前发出。一个投射物击中了一个实体。 载荷：`x` `y` `z` `dim` `projectile` `projectileId` `target` `targetId` `targetIsPlayer`，位置是投射物的。要拦住一个投射物，就在 [`PLAYER_SPAWN_PROJECTILE`](event-names.md#PLAYER_SPAWN_PROJECTILE) 拒绝它的发射。 |
 | <span id="PROJECTILE_HIT_BLOCK"></span>`PROJECTILE_HIT_BLOCK` | `"ProjectileHitBlockEvent"` | 只观察，在 origin 之前发出。一个投射物击中了一个方块。 载荷：`x` `y` `z` `dim` `block` `projectile` `projectileId`，位置是被击中的方块的。 |
 | <span id="ACTOR_TRANSFORM"></span>`ACTOR_TRANSFORM` | `"ActorTransformEvent"` | 只观察。一个实体被另一个实体取代，新实体换了 id 站在原来的位置上，比如村民变成僵尸村民。 载荷：`x` `y` `z` `dim` `from` `fromId` `to` `toId`，新实体读不出来时还带 `partial`。位置是新实体的。 |
@@ -145,4 +147,30 @@ pub fn why_not_cancellable(id: &str) -> Option<&'static str>
 | <span id="BLOCK_FALL"></span>`BLOCK_FALL` | `"BlockFallEvent"` | 可取消。一个失去支撑的方块即将变成下落的方块：沙子、沙砾、铁砧。取消后它悬在原处。 载荷：`x` `y` `z` `dim` `block` `creative`，方块读不出来时还带 `partial`。创造模式玩家的操作引起它时 `creative` 为 1。 |
 | <span id="SCULK_BLOCK_GROWTH"></span>`SCULK_BLOCK_GROWTH` | `"SculkBlockGrowthEvent"` | 可取消。一份幽匿电荷即将被花掉，把一个格子变成幽匿方块。取消就是引擎对“电荷没有用掉”的回答，那个格子保持原样。属于世界生成的调用不会被询问。 载荷：`x` `y` `z` `dim`。 |
 | <span id="DRAGON_RESPAWN"></span>`DRAGON_RESPAWN` | `"DragonRespawnEvent"` | 可取消。末地战斗即将在末影龙被杀死之后再造一条。全新末地的第一条龙不会被询问。取消后末地保持没有龙，直到下一次尝试。 载荷：`dim`，总是末地。 |
-| <span id="ALL_SYNTHETIC"></span>`ALL_SYNTHETIC` | `&[ BLOCK_DESTROY, EXPLOSION, LIQUID_FLOW, FARMLAND_DECAY, PISTON_PUSH, CHEST_PAIR, SPAWN_ITEM_ACTOR, WEATHER_CHANGE, PLAYER_SLEEP, PLAYER_CHANGE_SLOT, PLAYER_USE_ITEM_COMPLETE, ARMOR_STAND_SWAP_ITEM, PLAYER_ATTACK_ITEM_FRAME, PLAYER_OPERATED_ITEM_FRAME, PLAYER_EDIT_SIGN, PLAYER_ATTACK_TARGET, PLAYER_CHANGE_GAME_MODE, PLAYER_DROP_ITEM, PLAYER_INTERACT_ENTITY, PLAYER_STEP_ON_PRESSURE_PLATE, ACTOR_STEP_ON_PRESSURE_PLATE, PLAYER_SPAWN_PROJECTILE, PLAYER_PUSH_ENTITY, PLAYER_RIDE, ACTOR_RIDE, PLAYER_TAKE_ENTITY, PLAYER_OPEN_CONTAINER, PLAYER_START_DESTROY_BLOCK, PLAYER_CHANGE_DIMENSION, PORTAL_CREATE, HOPPER_TRANSFER, PLAYER_USE_ITEM_ON, HOPPER_SEARCH_ITEM, HOPPER_PUSH_OUT, DISPENSE_ITEM, COMMAND_BLOCK_EXECUTE, WITHER_DESTROY, RESPAWN_ANCHOR_EXPLODE, PLAYER_USE_RESPAWN_ANCHOR, PLAYER_ATTACK_BLOCK, PLAYER_USE_BUCKET_PLACE, PLAYER_USE_BUCKET_TAKE, PLAYER_CONSUME_TOTEM, PLAYER_STOP_SLEEP, EXPLOSION_BLOCKS, BLOCK_INTERACTED, NPC_COMMAND, PLAYER_PULL_FISHING_HOOK, PORTAL_SPAWN_PIG_ZOMBIE, ACTOR_GET_EFFECT, ACTOR_REMOVE_EFFECT, PLAYER_SET_ARMOR, PLAYER_OPEN_INVENTORY, PLAYER_OPEN_CONTAINER_SCREEN, PLAYER_CLOSE_CONTAINER, CONTAINER_CHANGE, PLAYER_INVENTORY_CHANGE, SCORE_CHANGED, PROJECTILE_HIT_ENTITY, PROJECTILE_HIT_BLOCK, ACTOR_TRANSFORM, PLAYER_REQUEST_ITEM_ACTION, ACTOR_DESTROY_BLOCK, ACTOR_PICKUP_ITEM, ACTOR_CHANGE_DIMENSION, DRAGON_EGG_TELEPORT, BLOCK_FALL, SCULK_BLOCK_GROWTH, DRAGON_RESPAWN, ]` | 所有合成事件的 id。启动时拿它和 [`super::list()`](dimensions.md#fn.list) 对比，就能看出这个宿主编入了哪些能力包。 |
+| <span id="REDSTONE_UPDATE"></span>`REDSTONE_UPDATE` | `"RedstoneUpdateEvent"` | 可取消。电路组件即将更新，或侦测器即将发出脉冲。`x`、`y`、`z` 和 `dim` 标识方块位置与维度。`strength` 是新的信号强度，`isFirstTime` 表示此次是否为该组件的首次更新。侦测器开始脉冲时，强度为 15，`isFirstTime` 为假。取消只跳过当前更新，其他组件继续运行。 Pier 可以使用自身的 hook，也可以复用已启用的 iListenAttentively 事件。两种来源向同一订阅提供相同的字段。 |
+| <span id="PLACEMENT_CHECK"></span>`PLACEMENT_CHECK` | `"PlacementCheckEvent"` | 方块放置判定前触发，含目标位置、面、方块及放置者。支持 allow、deny、ignore_entities、test_as_stone。 |
+| <span id="CHEST_OPEN_CHECK"></span>`CHEST_OPEN_CHECK` | `"ChestOpenCheckEvent"` | 箱盖可开启性检查后触发，含 allowed 及已知的交互玩家。可选择 allow 或 deny。 |
+| <span id="HOPPER_SLOT_WRITE"></span>`HOPPER_SLOT_WRITE` | `"HopperSlotWriteEvent"` | 漏斗转移过程中、写入槽位前触发。含维度、位置、输出面、槽位、物品类型、显示名、自定义名和数量。选择 consume 将写入空物品堆。 |
+| <span id="PLAYER_INPUT"></span>`PLAYER_INPUT` | `"PlayerInputEvent"` | 服务器处理玩家输入包前触发。取消可阻止此包改变服务端玩家状态。 |
+| <span id="PLAYER_PORTAL_CHECK"></span>`PLAYER_PORTAL_CHECK` | `"PlayerPortalCheckEvent"` | 检查玩家能否通过传送门前触发。取消可拒绝此次传送。 |
+| <span id="PLAYER_MINE_PROGRESS"></span>`PLAYER_MINE_PROGRESS` | `"PlayerMineProgressEvent"` | 继续挖掘前触发。选择 bind_target 会在挖掘进度为零时设置当前目标。 |
+| <span id="PLAYER_PICK_BLOCK"></span>`PLAYER_PICK_BLOCK` | `"PlayerPickBlockEvent"` | 服务器处理选取方块请求前触发，包含目标和 with_data。设置替代物品后可取消原请求。 |
+| <span id="PLAYER_ITEM_USE_START"></span>`PLAYER_ITEM_USE_START` | `"PlayerItemUseStartEvent"` | 在服务端使用物品前触发，提供玩家、使用方式、是否消耗、槽位及物品标识。用 [`Event::used_stack`](event.md#Event.used_stack) 读取原始物品和数据。 |
+| <span id="PLAYER_ITEM_USE_FINISH"></span>`PLAYER_ITEM_USE_FINISH` | `"PlayerItemUseFinishEvent"` | 使用物品后触发，提供原物品标识、槽位、剩余数量和是否为空。可调用 [`Event::replace_used_stack`](event.md#Event.replace_used_stack) 或选择 `refill_from_slot`。 |
+| <span id="PLAYER_TOTEM_CHECK"></span>`PLAYER_TOTEM_CHECK` | `"PlayerTotemCheckEvent"` | 玩家开始消耗图腾时触发。自行处理物品后选择 consumed 返回真，或选择 skip 返回假。 |
+| <span id="PLAYER_LOADED"></span>`PLAYER_LOADED` | `"PlayerLoadedEvent"` | 在读档成功、控制权交还引擎之前触发。可读取 `mode`，用 [`Event::set_loaded_movement`](event.md#Event.set_loaded_movement) 恢复本次会话的移动状态。 |
+| <span id="PLAYER_MODE_CHANGED"></span>`PLAYER_MODE_CHANGED` | `"PlayerModeChangedEvent"` | 服务器应用玩家游戏模式后触发。 |
+| <span id="PLAYER_HURT_RESULT"></span>`PLAYER_HURT_RESULT` | `"PlayerHurtResultEvent"` | 引擎处理玩家伤害后触发；生命值未改变的情况也包括在内。 |
+| <span id="BLOCK_LOOT"></span>`BLOCK_LOOT` | `"BlockLootEvent"` | 生成方块掉落物前触发。选择 self_item 掉落一个对应物品，选择 none 使掉落为空。 |
+| <span id="MOVING_BLOCK_DROPS"></span>`MOVING_BLOCK_DROPS` | `"MovingBlockDropsEvent"` | 移动方块产生掉落前触发。选择 unwrap 会先还原所携带的方块和方块实体，再继续计算掉落。 |
+| <span id="PISTON_PART_BREAK"></span>`PISTON_PART_BREAK` | `"PistonPartBreakEvent"` | 活塞破坏成对方块前触发。second 给出另一格的位置；选择 drop_secondary 会处理另一部分及液体的掉落，并将其从待破坏列表移除。 |
+| <span id="PISTON_COLLISION"></span>`PISTON_COLLISION` | `"PistonCollisionEvent"` | 移动方块推动实体前触发，含 block 和 slime。选择 preserve_axes 会在引擎速度分量为零的轴上保留原速度。 |
+| <span id="FALLING_BLOCK_TELEPORT"></span>`FALLING_BLOCK_TELEPORT` | `"FallingBlockTeleportEvent"` | 下落方块传送前触发。选择 keep_falling 可使其传送后继续下落。 |
+| <span id="PORTAL_SPAWN_ROLL"></span>`PORTAL_SPAWN_ROLL` | `"PortalSpawnRollEvent"` | 传送门刷怪掷骰成功后触发。选择 manual 可抑制默认生成；本刻结束时由 PortalTickFinishedEvent 提供位置。 |
+| <span id="PORTAL_TICK_FINISHED"></span>`PORTAL_TICK_FINISHED` | `"PortalTickFinishedEvent"` | 同一传送门刻中成功的掷骰选择 manual 后，在该刻结束时触发。含位置、维度和轴向。 |
+| <span id="MACHINE_ITEM_COST"></span>`MACHINE_ITEM_COST` | `"MachineItemCostEvent"` | 发射器或投掷器消耗物品前触发。选择 keep 保留物品；若物品成功转入其他容器，来源仍会扣除。 |
+| <span id="PLAYER_DROPPED_STACK"></span>`PLAYER_DROPPED_STACK` | `"PlayerDroppedStackEvent"` | 玩家成功丢弃物品后触发。stack 是完整物品复合标签；randomly 表示是否随机抛出。 |
+| <span id="VILLAGE_ADDED"></span>`VILLAGE_ADDED` | `"VillageAddedEvent"` | 村庄登记到所在维度的管理器后触发。`uuid` 和 `dim` 标识村庄，`restored` 表示这条记录来自维度初始化。若需保留初始顺序，请在加载世界前订阅。稍后订阅时可用 `World::village_summaries` 取得当前清单。 |
+| <span id="VILLAGE_TICK"></span>`VILLAGE_TICK` | `"VillageTickEvent"` | 村庄更新前触发，提供村庄 UUID、维度和当前刻。 |
+| <span id="SERVER_LEVEL_TICK_END"></span>`SERVER_LEVEL_TICK_END` | `"ServerLevelTickEndEvent"` | 每次世界模拟完成一刻后，在服务端线程触发。`tick` 是当前世界的刻号。冻结且没有步进的帧不触发事件。单步或一帧内执行多刻时，每个实际完成的刻各触发一次。 |
+| <span id="ALL_SYNTHETIC"></span>`ALL_SYNTHETIC` | `&[ BLOCK_LOOT, MOVING_BLOCK_DROPS, PISTON_PART_BREAK, PISTON_COLLISION, FALLING_BLOCK_TELEPORT, PORTAL_SPAWN_ROLL, PORTAL_TICK_FINISHED, MACHINE_ITEM_COST, PLAYER_DROPPED_STACK, VILLAGE_ADDED, VILLAGE_TICK, SERVER_LEVEL_TICK_END, PLACEMENT_CHECK, CHEST_OPEN_CHECK, HOPPER_SLOT_WRITE, PLAYER_INPUT, PLAYER_PORTAL_CHECK, PLAYER_MINE_PROGRESS, PLAYER_PICK_BLOCK, PLAYER_ITEM_USE_START, PLAYER_ITEM_USE_FINISH, PLAYER_TOTEM_CHECK, PLAYER_LOADED, PLAYER_MODE_CHANGED, PLAYER_HURT_RESULT, BLOCK_DESTROY, EXPLOSION, LIQUID_FLOW, FARMLAND_DECAY, PISTON_PUSH, CHEST_PAIR, SPAWN_ITEM_ACTOR, WEATHER_CHANGE, PLAYER_SLEEP, PLAYER_CHANGE_SLOT, PLAYER_USE_ITEM_COMPLETE, ARMOR_STAND_SWAP_ITEM, PLAYER_ATTACK_ITEM_FRAME, PLAYER_OPERATED_ITEM_FRAME, PLAYER_EDIT_SIGN, PLAYER_ATTACK_TARGET, PLAYER_CHANGE_GAME_MODE, PLAYER_DROP_ITEM, PLAYER_INTERACT_ENTITY, PLAYER_STEP_ON_PRESSURE_PLATE, ACTOR_STEP_ON_PRESSURE_PLATE, PLAYER_SPAWN_PROJECTILE, PROJECTILE_CREATED, PLAYER_PUSH_ENTITY, PLAYER_RIDE, ACTOR_RIDE, PLAYER_TAKE_ENTITY, PLAYER_OPEN_CONTAINER, PLAYER_START_DESTROY_BLOCK, PLAYER_CHANGE_DIMENSION, PORTAL_CREATE, HOPPER_TRANSFER, PLAYER_USE_ITEM_ON, HOPPER_SEARCH_ITEM, HOPPER_PUSH_OUT, DISPENSE_ITEM, COMMAND_BLOCK_EXECUTE, WITHER_DESTROY, RESPAWN_ANCHOR_EXPLODE, PLAYER_USE_RESPAWN_ANCHOR, PLAYER_ATTACK_BLOCK, PLAYER_USE_BUCKET_PLACE, PLAYER_USE_BUCKET_TAKE, PLAYER_CONSUME_TOTEM, PLAYER_STOP_SLEEP, EXPLOSION_BLOCKS, BLOCK_INTERACTED, NPC_COMMAND, PLAYER_PULL_FISHING_HOOK, PORTAL_SPAWN_PIG_ZOMBIE, ACTOR_GET_EFFECT, ACTOR_REMOVE_EFFECT, PLAYER_SET_ARMOR, PLAYER_OPEN_INVENTORY, PLAYER_OPEN_CONTAINER_SCREEN, PLAYER_CLOSE_CONTAINER, CONTAINER_CHANGE, PLAYER_INVENTORY_CHANGE, SCORE_CHANGED, PROJECTILE_HIT_ENTITY, PROJECTILE_HIT_BLOCK, ACTOR_TRANSFORM, PLAYER_REQUEST_ITEM_ACTION, ACTOR_DESTROY_BLOCK, ACTOR_PICKUP_ITEM, ACTOR_CHANGE_DIMENSION, DRAGON_EGG_TELEPORT, BLOCK_FALL, SCULK_BLOCK_GROWTH, DRAGON_RESPAWN, REDSTONE_UPDATE, ]` | 所有合成事件的 id。启动时拿它和 [`super::list()`](dimensions.md#fn.list) 对比，就能看出这个宿主编入了哪些能力包。 |

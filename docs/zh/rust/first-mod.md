@@ -32,12 +32,16 @@ edition = "2021"
 crate-type = ["cdylib"]
 
 [dependencies]
-pier-rs = { git = "https://github.com/Maskviva/pier", tag = "26.51.4" }
+pier-rs = { path = "../Pier/bindings/rust/pier-rs", version = "3" }
 ```
 
 `crate-type = ["cdylib"]` 让 cargo 编出一个 DLL，服务器加载的就是它。
 
 依赖的包名是 `pier-rs`，但代码里写的是 `use levilamina::...`：这个包对外暴露的 crate 名叫 `levilamina`。
+
+示例假定同级有一份 Pier v3 源码。只给用到可选接口的模组加 feature：`features = ["llmoney"]`
+提供 `integrations::money`；`features = ["ila"]` 提供 iListenAttentively 的 `integrations::ila`
+（`lia` 是别名）。两者都不会安装服务端模组。普通事件和原生互操作不依赖它们，BDS 不要开 `client`。
 
 ## 第二步：写下模组的入口
 
@@ -108,7 +112,7 @@ mods/
 
 ```rust
 use levilamina::prelude::*;
-use levilamina::event::{self, names};
+use levilamina::plugin::event::{self, names};
 
 struct MyMod {
     join: Option<Listener>,

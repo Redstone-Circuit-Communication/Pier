@@ -288,7 +288,7 @@ pub fn isEmoting(self: Player) core.Error!bool
 pub fn isInRaid(self: Player) core.Error!bool
 ```
 
-`PIER_PPROP_IS_IN_RAID`: (G) `Player::isInRaid`
+`PIER_PPROP_IS_IN_RAID`: (G) Player feet inside the bounds of an ongoing raid
 
 - Return type: `core.Error!bool`
 - Slots: [`player_get_num`](../cpp/player.md#player_get_num)
@@ -726,7 +726,7 @@ pub fn platformOnlineId(self: Player, allocator: std.mem.Allocator) core.Error![
 pub fn respawnPos(self: Player, allocator: std.mem.Allocator) core.Error![]u8
 ```
 
-`PIER_PSTR_RESPAWN_POS`: SNBT {x,y,z,dim}: where this player would respawn. Never empty; a player with no bed reports the world spawn, and the two are not distinguishable.
+`PIER_PSTR_RESPAWN_POS`: Expected respawn location as SNBT {x,y,z,dim}. Players without a personal respawn position use the world spawn. See `PIER_PPROP_HAS_RESPAWN_POSITION`.
 
 - Parameters:
     - allocator : `std.mem.Allocator`
@@ -1317,6 +1317,63 @@ pub fn eat(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f
 ```
 
 `PIER_PACT_EAT`: sarg: item SNBT. `Player::eat`, the food value of that item
+
+The output, when the verb has one, is returned; abi.h names each argument.
+
+- Parameters:
+    - allocator : `std.mem.Allocator`
+    - s_arg : `[]const u8`
+    - n_a : `f64`
+    - n_b : `f64`
+    - n_c : `f64`
+- Return type: `core.Error![]u8`
+- Slots: [`player_action`](../cpp/player.md#player_action)
+
+### `Player.syncAbilities` {#Player.syncAbilities}
+
+```zig
+pub fn syncAbilities(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
+```
+
+`PIER_PACT_SYNC_ABILITIES`: Sends the current ability layers and permissions to this player.
+
+The output, when the verb has one, is returned; abi.h names each argument.
+
+- Parameters:
+    - allocator : `std.mem.Allocator`
+    - s_arg : `[]const u8`
+    - n_a : `f64`
+    - n_b : `f64`
+    - n_c : `f64`
+- Return type: `core.Error![]u8`
+- Slots: [`player_action`](../cpp/player.md#player_action)
+
+### `Player.swapInventorySlots` {#Player.swapInventorySlots}
+
+```zig
+pub fn swapInventorySlots(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
+```
+
+`PIER_PACT_SWAP_INVENTORY_SLOTS`: a, b: integral main inventory slots. Applies the native exchange on the server. Refresh the inventory to send the contents to its owner.
+
+The output, when the verb has one, is returned; abi.h names each argument.
+
+- Parameters:
+    - allocator : `std.mem.Allocator`
+    - s_arg : `[]const u8`
+    - n_a : `f64`
+    - n_b : `f64`
+    - n_c : `f64`
+- Return type: `core.Error![]u8`
+- Slots: [`player_action`](../cpp/player.md#player_action)
+
+### `Player.requestInventorySwap` {#Player.requestInventorySwap}
+
+```zig
+pub fn requestInventorySwap(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
+```
+
+`PIER_PACT_REQUEST_INVENTORY_SWAP`: a, b: integral main inventory slots. On a client host, sends a normal inventory transaction for the local player, using these slots as read from the selected player. Returns false without a local player or for a different player.
 
 The output, when the verb has one, is returned; abi.h names each argument.
 

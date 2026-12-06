@@ -57,7 +57,7 @@ uint64_t (*bus_subscribe)(PierModHandle mod, PierStr topic, PierBusCb cb, void* 
 - 所在分节：跨模组事件总线（`Cross-mod event bus`）
 - 表内序号：第 157 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`bus::subscribe`](../rust/bus.md#fn.subscribe)
+    - Rust：[`integrations::bus::subscribe`](../rust/bus.md#fn.subscribe)
     - Go：[`BusSubscribe`](../go/crossmod.md#BusSubscribe)
     - Zig：[`busSubscribe`](../zig/crossmod.md#busSubscribe)
 
@@ -97,7 +97,7 @@ uint32_t (*bus_publish)(PierModHandle mod, PierStr topic, PierStr payload);
 - 所在分节：跨模组事件总线（`Cross-mod event bus`）
 - 表内序号：第 159 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`bus::publish`](../rust/bus.md#fn.publish)
+    - Rust：[`integrations::bus::publish`](../rust/bus.md#fn.publish)
     - Go：[`BusPublish`](../go/crossmod.md#BusPublish)、[`Raw.BusPublish`](../go/raw.md#Raw.BusPublish)
     - Zig：[`busPublish`](../zig/crossmod.md#busPublish)
 
@@ -120,7 +120,7 @@ bool (*bus_publish_vetoable)(
 - 所在分节：跨模组事件总线（`Cross-mod event bus`）
 - 表内序号：第 160 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`bus::publish_vetoable`](../rust/bus.md#fn.publish_vetoable)
+    - Rust：[`integrations::bus::publish_vetoable`](../rust/bus.md#fn.publish_vetoable)
     - Go：[`BusPublishVetoable`](../go/crossmod.md#BusPublishVetoable)、[`Raw.BusPublishVetoable`](../go/raw.md#Raw.BusPublishVetoable)
     - Zig：[`busPublishVetoable`](../zig/crossmod.md#busPublishVetoable)
 
@@ -139,7 +139,7 @@ uint32_t (*bus_subscriber_count)(PierStr topic);
 - 所在分节：跨模组事件总线（`Cross-mod event bus`）
 - 表内序号：第 161 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`bus::subscriber_count`](../rust/bus.md#fn.subscriber_count)、[`bus::subscriber_count`](../rust/bus.md#fn.subscriber_count)
+    - Rust：[`integrations::bus::subscriber_count`](../rust/bus.md#fn.subscriber_count)、[`integrations::bus::subscriber_count`](../rust/bus.md#fn.subscriber_count)
     - Go：[`BusSubscriberCount`](../go/crossmod.md#BusSubscriberCount)、[`Raw.BusSubscriberCount`](../go/raw.md#Raw.BusSubscriberCount)
     - Zig：[`busSubscriberCount`](../zig/crossmod.md#busSubscriberCount)
 
@@ -162,7 +162,7 @@ uint64_t (*service_register)(
 - 所在分节：跨模组服务注册表（查询式调用）（`Cross-mod service registry (query-style calls)`）
 - 表内序号：第 163 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`service::register`](../rust/service.md#fn.register)、[`service::register_json`](../rust/service.md#fn.register_json)
+    - Rust：[`integrations::service::register`](../rust/service.md#fn.register)、[`integrations::service::register_json`](../rust/service.md#fn.register_json)
     - Go：[`RegisterService`](../go/crossmod.md#RegisterService)
     - Zig：[`registerService`](../zig/crossmod.md#registerService)
 
@@ -205,7 +205,7 @@ int32_t (*service_call)(
 - 所在分节：跨模组服务注册表（查询式调用）（`Cross-mod service registry (query-style calls)`）
 - 表内序号：第 165 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`service::call`](../rust/service.md#fn.call)、[`service::call_json`](../rust/service.md#fn.call_json)、[`service::call_with`](../rust/service.md#fn.call_with)、[`service::call_optional`](../rust/service.md#fn.call_optional)
+    - Rust：[`integrations::service::call`](../rust/service.md#fn.call)、[`integrations::service::call_json`](../rust/service.md#fn.call_json)、[`integrations::service::call_with`](../rust/service.md#fn.call_with)、[`integrations::service::call_optional`](../rust/service.md#fn.call_optional)
     - Go：[`CallService`](../go/crossmod.md#CallService)、[`CallServiceOptional`](../go/crossmod.md#CallServiceOptional)、[`Raw.ServiceCall`](../go/raw.md#Raw.ServiceCall)
     - Zig：[`callService`](../zig/crossmod.md#callService)
 
@@ -224,7 +224,7 @@ void (*service_list)(void* ctx, PierStrSink sink);
 - 所在分节：跨模组服务注册表（查询式调用）（`Cross-mod service registry (query-style calls)`）
 - 表内序号：第 166 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`service::exists`](../rust/service.md#fn.exists)、[`service::list_json`](../rust/service.md#fn.list_json)、[`service::list`](../rust/service.md#fn.list)
+    - Rust：[`integrations::service::exists`](../rust/service.md#fn.exists)、[`integrations::service::list_json`](../rust/service.md#fn.list_json)、[`integrations::service::list`](../rust/service.md#fn.list)
     - Go：[`ListServices`](../go/crossmod.md#ListServices)、[`ServiceExists`](../go/crossmod.md#ServiceExists)、[`Raw.ServiceList`](../go/raw.md#Raw.ServiceList)
     - Zig：[`listServicesJson`](../zig/crossmod.md#listServicesJson)
 
@@ -245,7 +245,7 @@ uint64_t (*lane_publish)(PierModHandle mod, PierStr name, PierLaneDesc const* de
 - 所在分节：同工具链快速通道，追加的槽位，受 `struct_size` 约束（`Same-toolchain fast lane, appended and struct_size-gated.`）
 - 表内序号：第 172 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`lane::publish`](../rust/lane.md#fn.publish)
+    - Rust：[`integrations::lane::publish`](../rust/lane.md#fn.publish)
     - Go：[`PublishLane`](../go/crossmod.md#PublishLane)
     - Zig：[`lane.publish`](../zig/crossmod.md#lane.publish)
 
@@ -291,7 +291,7 @@ int32_t (*lane_acquire)(
 - 所在分节：同工具链快速通道，追加的槽位，受 `struct_size` 约束（`Same-toolchain fast lane, appended and struct_size-gated.`）
 - 表内序号：第 174 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`lane::acquire`](../rust/lane.md#fn.acquire)、[`lane::acquire`](../rust/lane.md#fn.acquire)
+    - Rust：[`integrations::lane::acquire`](../rust/lane.md#fn.acquire)、[`integrations::lane::acquire`](../rust/lane.md#fn.acquire)
     - Go：[`AcquireLane`](../go/crossmod.md#AcquireLane)
     - Zig：[`lane.acquire`](../zig/crossmod.md#lane.acquire)
 
@@ -329,7 +329,7 @@ void (*lane_list)(void* ctx, PierStrSink sink);
 - 所在分节：同工具链快速通道，追加的槽位，受 `struct_size` 约束（`Same-toolchain fast lane, appended and struct_size-gated.`）
 - 表内序号：第 176 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`lane::list`](../rust/lane.md#fn.list)、[`lane::list`](../rust/lane.md#fn.list)、[`lane::list_json`](../rust/lane.md#fn.list_json)、[`lane::list_json`](../rust/lane.md#fn.list_json)
+    - Rust：[`integrations::lane::list`](../rust/lane.md#fn.list)、[`integrations::lane::list`](../rust/lane.md#fn.list)、[`integrations::lane::list_json`](../rust/lane.md#fn.list_json)、[`integrations::lane::list_json`](../rust/lane.md#fn.list_json)
     - Go：[`Lanes`](../go/crossmod.md#Lanes)、[`Raw.LaneList`](../go/raw.md#Raw.LaneList)
     - Zig：[`lane.list`](../zig/crossmod.md#lane.list)、[`lane.listJson`](../zig/crossmod.md#lane.listJson)
 
@@ -352,7 +352,7 @@ void (*service_caller)(void* ctx, PierStrSink sink);
 - 所在分节：追加：批量读写方块（`Appended: bulk block reads and writes`）
 - 表内序号：第 197 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`service::caller`](../rust/service.md#fn.caller)
+    - Rust：[`integrations::service::caller`](../rust/service.md#fn.caller)
     - Go：[`ServiceCaller`](../go/crossmod.md#ServiceCaller)、[`Raw.ServiceCaller`](../go/raw.md#Raw.ServiceCaller)
     - Zig：[`serviceCaller`](../zig/crossmod.md#serviceCaller)
 

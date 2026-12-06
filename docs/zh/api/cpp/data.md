@@ -4,6 +4,10 @@
 
     **§I 二进制 NBT、KvDb（线程安全）、系统与服务器信息（`§I NBT binary, KvDb (thread-safe), system & server info`）**
 
+    **宿主信息。线程安全。（`Host information. Thread-safe.`）**
+
+    在服务器线程读取世界快照。成功时回调一次，返回一个 UTF-8 JSON 值；世界或区块不可用、参数无效或回调为空时返回假。区块查询不会触发加载，快照独立于后续世界变化。
+
 ## 槽位 {#slots}
 
 ### `nbt_snbt_to_binary` {#nbt_snbt_to_binary}
@@ -24,7 +28,7 @@ bool (*nbt_snbt_to_binary)(PierStr snbt, int32_t fmt, void* ctx, PierBytesSink s
 - 所在分节：§I 二进制 NBT、KvDb（线程安全）、系统与服务器信息（`§I NBT binary, KvDb (thread-safe), system & server info`）
 - 表内序号：第 58 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`nbt::binary::to_binary`](../rust/nbt.md#fn.to_binary)、[`NbtValue::to_binary`](../rust/nbt.md#NbtValue.to_binary)
+    - Rust：[`data::nbt::binary::to_binary`](../rust/nbt.md#fn.to_binary)、[`NbtValue::to_binary`](../rust/nbt.md#NbtValue.to_binary)
     - Go：[`SnbtToBinary`](../go/data.md#SnbtToBinary)
     - Zig：[`nbt.snbtToBinary`](../zig/nbt.md#nbt.snbtToBinary)
 
@@ -45,7 +49,7 @@ bool (*nbt_binary_to_snbt)(uint8_t const* data, size_t len, int32_t fmt, void* c
 - 所在分节：§I 二进制 NBT、KvDb（线程安全）、系统与服务器信息（`§I NBT binary, KvDb (thread-safe), system & server info`）
 - 表内序号：第 59 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`nbt::binary::from_binary`](../rust/nbt.md#fn.from_binary)、[`NbtValue::from_binary`](../rust/nbt.md#NbtValue.from_binary)
+    - Rust：[`data::nbt::binary::from_binary`](../rust/nbt.md#fn.from_binary)、[`NbtValue::from_binary`](../rust/nbt.md#NbtValue.from_binary)
     - Go：[`BinaryToSnbt`](../go/data.md#BinaryToSnbt)、[`Raw.NbtBinaryToSnbt`](../go/raw.md#Raw.NbtBinaryToSnbt)
     - Zig：[`nbt.binaryToSnbt`](../zig/nbt.md#nbt.binaryToSnbt)
 
@@ -68,7 +72,7 @@ PierKvDbHandle (*kvdb_open)(PierModHandle mod, PierStr path, bool create_if_miss
 - 所在分节：§I 二进制 NBT、KvDb（线程安全）、系统与服务器信息（`§I NBT binary, KvDb (thread-safe), system & server info`）
 - 表内序号：第 60 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`KvDb::open`](../rust/kvdb.md#KvDb.open)、[`KvDb::open_existing`](../rust/kvdb.md#KvDb.open_existing)
+    - Rust：[`KvDb::open`](../rust/kvdb.md#KvDb.open)、[`KvDb::open_existing`](../rust/kvdb.md#KvDb.open_existing)、[`KvDb::open_world`](../rust/kvdb.md#KvDb.open_world)
     - Go：[`OpenKvDb`](../go/data.md#OpenKvDb)、[`Raw.KvdbOpen`](../go/raw.md#Raw.KvdbOpen)
 
 ### `kvdb_close` {#kvdb_close}
@@ -223,6 +227,51 @@ void (*kvdb_iter)(PierKvDbHandle h, void* ctx, PierKvSink sink);
     - Rust：[`KvDb::iter`](../rust/kvdb.md#KvDb.iter)、[`KvDb::iter`](../rust/kvdb.md#KvDb.iter)
     - Go：[`KvDb.Iter`](../go/data.md#KvDb.Iter)
     - Zig：[`kvdb.KvDb.pairs`](../zig/data.md#kvdb.KvDb.pairs)
+
+### `kvdb_open_world` {#kvdb_open_world}
+
+```c
+PierKvDbHandle (*kvdb_open_world)(PierModHandle mod, PierStr path, bool create_if_missing);
+```
+
+在当前世界分配给此模组的数据目录中打开数据库。没有本地世界或无法打开指定的相对路径时返回 NULL。请在服务端线程调用，用 kvdb_close 关闭句柄。
+
+- 调用形式：`api->kvdb_open_world(mod, path, create_if_missing)`
+- 参数：
+    - mod : `PierModHandle`
+    - path : `PierStr`
+    - create_if_missing : `bool`
+- 返回值类型：`PierKvDbHandle`
+- 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
+- 表内序号：第 255 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Rust：[`KvDb::open`](../rust/kvdb.md#KvDb.open)、[`KvDb::open_existing`](../rust/kvdb.md#KvDb.open_existing)、[`KvDb::open_world`](../rust/kvdb.md#KvDb.open_world)
+    - Go：[`Raw.KvdbOpenWorld`](../go/raw.md#Raw.KvdbOpenWorld)
+
+### `nbt_display` {#nbt_display}
+
+```c
+bool (*nbt_display)(int32_t source, PierActorId actor, int32_t dim, int32_t x, int32_t y, int32_t z, PierStr path, void* ctx, PierStrSink sink);
+```
+
+在服务端线程按引擎的聊天栏颜色和缩进显示实时标签。source 为 0 时读取方块序列化数据，1 读取该处的方块实体，2 保存指定实体，3 保存指定玩家当前选中的物品。只有前两种使用 (dim,x,y,z)。path 是 JSON 数组：字符串代表复合标签键，无符号整数代表列表下标，[] 代表根标签。同步回调接收一次文本；来源不可用、路径缺失或无效、保存失败或缺少回调时返回 false。
+
+- 调用形式：`api->nbt_display(source, actor, dim, x, y, z, path, ctx, sink)`
+- 参数：
+    - source : `int32_t`
+    - actor : `PierActorId`
+    - dim : `int32_t`
+    - x : `int32_t`
+    - y : `int32_t`
+    - z : `int32_t`
+    - path : `PierStr`
+    - ctx : `void*`
+    - sink : `PierStrSink`
+- 返回值类型：`bool`
+- 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
+- 表内序号：第 258 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Raw.NbtDisplay`](../go/raw.md#Raw.NbtDisplay)
 
 ## 类型 {#types}
 

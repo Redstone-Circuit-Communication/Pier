@@ -1,38 +1,533 @@
-## c4fee72d52
+## eb5abf5884
 
->  `levilamina`: writing LeviLamina mods in safe Rust.
+>  Rust bindings for LeviLamina mods. Import [`prelude`] and use [`register_mod!`] to expose a mod.
 >
->  ```ignore
->  struct Hello;
->  impl LeviMod for Hello {
->      fn on_load(ctx: &ModContext) -> Result<Self> { Ok(Hello) }
->  }
->  levilamina::register_mod!(Hello);
->  ```
->
->  On top of `levilamina_sys`, the cell-for-cell mirror of `sdk/abi.h`, it does four things
->  and no more: the two slot gates, string handling, the panic fence, and copying inside a
->  sink (contract §3).
->  It caches no host state, feigns no synchronization and covers for the host in nothing: a
->  failure is an `Err` that says why and never quietly becomes a default (§5.1).
+>  [`game`] provides players, entities, items and worlds. [`plugin`] registers event listeners,
+>  commands and interfaces. [`runtime`] provides lifecycle, host access, logging and scheduling.
+>  [`integrations`] connects mods and optional backends. [`data`] contains value types and NBT.
+>  The raw ABI is available through [`sys`].
 
-`levilamina`：用安全的 Rust 写 LeviLamina 模组。
+为 LeviLamina 模组提供 Rust 绑定。导入 [`prelude`]，使用 [`register_mod!`] 导出模组入口。
 
-```rust
-struct Hello;
-impl LeviMod for Hello {
-    fn on_load(ctx: &ModContext) -> Result<Self> { Ok(Hello) }
-}
-levilamina::register_mod!(Hello);
-```
-
-它建立在 `levilamina_sys`（`sdk/abi.h` 的逐格镜像）之上，只做四件事：两道槽位关卡、字符串处理、panic 围栏，以及在输出回调里复制数据（契约 §3）。它不缓存宿主的状态，不假装做同步，也不替宿主掩盖任何问题：失败就是一个说明原因的 `Err`，永远不会悄悄变成默认值（§5.1）。
+[`game`] 提供玩家、实体、物品和世界接口。[`plugin`] 用于注册事件监听器、命令和界面。[`runtime`] 提供生命周期、宿主、日志和调度接口。[`integrations`] 用于连接其他模组和可选后端。[`data`] 提供值类型和 NBT。原始 ABI 位于 [`sys`]。
 
 ## 915f1c464a
 
 > One `use levilamina::prelude::*;` brings in what writing a mod needs most.
 
 一句 `use levilamina::prelude::*;` 就能引入写模组最常用的东西。
+
+## 578d319cf7
+
+>  Shared data types and structured values used throughout the binding.
+>
+>  [`types`] contains the common game and host value types; [`nbt`] owns SNBT parsing, writing,
+>  and the host-backed binary conversion.
+
+供所有 API 模块共用的数据类型和结构化值。
+
+[`types`] 集中放置通用的游戏及宿主值类型；[`nbt`] 负责 SNBT 解析、写入，以及经宿主转换二进制 NBT。
+
+## 8f6756107d
+
+>  Game-facing APIs for blocks, entities, items, players, dimensions, and the world.
+>
+>  These modules describe game state and operations. Host lifecycle and cross-mod services live
+>  under [`crate::runtime`] and [`crate::integrations`].
+
+面向游戏状态的 API，涵盖方块、实体、物品、玩家、维度和世界。
+
+这些模块描述游戏状态及其操作。宿主生命周期和跨模组服务分别位于 [`crate::runtime`] 与 [`crate::integrations`]。
+
+## 301ce2b989
+
+>  Synchronous engine decisions, frame timing, and reversible server settings.
+>  Install listeners on the server thread. A callback runs on the engine thread that made the
+>  call: use its borrowed operations and thread-safe state, and schedule other game work.
+
+在服务端线程安装监听。同步引擎回调在发起调用的引擎线程执行，可使用回调借用的操作和线程安全的状态，其余游戏操作应调度到目标线程。本模块也提供整帧计时和可恢复的设置。
+
+## f5f1d88e62
+
+>  Selects a position, an empty result or native behavior at the engine lookup site.
+
+在引擎选择随机区块时返回一个坐标、空结果或原版选择方式。
+
+## b730695308
+
+>  Borrows the chunk's storage after spawning and before its random tick reads.
+
+在刷怪回调完成后、随机刻读取方块前借用当前区块的存储。
+
+## 28b17afea5
+
+>  Parks matching queue entries and rechecks them on chunk loads and view changes.
+>  Releasing the hook restores parked entries to surviving publishers.
+
+暂存回调选中的发布队列条目，在区块加载和视图变化时重新检查。释放监听会将节点放回仍然存活的发布器。
+
+## 0c91490c1a
+
+>  Sends the original packet once to the selected subclients. Unclassifiable players use native routing.
+
+将原始数据包一次发送给选中的子客户端。遇到无法分类的玩家时使用原版广播。
+
+## a9e871063e
+
+>  Selects validated weak-player snapshots for engine callers when the callback returns true.
+
+回调返回 true 时，引擎使用每次访问时都校验弱引用的玩家快照。
+
+## 4757a87a42
+
+>  Return false to skip an unnecessary native waypoint group update.
+
+返回 false 可跳过不必要的原版路标组更新。
+
+## e3d8bb98f1
+
+>  Selects the texture and visibility of each updated waypoint.
+
+为每个正在更新的路标选择纹理和可见性。
+
+## 6cb66168a8
+
+>  Return true to suppress a native pair action. An explicitly run action is never run twice.
+
+返回 true 会跳过原版配对操作。回调显式执行过的操作只执行一次。
+
+## eca3d3ca0e
+
+>  Reads both entry limits from this engine build.
+
+读取当前引擎中的两种区块缓存容量。
+
+## 38d04dd294
+
+>  Reads the async worker pool's current backlog threshold.
+
+读取异步工作池的积压等待阈值。
+
+## 9f8c2c1d01
+
+>  Applies positive entry limits to both chunk caches until the guard is released.
+
+在守卫释放前，将两种区块缓存的条目上限设为指定正整数。
+
+## bccfb5f5cf
+
+>  Sets the async worker backlog threshold until the guard is released. Zero is valid.
+
+在守卫释放前设置异步工作池的等待阈值，可设为零。
+
+## 435dfb6bb4
+
+>  Lists entity trackers across saved maps; an empty world returns an empty list.
+
+列出存档地图中的实体追踪器。没有记录时返回空列表。
+
+## 2ff8f92b2d
+
+>  Removes this actor's trackers from one map, or from all maps when map is None.
+
+移除指定实体在给定地图上的追踪器。地图为 None 时遍历所有地图。
+
+## 754ef6367b
+
+>  Filters both push overloads. Return true to run the engine implementation.
+
+过滤向量和实体两种推挤。返回 true 允许引擎继续执行。
+
+## d2a4c4414c
+
+>  Looks up a visibility fraction before ray tracing and records the answer on a miss.
+>  Return None for native evaluation. Fractions outside zero through one are ignored.
+
+在射线计算前查询可见比例缓存，未命中时记录原版结果。返回 None 或零到一以外的数值会执行原版计算。
+
+## c2a8a9c55f
+
+>  Retains the circuit associations for which the callback returns true.
+
+在待更新电路的关联表中保留回调返回 true 的条目。
+
+## f5ed7c959f
+
+>  Returns true to defer a policy update to the end of the outer player network batch.
+>  Each deferred policy runs once; calls outside the batch retain their original timing.
+
+返回 true 将该排序策略的更新延迟到最外层玩家网络批次末尾。每个延迟策略执行一次，批次外仍在原时机执行。
+
+## 3b757b6c41
+
+>  Observes whole server frames, including work before, between and after world ticks.
+
+观察整个服务端帧，包括世界刻之前、多个世界刻之间以及最后一刻之后的工作。
+
+## 3d179010f3
+
+>  A native pair action with an optional isolated sent-position entry.
+
+一次原生定位配对操作，可借用单独的已发送位置记录。
+
+## aea7e74b9a
+
+>  Identity of the sender that owns these cached pairs.
+
+拥有这些配对缓存的发送器标识。
+
+## 32f5f8fb79
+
+>  Viewer and observed actor IDs, in that order.
+
+依次返回观察者和被观察实体的 ID。
+
+## 4e3e513561
+
+>  Viewer and observed dimensions. The second is absent without observed data.
+
+观察者和被观察者所在的维度。缺少被观察者记录时第二项为空。
+
+## 6d9f0790f9
+
+>  Whether the observed player is a spectator, if its record exists.
+
+返回被观察者的旁观状态。缺少记录时为空。
+
+## c04bad9d7f
+
+>  Whether the observed record contains a current position.
+
+被观察者记录是否含有当前位置。
+
+## 7ec60015dd
+
+>  Whether the engine would send a position for the supplied previous entry.
+
+按给定的上一条记录，询问引擎是否需要发送位置更新。
+
+## e4ece3f963
+
+>  Runs the native action once and returns its updated isolated record.
+
+执行一次原版操作并返回隔离窗口中的新记录。
+
+## 860e76bc3d
+
+>  A chunk source and its random generator, borrowed for one lookup.
+
+借用一次查找所用的区块源和原生随机生成器。
+
+## b82625e8be
+
+>  Source identity. Discard cached identities when the level closes.
+
+区块源的标识。世界关闭时应清除缓存的标识。
+
+## c68780addd
+
+>  Number of keys in the live map.
+
+当前区块映射的键数。
+
+## f376c254f8
+
+>  Whether the source contains no keys.
+
+当前区块映射是否为空。
+
+## 6617dbf391
+
+>  Draws an index from the engine's random generator; an empty map consumes nothing.
+
+用原生随机生成器抽取索引。空映射不会消耗随机数。
+
+## 608929a7c8
+
+>  Copies the live key set, without retaining native chunk references.
+
+复制当前坐标键，不持有原生区块引用。
+
+## 40c8f23fc1
+
+>  The random tick loop's seed, vertical extent, and prefetch operation for one chunk.
+
+随机刻循环使用的种子、垂直范围，以及针对本区块的预取操作。
+
+## 2dd61723bf
+
+>  Current seed. Reading it does not advance the engine generator.
+
+读取当前种子，保持引擎生成器的位置。
+
+## a060f6f79d
+
+>  Number of subchunks through the highest nonempty layer.
+
+从底部到最高非空层的子区块数。
+
+## c187bf8968
+
+>  Current positive random tick speed.
+
+当前正值随机刻速度。
+
+## 47a7fdeafc
+
+>  Prefetches up to 256 (subchunk, local index) pairs; invalid indices are skipped.
+
+预取最多 256 组子区块和局部索引。跳过越界索引。
+
+## 8e11cccece
+
+>  A waypoint and its engine texture bands, borrowed during the style callback.
+
+在样式回调中借用当前路标及其原生纹理区间。
+
+## af37dd5400
+
+>  ID of the viewing player.
+
+观察者的玩家 ID。
+
+## ce5f37119b
+
+>  Distance from the viewer to the waypoint.
+
+观察者到路标的距离。
+
+## a1adf17f8f
+
+>  Engine-calculated visibility for this viewer.
+
+引擎为该观察者计算的路标可见性。
+
+## c63fae5e83
+
+>  Iterates bands in native selection order.
+
+按原版选择顺序遍历纹理区间。
+
+## cea9178cee
+
+>  Owns one interception point. Release it to resume native behavior.
+
+持有一个引擎介入点。释放后恢复原版行为。
+
+## 15c46267df
+
+>  Releases the registration. A callback already in progress may finish.
+
+释放注册。已开始的回调可以执行完毕。
+
+## 1e32ea4b43
+
+>  Holds one exclusive engine setting and restores its previous value when released.
+
+独占一项引擎设置，释放时恢复之前的值。
+
+## 6ebf1295f2
+
+>  Restores the owned setting. Fails if another writer changed it or the pool disappeared.
+
+恢复设置。如果有其他写入者改动了它，或工作池已消失，则返回错误。
+
+## 50fce5041d
+
+>  A horizontal chunk position in the source dimension.
+
+区块源所在维度中的水平区块坐标。
+
+## b8f08ea90f
+
+>  What the engine should return from its random chunk lookup.
+
+引擎随机区块查找应返回的结果。
+
+## 59bde1c9d7
+
+>  Current availability of a published chunk in the player's view source.
+
+发布队列中的区块在玩家视图中的可用状态。
+
+## 7a0e7bd449
+
+>  One publisher queue entry considered for parking or restoration.
+
+发布器正在检查是否应暂存或恢复的一条队列记录。
+
+## 2b3b81e68c
+
+>  One candidate subclient for an entity packet broadcast. The excluded player is never offered.
+
+某实体广播的一个候选子客户端。原调用明确排除的玩家不会进入回调。
+
+## 8145b67629
+
+>  A request from the engine to count active players or visit players in one dimension.
+
+引擎请求统计活跃玩家，或遍历某维度的玩家。
+
+## 96c4482e24
+
+>  A check of the vanilla locator bar's player waypoint group.
+
+原版定位栏对玩家路标组的一次检查。
+
+## f26b3a8536
+
+>  A waypoint texture band; the upper distance is exclusive.
+
+路标的一个纹理距离区间，上界不包含在区间内。
+
+## cb1d6708d4
+
+>  A texture choice and visibility override. The host dirties changed fields only.
+
+纹理及可见性的选择。宿主只标记实际改变的字段。
+
+## c3f4794ca0
+
+>  Previous position recorded for a particular viewer and observed player.
+
+指定观察者与被观察者之间记录的上一次位置。
+
+## 914048ea03
+
+>  The pair and lifecycle notifications of a locator sender.
+
+定位发送器的玩家配对与生命周期通知。
+
+## 7a3447dae5
+
+>  The two entry limits used by the dedicated server's chunk caches.
+
+专用服务器上两种区块缓存的条目上限。
+
+## 838c62a993
+
+>  One saved map and its tracked actor.
+
+一个存档地图标识及其追踪的实体。
+
+## 5e54aeb49f
+
+>  The two native push overloads. Actor IDs are valid for mobs as well as players.
+
+原生推挤的两个重载。实体 ID 同时适用于生物与玩家。
+
+## d1fc7475a7
+
+>  Coordinates and bounds of one native exposure query.
+
+原生可见比例查询的坐标和包围盒。
+
+## fb4afe32b9
+
+>  An association visited for a pending circuit update.
+
+处理待更新电路时访问的一条组件关联。
+
+## 4f5f6d96b9
+
+>  A boundary inside one server Minecraft update, including catch-up ticks.
+
+一次服务端 Minecraft 更新中的边界，包括追赶进度时执行的世界刻。
+
+## d6e5f5594f
+
+>  The identity, boundary and monotonic timestamp of a server update.
+
+服务端更新的标识、阶段及单调时间戳。
+
+## 3c011d51a6
+
+>  APIs for communicating with other mods and optional host capabilities.
+>
+>  Use [`service`] for request/reply contracts, [`bus`] for notifications, and [`lane`] for
+>  versioned high-throughput exchanges. The remaining modules expose host-backed persistence,
+>  economy, and native interop.
+
+用于和其他模组通信及访问可选宿主能力的 API。
+
+请求/响应契约使用 [`service`]，单向通知使用 [`bus`]，同工具链高性能交换使用 [`lane`]。其余模块提供宿主持有的持久化、经济和原生互操作能力。
+
+## 068cc429d5
+
+>  Mod-author features that register behavior with the host.
+>
+>  This includes [`event`] listeners, [`command`] registration, [`gui`] forms, [`packet`] hooks,
+>  and client-only input APIs.
+
+向宿主注册行为的模组开发 API。
+
+包括 [`event`] 监听器、[`command`] 注册、[`gui`] 表单、[`packet`] 拦截器和仅客户端可用的输入 API。
+
+## 5c83a228db
+
+>  Mod lifecycle and host services that are independent of game state.
+>
+>  [`context::ModContext`] is supplied to a mod during loading; [`host::Host`] and
+>  [`server::Server`] provide access to process and server state. Logging, errors, registration,
+>  and task identifiers are re-exported here from the private runtime implementation.
+
+与游戏状态无关的模组生命周期和宿主服务。
+
+加载时宿主会提供 [`context::ModContext`]；[`host::Host`] 和 [`server::Server`] 分别访问进程级与服务器级状态。日志、错误、注册入口和任务 ID 从私有 runtime 实现统一再导出。
+
+## 43b54a9dc7
+
+>  A lightweight handle to this mod's host logger.
+
+本模组在宿主中的轻量日志句柄。
+
+## 88f2cf254a
+
+>  Returns a logger handle for this mod.
+
+获取本模组的日志句柄。
+
+## 55b23e0d6c
+
+>  Sends `msg` to the host logger at `level`.
+
+按 `level` 指定的级别将 `msg` 写入宿主日志。
+
+## 45b15f53f8
+
+>  Logs `msg` at [`LogLevel::Fatal`].
+
+以 [`LogLevel::Fatal`] 级别记录 `msg`。
+
+## 02bde6e8b8
+
+>  Logs `msg` at [`LogLevel::Error`].
+
+以 [`LogLevel::Error`] 级别记录 `msg`。
+
+## 19f626e97f
+
+>  Logs `msg` at [`LogLevel::Warn`].
+
+以 [`LogLevel::Warn`] 级别记录 `msg`。
+
+## 6d247c2a31
+
+>  Logs `msg` at [`LogLevel::Info`].
+
+以 [`LogLevel::Info`] 级别记录 `msg`。
+
+## 9512bc1dec
+
+>  Logs `msg` at [`LogLevel::Debug`].
+
+以 [`LogLevel::Debug`] 级别记录 `msg`。
+
+## 330cfedfba
+
+>  Logs `msg` at [`LogLevel::Trace`].
+
+以 [`LogLevel::Trace`] 级别记录 `msg`。
 
 ## 41e708231b
 
@@ -45,6 +540,12 @@ levilamina::register_mod!(Hello);
 交给模组生命周期回调的上下文。
 
 它自己不带任何状态，真正的状态在 `RUNTIME` 里。它的存在是为了给各个门面一个共同的入口，也让 `on_load(ctx)` 这样的签名读起来自然。
+
+## 776fabf964
+
+>  Returns the logger associated with this mod.
+
+获取与本模组关联的日志记录器。
 
 ## daee979f98
 
@@ -110,11 +611,44 @@ levilamina::register_mod!(Hello);
 
 加载。返回 `Err` 时，宿主把这次加载视为失败并回滚，拆除的步骤照常运行。
 
+## 3310bf98dc
+
+>  Called when the host enables the mod. The default implementation does nothing.
+>  Returning `Err` reports the lifecycle callback as failed to the host.
+
+宿主启用模组时调用。默认实现不执行操作。返回 `Err` 会向宿主报告启用失败。
+
+## 1026ac5af6
+
+>  Called when the host disables the mod. The default implementation does nothing.
+>  Returning `Err` reports the lifecycle callback as failed to the host.
+
+宿主禁用模组时调用。默认实现不执行操作。返回 `Err` 会向宿主报告禁用失败。
+
+## 79a4011323
+
+>  Called before the mod instance is dropped. The default implementation does nothing.
+>  Returning `Err` reports the lifecycle callback as failed to the host.
+
+销毁模组实例前调用。默认实现不执行操作。返回 `Err` 会向宿主报告卸载回调失败。
+
 ## 350fd54a15
 
 >  The ticket of a scheduled task.
 
 一个定时任务的票据。
+
+## 3af323f71a
+
+>  Returns whether this ID refers to a scheduled task rather than [`TaskId::NONE`].
+
+判断此 ID 是否指向已调度的任务。[`TaskId::NONE`] 返回 `false`。
+
+## d7dc11c975
+
+>  Returns the underlying host task ID.
+
+返回宿主分配的原始任务 ID。
 
 ## d0c9380d10
 
@@ -122,6 +656,18 @@ levilamina::register_mod!(Hello);
 >  log.
 
 一次 ABI 调用失败的原因。消息是写给人看的，可以直接记进日志。
+
+## b7c0019c5a
+
+>  Creates an error by formatting `msg` into its human-readable message.
+
+将 `msg` 格式化为人类可读的消息并创建错误。
+
+## d72db0ba5e
+
+>  The crate-wide result type, using [`Error`] for failures.
+
+本库通用的结果类型，失败时返回 [`Error`]。
 
 ## 91522ed55c
 
@@ -176,7 +722,7 @@ levilamina::register_mod!(MyMod);
 
 同样检查两道关卡：表够长并且不为空，才算存在。
 
-## 7c39d7f4df
+## 9120af6e55
 
 >  Players: addressed by selector and resolved again on every call.
 >
@@ -185,24 +731,45 @@ levilamina::register_mod!(MyMod);
 >  When `PlayerSel::Name` matches no account name on the host side it falls back to the display
 >  name, which another mod can change. A player setting their display name to the account name of
 >  an offline player redirects every by-name call onto themselves. Permission, economy and
->  ownership decisions all use [`Player::by_xuid`]; see the module documentation of [`crate::sel`].
+>  ownership decisions all use [`Player::by_xuid`]; see the module documentation of [`crate::game::selector`].
 >
 >  # A player is an actor too
 >
 >  [`Player::as_entity`] goes through `player_resolve` for an `ActorUniqueID`, after which the
->  whole of [`crate::entity::Entity`] applies. The two APIs are complementary: player-specific
+>  whole of [`crate::game::entity::Entity`] applies. The two APIs are complementary: player-specific
 >  things such as inventory, ability bits, titles and kicking are here, and actor-general ones such
 >  as health, teleporting and tags are there.
 
-玩家：用选择器指定，每次调用都重新解析。
+玩家由选择器寻址，并在每次调用时重新解析。
 
-**只有 xuid 能当作键**
+# 只能用 xuid 作为身份键
 
-`PlayerSel::Name` 在宿主那边对不上任何账号名时，会退回去匹配显示名，而显示名是别的模组可以改的。一名玩家把自己的显示名改成某个离线玩家的账号名，所有按名字的调用就都落到了他身上。权限、经济和归属的判断都要用 [`Player::by_xuid`]；见 [`crate::sel`] 的模块文档。
+当 `PlayerSel::Name` 在宿主侧找不到账户名时，会退回到可被其他模组修改的显示名。玩家把显示名改成某个离线玩家的账户名，就能把所有按名称进行的调用重定向到自己。权限、经济和所有权判断都使用 [`Player::by_xuid`]；原因见 [`crate::game::selector`] 的模块说明。
 
-**玩家也是实体**
+# 玩家也是实体
 
-[`Player::as_entity`] 经 `player_resolve` 取得 `ActorUniqueID`，之后 [`crate::entity::Entity`] 的全部能力都可以用。两套接口互相补充：物品栏、能力位、标题、踢出这类玩家特有的在这里，生命值、传送、标签这类实体通用的在那里。
+[`Player::as_entity`] 通过 `player_resolve` 获取 `ActorUniqueID`，随后即可使用完整的 [`crate::game::entity::Entity`] API。两组 API 互为补充：库存、能力位、称号和踢出等玩家专属功能在这里，生命值、传送和标签等实体通用功能则在实体 API 中。
+
+## 674670c8ad
+
+>  The name of a dimension in command text, for `execute in <sel> run ...`.
+>
+>  The three vanilla dimensions have fixed names. The name of a custom dimension, with an
+>  id of 3 or above, comes from [`crate::game::dimensions::list`], so that branch crosses the
+>  ABI once and is slower than the three vanilla ones.
+>
+>  A `None` means the dimension has no usable selector: the id is negative, or it was
+>  never registered.
+>  `dim.to_string()` must not be used as a fallback: `execute in 3` is not a valid command,
+>  the assembled command fails on the engine side, and the failure message shows nothing
+>  about the cause being here.
+
+命令文本中使用的维度名称，例如 `execute in <sel> run ...`。
+
+三个原版维度使用固定名称。自定义维度（ID 大于等于 3）的名称来自 [`crate::game::dimensions::list`]，因此会多经过一次 ABI 调用，速度也慢于原版维度分支。
+
+返回 `None` 表示该维度没有可用的选择器：ID 为负数，或维度尚未注册。
+不能用 `dim.to_string()` 作为回退：`execute in 3` 不是有效命令，最终只会让引擎侧组装的命令失败，而且错误信息也无法说明问题出在这里。
 
 ## 5728b33325
 
@@ -222,6 +789,24 @@ levilamina::register_mod!(MyMod);
 >  By xuid: unique, unforgeable and unchangeable by the player.
 
 按 xuid 指定：唯一，伪造不了，玩家自己也改不了。
+
+## 602229dcb7
+
+>  Creates a player selector from the engine UUID.
+
+使用引擎 UUID 创建玩家选择器。
+
+## 039cc36ab5
+
+>  Creates a player handle from an existing selector.
+
+使用已有的选择器创建玩家句柄。
+
+## 7d97ec91d7
+
+>  Returns the selector used by this player handle.
+
+返回此玩家句柄使用的选择器。
 
 ## a99c1587cd
 
@@ -281,11 +866,47 @@ levilamina::register_mod!(MyMod);
 
 上一次死亡的位置。从来没死过时返回 `Ok(None)`，因为宿主给的是空字符串。
 
+## 91411ad37e
+
+>  Returns the player game mode.
+
+返回玩家的游戏模式。
+
+## 2d137ae50f
+
+>  Returns the player permission level.
+
+返回玩家的权限等级。
+
+## 918a32602b
+
+>  Sets the player experience level.
+
+设置玩家的经验等级。
+
 ## c736695361
 
 >  The experience bar progress, from 0 to 1.
 
 经验条的进度，从 0 到 1。
+
+## e1325bfadf
+
+>  Sets the player hunger value.
+
+设置玩家的饥饿值。
+
+## bd1fc6f786
+
+>  Sets the player saturation value.
+
+设置玩家的饱和度。
+
+## f1e58e7b72
+
+>  Sets the player exhaustion value.
+
+设置玩家的消耗度。
 
 ## 80c9b9f9cc
 
@@ -312,24 +933,42 @@ levilamina::register_mod!(MyMod);
 
 0 表示不在线，或者拿不到网络标识。在 ABI 上 0 不是有效的连接 id，所以这里如实地把它报告成 `Err`，不交出一个 0。
 
-## a544f70fe6
+## 6a90b2fd17
 
->  Runs `cmd` as this player and returns what it printed. Server thread only.
+>  Sends the client a simulation time multiplier. Send 1.0 to restore normal time.
+>  Flight speed is a separate floating-point player ability.
+
+向此客户端发送模拟时间倍率。传入 1.0 恢复正常速度。飞行速度是独立的浮点型玩家能力。
+
+## 6ffb568306
+
+>  Disconnects the player with the supplied reason.
+
+断开玩家连接，并发送给定原因。
+
+## 0f7800a5d5
+
+>  Runs `cmd` with this player's permissions and returns the command output. Server thread only.
 >
->  The player is the origin of the command: `@s` is the player, relative coordinates are
->  the player's position, and the permission level the engine sees is the player's own,
->  where [`Host::execute_command`](crate::Host::execute_command) runs at the console's.
->  `cmd` is the command without the slash; one leading slash is accepted and dropped.
+>  `@s` selects the player and relative coordinates use the player's position. One leading
+>  slash is accepted. LeviLamina executes this call directly through its command registrar.
+>  The `ExecutingCommandEvent` and `ExecutedCommandEvent` listeners observe player input
+>  through the server command dispatcher. They do not receive calls to this method.
 >
->  The `Err` cases are told apart by their message: the host is too old to have the slot,
->  the player is offline or the level is not ready so nothing ran, and the command itself
->  failed, where the message carries the engine's output.
+>  Returns an error if the host lacks the operation, the player or level is unavailable,
+>  or the command fails. Command failures include the output returned by the engine.
 
-以这个玩家的身份运行 `cmd`，返回它输出的内容。只能在服务器线程调用。
+在服务器线程以该玩家的权限运行 `cmd`，返回命令输出。
 
-命令的来源是这个玩家：`@s` 是他，相对坐标是他的位置，引擎看到的权限等级是他自己的；[`Host::execute_command`](crate::Host::execute_command) 则按控制台的等级运行。`cmd` 是不带斜杠的命令，开头的一个斜杠会被接受并去掉。
+`@s` 选中该玩家，相对坐标以玩家位置为准。命令开头可以带一个斜杠。这个方法直接调用 LeviLamina 的命令注册器。`ExecutingCommandEvent` 和 `ExecutedCommandEvent` 监听服务器从玩家输入接收的命令，调用这个方法时不会触发它们。
 
-几种 `Err` 靠消息区分：宿主太旧，没有这个槽位；玩家不在线或世界还没就绪，命令没有运行；命令本身失败，这时消息里带着引擎的输出。
+宿主缺少此接口、找不到玩家或世界、命令执行失败时返回错误。执行失败的错误信息包含引擎返回的输出。
+
+## bcb331f8d6
+
+>  Sets the player game mode.
+
+设置玩家的游戏模式。
 
 ## e2fc461deb
 
@@ -363,6 +1002,18 @@ levilamina::register_mod!(MyMod);
 
 按下标设置能力位，用于宿主比这一层新、多出了能力位的情况。
 
+## 6f41c19622
+
+>  Returns whether the player is currently permitted to use the given ability.
+
+判断玩家当前是否获准使用指定能力。
+
+## 4ccb4a7c6e
+
+>  Sets the player permission level.
+
+设置玩家的权限等级。
+
 ## 1fa8da56dd
 
 >  Wakes a sleeping player; an `Err` when the player is not asleep.
@@ -381,11 +1032,115 @@ levilamina::register_mod!(MyMod);
 
 按一个物品（以物品 SNBT 给出）的食物值让玩家进食。
 
+## 97d36e715d
+
+>  Selects a hotbar slot by its zero-based index.
+
+根据从零开始的索引选择快捷栏槽位。
+
+## 2acd1885d3
+
+>  Gives the player a copy of the item snapshot.
+
+将物品快照的副本交给玩家。
+
+## 60dcfe214f
+
+>  Sets the player respawn point in the specified dimension.
+
+在指定维度设置玩家的重生点。
+
+## ff58f20a13
+
+>  Adds the specified amount of experience points.
+
+增加指定数量的经验点数。
+
+## d72de592d4
+
+>  Adds the specified number of experience levels.
+
+增加指定的经验等级数。
+
+## e14193d523
+
+>  Sets the chunk-view radius requested for this player.
+
+设置为此玩家请求的区块可视半径。
+
+## 84ecf5d8ff
+
+>  Sets the seed used for this player's enchantment offers.
+
+设置为此玩家生成附魔选项时使用的种子。
+
+## 135b4b7e32
+
+>  Plays the emote identified by its animation piece ID.
+
+按动作片段 ID 播放表情动作。
+
+## fe01a14145
+
+>  Requests that the client receive its visible chunks again.
+
+请求向客户端重新发送当前可见的区块。
+
+## edaf5d509d
+
+>  Opens the player inventory on the client.
+
+在客户端打开玩家物品栏。
+
+## 1c082b3e93
+
+>  Mounts the player on the specified vehicle entity.
+
+让玩家骑上指定的载具实体。
+
+## d81c1ad449
+
+>  Dismounts the player from the current vehicle.
+
+让玩家离开当前载具。
+
+## 3e39dc5e66
+
+>  Makes the player attack the target entity.
+
+让玩家攻击目标实体。
+
+## c24ca7b2b9
+
+>  Makes the player interact with the target entity.
+
+让玩家与目标实体交互。
+
+## 6eec913d80
+
+>  Drops the item snapshot, optionally using the engine's randomized drop behavior.
+
+掉落物品快照，可选用引擎的随机抛出方式。
+
 ## 03f7ab5f36
 
 >  A per-player sidebar. `lines` runs from top to bottom.
 
 只对这名玩家显示的侧边栏。`lines` 从上到下排列。
+
+## 6273b04b38
+
+>  Clears this player's sidebar for the named objective.
+
+清除此玩家侧边栏中指定的记分项。
+
+## e25b863b83
+
+>  Sends `msg` to the player using the default text packet type.
+>
+>  Returns an error if the player is offline or the host cannot send the message.
+
+使用默认文本数据包向玩家发送 `msg`。玩家离线或宿主无法发送消息时返回错误。
 
 ## 59f7c9f3bc
 
@@ -411,6 +1166,30 @@ levilamina::register_mod!(MyMod);
 
 给了 `times` 时会先发一个 Times 包，计时是确定的；省略它则沿用客户端上一次存下的时长。三个时长不能只给一部分，那样的组合宿主会直接拒绝。
 
+## 57a664bf2e
+
+>  Sets the player's main title, reusing the client's current title timings.
+
+设置玩家的主标题，沿用客户端当前的标题显示时间。
+
+## ab8fd883e0
+
+>  Sets the player's subtitle, reusing the client's current title timings.
+
+设置玩家的副标题，沿用客户端当前的标题显示时间。
+
+## 1a8fcb034c
+
+>  Sets the player's action-bar text, reusing the client's current title timings.
+
+设置玩家的动作栏文字，沿用客户端当前的标题显示时间。
+
+## 5e33d33406
+
+>  Clears the player's current title and subtitle.
+
+清除玩家当前的主标题和副标题。
+
 ## 71b6425b73
 
 >  Spawns a particle for this one player only.
@@ -435,6 +1214,30 @@ levilamina::register_mod!(MyMod);
 
 这是一个逃生口：`body` 是当前游戏版本的线上格式，每次版本变化都要跟着改，这由调用方负责。有命名的接口时，请优先用那些。
 
+## ca7cfd640f
+
+>  Returns a handle to the player's main inventory.
+
+返回玩家主物品栏的句柄。
+
+## 4128d09593
+
+>  Returns a handle to the player's ender chest storage.
+
+返回玩家末影箱的存储句柄。
+
+## d93720b31a
+
+>  Returns a handle to the player's armor slots.
+
+返回玩家盔甲槽的句柄。
+
+## 20bad933d4
+
+>  Returns a handle to the player's one-slot off-hand container.
+
+返回玩家单槽副手容器的句柄。
+
 ## abeae426ae
 
 >  The item in the off hand. An empty hand gives the air item and is not an error.
@@ -448,6 +1251,12 @@ levilamina::register_mod!(MyMod);
 
 写入副手。之后记得调用 [`Container::refresh`]，否则客户端会一直显示旧的物品。
 
+## 027a4ebd10
+
+>  Formats the selected inventory item's saved NBT for chat, preserving the original tag types.
+
+按聊天栏样式显示当前选中物品的存档 NBT，保留原始标签类型。
+
 ## 3af217a10d
 
 >  The item in hand.
@@ -460,11 +1269,33 @@ levilamina::register_mod!(MyMod);
 
 物品栏的某一格。
 
-## 02113d5349
+## 76920dc1d8
 
->  The full equipment set. For the `slot` numbering see [`crate::types::EquipSlot`].
+>  Replaces one inventory slot with `item`.
+>
+>  Call [`Container::refresh`] after writing if the client must immediately see the change.
 
-全部装备。`slot` 的编号见 [`crate::types::EquipSlot`]。
+使用 `item` 替换一个物品栏槽位的内容。若客户端需要立即显示改动，写入后调用 [`Container::refresh`]。
+
+## c6ced66d40
+
+>  Exchanges two main inventory slots on the server. Call [`Container::refresh`] to update the client.
+>  Identical slot indices succeed. An invalid slot or a client-side player returns an error.
+
+在服务端交换主库存中的两个槽位。调用 [`Container::refresh`] 将结果同步给客户端。两个下标相同时成功。槽位无效或玩家来自客户端世界时返回错误。
+
+## 171225f345
+
+>  Sends a normal two-slot swap transaction for the local player on a client host.
+>  Equal items need no packet. A dedicated host, a different player or an invalid slot returns an error.
+
+在客户端宿主上为本地玩家发送普通的双槽交换事务。物品相同时无需发包。专用服务器、另一个玩家或无效槽位均返回错误。
+
+## 03fdd5d449
+
+>  The full equipment set. For the `slot` numbering see [`crate::data::types::EquipSlot`].
+
+完整的装备集合。`slot` 的编号见 [`crate::data::types::EquipSlot`]。
 
 ## be99440f5c
 
@@ -479,6 +1310,26 @@ levilamina::register_mod!(MyMod);
 
 在 ABI 上，-1 同时表示不在冷却中和玩家不在线。这里原样交出，并把这一点写明，不替调用方去猜（契约 §5.2）。要区分这两种情况，先调用 [`Player::is_online`]。
 
+## 311e20e83b
+
+>  Starts using `item` in the main hand for `duration_ticks` game ticks.
+
+在主手中开始使用 `item`，持续 `duration_ticks` 个游戏刻。
+
+## c6a523f932
+
+>  Releases the item the player is currently using.
+
+松开玩家当前正在使用的物品。
+
+## 59707beae2
+
+>  Starts an item cooldown for `ticks` game ticks.
+>
+>  Returns an error if the player is offline or the host does not recognize `item_name`.
+
+为物品设置持续 `ticks` 个游戏刻的冷却。玩家离线或宿主无法识别 `item_name` 时返回错误。
+
 ## ff8155b615
 
 >  The account name.
@@ -491,12 +1342,12 @@ levilamina::register_mod!(MyMod);
 
 `地址:端口`。IPv6 也是这个形状，所以不能按最后一个冒号去切分。
 
-## 1c50bd42ea
+## cd8eb05691
 
->  `{x,y,z,dim}` as SNBT: where this player would respawn. Never empty -- a player
->  with no bed reports the world spawn, and the two cannot be told apart.
+>  Returns the expected respawn location as SNBT with fields `x`, `y`, `z` and `dim`.
+>  A player without a personal spawn uses the world spawn. See [`Player::has_respawn_position`].
 
-以 SNBT `{x,y,z,dim}` 给出这名玩家会在哪里重生。不会为空：没有床的玩家报告的是世界出生点，这两种情况区分不开。
+以含 `x`、`y`、`z`、`dim` 字段的 SNBT 返回预计重生位置。玩家未设置个人重生点时返回世界出生点。参见 [`Player::has_respawn_position`]。
 
 ## 5af55fbce2
 
@@ -572,11 +1423,29 @@ levilamina::register_mod!(MyMod);
 
 在 `permissions.json` 里被列为管理员。它和 [`Player::permission_level`] 是两回事，后者在运行时可能改变。
 
+## dfac2d4613
+
+>  Returns whether the player's feet are inside an ongoing village raid in the current dimension.
+
+判断玩家的脚下位置是否落在当前维度一场进行中的村庄袭击范围内。
+
 ## d2491bc7d4
 
 >  Currently inside the invulnerability frames after taking damage.
 
 正处在受伤后的无敌帧里。
+
+## bb78af420c
+
+>  Returns whether the active item is using the spyglass animation.
+
+返回玩家当前使用的物品是否正在播放望远镜使用动画。
+
+## 40f98dd298
+
+>  Returns whether a personal respawn position is set.
+
+返回玩家是否设置了个人重生点。
 
 ## d2f55c91d7
 
@@ -605,17 +1474,59 @@ levilamina::register_mod!(MyMod);
 
 客户端连接时报告的设备型号。
 
+## 8e80b1ee30
+
+>  Changes only the mode displayed by this client. `None` restores its authoritative mode and abilities.
+
+仅改变此客户端显示的游戏模式。传入 `None` 恢复服务端模式并同步能力。
+
+## d9c4905f8b
+
+>  Sends the current server-side ability layers and permissions to this client.
+
+向此客户端同步玩家当前在服务端的能力层和权限。
+
+## 455805e5b2
+
+>  Shows this viewer a client-only copy of `source`, including its skin, equipment and position.
+
+向观察者显示仅在其客户端存在的玩家替身，沿用来源玩家的皮肤、装备和位置。
+
 ## d38f8f9a3e
 
 >  How to point at a player.
 
 怎样指定一名玩家。
 
+## 3dae13b718
+
+>  Creates a selector by name. Name selectors may match a mutable display name.
+
+按名称创建选择器。名称可能匹配玩家可更改的显示名。
+
+## 3a348814e4
+
+>  Creates a selector by XUID, the preferred key for persistent player identity.
+
+按 XUID 创建选择器。持久保存玩家身份时优先使用此标识。
+
+## 8bae08e5ae
+
+>  Creates a selector by UUID in its canonical string form.
+
+使用标准字符串格式的 UUID 创建选择器。
+
 ## 49dec52213
 
 >  The underlying `kind` value, 0, 1 or 2, aligned with `abi.h`.
 
 底层的 `kind` 值，0、1 或 2，和 `abi.h` 对齐。
+
+## ada5f36d02
+
+>  Returns the name, XUID, or UUID stored in this selector.
+
+返回选择器中保存的名称、XUID 或 UUID。
 
 ## 03084bdd8d
 
@@ -662,6 +1573,18 @@ levilamina::register_mod!(MyMod);
 
 用 xuid 构造一个稳定的选择器。离线模式的服务器上 xuid 为空，这时退回到名字，并且会表明这一点，调用方由此知道这个键靠不住。
 
+## 32b43e90b0
+
+>  A client-only player model. Dropping the handle removes the replica from the viewer's world.
+
+客户端玩家模型。释放句柄会从观察者的世界中移除替身。
+
+## 8ad9b2b557
+
+>  Removes the replica now. Can be retried when the host reports a failure.
+
+立即移除替身。宿主报告失败时可重试。
+
 ## 83f2cca6bb
 
 >  The network status of a player, from `PIER_PSTR_NETWORK_STATUS`.
@@ -701,6 +1624,24 @@ levilamina::register_mod!(MyMod);
 
 一个实体。`ActorUniqueID` 的零开销包装。
 
+## 2d046a96ff
+
+>  Formats this actor's saved NBT for chat. Pass `&[]` for the whole tag.
+
+按聊天栏样式显示实体的存档 NBT。传入 `&[]` 显示整个标签。
+
+## 965cefc493
+
+>  Creates a handle for a runtime actor identifier without checking that it is loaded.
+
+按运行时实体 ID 创建句柄，创建时不检查该实体是否已加载。
+
+## b0d2b59eeb
+
+>  Returns the runtime actor identifier.
+
+返回运行时实体 ID。
+
 ## 8290d4e735
 
 >  Enumerates live actors. A `dim` of `None` spans every dimension.
@@ -724,6 +1665,12 @@ levilamina::register_mod!(MyMod);
 
 判断依据是能不能读到类型名：每个能解析到的实体都有类型名，解析不到的会让 `actor_get_str` 返回 false。
 
+## 9a80e8a832
+
+>  Reads the current actor save data as an NBT compound.
+
+以 NBT 复合标签读取实体当前的存档数据。
+
 ## 969e331364
 
 >  Reads a `PIER_APROP_*` numeric property.
@@ -742,6 +1689,24 @@ levilamina::register_mod!(MyMod);
 >  [`Entity::feet_pos`].
 
 位置，取自 `Actor::getPosition`。玩家的脚下坐标见 [`Entity::feet_pos`]。
+
+## 2eea84e82d
+
+>  Returns the actor position at its feet in world coordinates.
+
+返回实体脚部的世界坐标。
+
+## 8202f1211d
+
+>  Returns the actor head position in world coordinates.
+
+返回实体头部的世界坐标。
+
+## a291faba38
+
+>  Returns the actor velocity as `(x, y, z)` components.
+
+以 `(x, y, z)` 分量返回实体速度。
 
 ## 0fb0a93df1
 
@@ -762,6 +1727,60 @@ levilamina::register_mod!(MyMod);
 
 执行一个 `PIER_AACT_*` 动作，返回它的输出；大多数动作的输出是空字符串。
 
+## 38a51fc579
+
+>  Kills this entity.
+
+杀死此实体。
+
+## 2b0b245096
+
+>  Removes this entity without applying the kill action.
+
+直接移除此实体，跳过击杀操作。
+
+## 7cd4779a7f
+
+>  Removes all status effects from this entity.
+
+移除此实体的所有状态效果。
+
+## 4346559044
+
+>  Stops this entity from burning.
+
+熄灭此实体身上的火。
+
+## 0521d696f3
+
+>  Dismounts every passenger riding this entity.
+
+让骑乘此实体的所有乘客下车。
+
+## 35b9fea60e
+
+>  Restores the specified amount of health.
+
+恢复指定数量的生命值。
+
+## 9baa550fd6
+
+>  Applies the specified amount of ordinary damage.
+
+造成指定数值的普通伤害。
+
+## 4a3622180c
+
+>  Applies fire damage without setting a burn duration.
+
+造成火焰伤害，不设置燃烧时长。
+
+## cb6869ad9e
+
+>  Sets how long this entity burns, in seconds.
+
+按秒设置实体的燃烧时长。
+
 ## 86181fc8a2
 
 >  Teleports elsewhere within the same dimension.
@@ -775,6 +1794,12 @@ levilamina::register_mod!(MyMod);
 
 传送到指定的维度。id 为 3 及以上的自定义维度也走这里。
 
+## 6bf7149550
+
+>  Sets the entity rotation using pitch and yaw angles.
+
+通过俯仰角和偏航角设置实体朝向。
+
 ## 320bf1c88d
 
 >  The tags the entity carries, the ones `/tag` lists.
@@ -786,6 +1811,12 @@ levilamina::register_mod!(MyMod);
 >  The id of the entity's owner, or -1 when it has none.
 
 实体主人的 id，没有主人时为 -1。
+
+## 28660f29ee
+
+>  Sets whether this entity is sitting.
+
+设置实体是否坐下。
 
 ## 102914a589
 
@@ -800,11 +1831,77 @@ levilamina::register_mod!(MyMod);
 
 按名字（例如 `"minecraft:health"` 或 `"minecraft:movement"`）读取一个属性的当前值、最小值、最大值和默认值。
 
+## 6ccd07209c
+
+>  Sets the current value of a named attribute, such as `minecraft:health`.
+
+设置指定属性的当前值，例如 `minecraft:health`。
+
+## c3caee44e3
+
+>  Sets the maximum value of a named attribute.
+
+设置指定属性的最大值。
+
+## 78bd1c8994
+
+>  Sets the default value of a named attribute.
+
+设置指定属性的默认值。
+
 ## 959a9e23b0
 
 >  The names of the attributes the entity has, of the ones the attribute calls can name.
 
 这个实体拥有的属性的名字，限于属性相关调用能叫出名字的那些。
+
+## 02b2ec9926
+
+>  Replaces the entity velocity with the supplied `(x, y, z)` components.
+
+使用给定的 `(x, y, z)` 分量替换实体速度。
+
+## 2650aa75be
+
+>  Adds an impulse with the supplied `(x, y, z)` components.
+
+按给定的 `(x, y, z)` 分量向实体施加冲量。
+
+## f82196fe00
+
+>  Sets the text displayed above the entity.
+
+设置实体上方显示的名称。
+
+## a8374bb1f7
+
+>  Shows or hides the name tag above the entity.
+
+显示或隐藏实体上方的名称标签。
+
+## fd0ecd05b1
+
+>  Sets the line below the name tag. Returns an error if the entity has no score field.
+
+设置实体名称下方的计分文本。实体没有计分字段时返回错误。
+
+## cf4f5c8b86
+
+>  Adds a tag and reports whether the tag set changed.
+
+添加标签，并返回标签集合是否发生变化。
+
+## cf25664c22
+
+>  Removes a tag and reports whether the tag set changed.
+
+移除标签，并返回标签集合是否发生变化。
+
+## 59476e43cd
+
+>  Returns whether the entity currently has the given tag.
+
+判断实体当前是否具有指定标签。
 
 ## 59a7d09731
 
@@ -812,11 +1909,83 @@ levilamina::register_mod!(MyMod);
 
 添加一个状态效果。
 
+## d4117794ec
+
+>  Removes the named status effect from the entity.
+
+移除实体身上指定的状态效果。
+
 ## 17dd0ee35a
 
 >  Reads the current value of one attribute, named as `minecraft:health` is.
 
 读取一个属性的当前值，属性名的写法和 `minecraft:health` 一样。
+
+## 59b067f1ab
+
+>  Sets the entity variant value used by its type.
+
+设置此实体类型使用的变种值。
+
+## 4cc7a981aa
+
+>  Sets the entity mark-variant value used by its type.
+
+设置此实体类型使用的花纹变种值。
+
+## 256bf096d9
+
+>  Marks the entity as persistent so it is not removed by normal despawn rules.
+
+将实体标为持久存在，使其免于常规自然消失。
+
+## ac99680b2c
+
+>  Sets whether the entity is invisible.
+
+设置实体是否隐形。
+
+## c6e3dc7823
+
+>  Sets whether the entity is sneaking.
+
+设置实体是否潜行。
+
+## ee759806e8
+
+>  Sets the numeric skin identifier in the entity metadata.
+
+设置实体元数据中的数值皮肤 ID。
+
+## b4c7c24910
+
+>  Sets the entity strength value used by its type.
+
+设置此实体类型使用的力量值。
+
+## 5090decb1f
+
+>  Sets this entity's current target.
+
+设置此实体的当前目标。
+
+## 8a15f02a1b
+
+>  Sets the owning entity.
+
+设置拥有此实体的实体。
+
+## 7debea5563
+
+>  Sets the entity holding this entity's leash.
+
+设置牵引此实体的拴绳持有者。
+
+## 8ed5d915cf
+
+>  Runs a named entity event defined by the entity type.
+
+运行实体类型定义的指定名称的实体事件。
 
 ## a4bbace764
 
@@ -824,11 +1993,11 @@ levilamina::register_mod!(MyMod);
 
 显示在头顶上的名字。
 
-## 207db3f81e
+## 6065ece933
 
->  The line below the name.
+>  The line below the name, or an error if the entity has no score field.
 
-名字下方的那一行。
+读取名称下方的计分文本。实体没有计分字段时返回错误。
 
 ## 03fe650716
 
@@ -878,6 +2047,12 @@ levilamina::register_mod!(MyMod);
 
 不会因为离玩家太远而被清除。
 
+## d1bb1dbc8b
+
+>  Returns whether the entity has reached full freezing strength in powder snow.
+
+返回实体在细雪中的冻结程度是否已达到上限。
+
 ## fd994a1d8f
 
 >  In the breeding state.
@@ -896,12 +2071,36 @@ levilamina::register_mod!(MyMod);
 
 引擎的实体类型编号，它的位可以区分生物、怪物和动物。
 
+## b44dd794ab
+
+>  Whether the spawner classified this actor as a surface mob.
+
+刷怪器是否将该实体归为地表生物。
+
 ## fc9e030fb6
 
 >  The vehicle being ridden. Riding nothing gives `Ok(None)` and only a missing slot is
 >  an `Err`.
 
 正在骑乘的载具。什么都没骑时返回 `Ok(None)`，只有缺少槽位才是 `Err`。
+
+## bea4241b02
+
+>  Returns the first passenger reported for this actor, or `None` if it has no passenger.
+
+返回引擎报告的第一名乘客。没有乘客时返回 `None`。
+
+## 5c806e9083
+
+>  Returns the actor's owner, or `None` when the host reports no owner.
+
+返回实体的所有者。宿主报告没有所有者时返回 `None`。
+
+## e729ce4fd4
+
+>  Returns the actor's current attack target, or `None` when it has no target.
+
+返回实体的当前攻击目标。没有目标时返回 `None`。
 
 ## 59a35ee35b
 
@@ -920,6 +2119,20 @@ levilamina::register_mod!(MyMod);
 >  Clones one to a given position.
 
 在指定的位置复制出一个。
+
+## 5b31981024
+
+>  Reads the item equipped in `slot`. An empty slot is returned as an air item.
+
+读取 `slot` 中装备的物品。空槽返回空气物品。
+
+## 16aa80c2db
+
+>  Replaces the item equipped in `slot`.
+>
+>  Returns an error if the actor no longer exists or the item data is rejected.
+
+替换 `slot` 中装备的物品。实体已消失或物品数据被拒绝时返回错误。
 
 ## 37fad71a78
 
@@ -940,24 +2153,33 @@ levilamina::register_mod!(MyMod);
 
 在 ABI 上，这个槽位把「实体不在了」和「这一位为 false」合成了同一个 `false`，这正是契约 §5.2 反对的形状。这个签名已经发布，所以这里只是如实写明。需要区分两者时，先调用 [`Entity::exists`]。
 
-## 14efb9309d
+## bff92d4043
 
->  Casts a ray along the line of sight of this actor, reporting the hit as an exact
->  coordinate.
-
-沿着这个实体的视线发射一条射线，以精确坐标报告命中点。
-
-## 01b432aeef
-
->  As above, reporting the hit as a block cell and carrying the face hit.
+>  Sets one `ActorFlags` bit by its numeric index.
 >
->  Both slots are kept because they answer different questions: placing a block needs a
->  cell coordinate and a face while drawing a particle needs an exact coordinate, and
->  flooring the latter into the former is off by one cell at a block boundary.
+>  The host rejects an unknown or read-only flag and an actor that no longer exists.
 
-同上，但以方块格报告命中点，并带上命中的面。
+按数值索引设置 `ActorFlags` 中的一位。标志未知、只读或实体已消失时，宿主会拒绝写入。
 
-两个槽位都保留，因为它们回答的问题不同：放方块需要格子坐标和面，画粒子需要精确坐标，而把后者向下取整当作前者，在方块边界上会差一格。
+## a4ce03e46b
+
+>  Traces this actor's line of sight. A hit includes its exact position and either
+>  the actor ID or the block cell, face and name. A miss returns `RayHit::None`.
+
+沿实体视线投射射线。命中时返回精确坐标以及实体 ID 或方块坐标、面和名称；未命中返回 `RayHit::None`。
+
+## 8c9ddcfb5a
+
+>  Traces the same ray as [`Entity::trace_ray`], including the exact block cell and face.
+
+与 [`Entity::trace_ray`] 投射同一条射线，包含准确的方块格和命中面。
+
+## b4eedaa096
+
+>  Traces through liquid materials to the first block behind them. Set `include_actors`
+>  to also consider actors along the ray. Returns `RayHit::None` on a miss.
+
+穿过液体材质寻找后方的第一个方块。将 `include_actors` 设为真还会检测沿途的实体。未命中返回 `RayHit::None`。
 
 ## 5272cad18d
 
@@ -977,23 +2199,23 @@ levilamina::register_mod!(MyMod);
 
 `list_actors` 报告的一项。
 
-## 98ada888df
+## 8d7c305240
 
 >  The world: reads and writes at the level layer, covering time, weather, difficulty,
 >  game rules, biomes and chunks.
 >
->  The boundary with [`crate::host`] is whether something speaks about the host or the
+>  The boundary with [`crate::runtime::host`] is whether something speaks about the host or the
 >  world. The server stage, scheduling and executing a command belong to the host and hold
 >  for another game; time, weather and chunks belong to the world.
 >
 >  The switches of the level itself are here, changing things inside the world is in
 >  `edit`, and assembling commands is in `commands`.
 
-世界：关卡层面的读写，包括时间、天气、难度、游戏规则、生物群系和区块。
+世界 API：在关卡层读取和写入时间、天气、难度、游戏规则、生物群系及区块。
 
-和 [`crate::host`] 的分界在于说的是宿主还是世界。服务器阶段、调度、执行命令属于宿主，换一个游戏也成立；时间、天气、区块属于世界。
+[`crate::runtime::host`] 与 [`crate::game::world`] 的边界在于它们描述的对象：服务器阶段、任务调度和执行命令属于宿主，在其他游戏中也成立；时间、天气和区块则属于世界。
 
-关卡本身的开关在这里，改变世界里的东西在 `edit`，拼装命令在 `commands`。
+关卡本身的开关在这里；改变世界内容的操作在 `edit`，组装命令的操作在 `commands`。
 
 ## 558279aaa8
 
@@ -1018,11 +2240,35 @@ levilamina::register_mod!(MyMod);
 
 引擎只接受 `A-Z a-z 0-9 _`。名字里有空格或非 ASCII 字符时，`/tickingarea add` 会把名字解析成下一个参数，报出来的错误和名字毫无关系。
 
-## f4f9991062
+## 7f074fe781
 
->  The level facade. Zero sized.
+>  A zero-sized handle to the current server world. It does not own or extend the world lifetime.
 
-关卡门面。零大小。
+当前服务端世界的零大小句柄。世界由宿主管理，句柄不会延长其生命周期。
+
+## 7e88220d62
+
+>  Returns a handle to the current server world.
+
+返回当前服务端世界的句柄。
+
+## 60d3927fbe
+
+>  Returns the current world time in engine ticks.
+
+以游戏刻返回当前世界时间。
+
+## e715d7c152
+
+>  Sets the world time in engine ticks.
+
+按游戏刻设置世界时间。
+
+## f64d3bf21e
+
+>  Sets the world weather.
+
+设置世界天气。
 
 ## 8d001ce445
 
@@ -1036,17 +2282,65 @@ levilamina::register_mod!(MyMod);
 
 比只有三档的 [`World::set_weather`] 更细，可以做到「下三分钟的小雨」。
 
+## cdb2c8bd10
+
+>  Returns the current world difficulty.
+
+返回当前世界难度。
+
+## bc82ddef4e
+
+>  Sets the world difficulty.
+
+设置世界难度。
+
+## 9703e99bf4
+
+>  Returns the world seed.
+
+返回世界种子。
+
 ## 3753e5b719
 
 >  Reads one game rule. An unrecognized rule name is an `Err` and not some default value.
 
 读取一条游戏规则。规则名认不出来时返回 `Err`，不会给某个默认值。
 
+## 1241b8802d
+
+>  Sets a game rule by its engine name and textual value. The value must match that rule's type.
+
+按引擎规则名和文本值设置游戏规则。值必须符合该规则的类型。
+
+## e46a62f962
+
+>  Returns the world's default spawn block coordinate.
+
+返回世界默认出生点的方块坐标。
+
+## 5e7d726543
+
+>  Sets the world's default spawn block coordinate.
+
+设置世界默认出生点的方块坐标。
+
 ## dacfbe73b6
 
 >  Saves to disk immediately.
 
 立即保存到磁盘。
+
+## 67a88b734a
+
+>  Returns the current player counts used by the world sleep check.
+
+返回世界判定能否跳过夜晚时使用的各项玩家人数。
+
+## ff1072b387
+
+>  Returns the biome identifier at a block coordinate in the given dimension.
+
+返回指定维度中一个方块坐标处的生物群系标识符。
 
 ## 8675caac51
 
@@ -1164,11 +2458,35 @@ levilamina::register_mod!(MyMod);
 
 一个维度的降雨强度，0 表示无雨，1 表示满雨。
 
+## af89a89920
+
+>  Returns the target rain intensity for the given dimension.
+
+返回指定维度的目标降雨强度。
+
 ## a90ef4d55d
 
 >  The lightning level of a dimension, 0 for none to 1 for a storm.
 
 一个维度的雷暴强度，0 表示无雷暴，1 表示雷暴。
+
+## bd1f0ee664
+
+>  Returns the target lightning intensity for the given dimension.
+
+返回指定维度的目标雷电强度。
+
+## 0b063e4ae3
+
+>  Returns the current fog intensity for the given dimension.
+
+返回指定维度的当前雾强度。
+
+## 8749060ce1
+
+>  Returns the remaining sky-flash time for the given dimension.
+
+返回指定维度中天空闪光的剩余时间。
 
 ## 5753bde507
 
@@ -1194,6 +2512,14 @@ levilamina::register_mod!(MyMod);
 
 常加载区域属于存档，重启后仍然存在，也不属于任何模组，所以模组卸载时不会自动移除，需要调用 [`World::remove_ticking_area`]。
 
+## 36cec4e66b
+
+>  Removes the named ticking area from `dim`.
+>
+>  Names must be non-empty ASCII letters, digits, or underscores.
+
+从 `dim` 移除指定名称的常加载区域。名称须非空，且只能包含 ASCII 字母、数字或下划线。
+
 ## 8b2e4535a1
 
 >  Lists the ticking area names of one dimension.
@@ -1205,6 +2531,12 @@ levilamina::register_mod!(MyMod);
 列出一个维度里的常加载区域名。
 
 引擎的输出是写给人看的文字，这里按逗号和空白切分。格式随版本变化，所以切分失败时返回空表、不报错，原始输出会写进日志。
+
+## e36a78c30e
+
+>  Reads whether chunk storage has a saved record, including for unloaded chunks.
+
+查询区块存储中是否有已保存的记录，也可查询未加载区块。
 
 ## 2ccda415a1
 
@@ -1270,6 +2602,15 @@ levilamina::register_mod!(MyMod);
 
 粘贴一个 [`IndexedScan`] 就是 `set_blocks(dim, &scan.palette_specs(), &scan.cells, BlockUpdate::NONE)`。
 
+## d6e262f2f8
+
+>  Spawns a mob of type `type_name` at the given world coordinates in `dim`.
+>
+>  Returns the new entity handle, or an error if the type is unknown or the dimension is
+>  unavailable.
+
+在 `dim` 的指定世界坐标生成 `type_name` 类型的生物。成功时返回新实体的句柄，类型未知或维度不可用时返回错误。
+
 ## 75f0085c39
 
 >  Spawns an actor from full NBT, the inverse of [`Entity::snapshot`].
@@ -1287,18 +2628,115 @@ levilamina::register_mod!(MyMod);
 
 引爆。`source` 为 `None` 表示没有来源实体。
 
-## c84a37a808
+## 1f0a102a92
 
 >  A particle visible across the whole dimension. Showing it to one person only uses
->  [`crate::player::Player::spawn_particle`].
+>  [`crate::game::player::Player::spawn_particle`].
 
-整个维度都看得到的粒子。只显示给一个人看，请用 [`crate::player::Player::spawn_particle`]。
+向整个维度中的玩家显示粒子。只向某个玩家显示时使用 [`crate::game::player::Player::spawn_particle`]。
 
-## 966f7f5f58
+## c4b9954ccd
 
->  Computes a path for an actor to a target cell.
+>  Previews a route without moving the actor. `nodes` contains block positions;
+>  `reached` is false if navigation stopped short of the requested cell.
+>  Actors without navigation return an error.
 
-为一个实体计算到目标格子的路径。
+预览前往目标方块的路径。`nodes` 包含沿途的方块坐标，未到达目标方块时 `reached` 为假。实体没有导航能力时返回错误。
+
+## 5cebd725b0
+
+>  Lists the live block entity positions the engine finds for the box, in engine order.
+>  The engine may include other positions in the same chunks. Filter the list for exact bounds.
+>  Returns an empty list for no matches, or an error for invalid bounds or an unloaded dimension.
+
+按引擎顺序列出查到的活动方块实体坐标。结果可能包含同一区块内位于包围盒外的坐标；需要精确范围时请自行筛选。无匹配项时返回空列表，边界无效或维度未加载时返回错误。
+
+## b42c263300
+
+>  Reads the next-tick heap without advancing it. Sort by `(due, priority)` for display.
+
+读取下一批待处理刻的堆，不推进队列。展示时可按 `(due, priority)` 排序。
+
+## ea5ace76d1
+
+>  Reads hardcoded spawn positions and structure-piece boxes without loading the chunk.
+
+读取区块内的硬编码刷怪点与结构片段包围盒，不触发区块加载。
+
+## 26551c776c
+
+>  Lists positions of active redstone components in a loaded chunk.
+
+列出已加载区块中活动红石元件的位置。
+
+## 8e2426284c
+
+>  Reads a component and its graph links. A loaded block without a component yields `Ok(None)`.
+
+读取元件及其连接。区块已加载但该位置没有元件时返回 `Ok(None)`。
+
+## 097774e347
+
+>  Reads village centers and bounds at engine precision, including on hosts with only the original village slot.
+
+按引擎精度读取村庄中心与边界，也支持只提供原村庄槽位的宿主。
+
+## ddf8b4738b
+
+>  Reads residents, POI bindings and raid bounds. A village that has disappeared yields `Ok(None)`.
+
+读取村民、兴趣点绑定和袭击边界。村庄已消失时返回 `Ok(None)`。
+
+## 1775807913
+
+>  Lists the live portal manager records across all dimensions.
+
+列出传送门管理器中各维度的现有记录。
+
+## fcb97d1c2c
+
+>  Overrides the global natural spawn budget. `None` restores vanilla. The host releases the override on unload.
+
+覆盖全局自然刷怪限额。传入 `None` 或卸载持有该设置的模组可恢复原版行为。
+
+## 3fa4304a5a
+
+>  Spawns one mob of the requested type above a loaded floor using natural-spawn placement.
+>  Bedrock offsets land mobs towards the block center and places aquatic mobs at the corner.
+
+在已加载的地面上方自然生成指定种类的一只生物。引擎按刷怪类别决定落点：陆生生物向方块中心偏移，水生类别位于块角。
+
+## 54b26a2db0
+
+>  Attempts a natural herd at an explicit floor or below an air block. Empty means no mobs passed the rules.
+>  `global_cap` is the caller's configured population limit (vanilla uses 200).
+
+在指定地面或空气方块下方尝试自然生成一群生物。空列表表示没有生物通过刷怪规则。`global_cap` 是调用方配置的种群上限，原版为 200。
+
+## 62433b6f43
+
+>  Refreshes and reads both natural spawning pools around a loaded chunk.
+
+刷新并读取已加载区块周围的地表、地下两个刷怪池。
+
+## 6d1b82bfda
+
+>  Evaluates natural spawning rules at a ground block. `None` means it is not a spawn floor.
+
+在地面方块评估自然刷怪规则。如果该位置不是刷怪地面，返回 `None`。
+
+## c068676d12
+
+>  Overrides selected spawning categories, including in dimensions not yet initialized.
+>  A `None` entry keeps the original category limit. Removing all overrides or unloading the mod restores the pool.
+
+覆盖指定的刷怪分类上限，尚未初始化的维度同样生效。None 保留该分类原值；移除全部覆盖或卸载模组会还原该刷怪池。
+
+## 46129db4c6
+
+>  Replaces one dimension's seven category caps. Read the previous caps through [`Self::spawn_density`].
+
+替换一个维度中某一刷怪池的七项分类上限。可先通过 `spawn_density` 读取原值。
 
 ## 28a5b533fe
 
@@ -1320,11 +2758,12 @@ levilamina::register_mod!(MyMod);
 
 把调色板转成方块描述，也就是 [`World::set_blocks`] 接收的形状。
 
-## 2bc85daad2
+## ae69cb9111
 
 >  Cells that are not air, by palette name.
+>  Counts scanned cells whose block is not air.
 
-按调色板里的名字，统计不是空气的格子数。
+按方块调色板名称统计扫描范围内非空气方块的格数。
 
 ## a2470e4c4b
 
@@ -1344,11 +2783,44 @@ levilamina::register_mod!(MyMod);
 
 每次调用都会重建一张表，所以不该放在循环里，那样是 O(n^2)。要反复查询，就保存返回的值。ABI 不保证输出回调的遍历顺序，所以不能从下标推算位置。
 
+## ca2f801502
+
+>  Counts scanned blocks that are not air.
+
+统计扫描范围内非空气方块的数量。
+
 ## 467728f862
 
 >  How many actors fell inside this region.
 
 有多少实体落在这片区域里。
+
+## 76917484cd
+
+>  Collects decoration data for this mod until dropped. Drain it regularly on the server thread.
+
+为当前模组持续收集区块装饰数据，直到句柄释放。请在服务器线程定期取走结果。
+
+## 5c6da835f6
+
+>  Starts an independent stream. One stream per mod can be active.
+
+开始独立收集。每个模组同一时间可持有一个收集流。
+
+## ff4cfb0693
+
+>  Retains all completed passes until [`Self::take`] or drop, including large generation bursts.
+>  Drain on the server thread each tick to release the memory held by unread passes.
+
+保留所有已完成的装饰批次，包括集中生成的大量区块，直到调用 [`Self::take`] 或释放监听。可在服务端线程每刻取走一次，释放未读取批次占用的内存。
+
+## f1b2e202fe
+
+>  Drains the completed passes since the last read. Generation continues while consumers process them.
+>  A watch created with [`Self::start`] reports an error and resets its window after 4096 unread
+>  passes are exceeded. [`Self::start_lossless`] retains them all.
+
+取走上次读取以来已完成的装饰批次；处理结果时世界仍可继续生成。通过 [`Self::start`] 创建的监听积压超过 4096 个未读批次时会报错并重置窗口。[`Self::start_lossless`] 会保留全部批次。
 
 ## 186a40c3a6
 
@@ -1400,6 +2872,108 @@ levilamina::register_mod!(MyMod);
 
 以整格表示的长方体，写作 `(min, max)`。
 
+## 0412715e73
+
+>  Input to a feature placement in one decoration pass, in execution order.
+
+一次装饰过程中按执行顺序记录的地物放置输入。
+
+## 38463f6994
+
+>  One position visited by the scattered ore feature's random walk.
+
+散布矿石地物随机游走访问的一个位置。
+
+## 2e847cb7fb
+
+>  One completed generator call. Several passes may refer to the same chunk.
+
+一次已完成的生成器调用。同一区块可能有多批记录。
+
+## 5c3b233bb4
+
+>  The two independent block queues maintained by each loaded chunk.
+
+每个已加载区块独立维护的两种方块刻队列。
+
+## 366f1f8d6b
+
+>  One pending entry, including entries marked for removal by the engine.
+
+一个待处理的条目。引擎已标记待移除的条目也会返回。
+
+## dc0a9b667f
+
+>  Structure metadata stored in a loaded chunk.
+
+保存在已加载区块内的结构元数据。
+
+## 233db2c5e6
+
+>  An incoming link in the engine's redstone circuit graph.
+
+引擎红石电路图中指向此元件的一条连接。
+
+## 2578b4897a
+
+>  Live circuit state at one position, including the graph used to propagate power.
+
+一个位置的实时红石元件状态，包括用于传播信号的连接。
+
+## 2ed1813b36
+
+>  Summary of one loaded village, preserving the engine's fractional coordinates.
+
+已加载村庄的摘要，保留引擎坐标的小数部分。
+
+## 3f17fa7ec9
+
+>  A resident in one of the four village role tables.
+
+村庄四张角色表之一中的住民条目。
+
+## bd80426986
+
+>  One claimed or unclaimed POI entry. A shared POI can appear under multiple actors.
+
+已认领或未认领的兴趣点。由多个实体共享的兴趣点可能出现多次。
+
+## c2d4081cf2
+
+>  Details read from one village on demand.
+
+按需读取的单个村庄详情。
+
+## a15bcc7c58
+
+>  One record maintained by the portal manager.
+
+传送门管理器维护的一条记录。
+
+## 5c801a7fbe
+
+>  Counters for one side of the chunk spawning pool.
+
+地表或地下刷怪池的一组计数。
+
+## c4766eb481
+
+>  Density counters refreshed for one loaded chunk.
+
+针对一个已加载区块刷新的刷怪密度计数。
+
+## d0c0ef15a9
+
+>  A biome spawn rule which passed the environmental checks.
+
+一条通过环境检查的生物群系刷怪规则。
+
+## 42ad5d042a
+
+>  Conditions evaluated at a specific spawn floor.
+
+在指定刷怪地面上评估的条件。
+
 ## c2379ed863
 
 >  The volume cap of one `/fill` command.
@@ -1411,7 +2985,7 @@ levilamina::register_mod!(MyMod);
 
 引擎自己的上限是 32768 格，超过时整条命令都会失败，一格都不会填。
 
-## ba9c108726
+## 71e8209f95
 
 >  Blocks: a cell addressed by a dimension plus a coordinate.
 >
@@ -1419,7 +2993,7 @@ levilamina::register_mod!(MyMod);
 >
 >  [`Block::set`] goes through `set_block`, meaning `BlockSource::setBlock`, and takes a name or
 >  full SNBT. [`Block::set_states`] and [`Block::set_nbt`] go through `edit_*` and add a
->  [`BlockUpdate`] letting the caller decide whether to notify neighbors and synchronize the
+>  [`crate::data::types::BlockUpdate`] letting the caller decide whether to notify neighbors and synchronize the
 >  client. Turning both off during a bulk fill is an order of magnitude faster, at the cost of
 >  resynchronizing afterwards.
 >
@@ -1430,21 +3004,45 @@ levilamina::register_mod!(MyMod);
 >  copying and pasting a waterlogged stair loses the water entirely: the main layer is exact and
 >  the water is gone. Moving the water with it means reading and writing [`Block::extra`].
 
-方块：用维度加坐标指定的一格。
+方块以维度和坐标定位。
 
-**有两条写入路径，默认用原生的那条**
+[`Block::set`] 接受名称或完整 SNBT，经过 `set_block` 调用引擎的 `BlockSource::setBlock`。[`Block::set_states`] 和 [`Block::set_nbt`] 通过 `edit_*` 写入，可用 [`crate::data::types::BlockUpdate`] 选择是否通知邻居及同步客户端。批量填充时同时关闭两项可获得数量级的提速，完成后需自行同步。
 
-[`Block::set`] 走 `set_block`，也就是 `BlockSource::setBlock`，接收方块名或完整的 SNBT。[`Block::set_states`] 和 [`Block::set_nbt`] 走 `edit_*`，多一个 [`BlockUpdate`]，让调用方决定要不要通知相邻方块、要不要同步给客户端。批量填充时两者都关掉，速度能快一个数量级，代价是之后要重新同步。
-
-**含水方块要读写液体层**
-
-基岩版的含水用的是同一格里的第二个方块：主层是楼梯，液体层是水。[`Block::name`] 只看得到主层，所以复制、粘贴含水楼梯会把水全部丢掉：主层完全正确，水没了。要把水一起搬过去，就要读写 [`Block::extra`]。
+基岩版将含水方块的水保存在同一格的液体层。含水楼梯的主层是楼梯，液体层是水。[`Block::name`] 仅读取主层。复制和粘贴时还须用 [`Block::extra`] 读写液体层，才能保留水。
 
 ## 1064ab1e91
 
 >  One cell in the world.
 
 世界里的一格。
+
+## c165e8b25a
+
+>  Creates a handle for the block at `(x, y, z)` in `dim`.
+>
+>  This only stores the location; it does not check that the dimension or block exists.
+
+为 `dim` 中 `(x, y, z)` 处的方块创建句柄。这里只保存位置，不检查维度或方块是否存在。
+
+## f91f3b5fa0
+
+>  Creates a handle for the block at `pos` in `dim`.
+>
+>  This only stores the location; it does not check that the dimension or block exists.
+
+为 `dim` 中 `pos` 处的方块创建句柄。这里只保存位置，不检查维度或方块是否存在。
+
+## 7fe4fc942a
+
+>  Returns the dimension ID stored in this handle.
+
+返回此句柄中保存的维度 ID。
+
+## 9460fd29b5
+
+>  Returns the integer block coordinates stored in this handle.
+
+返回此句柄中保存的整数方块坐标。
 
 ## a78e26ebe0
 
@@ -1483,17 +3081,38 @@ levilamina::register_mod!(MyMod);
 
 执行一个 `PIER_BACT_*` 动作。
 
+## ee333bb04d
+
+>  Checks whether the block has `tag`.
+>
+>  Returns an error if the host cannot read the block or run the tag action.
+
+判断方块是否具有 `tag`。宿主无法读取方块或执行标签查询时返回错误。
+
 ## 2a42d22e83
 
 >  Treats this cell as an item, through `Block::asItemInstance`.
 
 把这一格当作物品，经 `Block::asItemInstance` 转换。
 
+## 9ba2f780db
+
+>  Returns the stack produced by the engine pick-block action, optionally including block actor data.
+
+返回引擎执行选取方块操作时给出的物品堆，可选择是否包含方块实体数据。
+
 ## d73d238a38
 
 >  Drops one item at this cell.
 
 在这一格掉落一个物品。
+
+## 1d3fd803a5
+
+>  Replaces the full block state and retains the compatible attached block actor.
+>  A replacement with a different block actor type is refused before the cell is changed.
+
+替换完整的方块状态并保留兼容的方块实体。若替换后的方块实体类型不同，原方块不会改变。
 
 ## 150731534b
 
@@ -1537,13 +3156,13 @@ levilamina::register_mod!(MyMod);
 
 写入液体层。写入 `"minecraft:air"` 就是清空。
 
-## 3732d381f1
+## 0d0d1984fa
 
 >  The container at this cell, a chest or a hopper. It does not check whether one is
 >  really there, since checking would cross the ABI once, and the returned
->  [`crate::container::Container`] reports it naturally the first time it is used.
+>  [`crate::game::container::Container`] reports it naturally the first time it is used.
 
-这一格的容器，比如箱子或漏斗。它不检查那里是不是真的有容器，因为检查要跨一次 ABI；返回的 [`crate::container::Container`] 第一次使用时自然会报告。
+获取此方块位置上的容器，例如箱子或漏斗。这里不会先检查容器是否真的存在，因为那会多进行一次 ABI 调用；返回的 [`crate::game::container::Container`] 会在首次使用时自然报告结果。
 
 ## 6e22a38471
 
@@ -1563,6 +3182,30 @@ levilamina::register_mod!(MyMod);
 >  it.
 
 引擎自己的调试字符串。格式随版本变化，所以不要拿它做任何判断。
+
+## f7b502f51d
+
+>  Network palette ID of this exact block permutation.
+
+当前方块状态组合在网络调色板中的无符号 ID。
+
+## 23790256b3
+
+>  Cell brightness after the dimension's current sky darkening.
+
+应用当前维度天空变暗效果后，该位置的实际亮度。
+
+## e406ad8a69
+
+>  Whether this block type provides a comparator output, including zero strength.
+
+该方块是否向比较器提供输出，即使当前强度为零也可返回真。
+
+## 48965c7e64
+
+>  Whether the top face can support a block requiring any support.
+
+方块顶面能否满足任意类型的支撑要求。
 
 ## b00ffc9977
 
@@ -1588,11 +3231,11 @@ levilamina::register_mod!(MyMod);
 
 对应物品的数字 id。
 
-## bde129212b
+## c01e614fac
 
->  The actual brightness of this cell, skylight included.
+>  The light value of this block type. Use raw_brightness for ambient light at the cell.
 
-这一格的实际亮度，包括天空光。
+此方块类型的光照值。读取该位置的环境亮度请用 `raw_brightness`。
 
 ## f4937f694e
 
@@ -1655,6 +3298,18 @@ levilamina::register_mod!(MyMod);
 
 方块在地图上显示的颜色，0xRRGGBB 形式。
 
+## d4391e7f3a
+
+>  Formats the block's serialized NBT for chat. Pass `&[]` for the whole tag.
+
+按聊天栏样式显示方块序列化后的 NBT。传入 `&[]` 显示整个标签。
+
+## 4f308087c5
+
+>  Formats the block entity's saved NBT for chat. A missing block entity or path returns an error.
+
+按聊天栏样式显示方块实体的存档 NBT。方块实体不存在或路径找不到时返回错误。
+
 ## dd55305b66
 
 >  Reads the value of one block state.
@@ -1666,6 +3321,14 @@ levilamina::register_mod!(MyMod);
 >  Every block state.
 
 所有方块状态。
+
+## 9f20fcce4b
+
+>  Writes one state value while leaving the block type and other state values intact.
+>
+>  The host rejects unknown state names and values outside the state range.
+
+写入一个方块状态，保留方块类型和其他状态值。宿主会拒绝未知状态名和超出范围的值。
 
 ## 96829e197e
 
@@ -1691,6 +3354,12 @@ levilamina::register_mod!(MyMod);
 >  What one block cell reads back as.
 
 一个方块格读回来的内容。
+
+## c26d137644
+
+>  Whether the block type is exactly `minecraft:air`.
+
+判断方块类型是否恰为 `minecraft:air`。
 
 ## dd300249b7
 
@@ -1727,6 +3396,13 @@ levilamina::register_mod!(MyMod);
 一个物品的 SNBT 快照。
 
 快照本身带有的字段，即 `Name`、`Count`、`Damage` 和 `tag` 复合标签，从第一次使用时缓存的解析结果里在本地读取；只有需要物品注册表的属性，比如堆叠上限或攻击伤害，才会跨过 ABI，这时宿主每次调用都要解析 SNBT，并构造一个引擎的 ItemStack。
+
+## 39255f8f6c
+
+>  Returns the tool definition's mining speed against a live block using `stack` for modifiers.
+>  Usually `stack` is the tool itself. A caller comparing tools can also supply the held stack.
+
+用此工具的物品定义与指定物品堆的修饰数据计算对目标方块的挖掘速度。通常传入工具自身，比较多种工具时也可传入手持物品。
 
 ## 1f18dcf618
 
@@ -1777,17 +3453,311 @@ levilamina::register_mod!(MyMod);
 
 宿主不认识的属性编号返回 `Err`，不返回 0：「无法确定」和「答案是 0」必须分开（契约 §5.2）。
 
+## c82ec57201
+
+>  Returns the stack count stored in this item snapshot.
+
+返回物品快照保存的堆叠数量。
+
+## 4b89558f17
+
+>  Returns the maximum stack size allowed for this item type.
+
+返回此类物品的堆叠数量上限。
+
+## 77cfbfc8fa
+
+>  Returns the item auxiliary value, such as a legacy data value.
+
+返回物品辅助值，例如旧版数据值。
+
+## 3980290c4c
+
+>  Returns the numeric runtime item identifier.
+
+返回物品的数值运行时标识符。
+
+## 39363b9d65
+
+>  Returns the current durability damage value.
+
+返回物品当前的耐久损耗值。
+
+## 0534c8defd
+
+>  Returns the maximum durability damage before the item breaks.
+
+返回物品损坏前可承受的最大耐久损耗。
+
+## 17bb02b050
+
+>  Returns the attack damage contributed by this item.
+
+返回此物品提供的攻击伤害。
+
+## 3374f0fab5
+
+>  Returns the anvil repair cost stored on this item.
+
+返回物品上保存的铁砧修复费用。
+
+## ddd1ba11e6
+
+>  Returns the item type's enchantability value.
+
+返回物品类型的可附魔性数值。
+
+## de2226586f
+
+>  Returns the duration, in ticks, of using this item.
+
+返回使用此物品所需的游戏刻数。
+
+## 319dd6c495
+
+>  Returns whether the engine treats this item as an empty or null stack.
+
+判断引擎是否将此物品视为空堆叠。
+
+## 9d729abf5b
+
+>  Returns whether this item represents a placeable block.
+
+判断此物品是否代表可放置的方块。
+
+## 2289131e85
+
+>  Returns whether the item has one or more enchantments.
+
+判断物品是否带有至少一种附魔。
+
+## a80effb0a7
+
+>  Returns whether this item is armor.
+
+判断物品是否为盔甲。
+
+## 374771ae8e
+
+>  Returns whether the item can take durability damage.
+
+判断物品是否会损耗耐久。
+
+## 7a3e461132
+
+>  Returns whether the item currently has nonzero durability damage.
+
+判断当前的耐久损耗是否大于零。
+
+## a368f37538
+
+>  Returns whether the item is marked unbreakable.
+
+判断物品是否标记为不可破坏。
+
+## 2c04005e6c
+
+>  Returns whether this item type has a durability value.
+
+判断物品类型是否具有耐久值。
+
+## fce6abb92f
+
+>  Returns whether the item is a potion.
+
+判断物品是否为药水。
+
+## c7e185d34c
+
+>  Returns whether the item can be thrown as a projectile.
+
+判断物品能否作为投射物抛出。
+
+## 9095f74137
+
+>  Returns whether the item resists fire damage.
+
+判断物品能否抵抗火焰伤害。
+
+## a454389ab3
+
+>  Returns whether the engine allows multiple copies in one stack.
+
+判断引擎是否允许同类物品堆叠多个。
+
+## e0234e29c0
+
+>  Returns whether the item is a music disc.
+
+判断物品是否为音乐唱片。
+
+## 4c9af934fa
+
+>  Returns whether the item is valid for the off-hand slot.
+
+判断物品能否放入副手槽。
+
+## 9db3ecae7a
+
+>  Returns whether the item displays an enchantment glint.
+
+判断物品是否显示附魔光效。
+
+## 7b9687d721
+
+>  Returns whether the item is a bundle.
+
+判断物品是否为收纳袋。
+
+## 980149fee4
+
+>  Returns whether the item carries custom user NBT.
+
+判断物品是否含有自定义用户 NBT 数据。
+
+## d58a699148
+
+>  Returns whether the item has a custom display name.
+
+判断物品是否设有自定义显示名。
+
+## d6ace0ed1a
+
+>  Returns whether the item can be consumed as food.
+
+判断物品能否作为食物食用。
+
+## 8ea4a2aaf6
+
+>  Returns whether the item can be dyed.
+
+判断物品能否染色。
+
+## 4d41ba52d9
+
+>  Returns whether the item is rendered as a hand-held item.
+
+判断物品是否按手持物品渲染。
+
+## 2154d8481b
+
+>  Returns whether the item can interact with liquid clipping rules.
+
+判断此物品是否允许命中检测与液体交互。
+
+## 4fdb1d914f
+
+>  Returns whether item data values affect stack compatibility.
+
+判断物品数据值是否影响两个堆叠的合并。
+
+## 5cd3bf97c6
+
+>  Returns the item use cooldown duration in ticks.
+
+以游戏刻返回物品的使用冷却时长。
+
+## f733fe6970
+
+>  Returns whether the item uses the component-based item definition.
+
+判断物品是否采用基于组件的物品定义。
+
+## 413b8f1f8e
+
+>  Returns whether the item is armor worn by a humanoid actor.
+
+判断物品是否为人形实体穿戴的盔甲。
+
+## 23dd4e3fbc
+
+>  Returns the armor points contributed by this item.
+
+返回物品提供的护甲值。
+
+## 10d73736d1
+
+>  Returns whether the item type can be depleted through use.
+
+判断此类物品是否会随使用而耗尽。
+
+## 92f6c077bc
+
+>  Returns whether the item type has a usable action.
+
+判断此类物品是否提供使用动作。
+
+## c3a59fe974
+
+>  Returns whether the item can break blocks in creative mode.
+
+判断物品能否在创造模式中破坏方块。
+
+## 788459f6d0
+
+>  Returns whether durability is shown for this item in creative mode.
+
+判断创造模式是否显示物品耐久度。
+
 ## 72c2537fea
 
 >  Reads a `PIER_ISTR_*` string property.
 
 读取一个 `PIER_ISTR_*` 字符串属性。
 
+## 41f7b56446
+
+>  Returns the namespaced item type identifier, such as `minecraft:stone`.
+
+返回带命名空间的物品类型标识符，例如 `minecraft:stone`。
+
+## 69eab50fbf
+
+>  Returns the item display name supplied by the engine.
+
+返回引擎提供的物品显示名。
+
+## 88d659e2f3
+
+>  Returns the custom display name, or an empty string when none is set.
+
+返回自定义显示名，未设置时返回空字符串。
+
+## 650efd478e
+
+>  Returns the name shown when the item is hovered in the inventory.
+
+返回在物品栏悬停查看此物品时显示的名称。
+
+## fa3622fd86
+
+>  Returns the raw untranslated name identifier.
+
+返回未经翻译的原始名称标识符。
+
+## af1392c679
+
+>  Returns the survival-mode effect description. Items without effect text return an empty string.
+
+返回生存模式下显示的物品效果说明。没有效果说明的物品返回空字符串。
+
 ## 4678bcae0a
 
 >  The custom lore. The host gives an SNBT string list, parsed here into a `Vec<String>`.
 
 自定义的描述文字。宿主给的是 SNBT 字符串列表，这里解析成 `Vec<String>`。
+
+## b6051c314f
+
+>  Returns the block identifiers this item is allowed to destroy in adventure mode.
+
+返回此物品在冒险模式中可以破坏的方块标识符列表。
+
+## f852443500
+
+>  Returns the block identifiers this item is allowed to be placed on in adventure mode.
+
+返回冒险模式中允许作为此物品放置表面的方块标识符列表。
 
 ## ccc9ed6723
 
@@ -1797,11 +3767,11 @@ levilamina::register_mod!(MyMod);
 
 物品的自定义 NBT，也就是 `tag` 段。它走专用的槽位，没有用 `PIER_ISTR_USER_DATA`：内容一样，专用槽位让宿主少做一次属性编号的分派。
 
-## 28424076d1
+## 54de57b960
 
->  The color as `{r,g,b}`. Only a dyeable item has one.
+>  Returns the engine tint as red, green and blue channels in `0..=255`.
 
-颜色，形如 `{r,g,b}`。只有能染色的物品才有。
+返回引擎计算的物品颜色，红、绿、蓝各通道范围均为 `0..=255`。
 
 ## 18ad3a9084
 
@@ -1820,11 +3790,89 @@ levilamina::register_mod!(MyMod);
 
 同上，但返回一个新物品，这个物品保持不变。
 
+## 31c36aa53f
+
+>  Sets the custom display name on this snapshot.
+
+设置此快照的自定义显示名。
+
+## b5704d4eb4
+
+>  Removes the custom display name from this snapshot.
+
+移除此快照的自定义显示名。
+
+## 074e2a0bbe
+
+>  Sets the current durability damage value.
+
+设置当前的耐久损耗值。
+
+## ad5adc1d8e
+
+>  Sets the stack count on this snapshot.
+
+设置此快照的堆叠数量。
+
+## 5dae775049
+
+>  Sets or clears the unbreakable flag.
+
+设置或清除不可破坏标志。
+
+## 64d7e1624d
+
+>  Applies damage as if the item had been used, including break behavior.
+
+按物品被使用时的规则扣除耐久，并处理物品损坏。
+
+## 499aa0b4c3
+
+>  Sets the anvil repair cost stored on the item.
+
+设置保存在物品上的铁砧修复费用。
+
+## 706403116b
+
+>  Removes all lore lines from the item.
+
+清除物品的所有描述文字行。
+
+## 48c6567256
+
+>  Removes all enchantments from the item.
+
+清除物品的全部附魔。
+
+## ce9443bfd3
+
+>  Replaces the item lore with the supplied lines.
+
+使用给定的各行文字替换物品描述。
+
+## 058055ef36
+
+>  Replaces the list of blocks this item can destroy in adventure mode.
+
+替换此物品在冒险模式下可以破坏的方块列表。
+
+## 04b73fe97b
+
+>  Replaces the list of blocks this item can be placed on in adventure mode.
+
+替换冒险模式下允许作为此物品放置表面的方块列表。
+
 ## 6c73330c6d
 
 >  Adds an enchantment. A level of 0 removes it, as far as the engine is concerned.
 
 添加一个附魔。等级为 0 时，在引擎看来就是移除它。
+
+## 6b68051ae3
+
+>  Returns the enchantments attached to this item snapshot.
+
+返回物品快照中保存的附魔。
 
 ## d14f379818
 
@@ -1832,19 +3880,13 @@ levilamina::register_mod!(MyMod);
 
 替换整组附魔，返回一个新物品。
 
-## 5d58c56afa
+## 80397f69b2
 
->  Whether two items are the same kind of thing.
->
->  The criterion comes from the engine, `ItemStack::matches`, and is not string equality:
->  fields such as count and durability take no part, while comparing SNBT text would
->  include them.
->  A missing slot returns `Err` and does not fall back to a text comparison, which would
->  make the criterion differ between hosts.
+>  Compares the snapshots with Bedrock's `matchesItem`. Stack counts may differ;
+>  item identity, auxiliary value and item data are compared by the engine.
+>  Returns `Err` if the host does not provide item comparison.
 
-两个物品是不是同一种东西。
-
-判断标准来自引擎的 `ItemStack::matches`，和字符串相等不同：数量、耐久这些字段不参与比较，而比较 SNBT 文本会把它们算进去。缺少槽位时返回 `Err`，不会退回到文本比较，否则判断标准会因宿主而异。
+调用 Bedrock 的 `matchesItem` 比较物品快照。两组物品的数量可以不同；物品标识、附加值和物品数据由引擎比较。宿主未提供此能力时返回 `Err`。
 
 ## 7e172c53ea
 
@@ -1894,6 +3936,12 @@ levilamina::register_mod!(MyMod);
 >  A block container at a coordinate in the world.
 
 世界里某个坐标处的方块容器。
+
+## 70c1f7f9a1
+
+>  Returns the kind of container represented by this handle.
+
+返回此句柄所指容器的种类。
 
 ## 23173159b5
 
@@ -1954,6 +4002,15 @@ levilamina::register_mod!(MyMod);
 
 从某一格取出 `count` 个物品。
 
+## 5bc8a2e989
+
+>  Removes every item from the container.
+>
+>  For player-owned containers, call [`Container::refresh`] after clearing so the client
+>  receives the updated contents.
+
+清空容器的全部物品。对于玩家的容器，清空后调用 [`Container::refresh`] 可将新内容同步给客户端。
+
 ## bd4da148ef
 
 >  Resends the whole container to its owner.
@@ -1971,6 +4028,12 @@ levilamina::register_mod!(MyMod);
 >  The kind of a container. The values align with `PierContainerRef::which`.
 
 容器的种类。取值和 `PierContainerRef::which` 对齐。
+
+## 3db9083c59
+
+>  Returns the numeric discriminator used by the Pier ABI.
+
+返回 Pier ABI 使用的数值类型标记。
 
 ## c976a46574
 
@@ -2051,6 +4114,13 @@ let l = event::subscribe(names::PLAYER_CHAT, |ev| {
 
 事件名拼错时，读一读它比去猜强。
 
+## 4fcd8e70f0
+
+>  Lists registered IDs, or returns an error if the host lacks the enumeration slot.
+>  Multiple emitters may register the same ID.
+
+列出已注册的 ID；宿主没有注册表枚举槽位时返回错误。多个事件源可能注册同一个 ID。
+
 ## 9127a4ef35
 
 >  Whether this host knows a given event id.
@@ -2100,12 +4170,42 @@ let l = event::subscribe(names::PLAYER_CHAT, |ev| {
 
 按路径读取一个字符串。缺少键和类型不符，都会在错误里写出键名。
 
+## c1cf694590
+
+>  Reads an integer payload field, returning an error when it is absent or has another type.
+
+读取事件数据中的整数字段。字段缺失或类型不符时返回错误。
+
+## de51b193c1
+
+>  Reads an integer payload field and checks that it fits in `i32`.
+
+读取事件数据中的整数字段，并检查其值是否在 `i32` 范围内。
+
+## 7cae789731
+
+>  Reads a numeric payload field as `f64`.
+
+将事件数据中的数值字段读为 `f64`。
+
+## 85f1b2e129
+
+>  Reads a boolean payload field, preserving missing and wrong-type errors.
+
+读取事件数据中的布尔字段，并区分字段缺失和类型不符的错误。
+
 ## 149f249275
 
 >  The lenient form: `None` when it cannot be read, with no explanation. Only for cases
 >  where not reading it does not matter.
 
 宽松的写法：读不出来时返回 `None`，不说明原因。只用在读不到也无所谓的地方。
+
+## 174d71db08
+
+>  Reads an optional integer payload field; missing and invalid values both return `None`.
+
+读取可选整数字段。字段缺失或值无效时均返回 `None`。
 
 ## bf2a87a888
 
@@ -2154,18 +4254,20 @@ let l = event::subscribe(names::PLAYER_CHAT, |ev| {
 
 处理三种形状：合成事件的 `_player:{name,xuid,uuid}`，宿主补充的 `_player`，以及只带名字的旧事件。以前调用方得自己知道这些区别。
 
-## 95ac95dba1
+## 336f6e3439
 
->  The block or position coordinates in an event, as the three flat fields `x`, `y` and
->  `z`, which is the shape of a synthetic event.
+>  Reads integer block coordinates from `x`, `y`, `z`, `pos`, or the interaction target `blockPos`.
+>  Flat fields take precedence when present. A partial position, a non-integer coordinate,
+>  or a value outside the `i32` range returns an error.
 
-事件里的方块或位置坐标，即平铺的三个字段 `x`、`y`、`z`，这是合成事件的形状。
+从顶层的 `x`、`y`、`z`、`pos` 或交互目标 `blockPos` 读取整数方块坐标。顶层坐标优先，坐标不全、类型错误或超出 `i32` 范围时返回错误。
 
-## ddb24dcd9e
+## 1ceafe2602
 
->  As above but as floating point, for a player position and the like.
+>  Reads `x`, `y`, `z`, `pos`, or the interaction target `blockPos` as `f64`.
+>  Flat fields take precedence when present. Missing or non-numeric coordinates return an error.
 
-同上，但用浮点数，用于玩家位置之类。
+从顶层的 `x`、`y`、`z`、`pos` 或交互目标 `blockPos` 读取 `f64` 坐标。顶层坐标优先，坐标缺失或类型错误时返回错误。
 
 ## 3140d23b35
 
@@ -2233,6 +4335,12 @@ let l = event::subscribe(names::PLAYER_CHAT, |ev| {
 
 用于「先拦下、再判断、结果发现可以放行」的两段式决策。注意它只能撤销这个回调自己写的取消：别的模组在更早的优先级上做的取消撤销不了，宿主的事件总线也不允许把否决变回同意。
 
+## 159c9146f9
+
+>  Selects one action supported by this engine decision event. The first nonempty action in listener priority order wins.
+
+选择该决策事件支持的动作。按监听优先级采用第一个非空动作。
+
 ## 92734226bc
 
 >  Edits one field of the payload.
@@ -2255,6 +4363,40 @@ let l = event::subscribe(names::PLAYER_CHAT, |ev| {
 任意改写。闭包收到载荷的一份可变副本。
 
 这是唯一会复制整个载荷的路径；[`Event::set`] 和 [`Event::cancel`] 只写它们碰过的键。
+
+## e264669be0
+
+>  Reads the actual stack and its custom data from [`names::PLAYER_USE_ITEM`],
+>  [`names::PLAYER_INTERACT_BLOCK`], or [`names::PLAYER_ITEM_USE_START`].
+
+从 [`names::PLAYER_USE_ITEM`]、[`names::PLAYER_INTERACT_BLOCK`] 或 [`names::PLAYER_ITEM_USE_START`] 读取这次操作实际使用的物品及其自定义数据。
+
+## 25b734b96a
+
+>  Reads the target of [`names::PLAYER_INTERACT_BLOCK`]. `None` means the engine supplied no block.
+
+读取 [`names::PLAYER_INTERACT_BLOCK`] 的目标方块。引擎没有传入方块时返回 `None`。
+
+## 5e8f1c0c23
+
+>  Returns the entity created by [`names::SPAWNED_MOB`]. A failed spawn produces `Ok(None)`.
+
+读取 [`names::SPAWNED_MOB`] 实际创建的实体。生成失败时返回 `Ok(None)`。
+
+## fc580e6225
+
+>  Replaces the stack returned from [`names::PLAYER_ITEM_USE_FINISH`]. The host writes to the
+>  engine's item argument; it does not use the selected slot as temporary storage.
+>  The caller supplies a nonempty stack and accounts for any source inventory change.
+
+在 [`names::PLAYER_ITEM_USE_FINISH`] 中替换引擎返回的物品栈。宿主直接写回物品参数，不借用选中槽位。调用者提供非空物品栈，并自行更新来源槽位。
+
+## 7833f3cb4f
+
+>  Restores movement on the player being loaded without looking up a not-yet-online player.
+>  Only accepted on [`names::PLAYER_LOADED`]. Speeds and time scale must be finite and nonnegative.
+
+直接在正在读档的玩家上恢复移动状态，无需查找尚未上线的玩家。仅用于 [`names::PLAYER_LOADED`]。速度和时间倍率必须是非负有限数。
 
 ## e1c38eaf04
 
@@ -2285,6 +4427,12 @@ let wiring = Wiring::new("plots")
 
 // wiring 离开作用域时，全部订阅都会取消
 ```
+
+## 3935edbe3d
+
+>  Creates an event wiring group owned by the named mod.
+
+创建归指定模组所有的事件订阅组。
 
 ## 5c18cde666
 
@@ -2351,18 +4499,16 @@ let wiring = Wiring::new("plots")
 - `uuid` 同样稳定，适合用作存档的键。
 - `name` 用于显示。玩家可以改显示名，宿主解析名字时，账号名对不上就会退回到显示名（见 `bridge::resolvePlayer`），所以不能拿它当身份。
 
-## c2acfed5a7
+## ca12594e19
 
 >  Returns a selector usable for calling the API.
 >
 >  The xuid comes first, since it cannot be forged. An empty xuid, in offline mode, falls
 >  back to the uuid and then to the name. On a fall back to `Name`,
->  [`PlayerSel::is_stable`] is false, which a permission or economy decision should treat
+>  [`crate::game::selector::PlayerSel::is_stable`] is false, which a permission or economy decision should treat
 >  with care, since a name goes through the display-name fallback; see the `sel` module.
 
-返回一个可以用来调用接口的选择器。
-
-优先用 xuid，因为它伪造不了。xuid 为空（离线模式）时，依次退回到 uuid 和名字。退回到 `Name` 时，[`PlayerSel::is_stable`] 为 false，权限或经济判断遇到这种情况要当心，因为名字会经过显示名的回退；见 `sel` 模块。
+返回可用于调用 API 的玩家选择器。优先使用经过身份验证的 XUID。离线模式下 XUID 为空时依次使用 UUID 和名称。退回到名称时，[`crate::game::selector::PlayerSel::is_stable`] 为假，因为选择器也可能匹配可更改的显示名。权限和经济操作应考虑这一点。参见 `selector` 模块。
 
 ## 47b70908b2
 
@@ -2402,6 +4548,19 @@ let wiring = Wiring::new("plots")
 
 分发的优先级。值越小越先运行，和 ABI 里的 0 到 4 对齐。
 
+## c30f46ee56
+
+>  Movement settings restored before the player's initial ability synchronization.
+>  Each `None` leaves that field unchanged. Listeners claim individual fields in priority order.
+
+在玩家能力首次同步前恢复移动设置。`None` 保留该字段的值；各字段由优先级最高且设置了它的监听者决定。
+
+## 86e3e03e9f
+
+>  The block argument captured when this listener receives a player interaction.
+
+监听器收到玩家交互事件时，从该次调用取得的目标方块信息。
+
 ## 521fc782f7
 
 >  An earlier generation called this `EventRef`. The name is kept and points at the same
@@ -2413,9 +4572,9 @@ let wiring = Wiring::new("plots")
 
 >  An earlier generation called the priority `EventPriority`.
 
-早先的一代把优先级叫作 `EventPriority`。
+早期版本将此优先级类型命名为 `EventPriority`。
 
-## 31fbb0b68f
+## c99066363a
 
 >  Event id constants.
 >
@@ -2426,18 +4585,20 @@ let wiring = Wiring::new("plots")
 >  Two kinds. A registry event always gets the full name `ll::event::<ClassName>`, with
 >  no category segment in between. The host accepts a unique suffix too, but a suffix
 >  becomes ambiguous once upstream adds an event of the same name. A synthetic event, a
->  bare name, is one Pier builds with a native detour to fill a point LL does not cover.
+>  bare name, fills a point LL does not cover. Its source may be a Pier detour or a
+>  listener to another loaded mod's hook event.
 >
 >  Each entry states whether it can be cancelled. Calling `Event::cancel()` on an event
->  that cannot be is a harmless no-op, and it leaves the impression of having blocked it.
+>  that cannot be returns an error naming the event to block instead, so a listener cannot
+>  mistake an observation for a successful veto.
 
-事件 id 常量。
+事件 ID 常量。
 
-事件 id 是字符串，拼错的代价是订阅悄悄成功，回调却一次都不触发。宿主会报告解析失败，并列出相近的 id（§5.3），这些常量把这一步提前到了编译期。
+事件 ID 是字符串。拼写错误会让订阅成功但回调永远不触发。宿主会报告解析失败并列出相近的 ID（§5.3），这些常量把这种错误提前到编译期。
 
-分两类。注册表里的事件总是用完整的名字 `ll::event::<类名>`，中间没有分类段。宿主也接受唯一的后缀，但上游一旦加了同名的事件，后缀就会有歧义。合成事件的名字只有一个单词，是 Pier 用原生钩子构造的，用来补上 LL 没有覆盖的点。
+注册表事件使用完整名称 `ll::event::<类名>`，中间没有分类段。宿主也接受唯一后缀，但上游加入同名事件后，后缀会产生歧义。合成事件使用裸名称，补充 LL 未覆盖的事件点。它的数据源可以是 Pier 的 detour，也可以是对其他已加载模组 hook 事件的监听器。
 
-每一项都写明了能不能取消。对不能取消的事件调用 `Event::cancel()`，不会出错，也不起作用，还会留下「已经拦住了」的印象。
+每项都说明是否可以取消。对不可取消的事件调用 `Event::cancel()` 会返回错误，并指出应该拦截哪个事件，防止监听器把观察结果当作成功的否决。
 
 ## 306eee805c
 
@@ -2460,6 +4621,12 @@ let wiring = Wiring::new("plots")
 >  Why an observation-only event cannot be cancelled, and which event to block instead.
 
 只能观察的事件为什么不能取消，以及应该改去拦哪个事件。
+
+## e819ef182e
+
+>  Client key input before game handling. Read keyCode and action (0 up, 1 down); cancel to intercept.
+
+游戏处理前的客户端按键输入。keyCode 为键码；action 为 0 表示松开、1 表示按下。取消事件可拦截按键。
 
 ## 8f8b975694
 
@@ -2529,6 +4696,12 @@ let wiring = Wiring::new("plots")
 
 可以取消。注意它分不清攻击的是玩家还是生物；要区分得用 [`PLAYER_ATTACK_TARGET`]，那是一个合成事件，载荷里带着 `targetIsPlayer`。
 
+## 4bfcb9c870
+
+>  Cancellable. LeviLamina sends a position correction to the player when cancelled.
+
+可取消。取消后，LeviLamina 会向玩家发送位置校正。
+
 ## d446a30c31
 
 >  Cancellable, since the base `PlayerSneakEvent` is a `Cancellable<>`.
@@ -2553,18 +4726,17 @@ let wiring = Wiring::new("plots")
 
 只能观察，同上。
 
-## a950fdaeb1
+## 7df58a48de
 
->  Observation only. It is the base of `PlayerAttackEvent` and
->  `PlayerDestroyBlockEvent`; subscribe to those two to block a specific action.
+>  Base class for left clicks. Subscribe to PLAYER_ATTACK, PLAYER_DESTROY_BLOCK or PLAYER_SWING on BDS.
 
-只能观察。它是 `PlayerAttackEvent` 和 `PlayerDestroyBlockEvent` 的基类；要拦具体的动作，请订阅那两个。
+左键事件的基类。在 BDS 上可订阅 `PLAYER_ATTACK`、`PLAYER_DESTROY_BLOCK` 或 `PLAYER_SWING`。
 
-## b1b2bd4c99
+## f6844e0e09
 
->  Observation only; a base class, as above.
+>  Base class for right clicks. Subscribe to PLAYER_INTERACT_BLOCK, PLAYER_USE_ITEM or PLAYER_PLACING_BLOCK on BDS.
 
-只能观察；同样是基类。
+右键事件的基类。在 BDS 上可订阅 `PLAYER_INTERACT_BLOCK`、`PLAYER_USE_ITEM` 或 `PLAYER_PLACING_BLOCK`。
 
 ## 39ec225f69
 
@@ -2585,17 +4757,18 @@ let wiring = Wiring::new("plots")
 
 只能观察。方块的变化要通过 [`PLAYER_PLACING_BLOCK`]、[`PLAYER_DESTROY_BLOCK`] 或 [`BLOCK_DESTROY`] 来拦，最后一个覆盖非玩家的来源。
 
-## 2a47066225
+## 8f3cb560c1
 
->  Observation only, once per tick, so the test has to be cheap or use `Host::schedule`.
+>  LeviLamina publishes this event before the server sub-tick runs.
 
-只能观察，每刻一次，所以判断必须很快，或者改用 `Host::schedule`。
+LeviLamina 在服务器子刻开始时发布此事件。
 
-## ebb5bf1edd
+## e639b5cbc5
 
->  Cancellable. A command allowlist or an audit hooks here.
+>  Fires before the server dispatches a command entered by a player. Cancelling stops execution.
+>  Commands run directly by [`Player::execute_command`](crate::Player::execute_command) use the registrar.
 
-可以取消。命令白名单或者审计就挂在这里。
+服务器分发玩家输入的命令前触发。取消后命令不会执行。[`Player::execute_command`](crate::Player::execute_command) 直接通过命令注册器运行。
 
 ## 74740b3273
 
@@ -3183,6 +5356,18 @@ let wiring = Wiring::new("plots")
 只观察。一个分数有了新值，不管是谁改的：命令、命令方块、别的模组。
 载荷：`objective` `displayName` `score` `kind` `name` `entityId`，在线的玩家还带 `_player`，有字段读不出来时带 `partial`。`kind` 是 `player`、`entity` 或 `fake`，`entityId` 是玩家或实体的 id，`name` 是虚拟玩家的名字。
 
+## 9fd7d080b4
+
+>  Observation only. A projectile was successfully created by the engine.
+>  Payload: `x` `y` `z` `dim` `projectile` `projectileId`, plus `spawner` and `spawnerId`
+>  when the engine supplied a spawner, `_player` when it is a player, and `partial` when a
+>  field could not be read. The position is the projectile's and the entity fields are type
+>  names and unique ids, not live actor handles.
+
+只观察。引擎成功创建了一个投射物。
+
+载荷：`x` `y` `z` `dim` `projectile` `projectileId`；引擎提供了生成者时还带 `spawner` 和 `spawnerId`，生成者是玩家时还带 `_player`；字段读不出来时带 `partial`。坐标是投射物的位置，实体字段是类型名和唯一 ID，不是存活实体句柄。
+
 ## e32ec5f904
 
 >  Observation only, emitted before origin. A projectile hit an actor.
@@ -3284,6 +5469,176 @@ let wiring = Wiring::new("plots")
 可取消。末地战斗即将在末影龙被杀死之后再造一条。全新末地的第一条龙不会被询问。取消后末地保持没有龙，直到下一次尝试。
 载荷：`dim`，总是末地。
 
+## 806e890b83
+
+>  Cancellable. A circuit component is about to update, or an observer is starting a pulse.
+>  `x`, `y`, `z` and `dim` identify the block. `strength` is the new signal level, and
+>  `isFirstTime` marks the component's first update. An observer pulse starts at 15 with
+>  `isFirstTime` set to false. Cancelling skips this update and lets other components run.
+>
+>  Pier uses its own hooks or the enabled iListenAttentively event source. Both deliver the
+>  same payload to this subscription.
+
+可取消。电路组件即将更新，或侦测器即将发出脉冲。`x`、`y`、`z` 和 `dim` 标识方块位置与维度。`strength` 是新的信号强度，`isFirstTime` 表示此次是否为该组件的首次更新。侦测器开始脉冲时，强度为 15，`isFirstTime` 为假。取消只跳过当前更新，其他组件继续运行。
+
+Pier 可以使用自身的 hook，也可以复用已启用的 iListenAttentively 事件。两种来源向同一订阅提供相同的字段。
+
+## 87670d53f8
+
+>  Before mayPlace. Choose allow, deny, ignore_entities or test_as_stone. Includes position, dimension, block, face and placer actor ID.
+
+方块放置判定前触发，含目标位置、面、方块及放置者。支持 allow、deny、ignore_entities、test_as_stone。
+
+## 1217c3c5ee
+
+>  After the lid check with allowed and the interacting player, when available. Choose allow or deny.
+
+箱盖可开启性检查后触发，含 allowed 及已知的交互玩家。可选择 allow 或 deny。
+
+## 57dff67727
+
+>  Before a hopper slot write during transfer. Carries dimension, position, output face, slot,
+>  item type, display name, custom name and count. Choose consume to write an empty stack.
+
+漏斗转移过程中、写入槽位前触发。含维度、位置、输出面、槽位、物品类型、显示名、自定义名和数量。选择 consume 将写入空物品堆。
+
+## fd08b5f594
+
+>  Before the server handles a player input packet. Cancel to leave the authoritative player stationary.
+
+服务器处理玩家输入包前触发。取消可阻止此包改变服务端玩家状态。
+
+## e6b81f8cf2
+
+>  Before the player portal eligibility check. Cancel to deny the transition.
+
+检查玩家能否通过传送门前触发。取消可拒绝此次传送。
+
+## 6583e75ceb
+
+>  Before continuing a mining action. Choose bind_target to set the active target when progress is zero.
+
+继续挖掘前触发。选择 bind_target 会在挖掘进度为零时设置当前目标。
+
+## b27daf4937
+
+>  Before a server block pick request. Includes target and with_data. Cancel after supplying the replacement inventory item.
+
+服务器处理选取方块请求前触发，包含目标和 with_data。设置替代物品后可取消原请求。
+
+## 7466cd1361
+
+>  Before the server consumes an item. Includes player, method, consume, slot and item identifier.
+>  [`Event::used_stack`](super::Event::used_stack) reads the original item and its data.
+
+在服务端使用物品前触发，提供玩家、使用方式、是否消耗、槽位及物品标识。用 [`Event::used_stack`](super::Event::used_stack) 读取原始物品和数据。
+
+## 7d686321e5
+
+>  After item use. Includes the original identifier, slot, remaining count and empty flag.
+>  Use [`Event::replace_used_stack`](super::Event::replace_used_stack) or choose `refill_from_slot`.
+
+使用物品后触发，提供原物品标识、槽位、剩余数量和是否为空。可调用 [`Event::replace_used_stack`](super::Event::replace_used_stack) 或选择 `refill_from_slot`。
+
+## c1f5f2ab72
+
+>  At entry to player totem consumption. Choose consumed to return true or skip to return false after handling the stack.
+
+玩家开始消耗图腾时触发。自行处理物品后选择 consumed 返回真，或选择 skip 返回假。
+
+## 1028e90347
+
+>  After saved state loads, before returning to the engine. Read `mode` and use
+>  [`Event::set_loaded_movement`](super::Event::set_loaded_movement) to restore movement for this session.
+
+在读档成功、控制权交还引擎之前触发。可读取 `mode`，用 [`Event::set_loaded_movement`](super::Event::set_loaded_movement) 恢复本次会话的移动状态。
+
+## ea12f590b7
+
+>  After the server applies an authoritative game mode.
+
+服务器应用玩家游戏模式后触发。
+
+## 9b9ef25a93
+
+>  After the engine processes player damage, including attempts which leave health unchanged.
+
+引擎处理玩家伤害后触发；生命值未改变的情况也包括在内。
+
+## c00ecaf90c
+
+>  Before loot generation. Choose self_item for one item of the block type, or none for empty drops.
+
+生成方块掉落物前触发。选择 self_item 掉落一个对应物品，选择 none 使掉落为空。
+
+## 5999a50874
+
+>  Before a moving block drops resources. Choose unwrap to restore its carried block and block actor before continuing.
+
+移动方块产生掉落前触发。选择 unwrap 会先还原所携带的方块和方块实体，再继续计算掉落。
+
+## b1855d2c04
+
+>  Before piston destruction of a paired block. Includes second, the other cell. Choose drop_secondary to yield the other part and its liquid, then remove it from the pending break list.
+
+活塞破坏成对方块前触发。second 给出另一格的位置；选择 drop_secondary 会处理另一部分及液体的掉落，并将其从待破坏列表移除。
+
+## 878e9b2b40
+
+>  Before a moving block pushes actors. Includes block and slime. Choose preserve_axes to retain prior velocity along axes left at zero.
+
+移动方块推动实体前触发，含 block 和 slime。选择 preserve_axes 会在引擎速度分量为零的轴上保留原速度。
+
+## 5145057aac
+
+>  Before a falling block teleports. Choose keep_falling to continue falling after teleportation.
+
+下落方块传送前触发。选择 keep_falling 可使其传送后继续下落。
+
+## 3103b59c5d
+
+>  After the engine approves a portal spawn roll. Choose manual to suppress the default attempt. PortalTickFinishedEvent reports the position after the enclosing tick.
+
+传送门刷怪掷骰成功后触发。选择 manual 可抑制默认生成；本刻结束时由 PortalTickFinishedEvent 提供位置。
+
+## 99ec806771
+
+>  After a successful roll handled with manual from this portal tick. Includes position, dimension and axis.
+
+同一传送门刻中成功的掷骰选择 manual 后，在该刻结束时触发。含位置、维度和轴向。
+
+## 2868668616
+
+>  Before a dispenser or dropper spends an item. Choose keep to retain the stack. Inventory insertion still accounts for an item transferred into another container.
+
+发射器或投掷器消耗物品前触发。选择 keep 保留物品；若物品成功转入其他容器，来源仍会扣除。
+
+## d08f473b76
+
+>  After a successful player drop. The stack field contains the full item compound and randomly is the throw flag.
+
+玩家成功丢弃物品后触发。stack 是完整物品复合标签；randomly 表示是否随机抛出。
+
+## c50ac67558
+
+>  A village entered its dimension manager. `uuid` and `dim` identify it; `restored` marks entries loaded at dimension initialization.
+>  Subscribe before world load to observe initial order. Late listeners can seed their list with `World::village_summaries`.
+
+村庄登记到所在维度的管理器后触发。`uuid` 和 `dim` 标识村庄，`restored` 表示这条记录来自维度初始化。若需保留初始顺序，请在加载世界前订阅。稍后订阅时可用 `World::village_summaries` 取得当前清单。
+
+## 4833578868
+
+>  Before a village ticks. Includes its UUID, dimension and current tick.
+
+村庄更新前触发，提供村庄 UUID、维度和当前刻。
+
+## 7e6530e7e7
+
+>  Fires on the server thread after each completed world tick. `tick` is the world tick number.
+>  Frozen frames produce no event. Stepping or running extra ticks produces one event per tick.
+
+每次世界模拟完成一刻后，在服务端线程触发。`tick` 是当前世界的刻号。冻结且没有步进的帧不触发事件。单步或一帧内执行多刻时，每个实际完成的刻各触发一次。
+
 ## 23412f2b2d
 
 >  The ids of every synthetic event. Comparing it against [`super::list()`] at startup
@@ -3332,6 +5687,12 @@ let wiring = Wiring::new("plots")
 
 回调里的 [`Invocation::raw`] 是 `/name` 之后的全部内容，由你自己解析。
 
+## 76b466b5bb
+
+>  Registers a raw command in the local client registry.
+
+在本地客户端命令注册器中注册接收原始参数文本的命令。
+
 ## a0996c7638
 
 >  Begins declaring a command with overloads.
@@ -3344,12 +5705,38 @@ let wiring = Wiring::new("plots")
 
 注册一个静态枚举，供 [`ParamType::Enum`] 参数引用。
 
+## 20547da4aa
+
+>  Registers a static enum for local client commands.
+
+注册本地客户端命令使用的静态枚举。
+
 ## cf518412e2
 
 >  Registers a soft enum that can change at runtime, for a [`ParamType::SoftEnum`]
 >  parameter to reference.
 
 注册一个可以在运行时改变的软枚举，供 [`ParamType::SoftEnum`] 参数引用。
+
+## 8e62c1798e
+
+>  Registers a mutable enum for local client commands.
+
+注册本地客户端命令使用的可变枚举。
+
+## 7e0b1a0012
+
+>  Applies a set, add, or remove operation to a registered soft enum.
+>
+>  Returns an error if the enum name has not been registered.
+
+对已注册的软枚举执行替换、追加或移除操作。枚举名未注册时返回错误。
+
+## 8bde4f454d
+
+>  Updates a mutable enum in the local client registry.
+
+更新本地客户端命令注册器中的可变枚举。
 
 ## ac9b2a1124
 
@@ -3405,11 +5792,47 @@ let wiring = Wiring::new("plots")
 
 读取一个命名参数。省略了的可选参数返回 `None`。
 
+## 7e5c72109d
+
+>  Returns a string argument by name, or `None` when it is absent or has another type.
+
+按名称读取字符串参数。缺失或类型不符时返回 `None`。
+
+## 2459cbc942
+
+>  Returns an integer argument by name, or `None` when it is absent or has another type.
+
+按名称读取整数参数。缺失或类型不符时返回 `None`。
+
+## 7407fc9b51
+
+>  Returns a floating-point argument by name, or `None` when it is absent or has another type.
+
+按名称读取浮点参数。缺失或类型不符时返回 `None`。
+
+## b2b245999a
+
+>  Returns a boolean argument by name, or `None` when it is absent or has another type.
+
+按名称读取布尔参数。缺失或类型不符时返回 `None`。
+
 ## 4addc5a90c
 
 >  The declaration of one overload.
 
 一个重载的声明。
+
+## 14812b81ec
+
+>  Adds a required argument to this overload.
+
+为此重载添加一个必填参数。
+
+## f202c625c1
+
+>  Adds an optional argument to this overload.
+
+为此重载添加一个可选参数。
 
 ## 63c7406aa3
 
@@ -3438,22 +5861,17 @@ let wiring = Wiring::new("plots")
 
 接收相同参数的几个并列单词，应当合成一个枚举（CONTRACT.md 6.1）。
 
-## e850a43af8
+## a76a37d475
 
->  Where a command came from.
+>  Adds a required enum or soft-enum argument that references a registered enum by name.
 
-命令从哪里来。
+按已注册的枚举名，为此重载添加必填的枚举或软枚举参数。
 
-## 7f5a8d02fe
+## 2dbe909513
 
->  The player name when the origin is a player.
->
->  Note this is a name and not an identity: a permission decision uses `kind` plus a
->  own player table, for the reason [`crate::sel`] gives.
+>  Adds an optional enum or soft-enum argument that references a registered enum by name.
 
-来源是玩家时，玩家的名字。
-
-注意这是名字，不是身份：权限判断要用 `kind` 加上自己的玩家表，原因见 [`crate::sel`]。
+按已注册的枚举名，为此重载添加可选的枚举或软枚举参数。
 
 ## 6892d5bdb4
 
@@ -3483,6 +5901,18 @@ command::builder("plot", "Plots", CommandPermission::Any)
     .register(handler)?;
 ```
 
+## 3e18fbbf3f
+
+>  Targets the local client registry. Register again when the client command registry is rebuilt.
+
+在客户端本地注册此命令。客户端重建命令表后，需要再次注册。
+
+## a99af85eb6
+
+>  Adds one typed overload built from its parameter declarations.
+
+按参数声明构建并添加一个带类型的重载。
+
 ## 00194c3e83
 
 >  Registers it. At least one overload is required, since the host refuses outright with
@@ -3491,11 +5921,40 @@ command::builder("plot", "Plots", CommandPermission::Any)
 
 注册这条命令。至少要有一个重载：没有重载时宿主会直接拒绝，所以这里提前拦下并说明原因，免得只留下一个光秃秃的注册失败让人去猜。
 
+## e850a43af8
+
+>  Where a command came from.
+
+命令从哪里来。
+
+## 12513b40ce
+
+>  Returns whether this command was entered by the dedicated-server console.
+
+判断此命令是否由专用服务器控制台输入。
+
+## ace696f76a
+
+>  The player name when the origin is a player.
+>
+>  Note this is a name and not an identity: a permission decision uses `kind` plus a
+>  own player table, for the reason [`crate::game::selector`] gives.
+
+当命令来源是玩家时返回其名称。
+
+注意这是名称而非身份：权限判断应结合 `kind` 查询玩家，而不是仅凭名称；原因见 [`crate::game::selector`]。
+
 ## 11dd8cd4b7
 
 >  The permission a command needs. The values mirror `CommandPermissionLevel`.
 
 命令需要的权限。取值对应 `CommandPermissionLevel`。
+
+## a74318b33c
+
+>  Returns the numeric permission level expected by the engine.
+
+返回引擎使用的数值权限等级。
 
 ## 4adcbe26ee
 
@@ -3556,6 +6015,60 @@ ABI 上的写法。宿主按这个字符串分派，拼错会让整个重载被�
 
 自定义表单：输入框、开关、下拉框和滑块。
 
+## 39a4b0b9a2
+
+>  Creates a custom form with the given title.
+
+使用给定标题创建自定义表单。
+
+## 6a1afb7d4e
+
+>  Sets the submit button label.
+
+设置提交按钮的文字。
+
+## a27269141e
+
+>  Adds a heading to the form.
+
+向表单添加一个标题。
+
+## 7ac91f7177
+
+>  Adds a text label to the form.
+
+向表单添加一个文本标签。
+
+## da239648dd
+
+>  Adds a visual divider to the form.
+
+向表单添加分隔线。
+
+## c95112f060
+
+>  Adds a text input identified by `name`, with a label, placeholder, and default value.
+
+添加以 `name` 标识的文本输入框，并设置标签、占位文字及默认值。
+
+## 7f1d8582c0
+
+>  Adds a named toggle with its initial checked state.
+
+添加具名开关并设置其初始选中状态。
+
+## 9fc1904c27
+
+>  Adds a dropdown with a list of labels and a default selected index.
+
+添加下拉列表并指定选项标签和默认选中索引。
+
+## 162fc25dd9
+
+>  Adds a step slider whose choices are the supplied labels.
+
+添加分步滑块，使用给定标签作为可选值。
+
 ## c9567eb78d
 
 >  A slider.
@@ -3569,17 +6082,61 @@ ABI 上的写法。宿主按这个字符串分派，拼错会让整个重载被�
 
 默认值超出范围，或者 `(max-min)` 不是 `step` 的整数倍，基岩版客户端会把整个表单都画不出来，玩家看到的是表单一打开就消失。宿主会截断并发出警告，但传进来之前就弄对更好。
 
+## 1afd00343f
+
+>  Sends the form to a player and calls `cb` when a response arrives.
+>
+>  The callback may not run if the mod is disabled before the player responds.
+
+将表单发送给玩家，收到响应时调用 `cb`。若玩家响应前模组已停用，回调可能不会执行。
+
 ## 8df2b9c1e1
 
 >  A simple form: a column of buttons.
 
 简单表单：一列按钮。
 
+## 5f3dc0e2cc
+
+>  Creates a simple form with the given title.
+
+使用给定标题创建简单表单。
+
+## 34a29d29a8
+
+>  Sets the text shown above the buttons.
+
+设置显示在按钮上方的文字。
+
+## 427964d2ee
+
+>  Adds a button; its position becomes the response index.
+
+添加一个按钮。按钮的位置就是响应中返回的索引。
+
 ## e3dcf22a34
 
 >  A button with an icon. `image_type` is `"path"` or `"url"`.
 
 一个带图标的按钮。`image_type` 是 `"path"` 或 `"url"`。
+
+## 4c28381c1a
+
+>  Adds a heading to the form content.
+
+向表单内容添加标题。
+
+## 4baad596f0
+
+>  Adds a text label to the form content.
+
+向表单内容添加文本标签。
+
+## e51c3937b2
+
+>  Adds a visual divider to the form content.
+
+向表单内容添加分隔线。
 
 ## 60aa658d0b
 
@@ -3599,17 +6156,71 @@ ABI 上的写法。宿主按这个字符串分派，拼错会让整个重载被�
 
 自定义表单里一个控件返回的值。
 
+## 2581f00096
+
+>  Returns the value as an index when it is an index or a non-negative number.
+
+值为索引或非负数时，将其作为索引返回。
+
+## ab2e99f78a
+
+>  Returns the value as a number; indices become numbers and booleans become `0.0` or `1.0`.
+
+以数值返回该值。索引转换为数值，布尔值转换为 `0.0` 或 `1.0`。
+
+## b28e7170b3
+
+>  Returns a numeric value as `i64`; floating-point values are truncated toward zero.
+
+将数值转换为 `i64`，浮点值向零截断。
+
+## c6fa0db0bc
+
+>  Returns the value as a boolean; numeric zero is `false` and nonzero is `true`.
+
+将值转换为布尔值。数值零为 `false`，非零为 `true`。
+
+## 41bd101ed7
+
+>  Returns the value as text, or `None` when it is not a text value.
+
+返回文本值，其他类型返回 `None`。
+
 ## 5aa5db8534
 
 >  A modal form: some text and two buttons.
 
 模态表单：一段文字和两个按钮。
 
+## a41ddd2f39
+
+>  Creates a modal form with the given title and message.
+
+使用给定标题和消息创建模态表单。
+
+## 09e64ce298
+
+>  Sets the label on the upper (affirmative) button.
+
+设置上方确认按钮的文字。
+
+## 181996ec00
+
+>  Sets the label on the lower (negative) button.
+
+设置下方否定按钮的文字。
+
 ## f1265555c7
 
 >  A player's answer to a form.
 
 玩家对一个表单的回答。
+
+## 78b551ac6b
+
+>  Returns whether the player closed the form without submitting an answer.
+
+判断玩家是否在提交答案前关闭了表单。
 
 ## c1f1c477ac
 
@@ -3623,18 +6234,11 @@ ABI 上的写法。宿主按这个字符串分派，拼错会让整个重载被�
 
 读取自定义表单里一个控件所选那一项的文字。
 
-## f9c0c95ca7
+## 180fcf4031
 
->  Scoreboards.
->
->  Everything goes through one multiplexed slot, `scoreboard_op`, where `op` decides what
->  happens. This layer wraps each op as a named method and separates a score that cannot be
->  read from a score of 0, which the bare slot reports as the same empty output
->  (contract §5.2).
+>  Objectives and participant scores on the server scoreboard.
 
-计分板。
-
-所有操作都经过一个复用的槽位 `scoreboard_op`，由 `op` 决定做什么。这一层把每个 op 包成一个具名方法，并把「读不到分数」和「分数为 0」分开；直接用这个槽位时，两者给出的是同样的空输出（契约 §5.2）。
+管理服务端计分板上的计分项和参与者分数。
 
 ## 74d56c4c4e
 
@@ -3642,24 +6246,36 @@ ABI 上的写法。宿主按这个字符串分派，拼错会让整个重载被�
 
 计分板门面。零大小。
 
+## a4a9545861
+
+>  Returns a handle to the server scoreboard.
+
+返回服务端记分板的句柄。
+
 ## e5788f4d53
 
 >  Creates a dummy objective. It fails when one of that name already exists.
 
 创建一个 dummy 计分项。同名的计分项已经存在时失败。
 
-## d2014576f5
+## 09beefb73b
 
->  Reads one score.
->
->  A person with no score on that objective gives `Ok(None)`, and only an objective that
->  does not exist is an `Err`. The bare slot collapses both of those and a score of 0 into
->  the same empty output, so this separates them by whether the output is empty and leaves
->  a nonexistent objective for the op itself to report.
+>  Removes an objective by its identifier.
 
-读取一个分数。
+按标识符移除记分项。
 
-这个人在这个计分项上没有分数时返回 `Ok(None)`，只有计分项不存在才是 `Err`。直接用这个槽位时，这两种情况和分数为 0 会合成同一个空输出，所以这里按输出是否为空把它们分开，计分项不存在的情况留给 op 本身去报告。
+## d9f188a8cf
+
+>  Lists the objectives currently registered on the server.
+
+列出服务端当前注册的记分项。
+
+## 2a00837636
+
+>  Returns `Ok(Some(0))` for a recorded zero and `Ok(None)` for a participant
+>  without a score. Reading a missing objective returns an error.
+
+已记录的零分返回 `Ok(Some(0))`，参与者在此计分项下没有分数时返回 `Ok(None)`。读取不存在的计分项会返回错误。
 
 ## a360ed1a8b
 
@@ -3667,11 +6283,35 @@ ABI 上的写法。宿主按这个字符串分派，拼错会让整个重载被�
 
 设为 `value`，返回写入以后的值。
 
+## aa0ad43be7
+
+>  Adds `delta` to a participant score and returns the resulting score.
+
+给参与者的分数加上 `delta` 并返回更新后的分数。
+
+## c54ffd899d
+
+>  Subtracts `delta` from a participant score and returns the resulting score.
+
+从参与者的分数中减去 `delta` 并返回更新后的分数。
+
 ## dc94e55258
 
 >  Erases the score of this person on this objective, which is not setting it to 0.
 
 抹掉这个人在这个计分项上的分数，这和设为 0 是两回事。
+
+## c326edde44
+
+>  Displays an objective in the selected scoreboard slot.
+
+在指定的记分板显示槽中显示一个记分项。
+
+## 00aad1f585
+
+>  Clears the objective currently displayed in the selected slot.
+
+清除指定显示槽当前显示的记分项。
 
 ## a361ca5ad6
 
@@ -3726,6 +6366,12 @@ ABI 上的写法。宿主按这个字符串分派，拼错会让整个重载被�
 
 回调收到的数据包。只在回调期间有效。
 
+## 78358ef70a
+
+>  Returns whether this hook matched inbound or outbound traffic.
+
+返回此钩子匹配的是入站还是出站流量。
+
 ## ce4592af63
 
 >  The id of this connection. Stable across packets and usable as the key of per-connection
@@ -3738,6 +6384,24 @@ ABI 上的写法。宿主按这个字符串分派，拼错会让整个重载被�
 >  The peer address as `ip:port`. For diagnostics; use `conn_id` as a key.
 
 对端地址，形如 `ip:port`。用于诊断；当作键请用 `conn_id`。
+
+## 954f268a8b
+
+>  Returns the numeric Bedrock packet identifier.
+
+返回基岩版数据包的数值标识符。
+
+## 2fe5269945
+
+>  Returns the sender sub-client identifier.
+
+返回发送方的子客户端标识符。
+
+## 9b413b763f
+
+>  Returns the target sub-client identifier.
+
+返回目标子客户端的标识符。
 
 ## c31c93cfe1
 
@@ -3763,6 +6427,24 @@ ABI 上的写法。宿主按这个字符串分派，拼错会让整个重载被�
 >  Rewrites the packet id, for remapping onto the numbering of another version.
 
 改写数据包 id，用于映射到另一个版本的编号上。
+
+## fca1f0a9a9
+
+>  Updates the sender sub-client identifier in the packet header.
+
+更新包头中的发送方子客户端标识符。
+
+## 77caeea2f5
+
+>  Updates the target sub-client identifier in the packet header.
+
+更新包头中的目标子客户端标识符。
+
+## 034d20e476
+
+>  Returns the packet hook registry for the current host.
+
+返回当前宿主的数据包钩子注册表。
 
 ## 40e2971d9a
 
@@ -3857,11 +6539,11 @@ ABI 上的写法。宿主按这个字符串分派，拼错会让整个重载被�
 
 关闭是清除一个连接的状态时唯一可靠的信号：没有完成登录握手的连接永远不会成为 Player，任何玩家事件都覆盖不到它。
 
-## 1330077b5b
+## 9f59f57dc6
 
 >  Server runtime control: freezing, stepping and warping ticks, plus performance sampling broken
 >  down by subsystem.
->  These do not live in [`crate::host`]: that layer speaks about the host itself, meaning
+>  These do not live in [`crate::runtime::host`]: that layer speaks about the host itself, meaning
 >  scheduling, executing commands and the operating system, and holds for another game, while a
 >  tick is the rhythm of the world simulation and is a game concept.
 >
@@ -3876,23 +6558,28 @@ ABI 上的写法。宿主按这个字符串分派，拼错会让整个重载被�
 >  Freezing stops mobs, blocks, redstone and time. Movement is client authoritative and the network
 >  runs outside the level tick, so players keep walking and chatting.
 
-服务器运行时的控制：冻结、单步和加速刻，以及按子系统拆分的性能采样。
+服务器运行时控制：冻结、单步或快进刻，并按子系统采样性能。
+这些 API 不属于 [`crate::runtime::host`]：后者描述宿主自身，提供任务调度、执行命令和操作系统信息，在其他游戏中也适用；而刻是世界模拟的节拍，属于游戏概念。
 
-这些不放在 [`crate::host`] 里：那一层说的是宿主本身，即调度、执行命令和操作系统，换一个游戏也成立；而刻是世界模拟的节奏，是游戏里的概念。
+# hook 安装后不会移除
 
-**钩子装上以后永不卸下**
+第一次调用时才安装 detour，并保持安装状态。控制调用可能发生在 tick 内执行的命令处理器中，此时移除 hook 并不安全。闲置时每帧只多一次可预测的分支。
 
-钩子在第一次调用时才安装，之后一直留着。原因是控制调用可能来自正在刻内部执行的命令处理函数，在那里卸下钩子并不安全。空闲时的开销是每帧一次可以预测的分支。
+# 冻结时玩家仍可移动
 
-**冻结时玩家仍然能动**
-
-冻结会停下生物、方块、红石和时间。移动由客户端决定，网络在关卡的刻之外运行，所以玩家照样能走动、聊天。
+冻结会停止生物、方块、红石和时间。玩家移动由客户端权威处理，网络也运行在关卡 tick 之外，因此玩家仍能走动和聊天。
 
 ## c1e28fd205
 
 >  The server runtime facade. Zero sized.
 
 服务器运行时的门面。零大小。
+
+## e7b2d4c96c
+
+>  Returns the zero-sized server control facade.
+
+返回零大小的服务器控制句柄。
 
 ## bff5b114f5
 
@@ -3918,6 +6605,34 @@ ABI 上的写法。宿主按这个字符串分派，拼错会让整个重载被�
 
 开启一个 `ticks` 帧的采样窗口，1 到 12000。同一时间只有一个窗口。
 
+## 3f96440074
+
+>  Starts a detailed window of 1 to 12000 level ticks. The legacy and detailed windows share one sampler.
+
+启动 1 至 12000 个世界刻的详细采样。基础窗口与详细窗口共用一个采样器。
+
+## a18df8a86c
+
+>  Starts detailed sampling and skips the first spawner call in each sampled chunk tick.
+>  Natural chunk spawning resumes after `ticks` world ticks or on mod unload. The report includes block work
+>  between the skipped call and the next queue drain. Use [`Self::take_detailed_profile`] to read it.
+
+开始详细采样，每个采样区块每刻跳过第一次刷怪调用，从该处计时到下一次刻队列处理。经过 `ticks` 个世界刻或模组卸载后，恢复正常刷怪。调用 [`Self::take_detailed_profile`] 读取报告。
+
+## e53ad5d482
+
+>  Takes a completed detailed window once. Returns `None` while collecting samples.
+>  A legacy window can be consumed using [`Self::take_profile`].
+
+取走已完成的详细报告，同一窗口只能取一次；尚在采样时返回 None。基础窗口可用 take_profile 读取。
+
+## 22e7d8ee5b
+
+>  Overrides the maximum number of block ticks processed by each queue drain. `None` restores the engine limit.
+>  One mod can own the override at a time. Unloading that mod restores the engine limit.
+
+设置每次排空方块刻队列时最多处理的条目数。只允许一个模组持有该设置；传入 None 或卸载模组将恢复引擎限制。
+
 ## 77ebb2a2a7
 
 >  Takes the sampling report.
@@ -3932,6 +6647,30 @@ ABI 上的写法。宿主按这个字符串分派，拼错会让整个重载被�
 还在采样时返回 `Ok(None)`，一个窗口只会成功一次。
 
 各项时间包含了嵌套的部分，所以要并排对照着看，不要相加。
+
+## a62ab582e7
+
+>  Reads the engine simulation timer on the server thread.
+
+在服务器线程读取引擎模拟计时器。
+
+## 40e1f70733
+
+>  Sets the engine timer multiplier. A scale of 1.0 gives normal speed, and zero stops elapsed simulation time.
+
+设置引擎计时器倍率。1.0 表示正常速度，零停止累计模拟时间。
+
+## d70b630409
+
+>  Pauses or resumes the engine simulation timer.
+
+暂停或恢复引擎模拟计时器。
+
+## 096ede7f48
+
+>  Sets the remaining simulation timer steps. Read these back with [`Self::simulation_clock`].
+
+设置剩余的模拟步数。可通过 simulation_clock 读回。
 
 ## 67da0a1104
 
@@ -3981,6 +6720,12 @@ ABI 上的写法。宿主按这个字符串分派，拼错会让整个重载被�
 
 和 [`Server::tps`] 一样，但窗口是 `window_seconds` 秒（1 到 60，超出由宿主截断）。
 
+## 5d9ac7aa36
+
+>  Duration of the last server tick recorded by the engine profiler.
+
+引擎性能分析器记录的上一次服务器刻时长。
+
 ## 2412008f68
 
 >  Milliseconds spent computing each tick, averaged over the last 5 seconds.
@@ -3998,6 +6743,42 @@ ABI 上的写法。宿主按这个字符串分派，拼错会让整个重载被�
 >  As [`Server::mspt`], over a window of `window_seconds` (1..=60, clipped by the host).
 
 和 [`Server::mspt`] 一样，但窗口是 `window_seconds` 秒（1 到 60，超出由宿主截断）。
+
+## 6fd3317bc4
+
+>  Inclusive time and call count for one engine operation.
+
+某项引擎操作的累计耗时（含嵌套调用）与调用次数。
+
+## 2d04549bb3
+
+>  Timing attributed to a chunk during the sampling window.
+
+采样窗口内归属于一个区块的耗时。
+
+## 0534f88ddc
+
+>  Largest queue seen at a drain, grouped by the position of its first pending entry.
+
+按队首待处理方块的位置，记录开始处理时见到的最大队列长度。
+
+## 4cbfad50f8
+
+>  Actor ticks grouped by dimension, entity identifier and name tag.
+
+按维度、实体标识和名称标签分组的实体刻。
+
+## 753ad0d4db
+
+>  Attribution collected by [`Server::begin_detailed_profile`]. Times include nested calls.
+
+由 begin_detailed_profile 收集的耗时明细，包括嵌套调用。
+
+## 98ba901e8a
+
+>  Snapshot of the engine timer used to advance the simulation.
+
+推进模拟的引擎计时器快照。
 
 ## 098985ca99
 
@@ -4018,33 +6799,32 @@ ABI 上的写法。宿主按这个字符串分派，拼错会让整个重载被�
 
 宿主门面。零大小，可以随意 `Copy`。
 
+## f3baf1c217
+
+>  Returns a handle to the current host.
+
+返回当前宿主的句柄。
+
 ## 58c6623d75
 
 >  Which stage the server is in. The ABI marks it thread safe, so any thread may ask.
 
 服务器处在哪个阶段。ABI 把它标为线程安全，所以任何线程都可以问。
 
-## 02e338635d
+## d9d9a68f4a
 
->  Hands a piece of work back to the server thread to run as soon as possible. Thread
->  safe.
->
->  The closure is boxed and handed to the host, taken back and run inside the callback,
->  and freed immediately afterwards. Ownership stays on the mod side throughout, which
->  follows contract §3: no ownership crosses the boundary, what is passed is an opaque
->  pointer and the host only hands it back unchanged.
->
->  It goes through `schedule_for`, which carries a mod handle, and not the ownerless
->  `schedule`. A task on the ownerless slot still fires after the mod unloads and jumps
->  into an already unmapped code segment. A task with a handle is accounted per mod by the
->  host and the whole batch is discarded at unload, with a warning suggesting you cancel
->  them yourself. The returned [`TaskId`] works with [`Host::cancel`].
+>  Runs a closure on the host's default game thread, the client thread on a client host.
+>  The returned ticket can be canceled with [`Host::cancel`].
 
-把一件工作交回服务器线程，尽快运行。线程安全。
+在宿主的默认游戏线程运行闭包。客户端宿主使用客户端线程。可以把返回的任务编号传给 [`Host::cancel`] 取消任务。
 
-闭包被装箱交给宿主，在回调里取回并运行，运行完立刻释放。所有权自始至终留在模组这一边，符合契约 §3：没有所有权跨过边界，传过去的是一个不透明的指针，宿主只是原样交回来。
+## c8c0c375ab
 
-它走的是带模组句柄的 `schedule_for`，没有用不带主人的 `schedule`。不带主人的槽位上的任务，在模组卸载以后照样会触发，跳进一段已经卸载的代码。带句柄的任务由宿主按模组记账，卸载时整批丢弃，并发出一条警告，建议你自己取消它们。返回的 [`TaskId`] 可以交给 [`Host::cancel`]。
+>  Runs a closure on the current dedicated or integrated server thread. Use this in a
+>  client key handler to query the authoritative player and execute a command as that player.
+>  A remote-only client returns an error. A queued task belongs to the current server session.
+
+在当前专用服务器或本地集成服务器的线程上运行闭包。客户端按键回调可以通过它取得服务端的玩家对象，并以该玩家的身份执行命令。只连接远程服务器时返回错误。任务仅在提交时的服务器会话中有效。
 
 ## e52b6742e0
 
@@ -4154,24 +6934,12 @@ ABI 那一侧用毫秒，所以这里换算一次。超过 `u64` 毫秒的时长
 
  返回由 `LoadedMod` 结构体组成的向量，供模组在运行时查询其他已加载模组及其位置。
 
-## 8a587c3c05
+## 6d0dc623b9
 
->  The network protocol version of the server, derived from the running build's
->  game version.
->
->  **The host fails this on a version it does not know and on any pre-release
->  build.** An `Err` means cannot-be-determined, which must stay apart from a
->  protocol version of 0 (contract §5.2) — that is why this returns a `Result`.
->
->  When it fails, read [`Self::game_sem_version`] and map it yourself. Do not reach
->  for [`Self::level_protocol_version`]: that is the save's tag, and on any world
->  older than the server it is a different number.
+>  Returns the network protocol reported by the running loader, not the version
+>  stored in the save. See [`Self::level_protocol_version`] for the latter.
 
-服务器的网络协议版本，根据正在运行的构建的游戏版本推出。
-
-**宿主不认识这个版本，或者它是任何预发布构建时，宿主会让这个调用失败。** `Err` 表示无法确定，必须和协议版本为 0 分开（契约 §5.2），所以它返回 `Result`。
-
-失败时，读 [`Self::game_sem_version`]，自己去映射。不要去拿 [`Self::level_protocol_version`]：那是存档的标记，在任何比服务器旧的世界上，它都是另一个数。
+返回当前加载器报告的网络协议号。存档记录的协议号见 [`Self::level_protocol_version`]。
 
 ## 7e27424864
 
@@ -4184,17 +6952,11 @@ ABI 那一侧用毫秒，所以这里换算一次。超过 `u64` 毫秒的时长
 
 它说明存档有多旧，和服务器使用的协议无关；把它当成服务器的协议，正是拆出这一对访问函数要防止的错误。
 
-## 75ef2388ac
+## 968fafa53e
 
->  `"major.minor.patch"` of the running build, from `CurrentGameSemVersion`.
->
->  Carry your own version→protocol table off this when [`Self::protocol_version`]
->  does not know a build: a Pier release should not be on the critical path for
->  supporting a BDS that shipped yesterday.
+>  Returns `major.minor.patch` for the running game build.
 
-正在运行的构建的 `"major.minor.patch"`，取自 `CurrentGameSemVersion`。
-
-[`Self::protocol_version`] 不认识某个构建时，以它为依据自带一张版本到协议的对照表：支持一个昨天才发布的 BDS，不应该卡在等 Pier 发新版上。
+以 `major.minor.patch` 格式返回当前游戏版本。
 
 ## 5138921fba
 
@@ -4214,17 +6976,53 @@ ABI 那一侧用毫秒，所以这里换算一次。超过 `u64` 毫秒的时长
 
 已加载世界的名字。
 
+## e591c4c40c
+
+>  Reads the authoritative server tick ID used for player interactions and HUD updates.
+
+读取服务端用于玩家交互和 HUD 更新的权威刻编号。
+
+## 1a7acea5c7
+
+>  Returns whether the current world uses hardcore rules.
+
+判断当前世界是否启用极限模式规则。
+
 ## 5949ab880a
 
 >  How many times the world has been opened.
 
 这个世界被打开过的次数。
 
+## 03bd71624b
+
+>  Returns whether education edition features are enabled.
+
+判断是否启用了教育版功能。
+
 ## edfe4ac6f9
 
 >  The BDS version string, from `Common::getGameVersionString`.
 
 BDS 的版本字符串，取自 `Common::getGameVersionString`。
+
+## 5aa1b7e3f4
+
+>  Returns the packet hook registry for this host.
+
+返回此宿主的数据包钩子注册表。
+
+## d198bd77a3
+
+>  Returns the current server tick when the host can report it.
+
+宿主支持报告时返回当前服务器刻数。
+
+## 9a14373180
+
+>  Returns the online player count when the host can report it.
+
+宿主支持报告时返回在线玩家数。
 
 ## ae9bf52943
 
@@ -4267,11 +7065,29 @@ BDS 的版本字符串，取自 `Common::getGameVersionString`。
 
 这个宿主是否运行在 Wine 下；宿主分辨不出来时返回 `false`。
 
+## eb2a021517
+
+>  Returns the operating-system name reported by the host.
+
+返回宿主报告的操作系统名称。
+
 ## 6d0c8c9563
 
 >  The operating system version string.
 
 操作系统的版本字符串。
+
+## 4f22f48b33
+
+>  Returns the server locale identifier, when available.
+
+可用时返回服务端的语言区域标识符。
+
+## 4c0b8593d9
+
+>  Returns the host local date and time.
+
+返回宿主本地的日期和时间。
 
 ## f291b41eb3
 
@@ -4298,11 +7114,17 @@ BDS 的版本字符串，取自 `Common::getGameVersionString`。
 
 服务器的运行阶段，对应 `ll::GamingStatus`。
 
-## 803573b7fd
+## e4a4bced0c
+
+>  Information about a loaded Pier mod.
+
+已加载的 Pier 模组信息。
+
+## 2b07b7b179
 
 >  The cross-mod event bus: broadcast, with no return value.
 >
->  Complementary to [`crate::service`]: the bus is one to many, returns nothing and guarantees no
+>  Complementary to [`crate::integrations::service`]: the bus is one to many, returns nothing and guarantees no
 >  order, while a service is one to one, returns a value and holds its name exclusively.
 >
 >  # A mod does not receive its own publish
@@ -4317,17 +7139,17 @@ BDS 的版本字符串，取自 `Common::getGameVersionString`。
 >  the server thread. One handler may run concurrently on several publisher threads, so its
 >  callback type is `Fn + Send + Sync`; use interior mutability for captured state.
 
-跨模组事件总线：广播，没有返回值。
+跨模组事件总线：广播消息，不返回结果。
 
-和 [`crate::service`] 互补：总线是一对多，不返回任何东西，也不保证顺序；服务是一对一，有返回值，名字独占。
+与 [`crate::integrations::service`] 互补：总线是一对多、无返回值且不保证顺序；服务是一对一、返回结果，并独占名称。
 
-**模组收不到自己的发布**
+# 发布方不会收到自己发布的消息
 
-模组收不到自己发布的消息。通知自己可以直接调用函数，而发布给自己是唯一一种任何深度上限都分辨不出的循环。跨模组的循环（A 到 B 再到 A）由深度上限截住，碰到上限时丢弃最内层的那次发布，并记一行日志。
+模组不会收到自己发布的消息。通知自身应直接调用函数；向自身发布是深度上限无法识别的唯一环路。A 调用 B 再回到 A 的跨模组环路会由深度上限捕获；触及上限时，最内层发布会被丢弃并记录日志。
 
-**整组接口都是线程安全的，回调在发布方的线程上运行**
+# 所有回调都可并发，且在发布线程上执行
 
-所以回调不能碰世界的状态；要碰，就用 `Host::schedule` 回到服务器线程。同一个回调可能被多个发布线程并发调用，因此闭包要求实现 `Fn + Send + Sync`；需要可变捕获状态时使用 `Mutex` 或原子类型。
+因此回调不能直接访问世界状态；需要回到服务器线程时，应使用 `Host::schedule`。同一个处理器可能在多个发布线程上并发运行，因此回调类型要求 `Fn + Send + Sync`；捕获的共享状态应使用内部可变性。
 
 ## 0afde0f4f6
 
@@ -4372,6 +7194,26 @@ BDS 的版本字符串，取自 `Common::getGameVersionString`。
 一个订阅。丢弃它就会取消订阅。
 
 [`Subscription::forget`] 让它一直存活到模组卸载，那时由宿主清掉。
+
+## 048e2f2946
+
+>  Returns the host-assigned identifier for this subscription.
+
+返回宿主为此订阅分配的标识符。
+
+## 78364f019a
+
+>  Returns the topic this subscription listens to.
+
+返回此订阅监听的主题。
+
+## 47c6c46b3e
+
+>  Keeps the subscription active until the host unloads this mod.
+>
+>  Unlike dropping the value, this does not ask the host to unsubscribe.
+
+保留订阅，直至宿主卸载此模组。调用此方法将跳过句柄析构时的退订操作。
 
 ## d373a429f6
 
@@ -4557,6 +7399,26 @@ let _reg = service::register("plot:worlds", |_name, _req| {
 
 [`Registration::forget`] 让它一直存活到模组卸载，卸载时宿主会清掉剩下的注册。
 
+## 2100fc7f4a
+
+>  Returns the host registration identifier.
+
+返回宿主分配的注册标识符。
+
+## b3f9408438
+
+>  Returns the registered service name.
+
+返回已注册的服务名。
+
+## 73bfd13b8a
+
+>  Keeps the service registered after this guard is dropped.
+>
+>  The host still owns its callback until mod unload.
+
+销毁此守卫后保留服务注册。宿主管理回调，直至模组卸载。
+
 ## 8e6da50d45
 
 >  Why a call failed.
@@ -4575,11 +7437,11 @@ let _reg = service::register("plot:worlds", |_name, _req| {
 
 一个服务的注册记录。
 
-## a2aa82e684
+## ede51ecf97
 
 >  The same-toolchain fast lane: a direct function-table call that bypasses JSON.
 >
->  The division with [`crate::service`]: service is a cross-language `(name, JSON) -> JSON`
+>  The division with [`crate::integrations::service`]: service is a cross-language `(name, JSON) -> JSON`
 >  channel that always holds, while a lane passes raw data and vtable pointers and holds
 >  only when both sides were built by the same toolchain. A fingerprint mismatch yields no
 >  pointer and falls back to service.
@@ -4591,13 +7453,21 @@ let _reg = service::register("plot:worlds", |_name, _req| {
 >
 >  The discipline for each call after acquiring one is in [`Lane::with`].
 
-同工具链快速通道：绕开 JSON，直接调用函数表。
+同工具链模组之间的快速通道：直接调用函数表，不经过 JSON。
 
-和 [`crate::service`] 的分工：服务是跨语言的 `(名字, JSON) -> JSON` 通道，总是成立；快速通道传递原始的数据指针和函数表指针，只在两边由同一个工具链构建时成立。指纹对不上时一个指针都不交出，退回到服务。
+它与 [`crate::integrations::service`] 的分工是：service 提供跨语言的 `(name, JSON) -> JSON` 通道，兼容面广；lane 传递原始数据和 vtable 指针，仅保证同工具链构建的两端兼容。指纹不匹配时不会提供指针，调用方应退回 service。
 
-指纹必须由调用方计算，`0` 是无效的：这个槽位把函数表原样交出去，使用方按自己的类型布局去解读它，跳过检查就是类型混淆。`0` 会被理解成「谁都可以连」。[`list`] 显示有哪些通道，不交出任何指针。
+调用方必须计算指纹，且 `0` 无效：该槽位会原样传递 vtable，使用方按自己的类型布局解释它；跳过检查会造成类型混淆。`0` 会被视为任何调用方都可连接。 [`list`] 只列出现有 lane，不传递任何指针。
 
-获取之后每次调用要遵守的规矩，写在 [`Lane::with`] 里。
+获取 lane 后，每次调用的使用规则见 [`Lane::with`]。
+
+## 054333ba6b
+
+>  Acquires a typed lease for the lane declared by `C`.
+>
+>  Fails if it is unavailable, missing, refused, or has a different build fingerprint.
+
+获取 `C` 所声明快速通道的类型化租约。通道不可用、缺失、拒绝访问或构建指纹不同时返回错误。
 
 ## 5067fac84c
 
@@ -4689,6 +7559,12 @@ let _reg = service::register("plot:worlds", |_name, _req| {
 
 用 `Acquire` 读取：写入方用的是 release 存储，而 relaxed 读取和它之间不建立任何 happens-before 关系。
 
+## b3e0e6fe8e
+
+>  Returns the provider fingerprint verified when this lease was acquired.
+
+返回获取此租约时已验证的提供方指纹。
+
 ## eca7c767ae
 
 >  Runs a piece of code inside the provider. Returns `None` when the provider is gone.
@@ -4715,6 +7591,20 @@ let _reg = service::register("plot:worlds", |_name, _req| {
 >  One publication. Dropping it withdraws the lane.
 
 一次发布。丢弃它就会撤回通道。
+
+## a860108d57
+
+>  Returns the host lease identifier.
+
+返回宿主的租约标识符。
+
+## b1d13f3318
+
+>  Leaves the lane published after this guard is dropped.
+>
+>  The host still withdraws it when the owning mod unloads.
+
+销毁此守卫后保持通道发布。所属模组卸载时，宿主会撤回该通道。
 
 ## 8a93ef46fc
 
@@ -4759,6 +7649,12 @@ let _reg = service::register("plot:worlds", |_name, _req| {
 >  A contiguous span of same-typed elements passed over a lane.
 
 通过快速通道传递的一段连续的同类型元素。
+
+## 46aed9871b
+
+>  Creates a borrowed view over `v`; keep `v` alive until the lane call returns.
+
+为 `v` 创建借用视图。在通道调用返回前，须保持 `v` 存活。
 
 ## 88884ac88d
 
@@ -4863,6 +7759,19 @@ ABI 把 `kvdb_*` 标为内部加锁，是契约 §4 的例外之一，所以任�
 
 只打开已存在的存储。存储不存在时返回 `Err`，不会悄悄建一个空的：读取一个本该有数据的存储，和新建一个存储，是两件不同的事。
 
+## e034c071d6
+
+>  Opens or creates a store in this mod's data directory for the active world.
+>  Call on the server thread and drop the handle when that world stops.
+
+在当前世界分配给此模组的数据目录中打开或创建数据库。请在服务端线程调用，并在世界停止时释放句柄。
+
+## 501e6a79d5
+
+>  Returns the relative path used to open this store.
+
+返回打开此存储时使用的相对路径。
+
 ## b0b344d3f5
 
 >  Reads one key: `Ok(None)` for a key that does not exist, `Err` for a host without
@@ -4883,11 +7792,35 @@ ABI 把 `kvdb_*` 标为内部加锁，是契约 §4 的例外之一，所以任�
 
 读取一个键，[`KvDb::try_get`] 区分开的所有情况在这里都是 `None`。
 
+## 5af2109f5a
+
+>  Writes `value` under `key`, replacing any previous value.
+>
+>  Returns an error if the host cannot write to this store.
+
+将 `value` 写入 `key`，覆盖旧值。宿主无法写入时返回错误。
+
 ## 696844bea9
 
 >  Deletes one key. A key that never existed also counts as a success.
 
 删除一个键。从来不存在的键也算成功。
+
+## 2fb84e30fe
+
+>  Returns whether `key` exists.
+>
+>  A host without the corresponding ABI slot is reported as `false`.
+
+判断存储中是否存在 `key`。宿主缺少相应 ABI 槽位时返回 `false`。
+
+## 1943389cbf
+
+>  Returns whether the store contains no keys.
+>
+>  A host without the corresponding ABI slot is reported as empty.
+
+判断存储是否为空。宿主缺少相应 ABI 槽位时按空存储处理。
 
 ## edcfcde881
 
@@ -4895,15 +7828,17 @@ ABI 把 `kvdb_*` 标为内部加锁，是契约 §4 的例外之一，所以任�
 
 所有的键值对。整个存储都会读进内存，所以大的存储要当心。
 
-## 7e8efdf34b
+## dc8fe282ba
 
->  Economy.
+>  Economy operations for LLMoney-compatible backends. Requires the `llmoney` Cargo feature;
+>  enabling it does not install or activate a backend on the server.
 >
->  # The backend is delay-loaded, and the whole family degrades rather than crashing
+>  # Optional economy backend
 >
->  Without an economy backend installed, or with it disabled, each slot returns its own failure
->  value. This layer translates those into `Err`, with [`balance`] the one exception; see its own
->  documentation.
+>  When the backend is absent or disabled, [`balance`], [`set`], [`add`], [`reduce`] and
+>  [`transfer`] return an error. [`try_history`] and [`try_ranking`] return empty lists.
+>  [`try_clear_history`] completes without changing any records. Registered listeners stay
+>  idle until a backend is available.
 >
 >  # Amounts are never negative and a transfer is taxed
 >
@@ -4912,11 +7847,11 @@ ABI 把 `kvdb_*` 标为内部加锁，是契约 §4 的例外之一，所以任�
 >  not `val`. Moving the full amount means separate [`add`] and [`reduce`] calls. The argument of
 >  [`set`] is the target balance and not a delta.
 
-经济。
+适用于兼容 LLMoney 的后端。需要启用 Cargo feature `llmoney`；启用它不会在服务器上安装或启动经济后端。
 
-**后端是延迟加载的，整组接口在缺少后端时降级，不会崩溃**
+**可选经济后端**
 
-没有安装经济后端，或者后端被禁用时，每个槽位返回各自的失败值。这一层把它们转成 `Err`，只有 [`balance`] 例外；见它自己的文档。
+未安装或已禁用后端时，[`balance`]、[`set`]、[`add`]、[`reduce`] 和 [`transfer`] 返回错误。[`try_history`] 和 [`try_ranking`] 返回空列表。[`try_clear_history`] 正常返回，记录保持原样。已经注册的监听器会在后端可用时开始接收事件。
 
 **金额从不为负，转账要扣税**
 
@@ -4944,6 +7879,18 @@ ABI 把 `kvdb_*` 标为内部加锁，是契约 §4 的例外之一，所以任�
 >  Sets it to a target balance.
 
 设为一个目标余额。
+
+## 114b011ede
+
+>  Adds a non-negative amount to the account balance.
+
+向账户余额增加一个非负金额。
+
+## 820ab89768
+
+>  Deducts a non-negative amount from the account balance.
+
+从账户余额中扣除一个非负金额。
 
 ## 09fa4c2fd9
 
@@ -5119,7 +8066,85 @@ panic 跨过 `extern "C"` 是未定义行为，而经济回调是由宿主直接
 
 事件的种类；这个 SDK 没有列出的值保留为 [`MoneyEventKind::Unknown`]。
 
-## f26309c616
+## 35127c9b75
+
+>  Persistent server drawings. The server uses the installed BSCI backend to deliver shapes as chunks become visible.
+
+持久显示的服务端图形。服务器通过已安装的 BSCI 后端，在区块对玩家可见时发送图元。
+
+## afc3576b8b
+
+>  Owns a group of shapes on the server thread. Dropping the handle removes them together.
+
+在服务器线程持有一组图元。释放句柄会移除整组图元。
+
+## d781c17fb6
+
+>  Creates all shapes together. Fails if the backend is absent or cannot create any requested primitive.
+
+创建整组图元。后端不存在或任一图元无法创建时返回错误。
+
+## 04f3a50c09
+
+>  Removes the group now. A backend failure keeps the handle available for another attempt.
+
+立即移除整组图元。后端报告失败时保留句柄，可稍后重试。
+
+## 52350056b5
+
+>  A position measured in blocks.
+
+以方块为单位的位置。
+
+## 5e2af69b4e
+
+>  Red, green, blue and alpha in the range 0 through 255.
+
+红、绿、蓝和不透明度四个通道，取值均为 0 至 255。
+
+## 601a4d73a9
+
+>  Geometry sent in one dimension. Omitted style values select the backend defaults.
+
+在同一维度发送的图元。省略样式参数时采用后端默认值。
+
+## 7041cc49f3
+
+>  Events registered by iListenAttentively (ILA). Requires the `ila` Cargo feature (`lia` is
+>  an alias). Pier's own event names and listeners do not require this feature or ILA.
+
+iListenAttentively（ILA）注册的事件。需要启用 Cargo feature `ila`（别名 `lia`）。Pier 自己的事件名和监听器不依赖此 feature，也不要求安装 ILA。
+
+## 9f537e4d19
+
+>  Takes a snapshot of the event registry. Call after server startup, and again after a mod
+>  reload. Without ILA, the snapshot contains no ILA events. A host without registry enumeration
+>  returns an error instead.
+
+读取事件注册表快照。应在服务器完成启动后调用，重载模组后重新读取。没有 ILA 时快照不含 ILA 事件；宿主不支持枚举注册表则返回错误。
+
+## e1e3d0307a
+
+>  A snapshot of ILA event IDs, including those that share a name with a Pier provider.
+
+ILA 事件 ID 的快照，也包含与 Pier 事件提供方重名的 ID。
+
+## 17875b3f99
+
+>  Full ILA IDs in sorted order, with duplicate emitter registrations removed.
+
+按顺序列出完整的 ILA ID，同一个 ID 由多个事件源注册时只列一次。
+
+## e6160df090
+
+>  Subscribes to a full `ila::` ID. An absent ID returns `Ok(None)` without asking the host
+>  to subscribe or logging a missing optional dependency. Keep the listener to stay subscribed.
+>  A matching bare ID is refused: Pier resolves providers first and could deliver a different
+>  payload. Registry enumeration does not identify which bare IDs belong to providers.
+
+按完整的 `ila::` ID 订阅。快照里没有这个 ID 时直接返回 `Ok(None)`，不请求宿主订阅，也不记录可选依赖缺失的告警。保留返回的监听器才能持续接收事件。若有同名的裸 ID 则拒绝订阅：Pier 会先匹配事件提供方，可能发送不同的载荷；注册表也没有标明哪些裸 ID 属于事件提供方。
+
+## a5104b3397
 
 >  NBT values: the carrier of all structured data across the boundary.
 >
@@ -5133,16 +8158,16 @@ panic 跨过 `extern "C"` 是未定义行为，而经济回调是由宿主直接
 >  * `get_*` returns a `Result`, where a missing key and a type mismatch are two different
 >    errors and the message carries the key name and the actual type. A protection
 >    decision, for permissions, plots or economy, uses this family and fails closed on an
->    `Err`. [`crate::event`] gives the consequence of collapsing them into one answer.
+>    `Err`. [`crate::plugin::event`] gives the consequence of collapsing them into one answer.
 
-NBT 值：跨越边界的所有结构化数据的载体。
+NBT 值是跨越边界传递结构化数据的载体。
 
-Pier 的 ABI 上不传递任何结构体。事件载荷、表单、物品、方块状态、实体快照、命令参数、服务的请求和回答，全都是 SNBT 字符串，所以从一段 SNBT 里读出某个字段，是模组代码里最常做的事。
+Pier ABI 不传递结构体。事件负载、表单、物品、方块状态、实体快照、命令参数、服务请求和响应都使用 SNBT 字符串，因此从 SNBT 中读取字段是模组代码最常见的操作之一。
 
-有两族访问函数，含义不同：
+访问器分为两类，含义不同：
 
-- `opt_*` 返回 `Option`：有就给我，剩下的我自己处理。
-- `get_*` 返回 `Result`，缺少键和类型不符是两种不同的错误，消息里带着键名和实际的类型。保护判断（权限、地皮、经济）用这一族，遇到 `Err` 就拒绝。把两者合成一种回答会有什么后果，见 [`crate::event`]。
+* `opt_*` 返回 `Option`：有值时交给调用方自行处理其余情况。
+* `get_*` 返回 `Result`：缺少键与类型不匹配是不同错误，错误信息包含键名和实际类型。权限、地块保护或经济判断等保护决策应使用这一类，并在 `Err` 时拒绝操作。 [`crate::plugin::event`] 说明了把两种情况合并处理会造成什么后果。
 
 ## 653f0bc31f
 
@@ -5250,6 +8275,30 @@ let v = NbtValue::obj([
 
 布尔值。SNBT 里的布尔值是 `1b` 或 `0b`，所以接受任意整数类型，非零即为真。
 
+## 432c02547d
+
+>  Returns this value as a string, or `None` when it has another tag type.
+
+将字符串标签作为字符串返回，其他类型返回 `None`。
+
+## 97ca585178
+
+>  Returns this value as a borrowed list, or `None` when it is not a list.
+
+返回对列表的借用，其他类型返回 `None`。
+
+## dd5fef062c
+
+>  Returns this value as a borrowed compound, or `None` when it is not a compound.
+
+返回对复合标签的借用，其他类型返回 `None`。
+
+## 6540f35a03
+
+>  Returns this value as a mutable compound, or `None` when it is not a compound.
+
+返回对复合标签的可变借用，其他类型返回 `None`。
+
 ## 1e2343dd6d
 
 >  An `[x, y, z]` list into a triple. This is the shape the host uses for coordinates, as
@@ -5263,11 +8312,29 @@ let v = NbtValue::obj([
 
 同上，但用整数，用于方块坐标。
 
+## ec8ec02c34
+
+>  Returns whether this value is a compound tag.
+
+判断此值是否为复合标签。
+
+## 6ae82c70d8
+
+>  Returns whether this value is a list tag.
+
+判断此值是否为列表标签。
+
 ## 255691a03b
 
 >  Reads a direct child key.
 
 读取一个直接的子键。
+
+## 861bde55b2
+
+>  Returns a mutable reference to a direct child key, if this is a compound containing it.
+
+若此值为复合标签且包含指定的直接子键，则返回该子项的可变引用。
 
 ## 8a3bf64089
 
@@ -5281,6 +8348,18 @@ let v = NbtValue::obj([
 >  it into one.
 
 写入一个键。这个值不是复合标签时返回 false，永远不会悄悄把它变成复合标签。
+
+## 20fc981fa7
+
+>  Removes and returns a direct child key. Returns `None` when the key is absent or this is not a compound.
+
+移除指定的直接子键并返回其值。键缺失或当前值不是复合标签时返回 `None`。
+
+## 26985cf37c
+
+>  Returns whether this compound contains the given direct child key.
+
+判断复合标签是否包含指定的直接子键。
 
 ## 5e5a40103c
 
@@ -5305,6 +8384,78 @@ let v = NbtValue::obj([
 >  never gives back a 0.
 
 读取一个整数。缺少键得到 `Missing`，类型不符得到 `WrongType`。它从不拿 0 来充数。
+
+## 8c37d5bc27
+
+>  Reads an integer at `path` and checks that it fits in `i32`.
+
+读取 `path` 处的整数，并检查值是否在 `i32` 范围内。
+
+## 43533aba76
+
+>  Reads a numeric tag at `path` as `f64`.
+
+将 `path` 处的数值标签读为 `f64`。
+
+## 15b181f094
+
+>  Reads an integer-style NBT boolean at `path`; zero is `false` and any nonzero value is `true`.
+
+将 `path` 处的 NBT 整数读为布尔值。零为 `false`，非零为 `true`。
+
+## 3d6d785014
+
+>  Reads a string tag at `path`.
+
+读取 `path` 处的字符串标签。
+
+## dfea287bff
+
+>  Reads a list tag at `path`.
+
+读取 `path` 处的列表标签。
+
+## b47e322446
+
+>  Reads a three-number list at `path` as an `(x, y, z)` coordinate.
+
+将 `path` 处包含三个数字的列表读为 `(x, y, z)` 坐标。
+
+## 0c6f950e19
+
+>  Reads a three-integer list at `path` as a block coordinate.
+
+将 `path` 处包含三个整数的列表读为方块坐标。
+
+## cd40f950de
+
+>  Reads an integer tag at `path`, returning `None` if it is missing, not an integer, or not indexable.
+
+读取 `path` 处的整数标签。标签缺失、类型不是整数或路径无法索引时返回 `None`。
+
+## 38a72f8e42
+
+>  Reads an integer tag at `path` as `i32`; returns `None` if absent, incompatible, or out of range.
+
+将 `path` 处的整数标签读为 `i32`。缺失、类型不符或溢出时返回 `None`。
+
+## 148562323f
+
+>  Reads a numeric tag at `path` as `f64`, or returns `None` if it cannot be read.
+
+将 `path` 处的数值标签读为 `f64`，无法读取时返回 `None`。
+
+## 525424e831
+
+>  Reads an integer-style boolean at `path`, or returns `None` if it cannot be read.
+
+将 `path` 处的整数读为布尔值，无法读取时返回 `None`。
+
+## 6b27fef231
+
+>  Reads a string tag at `path`, or returns `None` if it cannot be read.
+
+读取 `path` 处的字符串，无法读取时返回 `None`。
 
 ## 03188a08eb
 
@@ -5350,6 +8501,18 @@ let v = NbtValue::obj([
 >  The two encodings of binary NBT.
 
 二进制 NBT 的两种编码。
+
+## f3b488414b
+
+>  Returns the encoding value expected by the host ABI.
+
+返回宿主 ABI 使用的编码值。
+
+## 4b4588791e
+
+>  One step from a compound or a list to its child. An empty path selects the root tag.
+
+从复合标签或列表选择子标签的一步。空路径选取根标签。
 
 ## 96db161ad8
 
@@ -5442,6 +8605,12 @@ let v = NbtValue::obj([
 
 按名字接上一个已经存在的模拟玩家。它不检查是否真的存在；要检查请用 [`SimPlayer::try_is_simulated`]。
 
+## 0b23632e46
+
+>  Returns the name used to identify this simulated player.
+
+返回用于标识此模拟玩家的名称。
+
 ## 0db14386f1
 
 >  Uses it as an ordinary player, giving the full player API.
@@ -5468,17 +8637,76 @@ let v = NbtValue::obj([
 
 这个名字当前是否指向一个活着的模拟玩家；宿主分辨不出来时返回 `false`。
 
-## e91a1c3c06
+## 369ba3ff23
 
 >  Runs one verb. The argument is SNBT, and `"{}"` is passed when there is none.
 >
 >  The verb table is on the host side and the named methods here are a facade over it. A
->  verb the host does not recognize, an argument of the wrong shape, and a target that is
->  not a simulated player are all an `Err`.
+>  host can reject an unknown verb, invalid arguments, or an action the player cannot
+>  perform in its current state.
 
-执行一个动作。参数是 SNBT，没有参数时传 `"{}"`。
+执行一个动作，参数使用 SNBT。没有参数时传入 `"{}"`。动作表由宿主维护，具名方法封装了这些动作。动作未知、参数无效或玩家当前状态下无法执行时，宿主可以拒绝请求。
 
-动作表在宿主那边，这里的具名方法是它的门面。宿主不认识的动作、形状不对的参数，以及目标不是模拟玩家，都会返回 `Err`。
+## 5e3c33dc12
+
+>  Despawns the simulated player and consumes this handle.
+
+移除模拟玩家并消耗此句柄。
+
+## 85cdcac8f7
+
+>  Stops the simulated player's current action.
+
+停止模拟玩家的当前动作。
+
+## 2699b9b652
+
+>  Attempts a jump. The engine can refuse while the player is airborne.
+
+尝试跳跃。玩家在空中时引擎可以拒绝。
+
+## fda4ae0337
+
+>  Makes the simulated player attack its current target.
+
+让模拟玩家攻击其当前目标。
+
+## e49f9fe331
+
+>  Makes the simulated player interact with its current target.
+
+让模拟玩家与其当前目标交互。
+
+## 7d9d33d0aa
+
+>  Makes the simulated player use the selected item.
+
+让模拟玩家使用选中的物品。
+
+## 65aed57db5
+
+>  Uses the selected hotbar item on a block. Faces are down, up, north, south, west and
+>  east, numbered 0 through 5. Returns an error when the host refuses the action.
+
+对方块使用当前选中的快捷栏物品。方块面从 0 到 5 依次为下、上、北、南、西、东。宿主拒绝操作时返回错误。
+
+## 05a213ba08
+
+>  Makes the simulated player drop the selected item.
+
+让模拟玩家丢弃选中的物品。
+
+## 2c699b762d
+
+>  Respawns the simulated player after death.
+
+在模拟玩家死亡后使其重生。
+
+## 3315ca3666
+
+>  Stops the simulated player from destroying its current block.
+
+让模拟玩家停止破坏当前方块。
 
 ## 39a839fd8b
 
@@ -5492,6 +8720,12 @@ let v = NbtValue::obj([
 
 寻路过去。和 [`SimPlayer::move_to`] 不同，它会绕开障碍物。
 
+## 5e58283ac5
+
+>  Turns the simulated player to look at the given world coordinate.
+
+让模拟玩家转向指定的世界坐标。
+
 ## 56a6e0bbb4
 
 >  Mines one block. `face` is the face, defaulting to 1, meaning up.
@@ -5503,6 +8737,30 @@ let v = NbtValue::obj([
 >  Mines the one in the line of sight. `hand` is the reach, in blocks.
 
 挖掉视线上的那个方块。`hand` 是触及距离，单位是方块。
+
+## 5389ee226f
+
+>  Makes the simulated player interact with the specified block face.
+
+让模拟玩家与指定的方块面交互。
+
+## 06b0c07250
+
+>  Starts or stops sneaking.
+
+开始或停止潜行。
+
+## 7c08992139
+
+>  Starts or stops flying.
+
+开始或停止飞行。
+
+## 8a4ef4313f
+
+>  Sends a chat message as the simulated player.
+
+以模拟玩家的身份发送聊天消息。
 
 ## 89c5bff84a
 
@@ -5708,6 +8966,20 @@ let v = NbtValue::obj([
 
 取值是引擎的 `GeneratorType`，从 1 开始，不从 0 开始：从 0 编号的话，超平坦会生成一个下界。描述本身用 [`GeneratorType::spec_name`] 给出的小写字符串来指定生成器；数字之所以保留，是因为 `md_list_dimensions` 和旧存档里都带着它们。
 
+## 86592ef7e7
+
+>  Converts a host generator value to a known generator type.
+>
+>  Returns `None` when the value is not recognized.
+
+将宿主生成器值转换为已知的生成器类型。无法识别时返回 `None`。
+
+## 1a12539115
+
+>  Returns the numeric generator value used by the host.
+
+返回宿主使用的数值生成器标记。
+
 ## 4c394d42c3
 
 >  What `terrain.generator` and `sky.client` are spelled as in a spec.
@@ -5731,6 +9003,12 @@ let v = NbtValue::obj([
 >  The merge marks of one plot.
 
 一块地皮的合并标记。
+
+## 4ce308d72f
+
+>  Returns whether no neighboring plot directions are enabled.
+
+判断是否未启用任何相邻地块的合并方向。
 
 ## d8abfa4828
 
@@ -5763,11 +9041,23 @@ let v = NbtValue::obj([
 
 从来没有登记过规则的维度完全不受影响：钩子直接落到原版实现上，调用方不需要专门放行原版维度。
 
+## e6376325d3
+
+>  Returns the numeric rule value used by the host.
+
+返回宿主使用的数值规则标记。
+
 ## 56f0bc1f23
 
 >  Why the host refused a pack; the values are `PIER_PACK_*`.
 
 宿主拒绝一个地形包的原因；取值是 `PIER_PACK_*`。
+
+## 07ea4a0460
+
+>  Converts a host result code, preserving unknown codes in [`PackStatus::Other`].
+
+转换宿主结果码，未知值保存在 [`PackStatus::Other`] 中。
 
 ## 8461f9fdf5
 
@@ -5963,6 +9253,12 @@ let v = NbtValue::obj([
 
 客户端界面栈最顶层的界面。
 
+## 25d50e5bfd
+
+>  Sends a command as the local player. Success means sent; the server checks permissions and reports the result.
+
+以本地玩家身份发送命令。成功仅表示已发送，权限由服务器检查，结果由服务器返回。
+
 ## e203002f6e
 
 >  Shows `text` in this client's chat. Nothing is sent to a server.
@@ -6157,6 +9453,12 @@ let v = NbtValue::obj([
 
 一个已注册的热键。丢弃它就会注销。
 
+## 78d557ca7c
+
+>  Returns the name used to register this hotkey.
+
+返回注册此快捷键时使用的名称。
+
 ## e15fa5bcef
 
 >  The key codes currently bound. They differ from the defaults once the player has
@@ -6175,6 +9477,18 @@ let v = NbtValue::obj([
 >  A key action.
 
 一个按键动作。
+
+## b701b06a6a
+
+>  Converts a host action code into a known action or [`KeyAction::Unknown`].
+
+将宿主动作码转换为已知动作。未知值保存在 [`KeyAction::Unknown`] 中。
+
+## 6b4bdcf8f0
+
+>  Returns `true` only for [`KeyAction::Down`].
+
+仅当动作为 [`KeyAction::Down`] 时返回 `true`。
 
 ## d0e74b8d12
 
@@ -6360,11 +9674,29 @@ let v = NbtValue::obj([
 
 关卡知道的一种实体。
 
+## 502f797bc9
+
+>  Returns whether this entity type is a mob.
+
+判断此实体类型是否为生物。
+
+## 1a46999a8d
+
+>  Returns whether this entity type is classified as a monster.
+
+判断此实体类型是否归为怪物。
+
 ## e438dc8b60
 
 >  A land animal: the animal bit without the water-animal one.
 
 陆地动物：有动物位，没有水生动物位。
+
+## 54736cbc96
+
+>  Returns whether this entity type is classified as a water animal.
+
+判断此实体类型是否归为水生生物。
 
 ## 1df5b06d4b
 
@@ -6384,11 +9716,47 @@ let v = NbtValue::obj([
 
 引擎注册表里的一条命令。
 
+## b4bd643327
+
+>  All creative categories.
+
+所有创造模式物品分类。
+
+## ee864f8399
+
+>  Building blocks and construction materials.
+
+建筑方块和建筑材料。
+
+## 61506b36d7
+
+>  Natural blocks such as plants and terrain.
+
+植物、地形方块等自然方块。
+
+## f378146a57
+
+>  Wearable and usable equipment.
+
+可穿戴和可使用的装备。
+
+## dd64f23374
+
+>  General inventory items.
+
+常规物品栏物品。
+
 ## 777f446384
 
 >  Reachable by commands only: barriers, command blocks, structure blocks and the like.
 
 只能通过命令获得：屏障、命令方块、结构方块之类。
+
+## ae5bffec47
+
+>  Items or blocks without a creative category.
+
+未归入创造模式分类的物品或方块。
 
 ## 4c221fc88f
 
@@ -6438,11 +9806,35 @@ let v = NbtValue::obj([
 
 总格子数。用 `u64`，因为一个跨越整个维度的选区很容易超出 `u32`。
 
-## c1a2f9019a
+## 7875ef1535
 
->  The result of one ray trace, from `actor_trace_ray` or `edit_trace_ray`.
+>  Returns whether the closed box contains the given block coordinate.
 
-一次射线检测的结果，来自 `actor_trace_ray` 或 `edit_trace_ray`。
+判断闭合边界框是否包含指定的方块坐标，边界本身也计入。
+
+## 659e6aa4d3
+
+>  A block, actor, or miss reported by an engine ray trace.
+
+引擎射线检测的结果：方块、实体或未命中。
+
+## 85f2ef2507
+
+>  Returns the hit block coordinate, or `None` for an entity hit or a miss.
+
+返回射线命中的方块坐标。命中实体或未命中时返回 `None`。
+
+## 9b7b31a838
+
+>  Returns the hit actor identifier, or `None` for a block hit or a miss.
+
+返回射线命中的实体标识符。命中方块或未命中时返回 `None`。
+
+## 563f767cf0
+
+>  Returns whether the ray completed without hitting an actor or block.
+
+判断射线是否结束且没有命中实体或方块。
 
 ## 0e707dc06d
 
@@ -6456,6 +9848,20 @@ let v = NbtValue::obj([
 
 注意 `Spectator` 是 6，不是 3：中间的值在引擎里有别的含义，按顺序猜一个值，会在没有任何报错的情况下把玩家设成另一种模式。
 
+## df3d6462c6
+
+>  Converts a host ABI value to a known game mode.
+>
+>  Returns `None` when the value is not recognized.
+
+将宿主 ABI 值转换为已知游戏模式。无法识别时返回 `None`。
+
+## 7becfad92c
+
+>  Returns the numeric value expected by the host ABI.
+
+返回宿主 ABI 使用的数值。
+
 ## 53b8479205
 
 >  The player permission level, through `PIER_PACT_SET_PERMISSION_LEVEL` and
@@ -6463,17 +9869,41 @@ let v = NbtValue::obj([
 
 玩家的权限等级，经 `PIER_PACT_SET_PERMISSION_LEVEL` 和 `PIER_PPROP_PERMISSION_LEVEL` 传递。
 
+## 019ef08c28
+
+>  Converts a host ABI value to a known permission level.
+>
+>  Returns `None` when the value is not recognized.
+
+将宿主 ABI 值转换为已知权限等级。无法识别时返回 `None`。
+
 ## 20fe47c788
 
 >  The weather. The three states of `set_weather`.
 
 天气。`set_weather` 的三种状态。
 
+## 971516164e
+
+>  Converts a host ABI value to a known weather state.
+>
+>  Returns `None` when the value is not recognized.
+
+将宿主 ABI 值转换为已知天气状态。无法识别时返回 `None`。
+
 ## 6f8c3bf251
 
 >  The difficulty.
 
 难度。
+
+## 03e0172a67
+
+>  Converts a host ABI value to a known difficulty.
+>
+>  Returns `None` when the value is not recognized.
+
+将宿主 ABI 值转换为已知难度。无法识别时返回 `None`。
 
 ## 3de12cc17a
 
@@ -6486,11 +9916,12 @@ let v = NbtValue::obj([
 
 6 到 8 的三种 TextObject 变体需要 `ResolvedTextObject`，宿主会明确拒绝，所以这里根本不提供它们。
 
-## ff74c5be02
+## b278a5e3a4
 
 >  The host does not read the `text` argument of Clear, Reset and Times.
+>  Returns whether this title kind uses the supplied text argument.
 
-Clear、Reset 和 Times 这三种，宿主不读 `text` 参数。
+判断此标题类型是否使用传入的 `text`。宿主处理 Clear、Reset 和 Times 时会忽略该参数。
 
 ## bb63bfb2c1
 
@@ -6499,7 +9930,15 @@ Clear、Reset 和 Times 这三种，宿主不读 `text` 参数。
 
 装备槽位。`actor_get_equipped_item` 和 `player_get_equipment` 用的编号。
 
-## 40d5f1c6b4
+## f68109341c
+
+>  Converts a host ABI value to an equipment slot.
+>
+>  Returns `None` when the value is not recognized.
+
+将宿主 ABI 值转换为装备槽。无法识别时返回 `None`。
+
+## 4fed207bb9
 
 >  A player ability bit. The index of `PIER_PACT_SET_ABILITY` and
 >  `PIER_PACT_CAN_USE_ABILITY`.
@@ -6507,11 +9946,17 @@ Clear、Reset 和 Times 这三种，宿主不读 `text` 参数。
 >  The three carrying `Speed` are floating-point abilities and the rest are boolean.
 >  Passing the wrong type raises no error and only has the value interpreted differently,
 >  which is why [`Ability::is_float`] exists and
->  [`crate::player::Player::set_ability`] checks against it.
+>  [`crate::game::player::Player::set_ability`] checks against it.
 
-玩家的一个能力位。`PIER_PACT_SET_ABILITY` 和 `PIER_PACT_CAN_USE_ABILITY` 的下标。
+玩家能力位。对应 `PIER_PACT_SET_ABILITY` 和 `PIER_PACT_CAN_USE_ABILITY` 的索引。
 
-名字里带 `Speed` 的三个是浮点类的能力，其余是布尔类的。传错类型不会报错，只会让值被按另一种方式解读，所以才有 [`Ability::is_float`]，[`crate::player::Player::set_ability`] 也会拿它来检查。
+三个带 `Speed` 的能力使用浮点值，其余使用布尔值。传入错误类型不会返回错误，只会被按另一种含义解释；因此 [`Ability::is_float`] 会检查类型，而 [`crate::game::player::Player::set_ability`] 会据此校验。
+
+## a6297fd7c4
+
+>  Returns whether this ability stores a floating-point value instead of a boolean.
+
+判断此能力是否使用浮点值存储。其余能力使用布尔值。
 
 ## dd368b7194
 
@@ -6537,6 +9982,12 @@ Clear、Reset 和 Times 这三种，宿主不读 `text` 参数。
 
 三个要么一起给，要么都不给：只指定一部分的组合会被宿主拒绝，它不替调用方猜剩下的值，因为一半的时长没有合理的默认值。
 
+## 9ca693d456
+
+>  Creates a complete set of title timings, measured in game ticks.
+
+创建以游戏刻计量的完整标题时间设置。
+
 ## c7358269de
 
 >  Tells the engine which follow-up work a block write needs.
@@ -6549,6 +10000,12 @@ Clear、Reset 和 Times 这三种，宿主不读 `text` 参数。
 
 `NONE` 最快，但客户端不知道方块变了，所以批量填充之后必须重新同步，否则玩家会一直看到旧的世界，直到那个区块被重新发送。
 
+## de82ac21cb
+
+>  Returns the raw update flags passed to the host.
+
+返回传给宿主的原始更新标志位。
+
 ## 448296e3ce
 
 >  The value an ability bit can take. There is a boolean family and a floating-point
@@ -6556,17 +10013,23 @@ Clear、Reset 和 Times 这三种，宿主不读 `text` 参数。
 
 能力位可以取的值。有布尔和浮点两类，由 [`Ability::is_float`] 决定用哪一类。
 
-## 91efa97131
+## c0c708f371
 
->  A block coordinate.
+>  Converts the value to the floating-point representation passed through the ABI.
 
-一个方块坐标。
+将值转换为通过 ABI 传递的浮点表示。
 
-## e7d0d416c1
+## a6e1d654a0
 
->  An actor or exact coordinate.
+>  A block-cell coordinate as `(x, y, z)`, in world space.
 
-一个实体坐标或精确坐标。
+世界空间中的整数方块坐标 `(x, y, z)`。
+
+## 1d97e9f42b
+
+>  An exact world-space coordinate as `(x, y, z)`, measured in blocks.
+
+世界空间中的精确坐标 `(x, y, z)`，以方块为单位。
 
 ## e86b472e56
 

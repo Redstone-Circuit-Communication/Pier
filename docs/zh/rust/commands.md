@@ -3,7 +3,7 @@
 ## 原始文本
 
 ```rust
-use levilamina::command::{self, CommandPermission};
+use levilamina::plugin::command::{self, CommandPermission};
 
 command::register("hello", "Say hello", CommandPermission::Any, |inv| {
     let who = if inv.raw().is_empty() {
@@ -22,7 +22,7 @@ command::register("hello", "Say hello", CommandPermission::Any, |inv| {
 把参数声明出来，引擎就会替你解析和补全，玩家在客户端能看到参数提示：
 
 ```rust
-use levilamina::command::{self, CommandPermission, ParamType};
+use levilamina::plugin::command::{self, CommandPermission, ParamType};
 
 command::builder("plot", "Plot management", CommandPermission::Any)
     .overload(|o| {

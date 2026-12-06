@@ -2,7 +2,7 @@
 
 ```rust
 use levilamina::prelude::*;
-use levilamina::event;
+use levilamina::plugin::event;
 
 let listener = event::subscribe(names::PLAYER_CHAT, |ev| {
     let Ok(message) = ev.str_at("message") else { return };
@@ -14,8 +14,7 @@ let listener = event::subscribe(names::PLAYER_CHAT, |ev| {
 
 ## 用常量，不要写字面量
 
-`event::subscribe` 收的是字符串，而**拼错的 id 会订阅成功，然后一次都不触发**。
-`names` 模块把这个错挪到编译期：
+`event::subscribe` 遇到未知或有歧义的 ID 会返回错误。使用 `names` 的常量可以在编译时发现拼写错误：
 
 ```rust
 event::subscribe(names::PLAYER_CHAT, ...)     // 好
@@ -34,6 +33,22 @@ event::subscribe("PlayerChatEvent", ...)      // 能用，直到你哪天打错�
 非玩家造成的方块破坏、爆炸、水流跨界、活塞伸进邻居地皮、跨界大箱子合并。
 
 `names::ALL_SYNTHETIC` 是完整清单，方便做启动自检。
+
+只监听 iListenAttentively 自己的事件时，开启 `ila`，等服务器启动完成后再取一次注册表快照。
+同一份快照可用于多个订阅；服务器重载模组后重新获取。
+
+```rust
+use levilamina::{integrations::ila, prelude::*};
+
+fn listen() -> Result<Option<Listener>> {
+    ila::events()?.subscribe_if_present("ila::mc::RedstoneUpdateBeforeEvent", Priority::Normal, |ev| {
+        Logger::get().info(ev.id());
+    })
+}
+```
+
+`Ok(None)` 表示快照里没有这个 ID，不会产生警告。记得保存返回的监听器。
+要兼容没装 ILA 的服，可以直接订阅 Pier 的 `names::REDSTONE_UPDATE`，不需要任何 feature。
 
 ## 读载荷
 

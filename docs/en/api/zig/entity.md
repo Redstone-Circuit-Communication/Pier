@@ -522,7 +522,7 @@ pub fn isFrozen(self: Entity) core.Error!bool
 pub fn isInLove(self: Entity) core.Error!bool
 ```
 
-`PIER_APROP_IS_IN_LOVE`: (G) unsupported since BDS 1.26.40: `Actor::isInLove` is gone
+`PIER_APROP_IS_IN_LOVE`: (G) `Actor::isInLove`
 
 - Return type: `core.Error!bool`
 - Slots: [`actor_get_num`](../cpp/entity.md#actor_get_num)
@@ -659,6 +659,17 @@ pub fn canFly(self: Entity) core.Error!bool
 - Return type: `core.Error!bool`
 - Slots: [`actor_get_num`](../cpp/entity.md#actor_get_num)
 
+### `Entity.isSurfaceMob` {#Entity.isSurfaceMob}
+
+```zig
+pub fn isSurfaceMob(self: Entity) core.Error!bool
+```
+
+`PIER_APROP_IS_SURFACE_MOB`: Surface classification recorded by the spawner.
+
+- Return type: `core.Error!bool`
+- Slots: [`actor_get_num`](../cpp/entity.md#actor_get_num)
+
 ### `Entity.typeName` {#Entity.typeName}
 
 ```zig
@@ -691,7 +702,7 @@ pub fn nameTag(self: Entity, allocator: std.mem.Allocator) core.Error![]u8
 pub fn scoreTag(self: Entity, allocator: std.mem.Allocator) core.Error![]u8
 ```
 
-`PIER_ASTR_SCORE_TAG`: `Actor::getScoreTag`
+`PIER_ASTR_SCORE_TAG`: Only actors with synchronized Score data.
 
 - Parameters:
     - allocator : `std.mem.Allocator`
@@ -1256,7 +1267,7 @@ The output, when the verb has one, is returned; abi.h names each argument.
 pub fn setScoreTag(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
 ```
 
-`PIER_AACT_SET_SCORE_TAG`: sarg=text `Actor::setScoreTag`
+`PIER_AACT_SET_SCORE_TAG`: sarg=text; fails if the actor has no Score field
 
 The output, when the verb has one, is returned; abi.h names each argument.
 

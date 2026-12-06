@@ -1,4 +1,4 @@
-# levilamina::packet
+# levilamina::plugin::packet
 
 Raw packet interception.
 This layer handles closure ownership, the panic fence, and gathering `{ptr,len}` into a `&[u8]`.
@@ -35,6 +35,8 @@ The packet a callback receives. Valid only during the callback.
 pub fn direction(&self) -> Direction
 ```
 
+Returns whether this hook matched inbound or outbound traffic.
+
 - Return type: `Direction`
 
 ### `Packet::conn_id` {#Packet.conn_id}
@@ -64,6 +66,8 @@ The peer address as `ip:port`. For diagnostics; use `conn_id` as a key.
 pub fn packet_id(&self) -> i32
 ```
 
+Returns the numeric Bedrock packet identifier.
+
 - Return type: `i32`
 
 ### `Packet::sender_sub_id` {#Packet.sender_sub_id}
@@ -72,6 +76,8 @@ pub fn packet_id(&self) -> i32
 pub fn sender_sub_id(&self) -> u8
 ```
 
+Returns the sender sub-client identifier.
+
 - Return type: `u8`
 
 ### `Packet::target_sub_id` {#Packet.target_sub_id}
@@ -79,6 +85,8 @@ pub fn sender_sub_id(&self) -> u8
 ```rust
 pub fn target_sub_id(&self) -> u8
 ```
+
+Returns the target sub-client identifier.
 
 - Return type: `u8`
 
@@ -125,6 +133,8 @@ Rewrites the packet id, for remapping onto the numbering of another version.
 pub fn set_sender_sub_id(&mut self, id: u8)
 ```
 
+Updates the sender sub-client identifier in the packet header.
+
 - Parameters:
     - id : `u8`
 
@@ -133,6 +143,8 @@ pub fn set_sender_sub_id(&mut self, id: u8)
 ```rust
 pub fn set_target_sub_id(&mut self, id: u8)
 ```
+
+Updates the target sub-client identifier in the packet header.
 
 - Parameters:
     - id : `u8`
@@ -152,6 +164,8 @@ The packet facade.
 ```rust
 pub fn get() -> Packets
 ```
+
+Returns the packet hook registry for the current host.
 
 - Return type: `Packets`
 
@@ -266,8 +280,11 @@ The direction of a packet.
 
 ```rust
 pub enum Directions {
+        /// Selects packets traveling from client to server.
         Inbound,
+        /// Selects packets traveling from server to client.
         Outbound,
+        /// Selects packets traveling in either direction.
         Both,
 }
 ```
@@ -295,7 +312,9 @@ What the callback does with this packet.
 
 ```rust
 pub enum ConnectionState {
+        /// The connection has opened.
         Opened,
+        /// The connection has closed.
         Closed,
 }
 ```

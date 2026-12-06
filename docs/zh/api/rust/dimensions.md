@@ -1,4 +1,4 @@
-# levilamina::dimensions · 自定义维度
+# levilamina::game::dimensions · 自定义维度
 
 自定义维度：可选能力包 `pier-dimensions` 的门面。
 
@@ -8,7 +8,7 @@
 
 ## 函数 {#functions}
 
-### `dimensions::is_available` {#fn.is_available}
+### `game::dimensions::is_available` {#fn.is_available}
 
 ```rust
 pub fn is_available() -> bool
@@ -19,7 +19,7 @@ pub fn is_available() -> bool
 - 返回值类型：`bool`
 - 对应槽位：[`md_is_available`](../cpp/dimensions.md#md_is_available)、[`md_is_available`](../cpp/dimensions.md#md_is_available)
 
-### `dimensions::dimension_id` {#fn.dimension_id}
+### `game::dimensions::dimension_id` {#fn.dimension_id}
 
 ```rust
 pub fn dimension_id(name: &str) -> Option<i32>
@@ -36,7 +36,7 @@ pub fn dimension_id(name: &str) -> Option<i32>
 - 返回值类型：`Option<i32>`
 - 对应槽位：[`md_get_dimension_id`](../cpp/dimensions.md#md_get_dimension_id)、[`md_get_dimension_id`](../cpp/dimensions.md#md_get_dimension_id)
 
-### `dimensions::list` {#fn.list}
+### `game::dimensions::list` {#fn.list}
 
 ```rust
 pub fn list() -> Vec<ExistingDimension>
@@ -49,7 +49,7 @@ pub fn list() -> Vec<ExistingDimension>
 - 返回值类型：`Vec<ExistingDimension>`
 - 对应槽位：[`md_list_dimensions`](../cpp/dimensions.md#md_list_dimensions)、[`md_list_dimensions`](../cpp/dimensions.md#md_list_dimensions)
 
-### `dimensions::set_rule` {#fn.set_rule}
+### `game::dimensions::set_rule` {#fn.set_rule}
 
 ```rust
 pub fn set_rule(dimension: i32, rule: DimensionRule, allow: bool) -> Result<()>
@@ -64,7 +64,7 @@ pub fn set_rule(dimension: i32, rule: DimensionRule, allow: bool) -> Result<()>
 - 返回值类型：`Result<()>`
 - 对应槽位：[`md_set_dimension_rule`](../cpp/dimensions.md#md_set_dimension_rule)
 
-### `dimensions::rule` {#fn.rule}
+### `game::dimensions::rule` {#fn.rule}
 
 ```rust
 pub fn rule(dimension: i32, rule: DimensionRule) -> Result<Option<bool>>
@@ -78,7 +78,7 @@ pub fn rule(dimension: i32, rule: DimensionRule) -> Result<Option<bool>>
 - 返回值类型：`Result<Option<bool>>`
 - 对应槽位：[`md_get_dimension_rule`](../cpp/dimensions.md#md_get_dimension_rule)
 
-### `dimensions::clear_rules` {#fn.clear_rules}
+### `game::dimensions::clear_rules` {#fn.clear_rules}
 
 ```rust
 pub fn clear_rules(dimension: i32) -> Result<()>
@@ -91,7 +91,7 @@ pub fn clear_rules(dimension: i32) -> Result<()>
 - 返回值类型：`Result<()>`
 - 对应槽位：[`md_clear_dimension_rules`](../cpp/dimensions.md#md_clear_dimension_rules)
 
-### `dimensions::set_plot_merges` {#fn.set_plot_merges}
+### `game::dimensions::set_plot_merges` {#fn.set_plot_merges}
 
 ```rust
 pub fn set_plot_merges(dimension: i32, merges: &[PlotMerge]) -> Result<()>
@@ -109,7 +109,7 @@ pub fn set_plot_merges(dimension: i32, merges: &[PlotMerge]) -> Result<()>
 - 返回值类型：`Result<()>`
 - 对应槽位：[`md_set_plot_merges`](../cpp/dimensions.md#md_set_plot_merges)
 
-### `dimensions::add_dimension` {#fn.add_dimension}
+### `game::dimensions::add_dimension` {#fn.add_dimension}
 
 ```rust
 pub fn add_dimension(name: &str, spec_snbt: &str) -> Result<i32>
@@ -125,7 +125,7 @@ pub fn add_dimension(name: &str, spec_snbt: &str) -> Result<i32>
 - 返回值类型：`Result<i32>`
 - 对应槽位：[`md_add_dimension`](../cpp/dimensions.md#md_add_dimension)
 
-### `dimensions::add_dimension_pack` {#fn.add_dimension_pack}
+### `game::dimensions::add_dimension_pack` {#fn.add_dimension_pack}
 
 ```rust
 pub fn add_dimension_pack(
@@ -146,7 +146,7 @@ pub fn add_dimension_pack(
 - 返回值类型：`std::result::Result<i32, PackError>`
 - 对应槽位：[`md_add_dimension_pack`](../cpp/dimensions.md#md_add_dimension_pack)
 
-### `dimensions::pack_inspect` {#fn.pack_inspect}
+### `game::dimensions::pack_inspect` {#fn.pack_inspect}
 
 ```rust
 pub fn pack_inspect(config_path: &str) -> std::result::Result<String, PackError>
@@ -159,7 +159,7 @@ pub fn pack_inspect(config_path: &str) -> std::result::Result<String, PackError>
 - 返回值类型：`std::result::Result<String, PackError>`
 - 对应槽位：[`md_pack_inspect`](../cpp/dimensions.md#md_pack_inspect)
 
-### `dimensions::retire_dimension` {#fn.retire_dimension}
+### `game::dimensions::retire_dimension` {#fn.retire_dimension}
 
 ```rust
 pub fn retire_dimension(name: &str) -> Result<bool>
@@ -178,7 +178,7 @@ pub fn retire_dimension(name: &str) -> Result<bool>
 - 返回值类型：`Result<bool>`
 - 对应槽位：[`md_retire_dimension`](../cpp/dimensions.md#md_retire_dimension)
 
-### `dimensions::add_dimension_generated` {#fn.add_dimension_generated}
+### `game::dimensions::add_dimension_generated` {#fn.add_dimension_generated}
 
 ```rust
 pub fn add_dimension_generated(name: &str, spec_snbt: &str, terrain: Terrain) -> Result<i32>
@@ -197,7 +197,7 @@ pub fn add_dimension_generated(name: &str, spec_snbt: &str, terrain: Terrain) ->
 - 返回值类型：`Result<i32>`
 - 对应槽位：[`md_add_dimension_generated`](../cpp/dimensions.md#md_add_dimension_generated)
 
-### `dimensions::set_dimension_cells` {#fn.set_dimension_cells}
+### `game::dimensions::set_dimension_cells` {#fn.set_dimension_cells}
 
 ```rust
 pub fn set_dimension_cells(dim_id: i32, cell: i32, gap: i32) -> Result<()>
@@ -218,10 +218,15 @@ pub fn set_dimension_cells(dim_id: i32, cell: i32, gap: i32) -> Result<()>
 
 ```rust
 pub enum GeneratorType {
+        /// The standard overworld generator.
         Overworld = 1,
+        /// A flat-world generator.
         Flat = 2,
+        /// The nether generator.
         Nether = 3,
+        /// The End generator.
         TheEnd = 4,
+        /// A void generator with no terrain by default.
         Void = 5,
 }
 ```
@@ -238,6 +243,8 @@ pub enum GeneratorType {
 pub fn from_i32(v: i32) -> Option<GeneratorType>
 ```
 
+将宿主生成器值转换为已知的生成器类型。无法识别时返回 `None`。
+
 - 参数：
     - v : `i32`
 - 返回值类型：`Option<GeneratorType>`
@@ -247,6 +254,8 @@ pub fn from_i32(v: i32) -> Option<GeneratorType>
 ```rust
 pub fn as_i32(self) -> i32
 ```
+
+返回宿主使用的数值生成器标记。
 
 - 返回值类型：`i32`
 
@@ -276,7 +285,9 @@ pub fn engine_name(self) -> &'static str
 
 ```rust
 pub struct PlotMerge {
+    /// X coordinate of the plot cell.
     pub x: i32,
+    /// Z coordinate of the plot cell.
     pub z: i32,
     /// A bit set where 1 is north, 2 east, 4 south and 8 west.
     pub mask: u32,
@@ -292,6 +303,8 @@ pub struct PlotMerge {
 ```rust
 pub fn is_empty(&self) -> bool
 ```
+
+判断是否未启用任何相邻地块的合并方向。
 
 - 返回值类型：`bool`
 
@@ -315,16 +328,27 @@ pub fn from_dirs(x: i32, z: i32, dirs: [bool; 4]) -> PlotMerge
 
 ```rust
 pub enum DimensionRule {
+        /// Allow monsters to spawn in the dimension.
         SpawnMonster = 0,
+        /// Allow animals to spawn in the dimension.
         SpawnAnimal = 1,
+        /// Allow spawners to create mobs in the dimension.
         SpawnSpawner = 2,
+        /// Allow explosions to break blocks.
         ExplodeBlocks = 3,
+        /// Allow fire to spread and ignite blocks.
         FireSpread = 4,
+        /// Allow mobs to alter blocks and interact with the environment.
         MobGriefing = 5,
+        /// Allow projectiles to affect the dimension.
         Projectile = 6,
+        /// Allow pistons to push blocks.
         PistonPush = 7,
+        /// Allow liquids to flow between cells.
         LiquidFlow = 8,
+        /// Allow farmland to decay when affected by entities.
         FarmlandDecay = 9,
+        /// Allow actors to ride vehicles.
         Ride = 10,
         /// Blocks only a piston push crossing a cell boundary, leaving the cell interior alone. It
         /// applies together with [`DimensionRule::PistonPush`] and either one forbidding stops
@@ -361,25 +385,41 @@ pub enum DimensionRule {
 pub fn as_i32(self) -> i32
 ```
 
+返回宿主使用的数值规则标记。
+
 - 返回值类型：`i32`
 
 ## `PackStatus` {#PackStatus}
 
 ```rust
 pub enum PackStatus {
+        /// The pack config path is invalid or outside the allowed server-root path.
         BadPath,
+        /// The pack configuration file could not be read.
         ConfigUnreadable,
+        /// The pack configuration file is malformed or has invalid fields.
         ConfigInvalid,
+        /// The pack binary could not be read.
         BinaryUnreadable,
+        /// The pack binary is corrupt or fails its structural checks.
         Corrupt,
+        /// The binary kind does not match the terrain kind requested by the spec.
         KindMismatch,
+        /// The stored pack hash does not match the binary on disk.
         HashMismatch,
+        /// The pack uses a format or feature this host does not support.
         Unsupported,
+        /// The spec parameters do not match the pack configuration.
         Params,
+        /// A value violates a constraint declared by the pack.
         Constraint,
+        /// The requested dimension height is outside the pack limits.
         Height,
+        /// The stored dimension metadata does not match the pack.
         StoredMismatch,
+        /// The dimension spec is invalid for this pack.
         Spec,
+        /// The host does not provide the required pack operation.
         Host,
         /// A code this SDK does not know; the host is newer than the mirror.
         Other(i32),
@@ -395,6 +435,8 @@ pub enum PackStatus {
 ```rust
 pub fn from_code(code: i32) -> PackStatus
 ```
+
+转换宿主结果码，未知值保存在 `PackStatus::Other` 中。
 
 - 参数：
     - code : `i32`
@@ -443,7 +485,9 @@ fn fill(
 
 ```rust
 pub struct ExistingDimension {
+    /// Registered dimension name.
     pub name: String,
+    /// Numeric dimension identifier assigned by the host.
     pub dim: i32,
     /// The raw generation parameters, interpreted by the caller.
     pub snbt: String,
@@ -458,7 +502,9 @@ pub struct ExistingDimension {
 
 ```rust
 pub struct PackError {
+    /// Classified reason for the refusal.
     pub status: PackStatus,
+    /// Human-readable diagnostic lines returned by the host, when available.
     pub problems: Vec<String>,
 }
 ```
@@ -471,9 +517,11 @@ pub struct PackError {
 
 ```rust
 pub struct Terrain {
+    /// Deterministic, thread-safe chunk generator retained by the host after registration.
     pub source: Box<dyn ChunkSource>,
     /// Entry 0 must be `minecraft:air`: the host reads it as "nothing was written here".
     pub materials: Vec<String>,
+    /// Biome palette; callback indices refer to this vector.
     pub biomes: Vec<String>,
 }
 ```

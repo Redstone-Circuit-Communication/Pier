@@ -1,4 +1,4 @@
-# levilamina::event
+# levilamina::plugin::event
 
 Events: subscribing, reading a payload, editing it, cancelling.
 
@@ -17,7 +17,7 @@ decision fails closed instead of continuing with an invented 0.
 
 ## Functions {#functions}
 
-### `event::subscribe` {#fn.subscribe}
+### `plugin::event::subscribe` {#fn.subscribe}
 
 ```rust
 pub fn subscribe(
@@ -46,7 +46,7 @@ let l = event::subscribe(names::PLAYER_CHAT, |ev| {
 - Return type: `Result<Listener>`
 - Slots: [`subscribe_event`](../cpp/events.md#subscribe_event)
 
-### `event::subscribe_with` {#fn.subscribe_with}
+### `plugin::event::subscribe_with` {#fn.subscribe_with}
 
 ```rust
 pub fn subscribe_with(
@@ -65,7 +65,7 @@ Subscribes with a priority.
 - Return type: `Result<Listener>`
 - Slots: [`subscribe_event`](../cpp/events.md#subscribe_event)
 
-### `event::list` {#fn.list}
+### `plugin::event::list` {#fn.list}
 
 ```rust
 pub fn list() -> Vec<String>
@@ -78,7 +78,19 @@ Reading it beats guessing when an event name is misspelled.
 - Return type: `Vec<String>`
 - Slots: [`list_events`](../cpp/events.md#list_events)
 
-### `event::exists` {#fn.exists}
+### `plugin::event::try_list` {#fn.try_list}
+
+```rust
+pub fn try_list() -> Result<Vec<String>>
+```
+
+Lists registered IDs, or returns an error if the host lacks the enumeration slot.
+Multiple emitters may register the same ID.
+
+- Return type: `Result<Vec<String>>`
+- Slots: [`list_events`](../cpp/events.md#list_events)
+
+### `plugin::event::exists` {#fn.exists}
 
 ```rust
 pub fn exists(id: &str) -> bool
@@ -166,6 +178,8 @@ Reads a string by path. A missing key and a type mismatch both name the key.
 pub fn i64_at(&mut self, path: &str) -> Result<i64>
 ```
 
+Reads an integer payload field, returning an error when it is absent or has another type.
+
 - Parameters:
     - path : `&str`
 - Return type: `Result<i64>`
@@ -175,6 +189,8 @@ pub fn i64_at(&mut self, path: &str) -> Result<i64>
 ```rust
 pub fn i32_at(&mut self, path: &str) -> Result<i32>
 ```
+
+Reads an integer payload field and checks that it fits in `i32`.
 
 - Parameters:
     - path : `&str`
@@ -186,6 +202,8 @@ pub fn i32_at(&mut self, path: &str) -> Result<i32>
 pub fn f64_at(&mut self, path: &str) -> Result<f64>
 ```
 
+Reads a numeric payload field as `f64`.
+
 - Parameters:
     - path : `&str`
 - Return type: `Result<f64>`
@@ -195,6 +213,8 @@ pub fn f64_at(&mut self, path: &str) -> Result<f64>
 ```rust
 pub fn bool_at(&mut self, path: &str) -> Result<bool>
 ```
+
+Reads a boolean payload field, preserving missing and wrong-type errors.
 
 - Parameters:
     - path : `&str`
@@ -218,6 +238,8 @@ where not reading it does not matter.
 ```rust
 pub fn opt_i64(&mut self, path: &str) -> Option<i64>
 ```
+
+Reads an optional integer payload field; missing and invalid values both return `None`.
 
 - Parameters:
     - path : `&str`
@@ -286,8 +308,9 @@ have to know the differences themselves.
 pub fn pos(&mut self) -> Result<(i32, i32, i32)>
 ```
 
-The block or position coordinates in an event, as the three flat fields `x`, `y` and
-`z`, which is the shape of a synthetic event.
+Reads integer block coordinates from `x`, `y`, `z`, `pos`, or the interaction target `blockPos`.
+Flat fields take precedence when present. A partial position, a non-integer coordinate,
+or a value outside the `i32` range returns an error.
 
 - Return type: `Result<(i32, i32, i32)>`
 
@@ -297,7 +320,8 @@ The block or position coordinates in an event, as the three flat fields `x`, `y`
 pub fn pos_f64(&mut self) -> Result<(f64, f64, f64)>
 ```
 
-As above but as floating point, for a player position and the like.
+Reads `x`, `y`, `z`, `pos`, or the interaction target `blockPos` as `f64`.
+Flat fields take precedence when present. Missing or non-numeric coordinates return an error.
 
 - Return type: `Result<(f64, f64, f64)>`
 
@@ -367,6 +391,17 @@ that it undoes only a cancel written by this callback itself: a cancel another m
 at an earlier priority cannot be undone, and the host bus does not allow a veto to be
 turned back into an approval either.
 
+### `Event::choose_action` {#Event.choose_action}
+
+```rust
+pub fn choose_action(&mut self, action: &str)
+```
+
+Selects one action supported by this engine decision event. The first nonempty action in listener priority order wins.
+
+- Parameters:
+    - action : `&str`
+
 ### `Event::set` {#Event.set}
 
 ```rust
@@ -396,6 +431,64 @@ This is the one path that copies the whole payload; [`Event::set`](event.md#Even
 
 - Parameters:
     - f : `impl FnOnce(&mut NbtValue)`
+
+### `Event::used_stack` {#Event.used_stack}
+
+```rust
+pub fn used_stack(&mut self) -> Result<ItemStack>
+```
+
+Reads the actual stack and its custom data from [`names::PLAYER_USE_ITEM`](event-names.md#PLAYER_USE_ITEM),
+[`names::PLAYER_INTERACT_BLOCK`](event-names.md#PLAYER_INTERACT_BLOCK), or [`names::PLAYER_ITEM_USE_START`](event-names.md#PLAYER_ITEM_USE_START).
+
+- Return type: `Result<ItemStack>`
+
+### `Event::interaction_block` {#Event.interaction_block}
+
+```rust
+pub fn interaction_block(&mut self) -> Result<Option<InteractionBlock>>
+```
+
+Reads the target of [`names::PLAYER_INTERACT_BLOCK`](event-names.md#PLAYER_INTERACT_BLOCK). `None` means the engine supplied no block.
+
+- Return type: `Result<Option<InteractionBlock>>`
+
+### `Event::spawned_mob` {#Event.spawned_mob}
+
+```rust
+pub fn spawned_mob(&mut self) -> Result<Option<Entity>>
+```
+
+Returns the entity created by [`names::SPAWNED_MOB`](event-names.md#SPAWNED_MOB). A failed spawn produces `Ok(None)`.
+
+- Return type: `Result<Option<Entity>>`
+
+### `Event::replace_used_stack` {#Event.replace_used_stack}
+
+```rust
+pub fn replace_used_stack(&mut self, item: &ItemStack) -> Result<()>
+```
+
+Replaces the stack returned from [`names::PLAYER_ITEM_USE_FINISH`](event-names.md#PLAYER_ITEM_USE_FINISH). The host writes to the
+engine's item argument; it does not use the selected slot as temporary storage.
+The caller supplies a nonempty stack and accounts for any source inventory change.
+
+- Parameters:
+    - item : `&ItemStack`
+- Return type: `Result<()>`
+
+### `Event::set_loaded_movement` {#Event.set_loaded_movement}
+
+```rust
+pub fn set_loaded_movement(&mut self, movement: LoadedMovement) -> Result<()>
+```
+
+Restores movement on the player being loaded without looking up a not-yet-online player.
+Only accepted on [`names::PLAYER_LOADED`](event-names.md#PLAYER_LOADED). Speeds and time scale must be finite and nonnegative.
+
+- Parameters:
+    - movement : `LoadedMovement`
+- Return type: `Result<()>`
 
 ## `Wiring` {#Wiring}
 
@@ -427,6 +520,8 @@ let wiring = Wiring::new("plots")
 ```rust
 pub fn new(owner: impl Into<String>) -> Wiring
 ```
+
+Creates an event wiring group owned by the named mod.
 
 - Parameters:
     - owner : `impl Into<String>`
@@ -529,8 +624,11 @@ Switches everything to no automatic unsubscription, living until the mod unloads
 
 ```rust
 pub struct PlayerIdentity {
+    /// Player display name at the time of the event.
     pub name: String,
+    /// Xbox user identifier, when available.
     pub xuid: String,
+    /// Engine UUID identifying the player.
     pub uuid: String,
 }
 ```
@@ -550,17 +648,17 @@ The three fields each have their own use and must not be mixed:
 ### `PlayerIdentity::selector` {#PlayerIdentity.selector}
 
 ```rust
-pub fn selector(&self) -> crate::sel::PlayerSel
+pub fn selector(&self) -> crate::game::selector::PlayerSel
 ```
 
 Returns a selector usable for calling the API.
 
 The xuid comes first, since it cannot be forged. An empty xuid, in offline mode, falls
 back to the uuid and then to the name. On a fall back to `Name`,
-[`PlayerSel::is_stable`](player.md#PlayerSel.is_stable) is false, which a permission or economy decision should treat
+[`crate::game::selector::PlayerSel::is_stable`](player.md#PlayerSel.is_stable) is false, which a permission or economy decision should treat
 with care, since a name goes through the display-name fallback; see the `sel` module.
 
-- Return type: `crate::sel::PlayerSel`
+- Return type: `crate::game::selector::PlayerSel`
 
 ### `PlayerIdentity::is_identified` {#PlayerIdentity.is_identified}
 
@@ -612,11 +710,16 @@ process ends.
 
 ```rust
 pub enum Priority {
+        /// Runs before listeners at lower priorities.
         Highest = 0,
+        /// Runs after `Highest` and before `Normal` listeners.
         High = 1,
         #[default]
+        /// Default listener priority.
         Normal = 2,
+        /// Runs after `Normal` listeners.
         Low = 3,
+        /// Runs after listeners at all higher priorities.
         Lowest = 4,
 }
 ```
@@ -624,6 +727,45 @@ pub enum Priority {
 Dispatch priority. A lower value runs first, aligned with 0..4 in the ABI.
 
 - Implements: `Debug`, `Clone`, `Copy`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Default`
+
+## `LoadedMovement` {#LoadedMovement}
+
+```rust
+pub struct LoadedMovement {
+    /// Whether the player starts flying.
+    pub flying: Option<bool>,
+    /// Whether the player can move through blocks.
+    pub no_clip: Option<bool>,
+    /// Horizontal flight speed in Bedrock ability units.
+    pub fly_speed: Option<f32>,
+    /// Vertical flight speed in Bedrock ability units.
+    pub vertical_fly_speed: Option<f32>,
+    /// Client simulation scale to send to this player, without changing the server clock.
+    pub time_scale: Option<f32>,
+}
+```
+
+Movement settings restored before the player's initial ability synchronization.
+Each `None` leaves that field unchanged. Listeners claim individual fields in priority order.
+
+- Implements: `Debug`, `Clone`, `Copy`, `PartialEq`, `Default`
+
+## `InteractionBlock` {#InteractionBlock}
+
+```rust
+pub struct InteractionBlock {
+    /// Namespaced block type identifier.
+    pub type_name: String,
+    /// Display name built by the engine for this permutation.
+    pub display_name: String,
+    /// Legacy variant of the interacted block.
+    pub variant: i32,
+}
+```
+
+The block argument captured when this listener receives a player interaction.
+
+- Implements: `Debug`, `Clone`, `PartialEq`, `Eq`
 
 ## `EventRef` {#EventRef}
 

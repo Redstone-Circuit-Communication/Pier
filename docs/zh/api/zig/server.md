@@ -8,7 +8,7 @@
 pub fn srvBdsVersion(allocator: std.mem.Allocator) core.Error![]u8
 ```
 
-`PIER_SRV_BDS_VERSION`：取自 `Common::getGameVersionString`
+`PIER_SRV_BDS_VERSION`：正在运行的游戏版本字符串。
 
 - 参数：
     - allocator : `std.mem.Allocator`
@@ -21,7 +21,7 @@ pub fn srvBdsVersion(allocator: std.mem.Allocator) core.Error![]u8
 pub fn srvProtocolVersion(allocator: std.mem.Allocator) core.Error![]u8
 ```
 
-`PIER_SRV_PROTOCOL_VERSION`：`LevelData::mNetworkVersion`：最后一次写这个存档时用的协议版本。它说明存档有多旧，和服务器现在使用的协议无关。
+`PIER_SRV_PROTOCOL_VERSION`：正在运行的宿主所用的网络协议号。
 
 - 参数：
     - allocator : `std.mem.Allocator`
@@ -34,7 +34,7 @@ pub fn srvProtocolVersion(allocator: std.mem.Allocator) core.Error![]u8
 pub fn srvLevelProtocolVersion(allocator: std.mem.Allocator) core.Error![]u8
 ```
 
-`PIER_SRV_LEVEL_PROTOCOL_VERSION`：正在运行的构建的版本号 `"major.minor.patch"`，取自 `CurrentGameSemVersion`。模组可以据此自带一张版本到协议的对照表，不必等 Pier 发新版。
+`PIER_SRV_LEVEL_PROTOCOL_VERSION`：上次写入存档的网络协议号。
 
 - 参数：
     - allocator : `std.mem.Allocator`
@@ -47,7 +47,7 @@ pub fn srvLevelProtocolVersion(allocator: std.mem.Allocator) core.Error![]u8
 pub fn srvGameSemVersion(allocator: std.mem.Allocator) core.Error![]u8
 ```
 
-`PIER_SRV_GAME_SEM_VERSION`：`PIER_SRV_GAME_SEM_VERSION`
+`PIER_SRV_GAME_SEM_VERSION`：正在运行的游戏版本，格式为 `major.minor.patch`。
 
 - 参数：
     - allocator : `std.mem.Allocator`
@@ -113,6 +113,19 @@ pub fn srvEducationFeatures(allocator: std.mem.Allocator) core.Error![]u8
 ```
 
 `PIER_SRV_EDUCATION_FEATURES`：`LevelData::mEducationFeaturesEnabled`，"1" 或 "0"
+
+- 参数：
+    - allocator : `std.mem.Allocator`
+- 返回值类型：`core.Error![]u8`
+- 对应槽位：[`server_info_str`](../cpp/server.md#server_info_str)
+
+### `props.srvCurrentServerTick` {#props.srvCurrentServerTick}
+
+```zig
+pub fn srvCurrentServerTick(allocator: std.mem.Allocator) core.Error![]u8
+```
+
+`PIER_SRV_CURRENT_SERVER_TICK`：权威世界的 Level::getCurrentServerTick 返回的十进制刻编号。
 
 - 参数：
     - allocator : `std.mem.Allocator`

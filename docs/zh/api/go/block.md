@@ -327,9 +327,7 @@ func (b BlockAt) IsContainer() (bool, error)
 func (b BlockAt) IsDoor() (bool, error)
 ```
 
-读取 `PIER_BPROP_IS_DOOR`：从 BDS 1.26.40 起不再支持：`BlockType::isDoorBlock` 已被移除
-
-在当前所有的引擎版本上，宿主读这一项都没有结果：从 BDS 1.26.40 起不再支持：`BlockType::isDoorBlock` 已被移除
+读取 `PIER_BPROP_IS_DOOR`：读取 `BlockProperty::Door` 方块属性。
 
 - 返回值类型：`(bool, error)`
 - 对应槽位：[`block_get_num`](../cpp/block.md#block_get_num)
@@ -373,9 +371,7 @@ func (b BlockAt) IsSlab() (bool, error)
 func (b BlockAt) IsStair() (bool, error)
 ```
 
-读取 `PIER_BPROP_IS_STAIR`：从 BDS 1.26.40 起不再支持：`BlockType::isStairBlock` 已被移除
-
-在当前所有的引擎版本上，宿主读这一项都没有结果：从 BDS 1.26.40 起不再支持：`BlockType::isStairBlock` 已被移除
+读取 `PIER_BPROP_IS_STAIR`：读取 `BlockProperty::Stair` 方块属性。
 
 - 返回值类型：`(bool, error)`
 - 对应槽位：[`block_get_num`](../cpp/block.md#block_get_num)
@@ -567,6 +563,50 @@ func (b BlockAt) MapColor() (float64, error)
 - 返回值类型：`(float64, error)`
 - 对应槽位：[`block_get_num`](../cpp/block.md#block_get_num)
 
+### `BlockAt.SupportsTop` {#BlockAt.SupportsTop}
+
+```go
+func (b BlockAt) SupportsTop() (float64, error)
+```
+
+读取 `PIER_BPROP_SUPPORTS_TOP`：顶面能否满足任意类型的方块支撑要求。
+
+- 返回值类型：`(float64, error)`
+- 对应槽位：[`block_get_num`](../cpp/block.md#block_get_num)
+
+### `BlockAt.NetworkId` {#BlockAt.NetworkId}
+
+```go
+func (b BlockAt) NetworkId() (float64, error)
+```
+
+读取 `PIER_BPROP_NETWORK_ID`：当前方块状态组合的无符号网络 ID。
+
+- 返回值类型：`(float64, error)`
+- 对应槽位：[`block_get_num`](../cpp/block.md#block_get_num)
+
+### `BlockAt.RawBrightness` {#BlockAt.RawBrightness}
+
+```go
+func (b BlockAt) RawBrightness() (float64, error)
+```
+
+读取 `PIER_BPROP_RAW_BRIGHTNESS`：计入当前天空变暗效果后的方块位置亮度。
+
+- 返回值类型：`(float64, error)`
+- 对应槽位：[`block_get_num`](../cpp/block.md#block_get_num)
+
+### `BlockAt.HasComparatorSignal` {#BlockAt.HasComparatorSignal}
+
+```go
+func (b BlockAt) HasComparatorSignal() (bool, error)
+```
+
+读取 `PIER_BPROP_HAS_COMPARATOR_SIGNAL`：该方块是否向比较器提供输出。
+
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`block_get_num`](../cpp/block.md#block_get_num)
+
 ### `BlockAt.TypeName` {#BlockAt.TypeName}
 
 ```go
@@ -717,7 +757,7 @@ func (b BlockAt) PopResource(sarg string) (string, error)
 func (b BlockAt) AsItem(sarg string) (string, error)
 ```
 
-执行 `PIER_BACT_AS_ITEM`：输出物品 SNBT，调用 `Block::asItemInstance`
+执行 `PIER_BACT_AS_ITEM`：物品的 SNBT。sarg 设为 without_data 可省略方块实体数据。
 
 这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
 
@@ -754,11 +794,11 @@ type BlockInfo struct {
 | <span id="BPropExplosionResistance"></span>`BPropExplosionResistance` | `9` | 即 `PIER_BPROP_EXPLOSION_RESISTANCE`：取自 `Block::getExplosionResistance` |
 | <span id="BPropFriction"></span>`BPropFriction` | `10` | 即 `PIER_BPROP_FRICTION`：取自 `Block::getFriction` |
 | <span id="BPropIsContainer"></span>`BPropIsContainer` | `11` | 即 `PIER_BPROP_IS_CONTAINER`：取自 `Block::isContainerBlock` |
-| <span id="BPropIsDoor"></span>`BPropIsDoor` | `12` | **这个常量在当前的引擎版本上取不到值**：即 `PIER_BPROP_IS_DOOR`：从 BDS 1.26.40 起不再支持：`BlockType::isDoorBlock` 已被移除 |
+| <span id="BPropIsDoor"></span>`BPropIsDoor` | `12` | 即 `PIER_BPROP_IS_DOOR`：读取 `BlockProperty::Door` 方块属性。 |
 | <span id="BPropIsFence"></span>`BPropIsFence` | `13` | 即 `PIER_BPROP_IS_FENCE`：取自 `Block::isFenceBlock` |
 | <span id="BPropIsRail"></span>`BPropIsRail` | `14` | 即 `PIER_BPROP_IS_RAIL`：取自 `Block::isRailBlock` |
 | <span id="BPropIsSlab"></span>`BPropIsSlab` | `15` | 即 `PIER_BPROP_IS_SLAB`：取自 `Block::isSlabBlock` |
-| <span id="BPropIsStair"></span>`BPropIsStair` | `16` | **这个常量在当前的引擎版本上取不到值**：即 `PIER_BPROP_IS_STAIR`：从 BDS 1.26.40 起不再支持：`BlockType::isStairBlock` 已被移除 |
+| <span id="BPropIsStair"></span>`BPropIsStair` | `16` | 即 `PIER_BPROP_IS_STAIR`：读取 `BlockProperty::Stair` 方块属性。 |
 | <span id="BPropIsWall"></span>`BPropIsWall` | `17` | 即 `PIER_BPROP_IS_WALL`：取自 `Block::isWallBlock` |
 | <span id="BPropIsCrop"></span>`BPropIsCrop` | `18` | 即 `PIER_BPROP_IS_CROP`：取自 `Block::isCropBlock` |
 | <span id="BPropIsUnbreakable"></span>`BPropIsUnbreakable` | `19` | 即 `PIER_BPROP_IS_UNBREAKABLE`：取自 `Block::isUnbreakable` |
@@ -776,6 +816,10 @@ type BlockInfo struct {
 | <span id="BPropIsStem"></span>`BPropIsStem` | `31` | 即 `PIER_BPROP_IS_STEM`：`BlockType::isStemBlock` |
 | <span id="BPropCanInstatick"></span>`BPropCanInstatick` | `32` | 即 `PIER_BPROP_CAN_INSTATICK`：`BlockType::canInstatick` |
 | <span id="BPropMapColor"></span>`BPropMapColor` | `33` | 即 `PIER_BPROP_MAP_COLOR`：`BlockType::getMapColor`，0xRRGGBB 形式 |
+| <span id="BPropSupportsTop"></span>`BPropSupportsTop` | `34` | 即 `PIER_BPROP_SUPPORTS_TOP`：顶面能否满足任意类型的方块支撑要求。 |
+| <span id="BPropNetworkId"></span>`BPropNetworkId` | `35` | 即 `PIER_BPROP_NETWORK_ID`：当前方块状态组合的无符号网络 ID。 |
+| <span id="BPropRawBrightness"></span>`BPropRawBrightness` | `36` | 即 `PIER_BPROP_RAW_BRIGHTNESS`：计入当前天空变暗效果后的方块位置亮度。 |
+| <span id="BPropHasComparatorSignal"></span>`BPropHasComparatorSignal` | `37` | 即 `PIER_BPROP_HAS_COMPARATOR_SIGNAL`：该方块是否向比较器提供输出。 |
 
 ## `BStr*` {#BStr}
 
@@ -798,4 +842,4 @@ type BlockInfo struct {
 | <span id="BActHasTag"></span>`BActHasTag` | `0` | 即 `PIER_BACT_HAS_TAG`：`sarg` 为标签，输出 `"0"` 或 `"1"`，调用 `Block::hasTag` |
 | <span id="BActGetState"></span>`BActGetState` | `1` | 即 `PIER_BACT_GET_STATE`：`sarg` 为状态名，输出状态值的字符串，调用 `Block::getState` |
 | <span id="BActPopResource"></span>`BActPopResource` | `2` | 即 `PIER_BACT_POP_RESOURCE`：`sarg` 为物品 SNBT，在这个位置掉落该物品，调用 `Block::popResource` |
-| <span id="BActAsItem"></span>`BActAsItem` | `3` | 即 `PIER_BACT_AS_ITEM`：输出物品 SNBT，调用 `Block::asItemInstance` |
+| <span id="BActAsItem"></span>`BActAsItem` | `3` | 即 `PIER_BACT_AS_ITEM`：物品的 SNBT。sarg 设为 without_data 可省略方块实体数据。 |

@@ -522,7 +522,7 @@ pub fn isFrozen(self: Entity) core.Error!bool
 pub fn isInLove(self: Entity) core.Error!bool
 ```
 
-`PIER_APROP_IS_IN_LOVE`：(G) 从 BDS 1.26.40 起不再支持：`Actor::isInLove` 已被移除
+`PIER_APROP_IS_IN_LOVE`：(G) `Actor::isInLove`，返回实体是否处于繁殖状态。
 
 - 返回值类型：`core.Error!bool`
 - 对应槽位：[`actor_get_num`](../cpp/entity.md#actor_get_num)
@@ -659,6 +659,17 @@ pub fn canFly(self: Entity) core.Error!bool
 - 返回值类型：`core.Error!bool`
 - 对应槽位：[`actor_get_num`](../cpp/entity.md#actor_get_num)
 
+### `Entity.isSurfaceMob` {#Entity.isSurfaceMob}
+
+```zig
+pub fn isSurfaceMob(self: Entity) core.Error!bool
+```
+
+`PIER_APROP_IS_SURFACE_MOB`：刷怪器记录的地表分类。
+
+- 返回值类型：`core.Error!bool`
+- 对应槽位：[`actor_get_num`](../cpp/entity.md#actor_get_num)
+
 ### `Entity.typeName` {#Entity.typeName}
 
 ```zig
@@ -691,7 +702,7 @@ pub fn nameTag(self: Entity, allocator: std.mem.Allocator) core.Error![]u8
 pub fn scoreTag(self: Entity, allocator: std.mem.Allocator) core.Error![]u8
 ```
 
-`PIER_ASTR_SCORE_TAG`：取自 `Actor::getScoreTag`
+`PIER_ASTR_SCORE_TAG`：适用于具有同步 `Score` 字段的实体。
 
 - 参数：
     - allocator : `std.mem.Allocator`
@@ -1256,7 +1267,7 @@ pub fn applyImpulse(self: Entity, allocator: std.mem.Allocator, s_arg: []const u
 pub fn setScoreTag(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
 ```
 
-`PIER_AACT_SET_SCORE_TAG`：`sarg` 为文本，调用 `Actor::setScoreTag`
+`PIER_AACT_SET_SCORE_TAG`：`sarg` 是计分文本。实体没有 `Score` 字段时返回失败。
 
 这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
 

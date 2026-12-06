@@ -1,4 +1,4 @@
-# levilamina::container
+# levilamina::game::container
 
 Containers: the four on a player, plus the one at a coordinate in the world.
 
@@ -60,6 +60,8 @@ A block container at a coordinate in the world.
 ```rust
 pub fn kind(&self) -> ContainerKind
 ```
+
+Returns the kind of container represented by this handle.
 
 - Return type: `ContainerKind`
 
@@ -166,6 +168,11 @@ Takes `count` items out of one slot.
 pub fn clear(&self) -> Result<()>
 ```
 
+Removes every item from the container.
+
+For player-owned containers, call [`Container::refresh`](container.md#Container.refresh) after clearing so the client
+receives the updated contents.
+
 - Return type: `Result<()>`
 - Slots: [`container_clear`](../cpp/item.md#container_clear)
 
@@ -188,9 +195,13 @@ rule and not a choice of this layer.
 
 ```rust
 pub enum ContainerKind {
+        /// The player's main inventory.
         Inventory = 0,
+        /// The player's ender chest storage.
         EnderChest = 1,
+        /// The player's armor slots.
         Armor = 2,
+        /// The player's off-hand slot.
         OffHand = 3,
         /// A container at a coordinate in the world: a chest, a hopper, a furnace.
         Block = 4,
@@ -206,6 +217,8 @@ The kind of a container. The values align with `PierContainerRef::which`.
 ```rust
 pub fn as_i32(self) -> i32
 ```
+
+Returns the numeric discriminator used by the Pier ABI.
 
 - Return type: `i32`
 

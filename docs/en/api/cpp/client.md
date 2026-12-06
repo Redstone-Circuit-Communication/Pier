@@ -16,6 +16,10 @@
 
     option is addressed by the key options.txt stores it under, and its value travels in the text form options.txt holds. The engine declares no names for OptionID, so each call walks the ids the registry reports valid.
 
+    **Host information. Thread-safe.**
+
+    World snapshots. Server thread. A successful call sinks one UTF-8 JSON value. False indicates an unavailable world or chunk, invalid arguments, or a null sink. Chunk queries never load a chunk. The snapshot is independent of later world changes.
+
 ## Slots {#slots}
 
 ### `client_get_local_player` {#client_get_local_player}
@@ -34,7 +38,7 @@ Local player's name via `ll::service::getClientInstance()`-&gt;getLocalPlayer().
 - Section of abi.h: Capability group: client (client\_\*). All NULL on a server host.
 - Position in the table: slot 140, counting from 0
 - Callers in each binding:
-    - Rust: [`client::local_player_name`](../rust/client.md#fn.local_player_name)
+    - Rust: [`plugin::client::local_player_name`](../rust/client.md#fn.local_player_name)
     - Go: [`ClientLocalPlayerName`](../go/client.md#ClientLocalPlayerName), [`Raw.ClientGetLocalPlayer`](../go/raw.md#Raw.ClientGetLocalPlayer)
     - Zig: [`client.localPlayerName`](../zig/client.md#client.localPlayerName)
 
@@ -51,7 +55,7 @@ True when the client is inside a level (a world is loaded).
 - Section of abi.h: Capability group: client (client\_\*). All NULL on a server host.
 - Position in the table: slot 141, counting from 0
 - Callers in each binding:
-    - Rust: [`client::is_available`](../rust/client.md#fn.is_available), [`client::is_in_level`](../rust/client.md#fn.is_in_level)
+    - Rust: [`plugin::client::is_available`](../rust/client.md#fn.is_available), [`plugin::client::is_in_level`](../rust/client.md#fn.is_in_level)
     - Go: [`ClientIsInLevel`](../go/client.md#ClientIsInLevel), [`Raw.ClientIsInLevel`](../go/raw.md#Raw.ClientIsInLevel)
     - Zig: [`client.isInLevel`](../zig/client.md#client.isInLevel)
 
@@ -71,7 +75,7 @@ Current screen name through `IClientInstance::getScreenName`, such as "`hud_scre
 - Section of abi.h: Capability group: client (client\_\*). All NULL on a server host.
 - Position in the table: slot 142, counting from 0
 - Callers in each binding:
-    - Rust: [`client::screen_name`](../rust/client.md#fn.screen_name)
+    - Rust: [`plugin::client::screen_name`](../rust/client.md#fn.screen_name)
     - Go: [`Raw.ClientGetScreenName`](../go/raw.md#Raw.ClientGetScreenName)
 
 ### `client_register_key` {#client_register_key}
@@ -105,7 +109,7 @@ Register a key binding via `ll::input::KeyRegistry::getOrCreateKey`. Returns NUL
 - Section of abi.h: Capability group: client (client\_\*). All NULL on a server host.
 - Position in the table: slot 143, counting from 0
 - Callers in each binding:
-    - Rust: [`client::register_key`](../rust/client.md#fn.register_key)
+    - Rust: [`plugin::client::register_key`](../rust/client.md#fn.register_key)
     - Go: [`RegisterKey`](../go/client.md#RegisterKey)
     - Zig: [`client.registerKey`](../zig/client.md#client.registerKey)
 
@@ -164,7 +168,7 @@ Reads one PIER\_CPROP\_\* value into \*out. Returns false, leaving \*out alone, 
 - Section of abi.h: Client capability group, continued. NULL on a server host, like client\_\* above;
 - Position in the table: slot 202, counting from 0
 - Callers in each binding:
-    - Rust: [`client::property`](../rust/client.md#fn.property), [`client::local_position`](../rust/client.md#fn.local_position), [`client::local_rotation`](../rust/client.md#fn.local_rotation), [`client::local_dimension`](../rust/client.md#fn.local_dimension), [`client::gui_scale`](../rust/client.md#fn.gui_scale), [`client::server_ping_ms`](../rust/client.md#fn.server_ping_ms) and more, 80 in all
+    - Rust: [`plugin::client::property`](../rust/client.md#fn.property), [`plugin::client::local_position`](../rust/client.md#fn.local_position), [`plugin::client::local_rotation`](../rust/client.md#fn.local_rotation), [`plugin::client::local_dimension`](../rust/client.md#fn.local_dimension), [`plugin::client::gui_scale`](../rust/client.md#fn.gui_scale), [`plugin::client::server_ping_ms`](../rust/client.md#fn.server_ping_ms) and more, 80 in all
     - Go: [`ClientPosX`](../go/client.md#ClientPosX), [`ClientPosY`](../go/client.md#ClientPosY), [`ClientPosZ`](../go/client.md#ClientPosZ), [`ClientPitch`](../go/client.md#ClientPitch), [`ClientYaw`](../go/client.md#ClientYaw), [`ClientDimension`](../go/client.md#ClientDimension) and more, 70 in all
     - Zig: [`client.property`](../zig/client.md#client.property), [`client.localPosition`](../zig/client.md#client.localPosition), [`client.localRotation`](../zig/client.md#client.localRotation), [`client.localDimension`](../zig/client.md#client.localDimension), [`client.guiScale`](../zig/client.md#client.guiScale), [`client.serverPingMs`](../zig/client.md#client.serverPingMs) and more, 67 in all
 
@@ -185,7 +189,7 @@ Reads one PIER\_CSTR\_\* value through `sink`, called once. Returns false, sinki
 - Section of abi.h: Client capability group, continued. NULL on a server host, like client\_\* above;
 - Position in the table: slot 203, counting from 0
 - Callers in each binding:
-    - Rust: [`client::top_screen_name`](../rust/client.md#fn.top_screen_name), [`Client::screen_name`](../rust/client.md#Client.screen_name), [`Client::top_screen_name`](../rust/client.md#Client.top_screen_name), [`Client::platform_id`](../rust/client.md#Client.platform_id), [`Client::platform_online_id`](../rust/client.md#Client.platform_online_id), [`Client::local_xuid`](../rust/client.md#Client.local_xuid) and more, 9 in all
+    - Rust: [`plugin::client::top_screen_name`](../rust/client.md#fn.top_screen_name), [`Client::screen_name`](../rust/client.md#Client.screen_name), [`Client::top_screen_name`](../rust/client.md#Client.top_screen_name), [`Client::platform_id`](../rust/client.md#Client.platform_id), [`Client::platform_online_id`](../rust/client.md#Client.platform_online_id), [`Client::local_xuid`](../rust/client.md#Client.local_xuid) and more, 9 in all
     - Go: [`ClientScreenName`](../go/client.md#ClientScreenName), [`ClientTopScreenName`](../go/client.md#ClientTopScreenName), [`ClientPlatformId`](../go/client.md#ClientPlatformId), [`ClientPlatformOnlineId`](../go/client.md#ClientPlatformOnlineId), [`ClientLocalXuid`](../go/client.md#ClientLocalXuid), [`ClientLocalUuid`](../go/client.md#ClientLocalUuid) and more, 9 in all
     - Zig: [`client.topScreenName`](../zig/client.md#client.topScreenName), [`client.platformId`](../zig/client.md#client.platformId), [`client.platformOnlineId`](../zig/client.md#client.platformOnlineId), [`client.localXuid`](../zig/client.md#client.localXuid), [`client.localUuid`](../zig/client.md#client.localUuid), [`client.localNameTag`](../zig/client.md#client.localNameTag) and more, 7 in all
 
@@ -208,8 +212,8 @@ Performs one PIER\_CACT\_\* verb on this client. Returns false for an unknown ve
 - Section of abi.h: Client capability group, continued. NULL on a server host, like client\_\* above;
 - Position in the table: slot 204, counting from 0
 - Callers in each binding:
-    - Rust: [`client::show_message`](../rust/client.md#fn.show_message), [`client::set_title`](../rust/client.md#fn.set_title), [`client::set_subtitle`](../rust/client.md#fn.set_subtitle), [`client::set_action_bar`](../rust/client.md#fn.set_action_bar), [`client::show_tip`](../rust/client.md#fn.show_tip), [`client::play_ui_sound`](../rust/client.md#fn.play_ui_sound) and more, 25 in all
-    - Go: [`ClientShowMessage`](../go/client.md#ClientShowMessage), [`ClientSetTitle`](../go/client.md#ClientSetTitle), [`ClientSetSubtitle`](../go/client.md#ClientSetSubtitle), [`ClientSetActionBar`](../go/client.md#ClientSetActionBar), [`ClientShowTip`](../go/client.md#ClientShowTip), [`ClientPlayUiSound`](../go/client.md#ClientPlayUiSound) and more, 26 in all
+    - Rust: [`plugin::client::send_command`](../rust/client.md#fn.send_command), [`plugin::client::show_message`](../rust/client.md#fn.show_message), [`plugin::client::set_title`](../rust/client.md#fn.set_title), [`plugin::client::set_subtitle`](../rust/client.md#fn.set_subtitle), [`plugin::client::set_action_bar`](../rust/client.md#fn.set_action_bar), [`plugin::client::show_tip`](../rust/client.md#fn.show_tip) and more, 26 in all
+    - Go: [`ClientShowMessage`](../go/client.md#ClientShowMessage), [`ClientSetTitle`](../go/client.md#ClientSetTitle), [`ClientSetSubtitle`](../go/client.md#ClientSetSubtitle), [`ClientSetActionBar`](../go/client.md#ClientSetActionBar), [`ClientShowTip`](../go/client.md#ClientShowTip), [`ClientPlayUiSound`](../go/client.md#ClientPlayUiSound) and more, 27 in all
     - Zig: [`client.showMessage`](../zig/client.md#client.showMessage), [`client.setTitle`](../zig/client.md#client.setTitle), [`client.setSubtitle`](../zig/client.md#client.setSubtitle), [`client.setActionBar`](../zig/client.md#client.setActionBar), [`client.showTip`](../zig/client.md#client.showTip), [`client.playUiSound`](../zig/client.md#client.playUiSound) and more, 25 in all
 
 ### `client_list_keys` {#client_list_keys}
@@ -228,7 +232,7 @@ Feeds the name of every binding `ll::input::KeyRegistry` holds to `sink`, one ca
 - Section of abi.h: Client capability group, continued. NULL on a server host, like client\_\* above;
 - Position in the table: slot 205, counting from 0
 - Callers in each binding:
-    - Rust: [`client::registered_keys`](../rust/client.md#fn.registered_keys), [`client::has_key`](../rust/client.md#fn.has_key)
+    - Rust: [`plugin::client::registered_keys`](../rust/client.md#fn.registered_keys), [`plugin::client::has_key`](../rust/client.md#fn.has_key)
     - Go: [`Raw.ClientListKeys`](../go/raw.md#Raw.ClientListKeys)
     - Zig: [`client.registeredKeys`](../zig/client.md#client.registeredKeys)
 
@@ -248,7 +252,7 @@ Feeds every option to `sink`, one (key, value) pair each, as `Option::save` writ
 - Section of abi.h: Client capability group, options. NULL on a server host. Client thread only. An
 - Position in the table: slot 217, counting from 0
 - Callers in each binding:
-    - Rust: [`client::options`](../rust/client.md#fn.options)
+    - Rust: [`plugin::client::options`](../rust/client.md#fn.options)
     - Go: [`ClientOptions`](../go/client.md#ClientOptions)
     - Zig: [`client.options`](../zig/client.md#client.options)
 
@@ -269,7 +273,7 @@ Reads one option by its options.txt key through `sink`, called once. Returns fal
 - Section of abi.h: Client capability group, options. NULL on a server host. Client thread only. An
 - Position in the table: slot 218, counting from 0
 - Callers in each binding:
-    - Rust: [`client::option`](../rust/client.md#fn.option)
+    - Rust: [`plugin::client::option`](../rust/client.md#fn.option)
     - Go: [`Raw.ClientOptionGet`](../go/raw.md#Raw.ClientOptionGet)
     - Zig: [`client.option`](../zig/client.md#client.option)
 
@@ -289,9 +293,127 @@ Writes the option that stores `key`, passing `value` to `Option::load`, the pars
 - Section of abi.h: Client capability group, options. NULL on a server host. Client thread only. An
 - Position in the table: slot 219, counting from 0
 - Callers in each binding:
-    - Rust: [`client::set_option`](../rust/client.md#fn.set_option)
+    - Rust: [`plugin::client::set_option`](../rust/client.md#fn.set_option)
     - Go: [`Raw.ClientOptionSet`](../go/raw.md#Raw.ClientOptionSet)
     - Zig: [`client.setOption`](../zig/client.md#client.setOption)
+
+### `client_register_command` {#client_register_command}
+
+```c
+bool (*client_register_command)(
+    PierModHandle mod,
+    PierStr name,
+    PierStr description,
+    int32_t permission,
+    PierCommandCb cb,
+    void* user
+);
+```
+
+Uses the local client registry with the arguments and return value of `register_command`. Client thread.
+
+- Call: `api->client_register_command(mod, name, description, permission, cb, user)`
+- Parameters:
+    - mod : `PierModHandle`
+    - name : `PierStr`
+    - description : `PierStr`
+    - permission : `int32_t`
+    - cb : `PierCommandCb`
+    - user : `void*`
+- Return type: `bool`
+- Section of abi.h: Host information. Thread-safe.
+- Position in the table: slot 261, counting from 0
+- Callers in each binding:
+    - Rust: [`plugin::command::register`](../rust/command.md#fn.register), [`plugin::command::client_register`](../rust/command.md#fn.client_register)
+
+### `client_register_command_ex` {#client_register_command_ex}
+
+```c
+bool (*client_register_command_ex)(
+    PierModHandle mod,
+    PierStr name,
+    PierStr description,
+    int32_t permission,
+    PierStr overloads_snbt,
+    PierCommandCb cb,
+    void* user
+);
+```
+
+Uses the local client registry with the arguments and return value of `register_command_ex`. Client thread.
+
+- Call: `api->client_register_command_ex(mod, name, description, permission, overloads_snbt, cb, user)`
+- Parameters:
+    - mod : `PierModHandle`
+    - name : `PierStr`
+    - description : `PierStr`
+    - permission : `int32_t`
+    - overloads_snbt : `PierStr`
+    - cb : `PierCommandCb`
+    - user : `void*`
+- Return type: `bool`
+- Section of abi.h: Host information. Thread-safe.
+- Position in the table: slot 262, counting from 0
+- Callers in each binding:
+    - Rust: [`CommandBuilder::register`](../rust/command.md#CommandBuilder.register)
+
+### `client_register_command_enum` {#client_register_command_enum}
+
+```c
+bool (*client_register_command_enum)(PierStr name, PierStr values_snbt);
+```
+
+Uses the local client registry with the arguments and return value of `register_command_enum`. Client thread.
+
+- Call: `api->client_register_command_enum(name, values_snbt)`
+- Parameters:
+    - name : `PierStr`
+    - values_snbt : `PierStr`
+- Return type: `bool`
+- Section of abi.h: Host information. Thread-safe.
+- Position in the table: slot 263, counting from 0
+- Callers in each binding:
+    - Rust: [`plugin::command::register_enum`](../rust/command.md#fn.register_enum), [`plugin::command::client_register_enum`](../rust/command.md#fn.client_register_enum)
+    - Go: [`Raw.ClientRegisterCommandEnum`](../go/raw.md#Raw.ClientRegisterCommandEnum)
+
+### `client_register_command_soft_enum` {#client_register_command_soft_enum}
+
+```c
+bool (*client_register_command_soft_enum)(PierStr name, PierStr values_snbt);
+```
+
+Uses the local client registry with the arguments and return value of `register_command_soft_enum`. Client thread.
+
+- Call: `api->client_register_command_soft_enum(name, values_snbt)`
+- Parameters:
+    - name : `PierStr`
+    - values_snbt : `PierStr`
+- Return type: `bool`
+- Section of abi.h: Host information. Thread-safe.
+- Position in the table: slot 264, counting from 0
+- Callers in each binding:
+    - Rust: [`plugin::command::register_soft_enum`](../rust/command.md#fn.register_soft_enum), [`plugin::command::client_register_soft_enum`](../rust/command.md#fn.client_register_soft_enum)
+    - Go: [`Raw.ClientRegisterCommandSoftEnum`](../go/raw.md#Raw.ClientRegisterCommandSoftEnum)
+
+### `client_update_command_soft_enum` {#client_update_command_soft_enum}
+
+```c
+bool (*client_update_command_soft_enum)(PierStr name, int32_t op, PierStr values_snbt);
+```
+
+Uses the local client registry with the arguments and return value of `update_command_soft_enum`. Client thread.
+
+- Call: `api->client_update_command_soft_enum(name, op, values_snbt)`
+- Parameters:
+    - name : `PierStr`
+    - op : `int32_t`
+    - values_snbt : `PierStr`
+- Return type: `bool`
+- Section of abi.h: Host information. Thread-safe.
+- Position in the table: slot 265, counting from 0
+- Callers in each binding:
+    - Rust: [`plugin::command::update_soft_enum`](../rust/command.md#fn.update_soft_enum), [`plugin::command::client_update_soft_enum`](../rust/command.md#fn.client_update_soft_enum)
+    - Go: [`Raw.ClientUpdateCommandSoftEnum`](../go/raw.md#Raw.ClientUpdateCommandSoftEnum)
 
 ## Types {#types}
 
@@ -449,3 +571,4 @@ Callback for key press/release events. Runs on the client thread. user   — poi
 | <span id="PIER_CACT_OPEN_CONTENT_LOG_HISTORY"></span>`PIER_CACT_OPEN_CONTENT_LOG_HISTORY` | `22` | `IClientInstance::openContentLogHistory` |
 | <span id="PIER_CACT_SET_CLIPBOARD"></span>`PIER_CACT_SET_CLIPBOARD` | `23` | sarg: text, empty allowed. `AppPlatform::setClipboard` |
 | <span id="PIER_CACT_NAVIGATE_HOW_TO_PLAY"></span>`PIER_CACT_NAVIGATE_HOW_TO_PLAY` | `24` | sarg: the topic, empty allowed. `IClientInstance::navigateToHowToPlayScreen` |
+| <span id="PIER_CACT_SEND_COMMAND"></span>`PIER_CACT_SEND_COMMAND` | `25` | sarg: command requested by the local player. |

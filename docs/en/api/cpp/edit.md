@@ -10,6 +10,10 @@
 
     **Appended: bulk block reads and writes**
 
+    **Host information. Thread-safe.**
+
+    World snapshots. Server thread. A successful call sinks one UTF-8 JSON value. False indicates an unavailable world or chunk, invalid arguments, or a null sink. Chunk queries never load a chunk. The snapshot is independent of later world changes.
+
 ## Slots {#slots}
 
 ### `edit_set_block_nbt` {#edit_set_block_nbt}
@@ -95,7 +99,7 @@ bool (*edit_spawn_entity_nbt)(
     PierActorId* out);
 ```
 
-Spawn an entity from full NBT (the inverse of `actor_snapshot`). When `use_pos` is true, (x,y,z) overrides the Pos tag; the UniqueID is reassigned by the engine and returned via out. NULL on every current host: the engine helper that gives a loaded actor a fresh UniqueID is inlined, and reusing the snapshot's own id makes the engine treat two actors as one.
+Spawn an entity from full NBT (the inverse of `actor_snapshot`). When `use_pos` is true, (x,y,z) overrides the Pos tag; the UniqueID is reassigned by the engine and returned via out.
 
 - Call: `api->edit_spawn_entity_nbt(dim, snbt, use_pos, x, y, z, out)`
 - Parameters:
@@ -122,7 +126,7 @@ bool (*edit_trace_ray)(
     PierStrSink sink);
 ```
 
-Ray trace yielding the BLOCK coordinate and hit face: {type, block:\[x,y,z\], facing, pos:\[x,y,z\], entity}.
+Ray trace yielding the BLOCK coordinate and hit face: {type, block:\[x,y,z\], facing, pos:\[x,y,z\], entity}. Type is 0 for a block, 1 for an actor, 2 for an out-of-range actor, or 3 for a miss. On block hits, new hosts also supply `block_name`.
 
 - Call: `api->edit_trace_ray(id, max_dist, include_actors, include_blocks, ctx, sink)`
 - Parameters:
@@ -136,7 +140,7 @@ Ray trace yielding the BLOCK coordinate and hit face: {type, block:\[x,y,z\], fa
 - Section of abi.h: Bulk world editing, appended and struct\_size-gated.
 - Position in the table: slot 171, counting from 0
 - Callers in each binding:
-    - Rust: [`Entity::trace_ray_blocks`](../rust/entity.md#Entity.trace_ray_blocks)
+    - Rust: [`Entity::trace_ray`](../rust/entity.md#Entity.trace_ray), [`Entity::trace_ray_blocks`](../rust/entity.md#Entity.trace_ray_blocks)
     - Go: [`Entity.TraceRayBlocks`](../go/entity.md#Entity.TraceRayBlocks), [`Raw.EditTraceRay`](../go/raw.md#Raw.EditTraceRay)
     - Zig: [`Entity.traceRayBlocks`](../zig/entity.md#Entity.traceRayBlocks)
 
@@ -193,3 +197,26 @@ Writes many cells in one call. palette holds `palette_count` block specs, each r
     - Rust: [`World::set_blocks`](../rust/world.md#World.set_blocks)
     - Go: [`SetBlocks`](../go/edit.md#SetBlocks)
     - Zig: [`world.setBlocks`](../zig/world.md#world.setBlocks)
+
+### `replace_block_preserving_entity` {#replace_block_preserving_entity}
+
+```c
+bool (*replace_block_preserving_entity)(int32_t dim, int32_t x, int32_t y, int32_t z, PierStr block, int32_t flags);
+```
+
+Replaces the block at a loaded position and retains its compatible block actor. Refuses an incompatible replacement before changing the cell.
+
+- Call: `api->replace_block_preserving_entity(dim, x, y, z, block, flags)`
+- Parameters:
+    - dim : `int32_t`
+    - x : `int32_t`
+    - y : `int32_t`
+    - z : `int32_t`
+    - block : `PierStr`
+    - flags : `int32_t`
+- Return type: `bool`
+- Section of abi.h: Host information. Thread-safe.
+- Position in the table: slot 250, counting from 0
+- Callers in each binding:
+    - Rust: [`Block::replace_preserving_entity`](../rust/block.md#Block.replace_preserving_entity)
+    - Go: [`Raw.ReplaceBlockPreservingEntity`](../go/raw.md#Raw.ReplaceBlockPreservingEntity)

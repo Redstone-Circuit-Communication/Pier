@@ -10,6 +10,10 @@
 
     **追加：批量读写方块（`Appended: bulk block reads and writes`）**
 
+    **宿主信息。线程安全。（`Host information. Thread-safe.`）**
+
+    在服务器线程读取世界快照。成功时回调一次，返回一个 UTF-8 JSON 值；世界或区块不可用、参数无效或回调为空时返回假。区块查询不会触发加载，快照独立于后续世界变化。
+
 ## 槽位 {#slots}
 
 ### `edit_set_block_nbt` {#edit_set_block_nbt}
@@ -95,9 +99,7 @@ bool (*edit_spawn_entity_nbt)(
     PierActorId* out);
 ```
 
-用完整的 NBT 生成一个实体，是 `actor_snapshot` 的反向操作。`use_pos` 为 true 时，(x,y,z) 覆盖 `Pos` 标签；引擎会重新分配 UniqueID，并通过 `out` 返回。
-
-当前所有宿主上这个槽位都是 NULL：给读入的实体分配新 UniqueID 的那个引擎函数被内联掉了，而沿用快照里原来的 id 会让引擎把两个实体当成同一个。
+用完整 NBT 生成实体，与 `actor_snapshot` 配套使用。`use_pos` 为真时，`(x,y,z)` 覆盖 `Pos`。引擎为新实体分配唯一 ID，并通过 `out` 返回。
 
 - 调用形式：`api->edit_spawn_entity_nbt(dim, snbt, use_pos, x, y, z, out)`
 - 参数：
@@ -124,7 +126,7 @@ bool (*edit_trace_ray)(
     PierStrSink sink);
 ```
 
-射线检测，给出命中的**方块**坐标和命中的面：`{type, block:[x,y,z], facing, pos:[x,y,z], entity}`。
+返回命中方块格和面的射线检测：{type, block:[x,y,z], facing, pos:[x,y,z], entity}。type 为 0 表示方块，1 表示实体，2 表示实体超出范围，3 表示未命中。新宿主在命中方块时还会返回 block_name。
 
 - 调用形式：`api->edit_trace_ray(id, max_dist, include_actors, include_blocks, ctx, sink)`
 - 参数：
@@ -138,7 +140,7 @@ bool (*edit_trace_ray)(
 - 所在分节：批量编辑世界，追加的槽位，受 `struct_size` 约束（`Bulk world editing, appended and struct_size-gated.`）
 - 表内序号：第 171 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Entity::trace_ray_blocks`](../rust/entity.md#Entity.trace_ray_blocks)
+    - Rust：[`Entity::trace_ray`](../rust/entity.md#Entity.trace_ray)、[`Entity::trace_ray_blocks`](../rust/entity.md#Entity.trace_ray_blocks)
     - Go：[`Entity.TraceRayBlocks`](../go/entity.md#Entity.TraceRayBlocks)、[`Raw.EditTraceRay`](../go/raw.md#Raw.EditTraceRay)
     - Zig：[`Entity.traceRayBlocks`](../zig/entity.md#Entity.traceRayBlocks)
 
@@ -195,3 +197,26 @@ int64_t (*edit_set_blocks)(int32_t dimension, PierStr const* palette, uint32_t p
     - Rust：[`World::set_blocks`](../rust/world.md#World.set_blocks)
     - Go：[`SetBlocks`](../go/edit.md#SetBlocks)
     - Zig：[`world.setBlocks`](../zig/world.md#world.setBlocks)
+
+### `replace_block_preserving_entity` {#replace_block_preserving_entity}
+
+```c
+bool (*replace_block_preserving_entity)(int32_t dim, int32_t x, int32_t y, int32_t z, PierStr block, int32_t flags);
+```
+
+替换已加载位置的方块并保留兼容的方块实体。不兼容时会在修改原方块前拒绝操作。
+
+- 调用形式：`api->replace_block_preserving_entity(dim, x, y, z, block, flags)`
+- 参数：
+    - dim : `int32_t`
+    - x : `int32_t`
+    - y : `int32_t`
+    - z : `int32_t`
+    - block : `PierStr`
+    - flags : `int32_t`
+- 返回值类型：`bool`
+- 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
+- 表内序号：第 250 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Rust：[`Block::replace_preserving_entity`](../rust/block.md#Block.replace_preserving_entity)
+    - Go：[`Raw.ReplaceBlockPreservingEntity`](../go/raw.md#Raw.ReplaceBlockPreservingEntity)

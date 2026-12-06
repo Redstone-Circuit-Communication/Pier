@@ -45,7 +45,7 @@ bool (*md_is_available)(void);
 - 所在分节：能力组：自定义维度（`md_*`），宿主没有编入 pier-dimensions 时全部为 NULL（`Capability group: custom dimensions (md_*). All NULL when pier-dimensions`）
 - 表内序号：第 146 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`dimensions::is_available`](../rust/dimensions.md#fn.is_available)、[`dimensions::is_available`](../rust/dimensions.md#fn.is_available)
+    - Rust：[`game::dimensions::is_available`](../rust/dimensions.md#fn.is_available)、[`game::dimensions::is_available`](../rust/dimensions.md#fn.is_available)
     - Go：[`DimensionsAvailable`](../go/dimensions.md#DimensionsAvailable)、[`Raw.MdIsAvailable`](../go/raw.md#Raw.MdIsAvailable)
     - Zig：[`dimensions.isAvailable`](../zig/dimensions.md#dimensions.isAvailable)
 
@@ -71,7 +71,7 @@ void (*md_set_dimension_rule)(int32_t dimension, int32_t rule, bool allow);
 - 所在分节：能力组：自定义维度（`md_*`），宿主没有编入 pier-dimensions 时全部为 NULL（`Capability group: custom dimensions (md_*). All NULL when pier-dimensions`）
 - 表内序号：第 147 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`dimensions::set_rule`](../rust/dimensions.md#fn.set_rule)
+    - Rust：[`game::dimensions::set_rule`](../rust/dimensions.md#fn.set_rule)
     - Go：[`SetDimensionRule`](../go/dimensions.md#SetDimensionRule)、[`Raw.MdSetDimensionRule`](../go/raw.md#Raw.MdSetDimensionRule)
     - Zig：[`dimensions.setRule`](../zig/dimensions.md#dimensions.setRule)
 
@@ -92,7 +92,7 @@ bool (*md_get_dimension_rule)(int32_t dimension, int32_t rule, bool* outAllow);
 - 所在分节：能力组：自定义维度（`md_*`），宿主没有编入 pier-dimensions 时全部为 NULL（`Capability group: custom dimensions (md_*). All NULL when pier-dimensions`）
 - 表内序号：第 148 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`dimensions::rule`](../rust/dimensions.md#fn.rule)
+    - Rust：[`game::dimensions::rule`](../rust/dimensions.md#fn.rule)
     - Go：[`DimensionRule`](../go/dimensions.md#DimensionRule)、[`Raw.MdGetDimensionRule`](../go/raw.md#Raw.MdGetDimensionRule)
     - Zig：[`dimensions.rule`](../zig/dimensions.md#dimensions.rule)
 
@@ -110,7 +110,7 @@ void (*md_clear_dimension_rules)(int32_t dimension);
 - 所在分节：能力组：自定义维度（`md_*`），宿主没有编入 pier-dimensions 时全部为 NULL（`Capability group: custom dimensions (md_*). All NULL when pier-dimensions`）
 - 表内序号：第 149 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`dimensions::clear_rules`](../rust/dimensions.md#fn.clear_rules)
+    - Rust：[`game::dimensions::clear_rules`](../rust/dimensions.md#fn.clear_rules)
     - Go：[`ClearDimensionRules`](../go/dimensions.md#ClearDimensionRules)、[`Raw.MdClearDimensionRules`](../go/raw.md#Raw.MdClearDimensionRules)
     - Zig：[`dimensions.clearRules`](../zig/dimensions.md#dimensions.clearRules)
 
@@ -133,7 +133,7 @@ int32_t (*md_get_dimension_id)(PierStr name);
 - 所在分节：能力组：自定义维度（`md_*`），宿主没有编入 pier-dimensions 时全部为 NULL（`Capability group: custom dimensions (md_*). All NULL when pier-dimensions`）
 - 表内序号：第 150 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`dimensions::dimension_id`](../rust/dimensions.md#fn.dimension_id)、[`dimensions::dimension_id`](../rust/dimensions.md#fn.dimension_id)
+    - Rust：[`game::dimensions::dimension_id`](../rust/dimensions.md#fn.dimension_id)、[`game::dimensions::dimension_id`](../rust/dimensions.md#fn.dimension_id)
     - Go：[`DimensionID`](../go/dimensions.md#DimensionID)、[`Raw.MdGetDimensionId`](../go/raw.md#Raw.MdGetDimensionId)
     - Zig：[`dimensions.dimensionId`](../zig/dimensions.md#dimensions.dimensionId)
 
@@ -155,7 +155,7 @@ void (*md_set_plot_merges)(int32_t dimension, int32_t const* entries, int32_t co
 - 所在分节：地皮边界的约束（`Plot-boundary confinement`）
 - 表内序号：第 162 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`dimensions::set_plot_merges`](../rust/dimensions.md#fn.set_plot_merges)
+    - Rust：[`game::dimensions::set_plot_merges`](../rust/dimensions.md#fn.set_plot_merges)
     - Go：[`SetPlotMerges`](../go/dimensions.md#SetPlotMerges)、[`Raw.MdSetPlotMerges`](../go/raw.md#Raw.MdSetPlotMerges)
     - Zig：[`dimensions.setPlotMerges`](../zig/dimensions.md#dimensions.setPlotMerges)
 
@@ -182,7 +182,7 @@ void (*md_list_dimensions)(void* ctx, PierStrSink sink);
 - 所在分节：同工具链快速通道，追加的槽位，受 `struct_size` 约束（`Same-toolchain fast lane, appended and struct_size-gated.`）
 - 表内序号：第 177 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`dimensions::list`](../rust/dimensions.md#fn.list)、[`dimensions::list`](../rust/dimensions.md#fn.list)、[`World::fill_blocks`](../rust/world.md#World.fill_blocks)、[`World::add_ticking_area`](../rust/world.md#World.add_ticking_area)、[`World::remove_ticking_area`](../rust/world.md#World.remove_ticking_area)、[`World::list_ticking_areas`](../rust/world.md#World.list_ticking_areas)
+    - Rust：[`game::dimensions::list`](../rust/dimensions.md#fn.list)、[`game::dimensions::list`](../rust/dimensions.md#fn.list)、[`game::selector::dimension_selector`](../rust/player.md#fn.dimension_selector)、[`World::fill_blocks`](../rust/world.md#World.fill_blocks)、[`World::add_ticking_area`](../rust/world.md#World.add_ticking_area)、[`World::remove_ticking_area`](../rust/world.md#World.remove_ticking_area) 等，共 7 个
     - Go：[`ListDimensions`](../go/dimensions.md#ListDimensions)、[`ExistingDimensions`](../go/dimensions.md#ExistingDimensions)、[`Raw.MdListDimensions`](../go/raw.md#Raw.MdListDimensions)
     - Zig：[`dimensions.list`](../zig/dimensions.md#dimensions.list)
 
@@ -224,7 +224,7 @@ int32_t (*md_add_dimension)(PierStr name, PierStr spec_snbt);
 - 所在分节：追加：批量读写方块（`Appended: bulk block reads and writes`）
 - 表内序号：第 193 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`dimensions::add_dimension`](../rust/dimensions.md#fn.add_dimension)
+    - Rust：[`game::dimensions::add_dimension`](../rust/dimensions.md#fn.add_dimension)
     - Go：[`AddDimension`](../go/dimensions.md#AddDimension)、[`Raw.MdAddDimension`](../go/raw.md#Raw.MdAddDimension)
     - Zig：[`dimensions.addDimension`](../zig/dimensions.md#dimensions.addDimension)
 
@@ -272,7 +272,7 @@ terrain:{kind:"template"|"volume",
 - 所在分节：追加：批量读写方块（`Appended: bulk block reads and writes`）
 - 表内序号：第 194 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`dimensions::add_dimension_pack`](../rust/dimensions.md#fn.add_dimension_pack)
+    - Rust：[`game::dimensions::add_dimension_pack`](../rust/dimensions.md#fn.add_dimension_pack)
     - Go：[`AddDimensionPack`](../go/dimensions.md#AddDimensionPack)、[`Raw.MdAddDimensionPack`](../go/raw.md#Raw.MdAddDimensionPack)
     - Zig：[`dimensions.addDimensionPack`](../zig/dimensions.md#dimensions.addDimensionPack)
 
@@ -309,7 +309,7 @@ int32_t (*md_pack_inspect)(PierStr config_path, void* ctx, PierStrSink sink);
 - 所在分节：追加：批量读写方块（`Appended: bulk block reads and writes`）
 - 表内序号：第 195 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`dimensions::pack_inspect`](../rust/dimensions.md#fn.pack_inspect)
+    - Rust：[`game::dimensions::pack_inspect`](../rust/dimensions.md#fn.pack_inspect)
     - Go：[`InspectPack`](../go/dimensions.md#InspectPack)、[`Raw.MdPackInspect`](../go/raw.md#Raw.MdPackInspect)
     - Zig：[`dimensions.packInspect`](../zig/dimensions.md#dimensions.packInspect)
 
@@ -334,7 +334,7 @@ id 不会退回到池里。退役的名字再次注册时是一个新维度，�
 - 所在分节：追加：批量读写方块（`Appended: bulk block reads and writes`）
 - 表内序号：第 196 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`dimensions::retire_dimension`](../rust/dimensions.md#fn.retire_dimension)
+    - Rust：[`game::dimensions::retire_dimension`](../rust/dimensions.md#fn.retire_dimension)
     - Go：[`RetireDimension`](../go/dimensions.md#RetireDimension)、[`Raw.MdRetireDimension`](../go/raw.md#Raw.MdRetireDimension)
     - Zig：[`dimensions.retireDimension`](../zig/dimensions.md#dimensions.retireDimension)
 
@@ -379,7 +379,7 @@ int32_t (*md_add_dimension_generated)(PierStr name, PierStr spec_snbt,
 - 所在分节：地形归模组所有的维度（`Dimensions whose terrain belongs to the mod`）
 - 表内序号：第 198 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`dimensions::add_dimension_generated`](../rust/dimensions.md#fn.add_dimension_generated)
+    - Rust：[`game::dimensions::add_dimension_generated`](../rust/dimensions.md#fn.add_dimension_generated)
     - Go：[`AddGeneratedDimension`](../go/dimensions.md#AddGeneratedDimension)
     - Zig：[`dimensions.addDimensionGenerated`](../zig/dimensions.md#dimensions.addDimensionGenerated)
 
@@ -404,7 +404,7 @@ id 不是这个宿主注册的维度时返回 false。
 - 所在分节：地形归模组所有的维度（`Dimensions whose terrain belongs to the mod`）
 - 表内序号：第 199 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`dimensions::set_dimension_cells`](../rust/dimensions.md#fn.set_dimension_cells)
+    - Rust：[`game::dimensions::set_dimension_cells`](../rust/dimensions.md#fn.set_dimension_cells)
     - Go：[`SetDimensionCells`](../go/dimensions.md#SetDimensionCells)、[`Raw.MdSetDimensionCells`](../go/raw.md#Raw.MdSetDimensionCells)
     - Zig：[`dimensions.setDimensionCells`](../zig/dimensions.md#dimensions.setDimensionCells)
 

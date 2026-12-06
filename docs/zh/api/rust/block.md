@@ -1,14 +1,10 @@
-# levilamina::block · 方块
+# levilamina::game::block · 方块
 
-方块：用维度加坐标指定的一格。
+方块以维度和坐标定位。
 
-**有两条写入路径，默认用原生的那条**
+[`Block::set`](block.md#Block.set) 接受名称或完整 SNBT，经过 `set_block` 调用引擎的 `BlockSource::setBlock`。[`Block::set_states`](block.md#Block.set_states) 和 [`Block::set_nbt`](block.md#Block.set_nbt) 通过 `edit_*` 写入，可用 [`crate::data::types::BlockUpdate`](types.md#BlockUpdate) 选择是否通知邻居及同步客户端。批量填充时同时关闭两项可获得数量级的提速，完成后需自行同步。
 
-[`Block::set`](block.md#Block.set) 走 `set_block`，也就是 `BlockSource::setBlock`，接收方块名或完整的 SNBT。[`Block::set_states`](block.md#Block.set_states) 和 [`Block::set_nbt`](block.md#Block.set_nbt) 走 `edit_*`，多一个 [`BlockUpdate`](types.md#BlockUpdate)，让调用方决定要不要通知相邻方块、要不要同步给客户端。批量填充时两者都关掉，速度能快一个数量级，代价是之后要重新同步。
-
-**含水方块要读写液体层**
-
-基岩版的含水用的是同一格里的第二个方块：主层是楼梯，液体层是水。[`Block::name`](block.md#Block.name) 只看得到主层，所以复制、粘贴含水楼梯会把水全部丢掉：主层完全正确，水没了。要把水一起搬过去，就要读写 [`Block::extra`](block.md#Block.extra)。
+基岩版将含水方块的水保存在同一格的液体层。含水楼梯的主层是楼梯，液体层是水。[`Block::name`](block.md#Block.name) 仅读取主层。复制和粘贴时还须用 [`Block::extra`](block.md#Block.extra) 读写液体层，才能保留水。
 
 ## `Block` {#Block}
 
@@ -28,6 +24,8 @@ pub struct Block {
 pub fn at(dim: i32, x: i32, y: i32, z: i32) -> Block
 ```
 
+为 `dim` 中 `(x, y, z)` 处的方块创建句柄。这里只保存位置，不检查维度或方块是否存在。
+
 - 参数：
     - dim : `i32`
     - x : `i32`
@@ -41,6 +39,8 @@ pub fn at(dim: i32, x: i32, y: i32, z: i32) -> Block
 pub fn at_pos(dim: i32, pos: PositionI32) -> Block
 ```
 
+为 `dim` 中 `pos` 处的方块创建句柄。这里只保存位置，不检查维度或方块是否存在。
+
 - 参数：
     - dim : `i32`
     - pos : `PositionI32`
@@ -52,6 +52,8 @@ pub fn at_pos(dim: i32, pos: PositionI32) -> Block
 pub fn dimension(&self) -> i32
 ```
 
+返回此句柄中保存的维度 ID。
+
 - 返回值类型：`i32`
 
 ### `Block::position` {#Block.position}
@@ -59,6 +61,8 @@ pub fn dimension(&self) -> i32
 ```rust
 pub fn position(&self) -> PositionI32
 ```
+
+返回此句柄中保存的整数方块坐标。
 
 - 返回值类型：`PositionI32`
 
@@ -141,6 +145,8 @@ pub fn act(&self, action: i32, sarg: &str) -> Result<String>
 pub fn has_tag(&self, tag: &str) -> Result<bool>
 ```
 
+判断方块是否具有 `tag`。宿主无法读取方块或执行标签查询时返回错误。
+
 - 参数：
     - tag : `&str`
 - 返回值类型：`Result<bool>`
@@ -149,26 +155,53 @@ pub fn has_tag(&self, tag: &str) -> Result<bool>
 ### `Block::as_item` {#Block.as_item}
 
 ```rust
-pub fn as_item(&self) -> Result<crate::item::ItemStack>
+pub fn as_item(&self) -> Result<crate::game::item::ItemStack>
 ```
 
 把这一格当作物品，经 `Block::asItemInstance` 转换。
 
-- 返回值类型：`Result<crate::item::ItemStack>`
+- 返回值类型：`Result<crate::game::item::ItemStack>`
+- 对应槽位：[`block_action`](../cpp/block.md#block_action)
+
+### `Block::pick_stack` {#Block.pick_stack}
+
+```rust
+pub fn pick_stack(&self, with_data: bool) -> Result<crate::game::item::ItemStack>
+```
+
+返回引擎执行选取方块操作时给出的物品堆，可选择是否包含方块实体数据。
+
+- 参数：
+    - with_data : `bool`
+- 返回值类型：`Result<crate::game::item::ItemStack>`
 - 对应槽位：[`block_action`](../cpp/block.md#block_action)
 
 ### `Block::pop_resource` {#Block.pop_resource}
 
 ```rust
-pub fn pop_resource(&self, item: &crate::item::ItemStack) -> Result<()>
+pub fn pop_resource(&self, item: &crate::game::item::ItemStack) -> Result<()>
 ```
 
 在这一格掉落一个物品。
 
 - 参数：
-    - item : `&crate::item::ItemStack`
+    - item : `&crate::game::item::ItemStack`
 - 返回值类型：`Result<()>`
 - 对应槽位：[`block_action`](../cpp/block.md#block_action)
+
+### `Block::replace_preserving_entity` {#Block.replace_preserving_entity}
+
+```rust
+pub fn replace_preserving_entity(&self, block_snbt: &str, update: BlockUpdate) -> Result<()>
+```
+
+替换完整的方块状态并保留兼容的方块实体。若替换后的方块实体类型不同，原方块不会改变。
+
+- 参数：
+    - block_snbt : `&str`
+    - update : `BlockUpdate`
+- 返回值类型：`Result<()>`
+- 对应槽位：[`replace_block_preserving_entity`](../cpp/edit.md#replace_block_preserving_entity)
 
 ### `Block::set` {#Block.set}
 
@@ -244,12 +277,12 @@ pub fn set_extra(&self, spec: &str, update: BlockUpdate) -> Result<()>
 ### `Block::container` {#Block.container}
 
 ```rust
-pub fn container(&self) -> crate::container::Container
+pub fn container(&self) -> crate::game::container::Container
 ```
 
-这一格的容器，比如箱子或漏斗。它不检查那里是不是真的有容器，因为检查要跨一次 ABI；返回的 [`crate::container::Container`](container.md#Container) 第一次使用时自然会报告。
+获取此方块位置上的容器，例如箱子或漏斗。这里不会先检查容器是否真的存在，因为那会多进行一次 ABI 调用；返回的 [`crate::game::container::Container`](container.md#Container) 会在首次使用时自然报告结果。
 
-- 返回值类型：`crate::container::Container`
+- 返回值类型：`crate::game::container::Container`
 
 ### `Block::name` {#Block.name}
 
@@ -307,6 +340,50 @@ pub fn debug_string(&self) -> Result<String>
 ```rust
 pub fn is_air(&self) -> Result<bool>
 ```
+
+- 返回值类型：`Result<bool>`
+- 对应槽位：[`block_get_num`](../cpp/block.md#block_get_num)
+
+### `Block::network_id` {#Block.network_id}
+
+```rust
+pub fn network_id(&self) -> Result<u32>
+```
+
+当前方块状态组合在网络调色板中的无符号 ID。
+
+- 返回值类型：`Result<u32>`
+- 对应槽位：[`block_get_num`](../cpp/block.md#block_get_num)
+
+### `Block::raw_brightness` {#Block.raw_brightness}
+
+```rust
+pub fn raw_brightness(&self) -> Result<i32>
+```
+
+应用当前维度天空变暗效果后，该位置的实际亮度。
+
+- 返回值类型：`Result<i32>`
+- 对应槽位：[`block_get_num`](../cpp/block.md#block_get_num)
+
+### `Block::has_comparator_signal` {#Block.has_comparator_signal}
+
+```rust
+pub fn has_comparator_signal(&self) -> Result<bool>
+```
+
+该方块是否向比较器提供输出，即使当前强度为零也可返回真。
+
+- 返回值类型：`Result<bool>`
+- 对应槽位：[`block_get_num`](../cpp/block.md#block_get_num)
+
+### `Block::supports_top` {#Block.supports_top}
+
+```rust
+pub fn supports_top(&self) -> Result<bool>
+```
+
+方块顶面能否满足任意类型的支撑要求。
 
 - 返回值类型：`Result<bool>`
 - 对应槽位：[`block_get_num`](../cpp/block.md#block_get_num)
@@ -489,7 +566,7 @@ pub fn block_item_id(&self) -> Result<i32>
 pub fn light(&self) -> Result<i32>
 ```
 
-这一格的实际亮度，包括天空光。
+此方块类型的光照值。读取该位置的环境亮度请用 `raw_brightness`。
 
 - 返回值类型：`Result<i32>`
 - 对应槽位：[`block_get_num`](../cpp/block.md#block_get_num)
@@ -640,6 +717,30 @@ pub fn map_color(&self) -> Result<i32>
 - 返回值类型：`Result<i32>`
 - 对应槽位：[`block_get_num`](../cpp/block.md#block_get_num)
 
+### `Block::display_nbt` {#Block.display_nbt}
+
+```rust
+pub fn display_nbt(&self, path: &[NbtPathPart<'_>]) -> Result<String>
+```
+
+按聊天栏样式显示方块序列化后的 NBT。传入 `&[]` 显示整个标签。
+
+- 参数：
+    - path : `&[NbtPathPart<'_>]`
+- 返回值类型：`Result<String>`
+
+### `Block::display_block_entity_nbt` {#Block.display_block_entity_nbt}
+
+```rust
+pub fn display_block_entity_nbt(&self, path: &[NbtPathPart<'_>]) -> Result<String>
+```
+
+按聊天栏样式显示方块实体的存档 NBT。方块实体不存在或路径找不到时返回错误。
+
+- 参数：
+    - path : `&[NbtPathPart<'_>]`
+- 返回值类型：`Result<String>`
+
 ### `Block::state` {#Block.state}
 
 ```rust
@@ -669,6 +770,8 @@ pub fn states(&self) -> Result<NbtValue>
 ```rust
 pub fn set_state(&self, name: &str, value: &str) -> Result<()>
 ```
+
+写入一个方块状态，保留方块类型和其他状态值。宿主会拒绝未知状态名和超出范围的值。
 
 - 参数：
     - name : `&str`
@@ -715,6 +818,7 @@ pub fn set_block_entity(&self, snbt: &str) -> Result<()>
 
 ```rust
 pub struct BlockInfo {
+    /// Integer block coordinates within the dimension.
     pub pos: PositionI32,
     /// The type name, such as `"minecraft:redstone_wire"`.
     pub name: String,
@@ -732,5 +836,7 @@ pub struct BlockInfo {
 ```rust
 pub fn is_air(&self) -> bool
 ```
+
+判断方块类型是否恰为 `minecraft:air`。
 
 - 返回值类型：`bool`

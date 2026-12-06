@@ -27,7 +27,7 @@ Zig：`levilamina.registerCommand(name, description, permission, handler)`
     - Rust
 
       ```rust title="Rust"
-      use levilamina::command::{self, CommandPermission};
+      use levilamina::plugin::command::{self, CommandPermission};
 
       command::register("hello", "打个招呼", CommandPermission::Any, |inv| {
           inv.success(&format!("你好，{}!", inv.origin().name));

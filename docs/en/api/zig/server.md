@@ -8,7 +8,7 @@
 pub fn srvBdsVersion(allocator: std.mem.Allocator) core.Error![]u8
 ```
 
-`PIER_SRV_BDS_VERSION`: `Common::getGameVersionString`
+`PIER_SRV_BDS_VERSION`: Version string of the running game.
 
 - Parameters:
     - allocator : `std.mem.Allocator`
@@ -21,7 +21,7 @@ pub fn srvBdsVersion(allocator: std.mem.Allocator) core.Error![]u8
 pub fn srvProtocolVersion(allocator: std.mem.Allocator) core.Error![]u8
 ```
 
-`PIER_SRV_PROTOCOL_VERSION`: `LevelData::mNetworkVersion`: the protocol the level was last written by. Says how old the save is, not what the server speaks.
+`PIER_SRV_PROTOCOL_VERSION`: Network protocol of the running host, independent of the save.
 
 - Parameters:
     - allocator : `std.mem.Allocator`
@@ -34,7 +34,7 @@ pub fn srvProtocolVersion(allocator: std.mem.Allocator) core.Error![]u8
 pub fn srvLevelProtocolVersion(allocator: std.mem.Allocator) core.Error![]u8
 ```
 
-`PIER_SRV_LEVEL_PROTOCOL_VERSION`: "major.minor.patch" of the running build, from CurrentGameSemVersion. Lets a mod carry its own version→protocol table instead of waiting for a Pier release.
+`PIER_SRV_LEVEL_PROTOCOL_VERSION`: Network protocol last written to the save.
 
 - Parameters:
     - allocator : `std.mem.Allocator`
@@ -47,7 +47,7 @@ pub fn srvLevelProtocolVersion(allocator: std.mem.Allocator) core.Error![]u8
 pub fn srvGameSemVersion(allocator: std.mem.Allocator) core.Error![]u8
 ```
 
-`PIER_SRV_GAME_SEM_VERSION`: `PIER_SRV_GAME_SEM_VERSION`
+`PIER_SRV_GAME_SEM_VERSION`: Game version of the running host as major.minor.patch.
 
 - Parameters:
     - allocator : `std.mem.Allocator`
@@ -113,6 +113,19 @@ pub fn srvEducationFeatures(allocator: std.mem.Allocator) core.Error![]u8
 ```
 
 `PIER_SRV_EDUCATION_FEATURES`: `LevelData::mEducationFeaturesEnabled`, "1" or "0"
+
+- Parameters:
+    - allocator : `std.mem.Allocator`
+- Return type: `core.Error![]u8`
+- Slots: [`server_info_str`](../cpp/server.md#server_info_str)
+
+### `props.srvCurrentServerTick` {#props.srvCurrentServerTick}
+
+```zig
+pub fn srvCurrentServerTick(allocator: std.mem.Allocator) core.Error![]u8
+```
+
+`PIER_SRV_CURRENT_SERVER_TICK`: Decimal tick ID from the authoritative `Level::getCurrentServerTick`.
 
 - Parameters:
     - allocator : `std.mem.Allocator`

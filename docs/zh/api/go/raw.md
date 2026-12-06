@@ -410,6 +410,201 @@ func (RawAPI) ListLoadedMods() ([]string, bool, error)
 - 返回值类型：`([]string, bool, error)`
 - 对应槽位：[`list_loaded_mods`](../cpp/server.md#list_loaded_mods)
 
+### `Raw.SimulationSetScale` {#Raw.SimulationSetScale}
+
+```go
+func (RawAPI) SimulationSetScale(scale float32) (bool, error)
+```
+
+调用 `simulation_set_scale` 槽位。
+
+设置引擎模拟倍率。零表示停止模拟时间推进，暂停开关独立生效。
+
+- 参数：
+    - scale : `float32`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`simulation_set_scale`](../cpp/server.md#simulation_set_scale)
+
+### `Raw.SimulationSetPaused` {#Raw.SimulationSetPaused}
+
+```go
+func (RawAPI) SimulationSetPaused(paused bool) (bool, error)
+```
+
+调用 `simulation_set_paused` 槽位。
+
+设置引擎模拟的暂停开关。
+
+- 参数：
+    - paused : `bool`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`simulation_set_paused`](../cpp/server.md#simulation_set_paused)
+
+### `Raw.SimulationStep` {#Raw.SimulationStep}
+
+```go
+func (RawAPI) SimulationStep(ticks int32) (bool, error)
+```
+
+调用 `simulation_step` 槽位。
+
+将模拟计时器的剩余步数设置为指定的正整数刻数。
+
+- 参数：
+    - ticks : `int32`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`simulation_step`](../cpp/server.md#simulation_step)
+
+### `Raw.ProfileBeginDetailed` {#Raw.ProfileBeginDetailed}
+
+```go
+func (RawAPI) ProfileBeginDetailed(ticks uint32) (bool, error)
+```
+
+调用 `profile_begin_detailed` 槽位。
+
+开始采样每刻时长、区块及队列耗时、实体名称与子系统总耗时。通过同一个 profile_take 槽读取结果。
+
+- 参数：
+    - ticks : `uint32`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`profile_begin_detailed`](../cpp/server.md#profile_begin_detailed)
+
+### `Raw.SetBlockTickLimit` {#Raw.SetBlockTickLimit}
+
+```go
+func (RawAPI) SetBlockTickLimit(limit int32) (bool, error)
+```
+
+调用 `set_block_tick_limit` 槽位。
+
+覆盖每次排空方块队列的最大条目数。非负上限只允许一个模组持有；传入 -1 或卸载持有者可恢复原版设置。
+
+- 参数：
+    - limit : `int32`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`set_block_tick_limit`](../cpp/server.md#set_block_tick_limit)
+
+### `Raw.LastServerTickNs` {#Raw.LastServerTickNs}
+
+```go
+func (RawAPI) LastServerTickNs() (uint64, error)
+```
+
+调用 `last_server_tick_ns` 槽位。
+
+引擎性能分析器记录的上一次服务器刻时长，单位为纳秒。
+
+- 返回值类型：`(uint64, error)`
+- 对应槽位：[`last_server_tick_ns`](../cpp/server.md#last_server_tick_ns)
+
+### `Raw.ProfileBeginDetailedWith` {#Raw.ProfileBeginDetailedWith}
+
+```go
+func (RawAPI) ProfileBeginDetailedWith(ticks uint32, omitFirstChunkSpawn bool) (bool, error)
+```
+
+调用 `profile_begin_detailed_with` 槽位。
+
+在服务端采样 1 到 12000 个游戏刻。采样器繁忙或窗口长度无效时返回 false。omit_first_chunk_spawn 为 true 时，每个采样区块每刻跳过第一次刷怪调用，并从此处计时到下一次队列处理。窗口结束或调用方卸载后恢复正常刷怪。报告中的 queue_peaks 按队首方块所在维度和区块给出 dim、x、z 和峰值 entries。在服务端线程调用 profile_take 读取结果。
+
+- 参数：
+    - ticks : `uint32`
+    - omitFirstChunkSpawn : `bool`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`profile_begin_detailed_with`](../cpp/server.md#profile_begin_detailed_with)
+
+### `Raw.EngineUnlisten` {#Raw.EngineUnlisten}
+
+```go
+func (RawAPI) EngineUnlisten(id uint64) (bool, error)
+```
+
+调用 `engine_unlisten` 槽位。
+
+释放调用方持有的引擎注册。已开始的回调可以完成；未知 ID 返回 false。
+
+- 参数：
+    - id : `uint64`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`engine_unlisten`](../cpp/server.md#engine_unlisten)
+
+### `Raw.ChunkCacheLimits` {#Raw.ChunkCacheLimits}
+
+```go
+func (RawAPI) ChunkCacheLimits() (uint32, uint32, bool, error)
+```
+
+调用 `chunk_cache_limits` 槽位。
+
+读取两种原生缓存的条目上限。宿主无法识别任一阈值时返回 false。
+
+- 返回值类型：`(uint32, uint32, bool, error)`
+- 对应槽位：[`chunk_cache_limits`](../cpp/server.md#chunk_cache_limits)
+
+### `Raw.ChunkCacheOverride` {#Raw.ChunkCacheOverride}
+
+```go
+func (RawAPI) ChunkCacheOverride(blending uint32, existence uint32, restore bool) (bool, error)
+```
+
+调用 `chunk_cache_override` 槽位。
+
+同时覆盖两种缓存容量。恢复时释放所有权并写回原值。阈值不可用、所有权冲突或参数无效时返回 false。
+
+- 参数：
+    - blending : `uint32`
+    - existence : `uint32`
+    - restore : `bool`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`chunk_cache_override`](../cpp/server.md#chunk_cache_override)
+
+### `Raw.WorkerBacklogOverride` {#Raw.WorkerBacklogOverride}
+
+```go
+func (RawAPI) WorkerBacklogOverride(seconds float32, restore bool) (bool, error)
+```
+
+调用 `worker_backlog_override` 槽位。
+
+设置有限的非负积压阈值，或恢复调用方持有的覆盖。卸载会释放所有权。工作池或所有权不可用时返回 false。
+
+- 参数：
+    - seconds : `float32`
+    - restore : `bool`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`worker_backlog_override`](../cpp/server.md#worker_backlog_override)
+
+### `Raw.MapEntityTrackers` {#Raw.MapEntityTrackers}
+
+```go
+func (RawAPI) MapEntityTrackers() ([]string, bool, error)
+```
+
+调用 `map_entity_trackers` 槽位。
+
+以 JSON 数组列出实体追踪键，每项为地图 ID 和实体 ID。没有服务端世界或接收回调时返回 false。
+
+- 返回值类型：`([]string, bool, error)`
+- 对应槽位：[`map_entity_trackers`](../cpp/server.md#map_entity_trackers)
+
+### `Raw.MapRemoveEntityTrackers` {#Raw.MapRemoveEntityTrackers}
+
+```go
+func (RawAPI) MapRemoveEntityTrackers(actor ActorID, singleMap bool, mapId int64) (int64, error)
+```
+
+调用 `map_remove_entity_trackers` 槽位。
+
+通过地图管理器移除匹配的实体追踪键。single_map 为真时只检查 map_id。返回移除数，世界不可用时返回 -1。
+
+- 参数：
+    - actor : `ActorID`
+    - singleMap : `bool`
+    - mapId : `int64`
+- 返回值类型：`(int64, error)`
+- 对应槽位：[`map_remove_entity_trackers`](../cpp/server.md#map_remove_entity_trackers)
+
 ## 世界 {#raw-world}
 
 ### `Raw.SpawnParticle` {#Raw.SpawnParticle}
@@ -732,7 +927,7 @@ func (RawAPI) LevelFindPath(id ActorID, x int32, y int32, z int32) ([]string, bo
 
 调用 `level_find_path` 槽位。
 
-SNBT `{nodes:[{x,y,z},…], reached:1b/0b}`。当前所有宿主上这个槽位都是 NULL：寻路还没有实现。
+预览路径，实体保持原位。返回的 SNBT 形如 `{nodes:[{x,y,z},…],reached:1b/0b}`。路径为空或未到达目标时 `reached` 为假。实体没有导航能力时，槽位返回 `false`。
 
 - 参数：
     - id : `ActorID`
@@ -750,7 +945,7 @@ func (RawAPI) LevelDeleteChunkKeys(dim int32, chunkX int32, chunkZ int32) (int32
 
 调用 `level_delete_chunk_keys` 槽位。
 
-删除属于一个区块的所有存档键，下次加载时引擎会用生成器重新生成这个区块。
+删除指定维度中一个已卸载区块的存档键，返回删除的键数。区块没有存档键时返回 `0`，区块仍在内存中或存储不可用时返回 `-1`。
 
 - 参数：
     - dim : `int32`
@@ -786,7 +981,7 @@ func (RawAPI) LevelChunkKeys(dim int32, chunkX int32, chunkZ int32) ([]string, i
 
 调用 `level_chunk_keys` 槽位。
 
-列出属于一个区块的所有存档键，每个键调用一次回调。
+逐项返回指定维度和区块的完整二进制存档键。键的数据只在当次回调中有效。返回已报告的键数，存储不可用时返回 `-1`。
 
 - 参数：
     - dim : `int32`
@@ -884,6 +1079,303 @@ func (RawAPI) WorldGetNum(dim int32, prop int32) (float64, bool, error)
 - 返回值类型：`(float64, bool, error)`
 - 对应槽位：[`world_get_num`](../cpp/world.md#world_get_num)
 
+### `Raw.ChunkTicks` {#Raw.ChunkTicks}
+
+```go
+func (RawAPI) ChunkTicks(dim int32, chunkX int32, chunkZ int32, random bool) ([]string, bool, error)
+```
+
+调用 `chunk_ticks` 槽位。
+
+按堆中顺序读取已加载区块的计划刻或随机刻，包括待移除条目。每个 JSON 条目包含 pos、block、due、priority 和 removed。
+
+- 参数：
+    - dim : `int32`
+    - chunkX : `int32`
+    - chunkZ : `int32`
+    - random : `bool`
+- 返回值类型：`([]string, bool, error)`
+- 对应槽位：[`chunk_ticks`](../cpp/world.md#chunk_ticks)
+
+### `Raw.ChunkStructures` {#Raw.ChunkStructures}
+
+```go
+func (RawAPI) ChunkStructures(dim int32, chunkX int32, chunkZ int32) ([]string, bool, error)
+```
+
+调用 `chunk_structures` 槽位。
+
+读取已加载区块中的结构刷怪点和结构片段包围盒。JSON 字段为 spawn_positions 和 pieces；包围盒两端坐标均包含在内。
+
+- 参数：
+    - dim : `int32`
+    - chunkX : `int32`
+    - chunkZ : `int32`
+- 返回值类型：`([]string, bool, error)`
+- 对应槽位：[`chunk_structures`](../cpp/world.md#chunk_structures)
+
+### `Raw.CircuitComponent` {#Raw.CircuitComponent}
+
+```go
+func (RawAPI) CircuitComponent(dim int32, x int32, y int32, z int32) ([]string, bool, error)
+```
+
+调用 `circuit_component` 槽位。
+
+读取已加载方块的红石元件、标志、上游信号源和关联位置。没有元件时返回 JSON null。
+
+- 参数：
+    - dim : `int32`
+    - x : `int32`
+    - y : `int32`
+    - z : `int32`
+- 返回值类型：`([]string, bool, error)`
+- 对应槽位：[`circuit_component`](../cpp/world.md#circuit_component)
+
+### `Raw.ChunkCircuits` {#Raw.ChunkCircuits}
+
+```go
+func (RawAPI) ChunkCircuits(dim int32, chunkX int32, chunkZ int32) ([]string, bool, error)
+```
+
+调用 `chunk_circuits` 槽位。
+
+已加载区块内活动红石元件的方块坐标。
+
+- 参数：
+    - dim : `int32`
+    - chunkX : `int32`
+    - chunkZ : `int32`
+- 返回值类型：`([]string, bool, error)`
+- 对应槽位：[`chunk_circuits`](../cpp/world.md#chunk_circuits)
+
+### `Raw.VillageDetails` {#Raw.VillageDetails}
+
+```go
+func (RawAPI) VillageDetails(dim int32, uuid string) ([]string, bool, error)
+```
+
+调用 `village_details` 槽位。
+
+按 UUID 查询村庄；村庄已消失时返回 JSON null。结果含 raid_bounds、dwellers 及带认领者信息的 points_of_interest。
+
+- 参数：
+    - dim : `int32`
+    - uuid : `string`
+- 返回值类型：`([]string, bool, error)`
+- 对应槽位：[`village_details`](../cpp/world.md#village_details)
+
+### `Raw.PortalRecords` {#Raw.PortalRecords}
+
+```go
+func (RawAPI) PortalRecords() ([]string, bool, error)
+```
+
+调用 `portal_records` 槽位。
+
+传送门管理器记录的数组，各项含 dimension、pos、span、x_step 和 z_step。
+
+- 返回值类型：`([]string, bool, error)`
+- 对应槽位：[`portal_records`](../cpp/world.md#portal_records)
+
+### `Raw.SpawnDensity` {#Raw.SpawnDensity}
+
+```go
+func (RawAPI) SpawnDensity(dim int32, chunkX int32, chunkZ int32) ([]string, bool, error)
+```
+
+调用 `spawn_density` 槽位。
+
+刷新已加载区块周边的自然刷怪计数，回调一次返回含地表和地下计数及上限的 JSON 快照。
+
+- 参数：
+    - dim : `int32`
+    - chunkX : `int32`
+    - chunkZ : `int32`
+- 返回值类型：`([]string, bool, error)`
+- 对应槽位：[`spawn_density`](../cpp/world.md#spawn_density)
+
+### `Raw.SpawnConditions` {#Raw.SpawnConditions}
+
+```go
+func (RawAPI) SpawnConditions(dim int32, x int32, y int32, z int32) ([]string, bool, error)
+```
+
+调用 `spawn_conditions` 槽位。
+
+在指定地面评估生物群系刷怪规则。该列没有匹配的刷怪地面时向回调传入 JSON null。
+
+- 参数：
+    - dim : `int32`
+    - x : `int32`
+    - y : `int32`
+    - z : `int32`
+- 返回值类型：`([]string, bool, error)`
+- 对应槽位：[`spawn_conditions`](../cpp/world.md#spawn_conditions)
+
+### `Raw.DrawGeometry` {#Raw.DrawGeometry}
+
+```go
+func (RawAPI) DrawGeometry(dim int32, shapes string) (uint64, error)
+```
+
+调用 `draw_geometry` 槽位。
+
+用线、盒、箭头、圆柱或文字图元的 JSON 数组建组。零表示失败。图组归调用模组所有。
+
+- 参数：
+    - dim : `int32`
+    - shapes : `string`
+- 返回值类型：`(uint64, error)`
+- 对应槽位：[`draw_geometry`](../cpp/world.md#draw_geometry)
+
+### `Raw.RemoveGeometry` {#Raw.RemoveGeometry}
+
+```go
+func (RawAPI) RemoveGeometry(id uint64) (bool, error)
+```
+
+调用 `remove_geometry` 槽位。
+
+移除调用方持有的图组及全部图元。卸载模组时会清理剩余图组。
+
+- 参数：
+    - id : `uint64`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`remove_geometry`](../cpp/world.md#remove_geometry)
+
+### `Raw.DecorationWatch` {#Raw.DecorationWatch}
+
+```go
+func (RawAPI) DecorationWatch(enable bool) (bool, error)
+```
+
+调用 `decoration_watch` 槽位。
+
+为当前模组开始或停止收集下界与末地的装饰批次。工作线程仅记录拥有独立生命周期的数据。停止时丢弃未读批次。
+
+- 参数：
+    - enable : `bool`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`decoration_watch`](../cpp/world.md#decoration_watch)
+
+### `Raw.DecorationTake` {#Raw.DecorationTake}
+
+```go
+func (RawAPI) DecorationTake() ([]string, bool, error)
+```
+
+调用 `decoration_take` 槽位。
+
+在服务器线程一次取走已完成的装饰批次，返回一个 JSON 数组。每项含维度、区块、邻区块保存状态和按序记录的地物。积压超过 4096 批时读取失败，丢弃不完整窗口后继续收集。
+
+- 返回值类型：`([]string, bool, error)`
+- 对应槽位：[`decoration_take`](../cpp/world.md#decoration_take)
+
+### `Raw.ChunkSaved` {#Raw.ChunkSaved}
+
+```go
+func (RawAPI) ChunkSaved(dim int32, chunkX int32, chunkZ int32) (bool, bool, error)
+```
+
+调用 `chunk_saved` 槽位。
+
+读取存储中的区块保存状态，不加载或生成区块。
+
+- 参数：
+    - dim : `int32`
+    - chunkX : `int32`
+    - chunkZ : `int32`
+- 返回值类型：`(bool, bool, error)`
+- 对应槽位：[`chunk_saved`](../cpp/world.md#chunk_saved)
+
+### `Raw.SpawnCluster` {#Raw.SpawnCluster}
+
+```go
+func (RawAPI) SpawnCluster(dim int32, x int32, y int32, z int32, globalCap uint32) ([]string, bool, error)
+```
+
+调用 `spawn_cluster` 槽位。
+
+在指定的已加载方块或其下方尝试自然刷群。应用生物群系、群组和密度规则，不检查自然刷怪的玩家距离限制。返回实际生成的生物标识列表。
+
+- 参数：
+    - dim : `int32`
+    - x : `int32`
+    - y : `int32`
+    - z : `int32`
+    - globalCap : `uint32`
+- 返回值类型：`([]string, bool, error)`
+- 对应槽位：[`spawn_cluster`](../cpp/world.md#spawn_cluster)
+
+### `Raw.SpawnSetGlobalCap` {#Raw.SpawnSetGlobalCap}
+
+```go
+func (RawAPI) SpawnSetGlobalCap(capArg int32) (bool, error)
+```
+
+调用 `spawn_set_global_cap` 槽位。
+
+在每次生物计数更新后覆盖全局自然刷怪上限。传入 -1 或卸载持有者可恢复原版限额。
+
+- 参数：
+    - capArg : `int32`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`spawn_set_global_cap`](../cpp/world.md#spawn_set_global_cap)
+
+### `Raw.SpawnNaturalMob` {#Raw.SpawnNaturalMob}
+
+```go
+func (RawAPI) SpawnNaturalMob(dim int32, typeName string, x int32, y int32, z int32) (ActorID, bool, error)
+```
+
+调用 `spawn_natural_mob` 槽位。
+
+在已加载的地面上方以自然生成标志生成一只生物。引擎的水生刷怪池使用方块角坐标，其他刷怪池在 X 和 Z 上各偏移 0.49。成功时向 out 写入新实体 ID，无法生成时返回假。
+
+- 参数：
+    - dim : `int32`
+    - typeName : `string`
+    - x : `int32`
+    - y : `int32`
+    - z : `int32`
+- 返回值类型：`(ActorID, bool, error)`
+- 对应槽位：[`spawn_natural_mob`](../cpp/world.md#spawn_natural_mob)
+
+### `Raw.BlockEntitiesInBox` {#Raw.BlockEntitiesInBox}
+
+```go
+func (RawAPI) BlockEntitiesInBox(dim int32, minX float64, minY float64, minZ float64, maxX float64, maxY float64, maxZ float64) ([]string, bool, error)
+```
+
+调用 `block_entities_in_box` 槽位。
+
+列出方块源按世界坐标包围盒查到的 [x,y,z] 坐标。结果保留引擎顺序，可能包含同一区块内位于盒外的坐标，不含保留的方块实体。同步回调收到一个数组，无匹配项时数组为空。维度未加载、边界无效或缺少回调时返回 false。
+
+- 参数：
+    - dim : `int32`
+    - minX : `float64`
+    - minY : `float64`
+    - minZ : `float64`
+    - maxX : `float64`
+    - maxY : `float64`
+    - maxZ : `float64`
+- 返回值类型：`([]string, bool, error)`
+- 对应槽位：[`block_entities_in_box`](../cpp/world.md#block_entities_in_box)
+
+### `Raw.DecorationWatchAll` {#Raw.DecorationWatchAll}
+
+```go
+func (RawAPI) DecorationWatchAll() (bool, error)
+```
+
+调用 `decoration_watch_all` 槽位。
+
+为当前模组保留每个已完成的装饰批次，直到读取或停止监听。内存随未读批次增长。用 decoration_take 读取，调用 decoration_watch(mod, false) 停止。模组已有监听时返回 false。
+
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`decoration_watch_all`](../cpp/world.md#decoration_watch_all)
+
 ## 批量编辑世界 {#raw-edit}
 
 ### `Raw.EditSetBlockNbt` {#Raw.EditSetBlockNbt}
@@ -954,9 +1446,7 @@ func (RawAPI) EditSpawnEntityNbt(dim int32, snbt string, usePos bool, x float64,
 
 调用 `edit_spawn_entity_nbt` 槽位。
 
-用完整的 NBT 生成一个实体，是 `actor_snapshot` 的反向操作。`use_pos` 为 true 时，(x,y,z) 覆盖 `Pos` 标签；引擎会重新分配 UniqueID，并通过 `out` 返回。
-
-当前所有宿主上这个槽位都是 NULL：给读入的实体分配新 UniqueID 的那个引擎函数被内联掉了，而沿用快照里原来的 id 会让引擎把两个实体当成同一个。
+用完整 NBT 生成实体，与 `actor_snapshot` 配套使用。`use_pos` 为真时，`(x,y,z)` 覆盖 `Pos`。引擎为新实体分配唯一 ID，并通过 `out` 返回。
 
 - 参数：
     - dim : `int32`
@@ -976,7 +1466,7 @@ func (RawAPI) EditTraceRay(id ActorID, maxDist float32, includeActors bool, incl
 
 调用 `edit_trace_ray` 槽位。
 
-射线检测，给出命中的**方块**坐标和命中的面：`{type, block:[x,y,z], facing, pos:[x,y,z], entity}`。
+返回命中方块格和面的射线检测：{type, block:[x,y,z], facing, pos:[x,y,z], entity}。type 为 0 表示方块，1 表示实体，2 表示实体超出范围，3 表示未命中。新宿主在命中方块时还会返回 block_name。
 
 - 参数：
     - id : `ActorID`
@@ -1008,6 +1498,26 @@ func (RawAPI) EditFillRegion(dimension int32, x1 int32, y1 int32, z1 int32, x2 i
     - updateFlags : `int32`
 - 返回值类型：`(int64, error)`
 - 对应槽位：[`edit_fill_region`](../cpp/edit.md#edit_fill_region)
+
+### `Raw.ReplaceBlockPreservingEntity` {#Raw.ReplaceBlockPreservingEntity}
+
+```go
+func (RawAPI) ReplaceBlockPreservingEntity(dim int32, x int32, y int32, z int32, block string, flags int32) (bool, error)
+```
+
+调用 `replace_block_preserving_entity` 槽位。
+
+替换已加载位置的方块并保留兼容的方块实体。不兼容时会在修改原方块前拒绝操作。
+
+- 参数：
+    - dim : `int32`
+    - x : `int32`
+    - y : `int32`
+    - z : `int32`
+    - block : `string`
+    - flags : `int32`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`replace_block_preserving_entity`](../cpp/edit.md#replace_block_preserving_entity)
 
 ## 玩家 {#raw-player}
 
@@ -1358,6 +1868,69 @@ func (RawAPI) PlayerConnId(who PlayerSel) (uint64, error)
 - 返回值类型：`(uint64, error)`
 - 对应槽位：[`player_conn_id`](../cpp/player.md#player_conn_id)
 
+### `Raw.PlayerSendTimeScale` {#Raw.PlayerSendTimeScale}
+
+```go
+func (RawAPI) PlayerSendTimeScale(player PlayerSel, scale float32) (bool, error)
+```
+
+调用 `player_send_time_scale` 槽位。
+
+向选中玩家发送一次 SimTimeScale 世界事件，不改变服务器计时器或玩家能力。
+
+- 参数：
+    - player : `PlayerSel`
+    - scale : `float32`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`player_send_time_scale`](../cpp/player.md#player_send_time_scale)
+
+### `Raw.PlayerViewMode` {#Raw.PlayerViewMode}
+
+```go
+func (RawAPI) PlayerViewMode(player PlayerSel, mode int32) (bool, error)
+```
+
+调用 `player_view_mode` 槽位。
+
+仅改变客户端显示的游戏模式。传入 -1 恢复服务端模式并重新同步玩家能力。
+
+- 参数：
+    - player : `PlayerSel`
+    - mode : `int32`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`player_view_mode`](../cpp/player.md#player_view_mode)
+
+### `Raw.PlayerCreateReplica` {#Raw.PlayerCreateReplica}
+
+```go
+func (RawAPI) PlayerCreateReplica(viewer PlayerSel, source PlayerSel) (uint64, error)
+```
+
+调用 `player_create_replica` 槽位。
+
+向观察者显示仅存在于其客户端的玩家替身。替身使用新的身份标识，并带有来源玩家的外观和皮肤。返回归模组所有的句柄，失败返回零。
+
+- 参数：
+    - viewer : `PlayerSel`
+    - source : `PlayerSel`
+- 返回值类型：`(uint64, error)`
+- 对应槽位：[`player_create_replica`](../cpp/player.md#player_create_replica)
+
+### `Raw.PlayerRemoveReplica` {#Raw.PlayerRemoveReplica}
+
+```go
+func (RawAPI) PlayerRemoveReplica(id uint64) (bool, error)
+```
+
+调用 `player_remove_replica` 槽位。
+
+移除由当前模组创建的替身。观察者离线时也会释放其句柄。
+
+- 参数：
+    - id : `uint64`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`player_remove_replica`](../cpp/player.md#player_remove_replica)
+
 ## 实体 {#raw-entity}
 
 ### `Raw.ActorSnapshot` {#Raw.ActorSnapshot}
@@ -1634,6 +2207,23 @@ func (RawAPI) ActorClone(id ActorID, dim int32, x float64, y float64, z float64)
     - z : `float64`
 - 返回值类型：`(ActorID, bool, error)`
 - 对应槽位：[`actor_clone`](../cpp/entity.md#actor_clone)
+
+### `Raw.ActorTraceWithoutLiquids` {#Raw.ActorTraceWithoutLiquids}
+
+```go
+func (RawAPI) ActorTraceWithoutLiquids(actor ActorID, maxDist float32, includeActors bool) ([]string, bool, error)
+```
+
+调用 `actor_trace_without_liquids` 槽位。
+
+沿实体视线检测非液体材质的方块。include_actors 为真时也可先命中前方的实体。返回结构与 edit_trace_ray 相同；未命中仍是成功的查询。在服务端线程调用。实体或回调不存在或距离无效时返回 false。
+
+- 参数：
+    - actor : `ActorID`
+    - maxDist : `float32`
+    - includeActors : `bool`
+- 返回值类型：`([]string, bool, error)`
+- 对应槽位：[`actor_trace_without_liquids`](../cpp/entity.md#actor_trace_without_liquids)
 
 ## 方块 {#raw-block}
 
@@ -1921,7 +2511,7 @@ func (RawAPI) ItemSetEnchants(itemSnbt string, enchantsSnbt string) ([]string, b
 
 调用 `item_set_enchants` 槽位。
 
-`enchants_snbt` 形如 `[{id, level},…]`；`out` 收到新的物品 SNBT。当前所有宿主上这个槽位都是 NULL：写附魔还没有实现，读取一侧是 `item_get_enchants`。
+替换物品快照上的全部附魔。输入为 `[{id,level},…]`，可使用名称或数字 ID。每种附魔只能出现一次，等级须为原版支持的正整数。传入空列表会清空附魔，失败时不产生输出。
 
 - 参数：
     - itemSnbt : `string`
@@ -1936,6 +2526,8 @@ func (RawAPI) ItemMatches(a string, b string) (bool, error)
 ```
 
 调用 `item_matches` 槽位。
+
+调用 Bedrock 的 `matchesItem` 比较两份物品快照，忽略堆叠数量。快照不可读或两者不匹配时返回 false。仅可在服务端线程调用。
 
 - 参数：
     - a : `string`
@@ -2105,6 +2697,43 @@ func (RawAPI) KvdbIsEmpty(hArg KvDbHandle) (bool, error)
     - hArg : `KvDbHandle`
 - 返回值类型：`(bool, error)`
 - 对应槽位：[`kvdb_is_empty`](../cpp/data.md#kvdb_is_empty)
+
+### `Raw.KvdbOpenWorld` {#Raw.KvdbOpenWorld}
+
+```go
+func (RawAPI) KvdbOpenWorld(path string, createIfMissing bool) (KvDbHandle, error)
+```
+
+调用 `kvdb_open_world` 槽位。
+
+在当前世界分配给此模组的数据目录中打开数据库。没有本地世界或无法打开指定的相对路径时返回 NULL。请在服务端线程调用，用 kvdb_close 关闭句柄。
+
+- 参数：
+    - path : `string`
+    - createIfMissing : `bool`
+- 返回值类型：`(KvDbHandle, error)`
+- 对应槽位：[`kvdb_open_world`](../cpp/data.md#kvdb_open_world)
+
+### `Raw.NbtDisplay` {#Raw.NbtDisplay}
+
+```go
+func (RawAPI) NbtDisplay(source int32, actor ActorID, dim int32, x int32, y int32, z int32, path string) ([]string, bool, error)
+```
+
+调用 `nbt_display` 槽位。
+
+在服务端线程按引擎的聊天栏颜色和缩进显示实时标签。source 为 0 时读取方块序列化数据，1 读取该处的方块实体，2 保存指定实体，3 保存指定玩家当前选中的物品。只有前两种使用 (dim,x,y,z)。path 是 JSON 数组：字符串代表复合标签键，无符号整数代表列表下标，[] 代表根标签。同步回调接收一次文本；来源不可用、路径缺失或无效、保存失败或缺少回调时返回 false。
+
+- 参数：
+    - source : `int32`
+    - actor : `ActorID`
+    - dim : `int32`
+    - x : `int32`
+    - y : `int32`
+    - z : `int32`
+    - path : `string`
+- 返回值类型：`([]string, bool, error)`
+- 对应槽位：[`nbt_display`](../cpp/data.md#nbt_display)
 
 ## 经济 {#raw-money}
 
@@ -2503,6 +3132,55 @@ func (RawAPI) ClientOptionSet(key string, value string) (bool, error)
     - value : `string`
 - 返回值类型：`(bool, error)`
 - 对应槽位：[`client_option_set`](../cpp/client.md#client_option_set)
+
+### `Raw.ClientRegisterCommandEnum` {#Raw.ClientRegisterCommandEnum}
+
+```go
+func (RawAPI) ClientRegisterCommandEnum(name string, valuesSnbt string) (bool, error)
+```
+
+调用 `client_register_command_enum` 槽位。
+
+使用本地客户端注册器，参数和返回值与 register_command_enum 相同。在客户端线程调用。
+
+- 参数：
+    - name : `string`
+    - valuesSnbt : `string`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`client_register_command_enum`](../cpp/client.md#client_register_command_enum)
+
+### `Raw.ClientRegisterCommandSoftEnum` {#Raw.ClientRegisterCommandSoftEnum}
+
+```go
+func (RawAPI) ClientRegisterCommandSoftEnum(name string, valuesSnbt string) (bool, error)
+```
+
+调用 `client_register_command_soft_enum` 槽位。
+
+使用本地客户端注册器，参数和返回值与 register_command_soft_enum 相同。在客户端线程调用。
+
+- 参数：
+    - name : `string`
+    - valuesSnbt : `string`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`client_register_command_soft_enum`](../cpp/client.md#client_register_command_soft_enum)
+
+### `Raw.ClientUpdateCommandSoftEnum` {#Raw.ClientUpdateCommandSoftEnum}
+
+```go
+func (RawAPI) ClientUpdateCommandSoftEnum(name string, op int32, valuesSnbt string) (bool, error)
+```
+
+调用 `client_update_command_soft_enum` 槽位。
+
+使用本地客户端注册器，参数和返回值与 update_command_soft_enum 相同。在客户端线程调用。
+
+- 参数：
+    - name : `string`
+    - op : `int32`
+    - valuesSnbt : `string`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`client_update_command_soft_enum`](../cpp/client.md#client_update_command_soft_enum)
 
 ## 原生逃生口 {#raw-native}
 

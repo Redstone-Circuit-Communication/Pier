@@ -36,7 +36,7 @@ PierListenerHandle (*subscribe_event)(
 - 所在分节：核心槽位，从 ABI v1 起就有（`the core slots, present since ABI v1`）
 - 表内序号：第 4 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`event::subscribe`](../rust/event.md#fn.subscribe)、[`event::subscribe_with`](../rust/event.md#fn.subscribe_with)、[`Wiring::arm`](../rust/event.md#Wiring.arm)、[`Wiring::arm_lenient`](../rust/event.md#Wiring.arm_lenient)
+    - Rust：[`plugin::event::subscribe`](../rust/event.md#fn.subscribe)、[`plugin::event::subscribe_with`](../rust/event.md#fn.subscribe_with)、[`Wiring::arm`](../rust/event.md#Wiring.arm)、[`Wiring::arm_lenient`](../rust/event.md#Wiring.arm_lenient)、[`IlaEvents::subscribe_if_present`](../rust/ila.md#IlaEvents.subscribe_if_present)
     - Go：[`Subscribe`](../go/events.md#Subscribe)
     - Zig：[`subscribe`](../zig/events.md#subscribe)
 
@@ -74,7 +74,7 @@ void (*list_events)(void* ctx, PierStrSink sink);
 - 所在分节：核心槽位，从 ABI v1 起就有（`the core slots, present since ABI v1`）
 - 表内序号：第 6 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`event::list`](../rust/event.md#fn.list)、[`event::exists`](../rust/event.md#fn.exists)、[`Host::list_events`](../rust/host.md#Host.list_events)
+    - Rust：[`plugin::event::list`](../rust/event.md#fn.list)、[`plugin::event::try_list`](../rust/event.md#fn.try_list)、[`plugin::event::exists`](../rust/event.md#fn.exists)、[`Host::list_events`](../rust/host.md#Host.list_events)、[`integrations::ila::events`](../rust/ila.md#fn.events)
     - Go：[`ListEvents`](../go/events.md#ListEvents)、[`Raw.ListEvents`](../go/raw.md#Raw.ListEvents)
     - Zig：[`server.listEvents`](../zig/server.md#server.listEvents)
 

@@ -10,6 +10,8 @@
 
     **Host information. Thread-safe.**
 
+    World snapshots. Server thread. A successful call sinks one UTF-8 JSON value. False indicates an unavailable world or chunk, invalid arguments, or a null sink. Chunk queries never load a chunk. The snapshot is independent of later world changes.
+
 ## Slots {#slots}
 
 ### `get_current_tick` {#get_current_tick}
@@ -186,9 +188,9 @@ bool (*server_info_str)(int32_t prop, void* ctx, PierStrSink sink);
 - Section of abi.h: §I NBT binary, KvDb (thread-safe), system & server info
 - Position in the table: slot 77, counting from 0
 - Callers in each binding:
-    - Rust: [`Host::server_info`](../rust/host.md#Host.server_info), [`Host::protocol_version`](../rust/host.md#Host.protocol_version), [`Host::level_protocol_version`](../rust/host.md#Host.level_protocol_version), [`Host::game_sem_version`](../rust/host.md#Host.game_sem_version), [`Host::loader_version`](../rust/host.md#Host.loader_version), [`Host::level_name`](../rust/host.md#Host.level_name) and more, 10 in all
-    - Go: [`ServerBdsVersion`](../go/server.md#ServerBdsVersion), [`ServerProtocolVersion`](../go/server.md#ServerProtocolVersion), [`ServerLevelProtocolVersion`](../go/server.md#ServerLevelProtocolVersion), [`ServerGameSemVersion`](../go/server.md#ServerGameSemVersion), [`ServerLoaderVersion`](../go/server.md#ServerLoaderVersion), [`ServerLevelName`](../go/server.md#ServerLevelName) and more, 10 in all
-    - Zig: [`props.srvBdsVersion`](../zig/server.md#props.srvBdsVersion), [`props.srvProtocolVersion`](../zig/server.md#props.srvProtocolVersion), [`props.srvLevelProtocolVersion`](../zig/server.md#props.srvLevelProtocolVersion), [`props.srvGameSemVersion`](../zig/server.md#props.srvGameSemVersion), [`props.srvLoaderVersion`](../zig/server.md#props.srvLoaderVersion), [`props.srvLevelName`](../zig/server.md#props.srvLevelName) and more, 9 in all
+    - Rust: [`Host::server_info`](../rust/host.md#Host.server_info), [`Host::protocol_version`](../rust/host.md#Host.protocol_version), [`Host::level_protocol_version`](../rust/host.md#Host.level_protocol_version), [`Host::game_sem_version`](../rust/host.md#Host.game_sem_version), [`Host::loader_version`](../rust/host.md#Host.loader_version), [`Host::level_name`](../rust/host.md#Host.level_name) and more, 11 in all
+    - Go: [`ServerBdsVersion`](../go/server.md#ServerBdsVersion), [`ServerProtocolVersion`](../go/server.md#ServerProtocolVersion), [`ServerLevelProtocolVersion`](../go/server.md#ServerLevelProtocolVersion), [`ServerGameSemVersion`](../go/server.md#ServerGameSemVersion), [`ServerLoaderVersion`](../go/server.md#ServerLoaderVersion), [`ServerLevelName`](../go/server.md#ServerLevelName) and more, 11 in all
+    - Zig: [`props.srvBdsVersion`](../zig/server.md#props.srvBdsVersion), [`props.srvProtocolVersion`](../zig/server.md#props.srvProtocolVersion), [`props.srvLevelProtocolVersion`](../zig/server.md#props.srvLevelProtocolVersion), [`props.srvGameSemVersion`](../zig/server.md#props.srvGameSemVersion), [`props.srvLoaderVersion`](../zig/server.md#props.srvLoaderVersion), [`props.srvLevelName`](../zig/server.md#props.srvLevelName) and more, 10 in all
 
 ### `tick_freeze` {#tick_freeze}
 
@@ -302,7 +304,7 @@ Poll for the finished report. False while sampling / nothing armed; true exactly
 - Section of abi.h: §I NBT binary, KvDb (thread-safe), system & server info
 - Position in the table: slot 84, counting from 0
 - Callers in each binding:
-    - Rust: [`Server::take_profile`](../rust/server.md#Server.take_profile)
+    - Rust: [`Server::take_detailed_profile`](../rust/server.md#Server.take_detailed_profile), [`Server::take_profile`](../rust/server.md#Server.take_profile)
     - Go: [`TakeProfile`](../go/server.md#TakeProfile), [`Raw.ProfileTake`](../go/raw.md#Raw.ProfileTake)
     - Zig: [`server.takeProfile`](../zig/server.md#server.takeProfile)
 
@@ -382,6 +384,571 @@ Enumerates all currently loaded pier mods. For each mod, calls sink with SNBT co
     - Rust: [`Host::loaded_mods`](../rust/host.md#Host.loaded_mods)
     - Go: [`LoadedMods`](../go/server.md#LoadedMods), [`Raw.ListLoadedMods`](../go/raw.md#Raw.ListLoadedMods)
 
+### `simulation_clock` {#simulation_clock}
+
+```c
+bool (*simulation_clock)(float* scale, float* stepping);
+```
+
+Reads the engine simulation timer scale and remaining stepping ticks on the server thread.
+
+- Call: `api->simulation_clock(scale, stepping)`
+- Parameters:
+    - scale : `float*`
+    - stepping : `float*`
+- Return type: `bool`
+- Section of abi.h: Host information. Thread-safe.
+- Position in the table: slot 229, counting from 0
+- Callers in each binding:
+    - Rust: [`Server::simulation_clock`](../rust/server.md#Server.simulation_clock)
+
+### `simulation_set_scale` {#simulation_set_scale}
+
+```c
+bool (*simulation_set_scale)(float scale);
+```
+
+Sets the engine simulation multiplier. Zero stops simulation time. The pause switch is independent.
+
+- Call: `api->simulation_set_scale(scale)`
+- Parameters:
+    - scale : `float`
+- Return type: `bool`
+- Section of abi.h: Host information. Thread-safe.
+- Position in the table: slot 230, counting from 0
+- Callers in each binding:
+    - Rust: [`Server::set_simulation_scale`](../rust/server.md#Server.set_simulation_scale)
+    - Go: [`Raw.SimulationSetScale`](../go/raw.md#Raw.SimulationSetScale)
+
+### `simulation_set_paused` {#simulation_set_paused}
+
+```c
+bool (*simulation_set_paused)(bool paused);
+```
+
+Sets the engine simulation pause switch.
+
+- Call: `api->simulation_set_paused(paused)`
+- Parameters:
+    - paused : `bool`
+- Return type: `bool`
+- Section of abi.h: Host information. Thread-safe.
+- Position in the table: slot 231, counting from 0
+- Callers in each binding:
+    - Rust: [`Server::set_simulation_paused`](../rust/server.md#Server.set_simulation_paused)
+    - Go: [`Raw.SimulationSetPaused`](../go/raw.md#Raw.SimulationSetPaused)
+
+### `simulation_step` {#simulation_step}
+
+```c
+bool (*simulation_step)(int32_t ticks);
+```
+
+Replaces the simulation timer stepping count with a positive number of ticks.
+
+- Call: `api->simulation_step(ticks)`
+- Parameters:
+    - ticks : `int32_t`
+- Return type: `bool`
+- Section of abi.h: Host information. Thread-safe.
+- Position in the table: slot 232, counting from 0
+- Callers in each binding:
+    - Rust: [`Server::step_simulation`](../rust/server.md#Server.step_simulation)
+    - Go: [`Raw.SimulationStep`](../go/raw.md#Raw.SimulationStep)
+
+### `profile_begin_detailed` {#profile_begin_detailed}
+
+```c
+bool (*profile_begin_detailed)(uint32_t ticks);
+```
+
+Starts a profile window with per-tick times, chunk and queue attribution, actor names and subsystem totals. Consumes the same report as `profile_take`.
+
+- Call: `api->profile_begin_detailed(ticks)`
+- Parameters:
+    - ticks : `uint32_t`
+- Return type: `bool`
+- Section of abi.h: Host information. Thread-safe.
+- Position in the table: slot 239, counting from 0
+- Callers in each binding:
+    - Rust: [`Server::begin_detailed_profile`](../rust/server.md#Server.begin_detailed_profile)
+    - Go: [`Raw.ProfileBeginDetailed`](../go/raw.md#Raw.ProfileBeginDetailed)
+
+### `set_block_tick_limit` {#set_block_tick_limit}
+
+```c
+bool (*set_block_tick_limit)(PierModHandle mod, int32_t limit);
+```
+
+Overrides the maximum entries drained per block queue call. A nonnegative limit has one owner. Pass -1 to restore vanilla or unload the owner.
+
+- Call: `api->set_block_tick_limit(mod, limit)`
+- Parameters:
+    - mod : `PierModHandle`
+    - limit : `int32_t`
+- Return type: `bool`
+- Section of abi.h: Host information. Thread-safe.
+- Position in the table: slot 240, counting from 0
+- Callers in each binding:
+    - Rust: [`Server::set_block_tick_limit`](../rust/server.md#Server.set_block_tick_limit)
+    - Go: [`Raw.SetBlockTickLimit`](../go/raw.md#Raw.SetBlockTickLimit)
+
+### `last_server_tick_ns` {#last_server_tick_ns}
+
+```c
+uint64_t (*last_server_tick_ns)(void);
+```
+
+Last server tick duration recorded by the engine profiler, in nanoseconds.
+
+- Call: `api->last_server_tick_ns()`
+- Return type: `uint64_t`
+- Section of abi.h: Host information. Thread-safe.
+- Position in the table: slot 251, counting from 0
+- Callers in each binding:
+    - Rust: [`Server::last_tick_duration`](../rust/server.md#Server.last_tick_duration)
+    - Go: [`Raw.LastServerTickNs`](../go/raw.md#Raw.LastServerTickNs)
+
+### `profile_begin_detailed_with` {#profile_begin_detailed_with}
+
+```c
+bool (*profile_begin_detailed_with)(PierModHandle mod, uint32_t ticks, bool omit_first_chunk_spawn);
+```
+
+Starts detailed sampling for 1 to 12000 server ticks. A busy sampler or an invalid window returns false. If `omit_first_chunk_spawn` is true, the first spawner call in each sampled chunk tick is skipped and block work is timed from that call to the next queue drain. Normal spawning resumes at the end of the window or on caller unload. A completed report includes `queue_peaks` with dim, x, z and entries for the first pending block. Read the result with `profile_take` on the server thread.
+
+- Call: `api->profile_begin_detailed_with(mod, ticks, omit_first_chunk_spawn)`
+- Parameters:
+    - mod : `PierModHandle`
+    - ticks : `uint32_t`
+    - omit_first_chunk_spawn : `bool`
+- Return type: `bool`
+- Section of abi.h: Host information. Thread-safe.
+- Position in the table: slot 256, counting from 0
+- Callers in each binding:
+    - Rust: [`Server::profile_without_chunk_spawning`](../rust/server.md#Server.profile_without_chunk_spawning)
+    - Go: [`Raw.ProfileBeginDetailedWith`](../go/raw.md#Raw.ProfileBeginDetailedWith)
+
+### `engine_listen` {#engine_listen}
+
+```c
+uint64_t (*engine_listen)(PierModHandle mod, int32_t point, PierEngineCb callback, void* user);
+```
+
+Claims one engine interception point until unlisten or unload. Zero means unavailable or busy. Each point has one owner. Unhandled calls use the engine. Point, input and decision types are 1 push (PierEnginePush, bool allow), 2 visibility (PierVisibilityQuery, float override), 3 circuit (PierCircuitLink, bool keep), 4 recipients (PierPacketRecipient, bool include), 5 networking (`uint64_t` policy identity, bool defer within this batch), 6 player iteration (PierPlayerIteration, bool use validated snapshot), 7 chunk choice (PierChunkChoice, PierChunkSelection), 8 random tick (PierRandomTickAccess, no decision), 9 publication (PierPublishedChunk, bool park), 10 waypoint group (PierWaypointGroup, bool run), 11 waypoint style (PierWaypointView, PierWaypointStyle), 12 locator (PierLocatorPair, bool skip), and 13 frame (PierFrameBoundary, no decision). Native engine threads may invoke callbacks concurrently. Use only the borrowed operations off the server thread.
+
+- Call: `api->engine_listen(mod, point, callback, user)`
+- Parameters:
+    - mod : `PierModHandle`
+    - point : `int32_t`
+    - callback : `PierEngineCb`
+    - user : `void*`
+- Return type: `uint64_t`
+- Section of abi.h: Host information. Thread-safe.
+- Position in the table: slot 266, counting from 0
+
+### `engine_unlisten` {#engine_unlisten}
+
+```c
+bool (*engine_unlisten)(PierModHandle mod, uint64_t id);
+```
+
+Releases an owned engine registration. In-flight callbacks may complete. Returns false for an unknown ID.
+
+- Call: `api->engine_unlisten(mod, id)`
+- Parameters:
+    - mod : `PierModHandle`
+    - id : `uint64_t`
+- Return type: `bool`
+- Section of abi.h: Host information. Thread-safe.
+- Position in the table: slot 267, counting from 0
+- Callers in each binding:
+    - Rust: [`EngineHook::close`](../rust/engine.md#EngineHook.close)
+    - Go: [`Raw.EngineUnlisten`](../go/raw.md#Raw.EngineUnlisten)
+
+### `chunk_cache_limits` {#chunk_cache_limits}
+
+```c
+bool (*chunk_cache_limits)(uint32_t* blending, uint32_t* existence);
+```
+
+Reads both native cache entry limits. Returns false when the host cannot identify both limits.
+
+- Call: `api->chunk_cache_limits(blending, existence)`
+- Parameters:
+    - blending : `uint32_t*`
+    - existence : `uint32_t*`
+- Return type: `bool`
+- Section of abi.h: Host information. Thread-safe.
+- Position in the table: slot 268, counting from 0
+- Callers in each binding:
+    - Rust: [`game::engine::chunk_cache_limits`](../rust/engine.md#fn.chunk_cache_limits)
+    - Go: [`Raw.ChunkCacheLimits`](../go/raw.md#Raw.ChunkCacheLimits)
+
+### `chunk_cache_override` {#chunk_cache_override}
+
+```c
+bool (*chunk_cache_override)(PierModHandle mod, uint32_t blending, uint32_t existence, bool restore);
+```
+
+Overrides both limits together. Restore releases the owner and reinstates the previous limits. Returns false for unavailable limits, a conflicting owner or an invalid request.
+
+- Call: `api->chunk_cache_override(mod, blending, existence, restore)`
+- Parameters:
+    - mod : `PierModHandle`
+    - blending : `uint32_t`
+    - existence : `uint32_t`
+    - restore : `bool`
+- Return type: `bool`
+- Section of abi.h: Host information. Thread-safe.
+- Position in the table: slot 269, counting from 0
+- Callers in each binding:
+    - Rust: [`SettingOverride::restore`](../rust/engine.md#SettingOverride.restore), [`game::engine::override_chunk_cache_limits`](../rust/engine.md#fn.override_chunk_cache_limits)
+    - Go: [`Raw.ChunkCacheOverride`](../go/raw.md#Raw.ChunkCacheOverride)
+
+### `worker_backlog` {#worker_backlog}
+
+```c
+bool (*worker_backlog)(float* seconds);
+```
+
+Reads the async worker pool backlog threshold in seconds. Returns false without a live pool.
+
+- Call: `api->worker_backlog(seconds)`
+- Parameters:
+    - seconds : `float*`
+- Return type: `bool`
+- Section of abi.h: Host information. Thread-safe.
+- Position in the table: slot 270, counting from 0
+- Callers in each binding:
+    - Rust: [`game::engine::worker_backlog`](../rust/engine.md#fn.worker_backlog)
+
+### `worker_backlog_override` {#worker_backlog_override}
+
+```c
+bool (*worker_backlog_override)(PierModHandle mod, float seconds, bool restore);
+```
+
+Sets a finite nonnegative backlog threshold or restores the owned override. Unload releases ownership. Returns false if the pool or ownership is unavailable.
+
+- Call: `api->worker_backlog_override(mod, seconds, restore)`
+- Parameters:
+    - mod : `PierModHandle`
+    - seconds : `float`
+    - restore : `bool`
+- Return type: `bool`
+- Section of abi.h: Host information. Thread-safe.
+- Position in the table: slot 271, counting from 0
+- Callers in each binding:
+    - Rust: [`SettingOverride::restore`](../rust/engine.md#SettingOverride.restore), [`game::engine::override_worker_backlog`](../rust/engine.md#fn.override_worker_backlog)
+    - Go: [`Raw.WorkerBacklogOverride`](../go/raw.md#Raw.WorkerBacklogOverride)
+
+### `map_entity_trackers` {#map_entity_trackers}
+
+```c
+bool (*map_entity_trackers)(void* ctx, PierStrSink sink);
+```
+
+Lists entity tracker keys as JSON pairs of map ID and actor ID. Returns false without a server level or sink.
+
+- Call: `api->map_entity_trackers(ctx, sink)`
+- Parameters:
+    - ctx : `void*`
+    - sink : `PierStrSink`
+- Return type: `bool`
+- Section of abi.h: Host information. Thread-safe.
+- Position in the table: slot 272, counting from 0
+- Callers in each binding:
+    - Rust: [`game::engine::map_trackers`](../rust/engine.md#fn.map_trackers)
+    - Go: [`Raw.MapEntityTrackers`](../go/raw.md#Raw.MapEntityTrackers)
+
+### `map_remove_entity_trackers` {#map_remove_entity_trackers}
+
+```c
+int64_t (*map_remove_entity_trackers)(PierActorId actor, bool single_map, int64_t map_id);
+```
+
+Removes matching entity tracker keys through the map data manager. With `single_map` set, searches only `map_id`. Returns the count removed or -1 when the level is unavailable.
+
+- Call: `api->map_remove_entity_trackers(actor, single_map, map_id)`
+- Parameters:
+    - actor : `PierActorId`
+    - single_map : `bool`
+    - map_id : `int64_t`
+- Return type: `int64_t`
+- Section of abi.h: Host information. Thread-safe.
+- Position in the table: slot 273, counting from 0
+- Callers in each binding:
+    - Rust: [`game::engine::remove_map_trackers`](../rust/engine.md#fn.remove_map_trackers)
+    - Go: [`Raw.MapRemoveEntityTrackers`](../go/raw.md#Raw.MapRemoveEntityTrackers)
+
+## Types {#types}
+
+### `PierEngineVec3` {#PierEngineVec3}
+
+```c
+typedef struct PierEngineVec3
+{
+    float x, y, z;
+} PierEngineVec3;
+```
+
+World-space coordinates carried by engine callbacks.
+
+### `PierChunkPos` {#PierChunkPos}
+
+```c
+typedef struct PierChunkPos
+{
+    int32_t x, z;
+} PierChunkPos;
+```
+
+Horizontal chunk coordinates.
+
+### `PierEngineCell` {#PierEngineCell}
+
+```c
+typedef struct PierEngineCell
+{
+    int32_t x, y, z;
+} PierEngineCell;
+```
+
+Integer block coordinates.
+
+### `PierEnginePush` {#PierEnginePush}
+
+```c
+typedef struct PierEnginePush
+{
+    PierActorId owner, other;
+    PierEngineVec3 delta;
+    bool vector_push, owner_is_player, other_is_player, self_only;
+} PierEnginePush;
+```
+
+An entity push. With `vector_push` set, delta is the applied impulse. Otherwise other is valid.
+
+### `PierVisibilityQuery` {#PierVisibilityQuery}
+
+```c
+typedef struct PierVisibilityQuery
+{
+    int32_t dimension;
+    PierEngineVec3 center, min, max;
+    float result;
+} PierVisibilityQuery;
+```
+
+A visibility query. result is negative before lookup and holds the native answer afterward.
+
+### `PierCircuitLink` {#PierCircuitLink}
+
+```c
+typedef struct PierCircuitLink
+{
+    PierEngineCell source, target;
+    bool present, pending_add;
+} PierCircuitLink;
+```
+
+A pending circuit update and an associated component at target.
+
+### `PierPacketRecipient` {#PierPacketRecipient}
+
+```c
+typedef struct PierPacketRecipient
+{
+    PierActorId actor, player;
+    int32_t dimension, packet_id;
+    uint32_t subclient;
+    bool is_actor, tracking;
+} PierPacketRecipient;
+```
+
+A potential packet recipient. Excluded players are omitted before this callback.
+
+### `PierPlayerIteration` {#PierPlayerIteration}
+
+```c
+typedef struct PierPlayerIteration
+{
+    int32_t dimension;
+    bool counting;
+} PierPlayerIteration;
+```
+
+One player iteration or count. dimension is used only during iteration.
+
+### `PierChunkChoice` {#PierChunkChoice}
+
+```c
+typedef struct PierChunkChoice
+{
+    uint64_t source, count;
+    void* context;
+    size_t (*copy_keys)(void* context, PierChunkPos* output, size_t capacity);
+    uint64_t (*next_index)(void* context);
+} PierChunkChoice;
+```
+
+A chunk choice. Source identifies a live source and may be reused after world shutdown. `copy_keys` writes up to capacity positions and returns the live map size. `next_index` draws from the native generator. Call either function only within this callback on its thread.
+
+### `PierChunkSelection` {#PierChunkSelection}
+
+```c
+typedef struct PierChunkSelection
+{
+    int32_t action;
+    PierChunkPos position;
+} PierChunkSelection;
+```
+
+action 0 retains engine selection, 1 returns an empty result, 2 resolves a loaded chunk.
+
+### `PierTickLocation` {#PierTickLocation}
+
+```c
+typedef struct PierTickLocation
+{
+    uint32_t subchunk;
+    uint16_t index;
+} PierTickLocation;
+```
+
+One local block index to prefetch. index packs x, z and y in three four-bit fields.
+
+### `PierRandomTickAccess` {#PierRandomTickAccess}
+
+```c
+typedef struct PierRandomTickAccess
+{
+    uint32_t seed, layers, speed;
+    void* context;
+    void (*prefetch)(void* context, const PierTickLocation* locations, size_t count);
+} PierRandomTickAccess;
+```
+
+A chunk after its spawn callback. The seed is sampled without advancing it. prefetch reads the supplied local indices in stages. Both the context and function expire on return.
+
+### `PierPublishedChunk` {#PierPublishedChunk}
+
+```c
+typedef struct PierPublishedChunk
+{
+    PierActorId player;
+    PierChunkPos center, position;
+    int32_t dimension, chunk_dimension, state;
+    uint32_t radius;
+    bool parked, view_changed, biome_override;
+} PierPublishedChunk;
+```
+
+A publisher's live or parked chunk. state 0 is outside the view, 1 loading, 2 sendable.
+
+### `PierWaypointGroup` {#PierWaypointGroup}
+
+```c
+typedef struct PierWaypointGroup
+{
+    PierActorId viewer;
+    bool unchanged, missing_player;
+} PierWaypointGroup;
+```
+
+The manager's current locator bar and whether a live player still needs a waypoint.
+
+### `PierWaypointTexture` {#PierWaypointTexture}
+
+```c
+typedef struct PierWaypointTexture
+{
+    int32_t lower, upper;
+    bool bounded;
+    float width, height;
+} PierWaypointTexture;
+```
+
+One distance band and its native icon size. A missing upper bound leaves the band open.
+
+### `PierWaypointView` {#PierWaypointView}
+
+```c
+typedef struct PierWaypointView
+{
+    PierActorId viewer;
+    float distance;
+    bool visible;
+    const PierWaypointTexture* textures;
+    size_t count;
+} PierWaypointView;
+```
+
+A waypoint update for one viewer. Textures are borrowed during the callback.
+
+### `PierWaypointStyle` {#PierWaypointStyle}
+
+```c
+typedef struct PierWaypointStyle
+{
+    int32_t action;
+    size_t index;
+    bool visible;
+} PierWaypointStyle;
+```
+
+action 0 preserves native behavior, 1 clears the texture, 2 selects index. When handled, visibility is applied and the selected texture supplies the icon size.
+
+### `PierSentLocation` {#PierSentLocation}
+
+```c
+typedef struct PierSentLocation
+{
+    int32_t kind;
+    PierEngineVec3 position;
+} PierSentLocation;
+```
+
+kind 0 has no entry, 1 is a hidden entry, 2 contains a position.
+
+### `PierLocatorPair` {#PierLocatorPair}
+
+```c
+typedef struct PierLocatorPair
+{
+    int32_t phase, viewer_dimension, observed_dimension;
+    uint64_t sender;
+    PierActorId viewer, observed;
+    bool has_data, spectator, has_position;
+    void* context;
+    bool (*should_send)(void* context, const PierSentLocation* previous);
+    bool (*run)(void* context, const PierSentLocation* previous, PierSentLocation* result);
+} PierLocatorPair;
+```
+
+Locator phases are 0 check, 1 hide, 2 hide complete and 3 gameplay user removed. The last two carry no callable context. For a pair, `should_send` runs the native movement test and run calls the native action once with an isolated sent-position entry. It restores the original sent map before returning the new entry. All pointers expire on return.
+
+### `PierFrameBoundary` {#PierFrameBoundary}
+
+```c
+typedef struct PierFrameBoundary
+{
+    uint64_t frame, time_ns;
+    uint32_t phase;
+} PierFrameBoundary;
+```
+
+Frame boundaries use a monotonic clock. phase 0 starts an update, 1 starts a world tick, 2 completes it and 3 ends the update. A frame with zero ticks has only phases 0 and 3.
+
+### `PierEngineCb` {#PierEngineCb}
+
+```c
+typedef void (*PierEngineCb)(void* user, const void* input, void* decision);
+```
+
+Synchronous engine callback. Input and decision types are selected by `engine_listen`. All objects and nested functions are borrowed for the dynamic extent of this call.
+
 ## `PierSysInfoProp` {#PierSysInfoProp}
 
 | Name | Value | Description |
@@ -398,12 +965,31 @@ Enumerates all currently loaded pier mods. For each mod, calls sink with SNBT co
 
 | Name | Value | Description |
 |---|---|---|
-| <span id="PIER_SRV_BDS_VERSION"></span>`PIER_SRV_BDS_VERSION` | `0` | `Common::getGameVersionString` |
-| <span id="PIER_SRV_PROTOCOL_VERSION"></span>`PIER_SRV_PROTOCOL_VERSION` | `1` | `LevelData::mNetworkVersion`: the protocol the level was last written by. Says how old the save is, not what the server speaks. |
-| <span id="PIER_SRV_LEVEL_PROTOCOL_VERSION"></span>`PIER_SRV_LEVEL_PROTOCOL_VERSION` | `2` | "major.minor.patch" of the running build, from CurrentGameSemVersion. Lets a mod carry its own version→protocol table instead of waiting for a Pier release. |
-| <span id="PIER_SRV_GAME_SEM_VERSION"></span>`PIER_SRV_GAME_SEM_VERSION` | `3` |  |
+| <span id="PIER_SRV_BDS_VERSION"></span>`PIER_SRV_BDS_VERSION` | `0` | Version string of the running game. |
+| <span id="PIER_SRV_PROTOCOL_VERSION"></span>`PIER_SRV_PROTOCOL_VERSION` | `1` | Network protocol of the running host, independent of the save. |
+| <span id="PIER_SRV_LEVEL_PROTOCOL_VERSION"></span>`PIER_SRV_LEVEL_PROTOCOL_VERSION` | `2` | Network protocol last written to the save. |
+| <span id="PIER_SRV_GAME_SEM_VERSION"></span>`PIER_SRV_GAME_SEM_VERSION` | `3` | Game version of the running host as major.minor.patch. |
 | <span id="PIER_SRV_LOADER_VERSION"></span>`PIER_SRV_LOADER_VERSION` | `4` | `ll::getLoaderVersion`, the running LeviLamina |
 | <span id="PIER_SRV_LEVEL_NAME"></span>`PIER_SRV_LEVEL_NAME` | `5` | `LevelData::mLevelName`, the world name |
 | <span id="PIER_SRV_IS_HARDCORE"></span>`PIER_SRV_IS_HARDCORE` | `6` | `LevelData::mIsHardcore`, "1" or "0" |
 | <span id="PIER_SRV_WORLD_START_COUNT"></span>`PIER_SRV_WORLD_START_COUNT` | `7` | `LevelData::mWorldStartCount`, how many times the world was opened |
 | <span id="PIER_SRV_EDUCATION_FEATURES"></span>`PIER_SRV_EDUCATION_FEATURES` | `8` | `LevelData::mEducationFeaturesEnabled`, "1" or "0" |
+| <span id="PIER_SRV_CURRENT_SERVER_TICK"></span>`PIER_SRV_CURRENT_SERVER_TICK` | `9` | Decimal tick ID from the authoritative `Level::getCurrentServerTick`. |
+
+## `PIER_ENGINE_*` {#PIER_ENGINE_PUSH-group}
+
+| Name | Value | Description |
+|---|---|---|
+| <span id="PIER_ENGINE_PUSH"></span>`PIER_ENGINE_PUSH` | `1` |  |
+| <span id="PIER_ENGINE_VISIBILITY"></span>`PIER_ENGINE_VISIBILITY` | `2` |  |
+| <span id="PIER_ENGINE_CIRCUIT"></span>`PIER_ENGINE_CIRCUIT` | `3` |  |
+| <span id="PIER_ENGINE_RECIPIENTS"></span>`PIER_ENGINE_RECIPIENTS` | `4` |  |
+| <span id="PIER_ENGINE_NETWORKING"></span>`PIER_ENGINE_NETWORKING` | `5` |  |
+| <span id="PIER_ENGINE_PLAYERS"></span>`PIER_ENGINE_PLAYERS` | `6` |  |
+| <span id="PIER_ENGINE_CHUNK_CHOICE"></span>`PIER_ENGINE_CHUNK_CHOICE` | `7` |  |
+| <span id="PIER_ENGINE_RANDOM_TICKS"></span>`PIER_ENGINE_RANDOM_TICKS` | `8` |  |
+| <span id="PIER_ENGINE_PUBLISHER"></span>`PIER_ENGINE_PUBLISHER` | `9` |  |
+| <span id="PIER_ENGINE_WAYPOINT_GROUP"></span>`PIER_ENGINE_WAYPOINT_GROUP` | `10` |  |
+| <span id="PIER_ENGINE_WAYPOINT_STYLE"></span>`PIER_ENGINE_WAYPOINT_STYLE` | `11` |  |
+| <span id="PIER_ENGINE_LOCATOR"></span>`PIER_ENGINE_LOCATOR` | `12` |  |
+| <span id="PIER_ENGINE_FRAME"></span>`PIER_ENGINE_FRAME` | `13` |  |

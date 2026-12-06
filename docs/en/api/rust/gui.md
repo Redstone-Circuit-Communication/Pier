@@ -1,4 +1,4 @@
-# levilamina::gui
+# levilamina::plugin::gui
 
 Forms: the three screens sent to a player, whose callback arrives asynchronously.
 
@@ -34,6 +34,8 @@ A custom form: input fields, toggles, dropdowns and sliders.
 pub fn new(title: impl Into<String>) -> CustomForm
 ```
 
+Creates a custom form with the given title.
+
 - Parameters:
     - title : `impl Into<String>`
 - Return type: `CustomForm`
@@ -43,6 +45,8 @@ pub fn new(title: impl Into<String>) -> CustomForm
 ```rust
 pub fn submit(mut self, text: impl Into<String>) -> CustomForm
 ```
+
+Sets the submit button label.
 
 - Parameters:
     - text : `impl Into<String>`
@@ -54,6 +58,8 @@ pub fn submit(mut self, text: impl Into<String>) -> CustomForm
 pub fn header(mut self, text: &str) -> CustomForm
 ```
 
+Adds a heading to the form.
+
 - Parameters:
     - text : `&str`
 - Return type: `CustomForm`
@@ -63,6 +69,8 @@ pub fn header(mut self, text: &str) -> CustomForm
 ```rust
 pub fn label(mut self, text: &str) -> CustomForm
 ```
+
+Adds a text label to the form.
 
 - Parameters:
     - text : `&str`
@@ -74,6 +82,8 @@ pub fn label(mut self, text: &str) -> CustomForm
 pub fn divider(mut self) -> CustomForm
 ```
 
+Adds a visual divider to the form.
+
 - Return type: `CustomForm`
 
 ### `CustomForm::input` {#CustomForm.input}
@@ -81,6 +91,8 @@ pub fn divider(mut self) -> CustomForm
 ```rust
 pub fn input(mut self, name: &str, text: &str, placeholder: &str, default: &str) -> CustomForm
 ```
+
+Adds a text input identified by `name`, with a label, placeholder, and default value.
 
 - Parameters:
     - name : `&str`
@@ -94,6 +106,8 @@ pub fn input(mut self, name: &str, text: &str, placeholder: &str, default: &str)
 ```rust
 pub fn toggle(mut self, name: &str, text: &str, default: bool) -> CustomForm
 ```
+
+Adds a named toggle with its initial checked state.
 
 - Parameters:
     - name : `&str`
@@ -113,6 +127,8 @@ pub fn dropdown(
     ) -> CustomForm
 ```
 
+Adds a dropdown with a list of labels and a default selected index.
+
 - Parameters:
     - name : `&str`
     - text : `&str`
@@ -131,6 +147,8 @@ pub fn step_slider(
         default: usize,
     ) -> CustomForm
 ```
+
+Adds a step slider whose choices are the supplied labels.
 
 - Parameters:
     - name : `&str`
@@ -179,6 +197,10 @@ pub fn send(
     ) -> Result<()>
 ```
 
+Sends the form to a player and calls `cb` when a response arrives.
+
+The callback may not run if the mod is disabled before the player responds.
+
 - Parameters:
     - player : `&Player`
     - cb : `impl FnOnce(FormResponse) + Send + 'static`
@@ -203,6 +225,8 @@ A simple form: a column of buttons.
 pub fn new(title: impl Into<String>) -> SimpleForm
 ```
 
+Creates a simple form with the given title.
+
 - Parameters:
     - title : `impl Into<String>`
 - Return type: `SimpleForm`
@@ -213,6 +237,8 @@ pub fn new(title: impl Into<String>) -> SimpleForm
 pub fn content(mut self, content: impl Into<String>) -> SimpleForm
 ```
 
+Sets the text shown above the buttons.
+
 - Parameters:
     - content : `impl Into<String>`
 - Return type: `SimpleForm`
@@ -222,6 +248,8 @@ pub fn content(mut self, content: impl Into<String>) -> SimpleForm
 ```rust
 pub fn button(mut self, text: &str) -> SimpleForm
 ```
+
+Adds a button; its position becomes the response index.
 
 - Parameters:
     - text : `&str`
@@ -247,6 +275,8 @@ A button with an icon. `image_type` is `"path"` or `"url"`.
 pub fn header(mut self, text: &str) -> SimpleForm
 ```
 
+Adds a heading to the form content.
+
 - Parameters:
     - text : `&str`
 - Return type: `SimpleForm`
@@ -257,6 +287,8 @@ pub fn header(mut self, text: &str) -> SimpleForm
 pub fn label(mut self, text: &str) -> SimpleForm
 ```
 
+Adds a text label to the form content.
+
 - Parameters:
     - text : `&str`
 - Return type: `SimpleForm`
@@ -266,6 +298,8 @@ pub fn label(mut self, text: &str) -> SimpleForm
 ```rust
 pub fn divider(mut self) -> SimpleForm
 ```
+
+Adds a visual divider to the form content.
 
 - Return type: `SimpleForm`
 
@@ -297,8 +331,11 @@ something intended.
 pub enum FormValue {
         /// The selected index of a dropdown or a step slider.
         Index(usize),
+        /// A numeric control value.
         Number(f64),
+        /// Text entered into a control.
         Text(String),
+        /// The checked state of a toggle control.
         Bool(bool),
 }
 ```
@@ -313,6 +350,8 @@ The value one control of a custom form returns.
 pub fn as_index(&self) -> Option<usize>
 ```
 
+Returns the value as an index when it is an index or a non-negative number.
+
 - Return type: `Option<usize>`
 
 ### `FormValue::as_f64` {#FormValue.as_f64}
@@ -320,6 +359,8 @@ pub fn as_index(&self) -> Option<usize>
 ```rust
 pub fn as_f64(&self) -> Option<f64>
 ```
+
+Returns the value as a number; indices become numbers and booleans become `0.0` or `1.0`.
 
 - Return type: `Option<f64>`
 
@@ -329,6 +370,8 @@ pub fn as_f64(&self) -> Option<f64>
 pub fn as_i64(&self) -> Option<i64>
 ```
 
+Returns a numeric value as `i64`; floating-point values are truncated toward zero.
+
 - Return type: `Option<i64>`
 
 ### `FormValue::as_bool` {#FormValue.as_bool}
@@ -337,6 +380,8 @@ pub fn as_i64(&self) -> Option<i64>
 pub fn as_bool(&self) -> Option<bool>
 ```
 
+Returns the value as a boolean; numeric zero is `false` and nonzero is `true`.
+
 - Return type: `Option<bool>`
 
 ### `FormValue::as_str` {#FormValue.as_str}
@@ -344,6 +389,8 @@ pub fn as_bool(&self) -> Option<bool>
 ```rust
 pub fn as_str(&self) -> Option<&str>
 ```
+
+Returns the value as text, or `None` when it is not a text value.
 
 - Return type: `Option<&str>`
 
@@ -365,6 +412,8 @@ A modal form: some text and two buttons.
 pub fn new(title: impl Into<String>, content: impl Into<String>) -> ModalForm
 ```
 
+Creates a modal form with the given title and message.
+
 - Parameters:
     - title : `impl Into<String>`
     - content : `impl Into<String>`
@@ -376,6 +425,8 @@ pub fn new(title: impl Into<String>, content: impl Into<String>) -> ModalForm
 pub fn upper(mut self, text: impl Into<String>) -> ModalForm
 ```
 
+Sets the label on the upper (affirmative) button.
+
 - Parameters:
     - text : `impl Into<String>`
 - Return type: `ModalForm`
@@ -385,6 +436,8 @@ pub fn upper(mut self, text: impl Into<String>) -> ModalForm
 ```rust
 pub fn lower(mut self, text: impl Into<String>) -> ModalForm
 ```
+
+Sets the label on the lower (negative) button.
 
 - Parameters:
     - text : `impl Into<String>`
@@ -400,6 +453,10 @@ pub fn send(
     ) -> Result<()>
 ```
 
+Sends the form to a player and calls `cb` when a response arrives.
+
+The callback may not run if the mod is disabled before the player responds.
+
 - Parameters:
     - player : `&Player`
     - cb : `impl FnOnce(FormResponse) + Send + 'static`
@@ -412,24 +469,35 @@ pub fn send(
 pub enum FormResponse {
         /// The player closed the form. `reason` is the cancellation reason from the engine, or
         /// -1 when it cannot be read.
-        Cancelled { reason: i32 },
+        Cancelled {
+            /// Engine cancellation code, or `-1` when the code was unavailable.
+            reason: i32,
+        },
         /// A simple form: which button was pressed.
         Button(usize),
         /// A modal form: `true` is the upper button.
-        Modal { upper: bool },
+        Modal {
+            /// `true` when the upper button was selected.
+            upper: bool,
+        },
         /// A custom form, indexed by control name.
         ///
         /// `values` holds the raw values and `texts` the text of the selected item of a dropdown
         /// or step slider. Both are given because the option list may have changed after the form
         /// was sent, and an index alone cannot be matched back.
         Custom {
+            /// Raw values keyed by the control names supplied when building the form.
             values: std::collections::BTreeMap<String, FormValue>,
+            /// Selected dropdown or slider labels keyed by control name.
             texts: std::collections::BTreeMap<String, String>,
         },
         /// The host answered with a shape this side cannot read. It is not swallowed: silently
         /// treating it as a cancellation would make the player pressing confirm and nothing
         /// happening an untraceable problem.
-        Unknown { raw: String },
+        Unknown {
+            /// Raw response text returned by the host.
+            raw: String,
+        },
 }
 ```
 
@@ -442,6 +510,8 @@ A player's answer to a form.
 ```rust
 pub fn is_cancelled(&self) -> bool
 ```
+
+Returns whether the player closed the form without submitting an answer.
 
 - Return type: `bool`
 

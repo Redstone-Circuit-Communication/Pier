@@ -60,7 +60,7 @@ bool (*register_command)(
 - 所在分节：核心槽位，从 ABI v1 起就有（`the core slots, present since ABI v1`）
 - 表内序号：第 8 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`command::register`](../rust/command.md#fn.register)
+    - Rust：[`plugin::command::register`](../rust/command.md#fn.register)、[`plugin::command::client_register`](../rust/command.md#fn.client_register)
     - Go：[`RegisterCommand`](../go/commands.md#RegisterCommand)
     - Zig：[`registerCommand`](../zig/commands.md#registerCommand)
 
@@ -78,15 +78,7 @@ bool (*register_command_ex)(
 );
 ```
 
-和 `register_command` 一样，但带有类型化的重载。`overloads_snbt` 的形状：
-
-```text
-{overloads:[[{name:"target",kind:"player",optional:0b},…],…]}
-```
-
-`kind` 可以是 `int|bool|float|string|enum|soft_enum|actor|player|block_pos|vec3|raw_text|message|json|item|block_name|effect|actor_type|command|relative_float|file_path`，其中 `enum` 和 `soft_enum` 还需要 `"enum":"Name"`。
-
-回调的 `args` 收到 SNBT 形式的解析结果 `{overload:N, args:{<name>:…}}`，`origin_name` 则变成来源的 SNBT `{name,type,dim,x,y,z}`。
+像 register_command 一样注册命令，但使用类型化重载。overloads_snbt 形如 {overloads:[[{name:"target",kind:"player",optional:0b},…],…]}。可选种类：int、bool、float、string、enum、soft_enum、actor、player、block_pos、vec3、raw_text、message、json、item、block_name、effect、actor_type、command、relative_float、file_path、dimension。枚举还需提供 "enum":"Name"。dimension 返回维度的数值 ID；固定词使用 kind:"text" 及 "text" 字段。回调的 `args` 是解析后的 SNBT {overload:N,args:{<name>:…}}，`origin_name` 是命令来源的 SNBT {name,type,dim,x,y,z}。
 
 - 调用形式：`api->register_command_ex(mod, name, description, permission, overloads_snbt, cb, user)`
 - 参数：
@@ -121,7 +113,7 @@ bool (*register_command_enum)(PierStr name, PierStr values_snbt);
 - 所在分节：§H 带参数的命令与枚举（`§H parameterized commands & enums`）
 - 表内序号：第 55 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`command::register_enum`](../rust/command.md#fn.register_enum)
+    - Rust：[`plugin::command::register_enum`](../rust/command.md#fn.register_enum)、[`plugin::command::client_register_enum`](../rust/command.md#fn.client_register_enum)
     - Go：[`RegisterCommandEnum`](../go/commands.md#RegisterCommandEnum)、[`Raw.RegisterCommandEnum`](../go/raw.md#Raw.RegisterCommandEnum)
     - Zig：[`command.registerEnum`](../zig/commands.md#command.registerEnum)
 
@@ -141,7 +133,7 @@ bool (*register_command_soft_enum)(PierStr name, PierStr values_snbt);
 - 所在分节：§H 带参数的命令与枚举（`§H parameterized commands & enums`）
 - 表内序号：第 56 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`command::register_soft_enum`](../rust/command.md#fn.register_soft_enum)
+    - Rust：[`plugin::command::register_soft_enum`](../rust/command.md#fn.register_soft_enum)、[`plugin::command::client_register_soft_enum`](../rust/command.md#fn.client_register_soft_enum)
     - Go：[`RegisterSoftEnum`](../go/commands.md#RegisterSoftEnum)、[`Raw.RegisterCommandSoftEnum`](../go/raw.md#Raw.RegisterCommandSoftEnum)
     - Zig：[`command.registerSoftEnum`](../zig/commands.md#command.registerSoftEnum)
 
@@ -162,7 +154,7 @@ bool (*update_command_soft_enum)(PierStr name, int32_t op, PierStr values_snbt);
 - 所在分节：§H 带参数的命令与枚举（`§H parameterized commands & enums`）
 - 表内序号：第 57 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`command::update_soft_enum`](../rust/command.md#fn.update_soft_enum)
+    - Rust：[`plugin::command::update_soft_enum`](../rust/command.md#fn.update_soft_enum)、[`plugin::command::client_update_soft_enum`](../rust/command.md#fn.client_update_soft_enum)
     - Go：[`UpdateSoftEnum`](../go/commands.md#UpdateSoftEnum)、[`Raw.UpdateCommandSoftEnum`](../go/raw.md#Raw.UpdateCommandSoftEnum)
     - Zig：[`command.updateSoftEnum`](../zig/commands.md#command.updateSoftEnum)
 

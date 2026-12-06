@@ -1,12 +1,14 @@
-# levilamina::money
+# levilamina::integrations::money
 
-Economy.
+Economy operations for LLMoney-compatible backends. Requires the `llmoney` Cargo feature;
+enabling it does not install or activate a backend on the server.
 
-**The backend is delay-loaded, and the whole family degrades rather than crashing**
+**Optional economy backend**
 
-Without an economy backend installed, or with it disabled, each slot returns its own failure
-value. This layer translates those into `Err`, with [`balance`](money.md#fn.balance) the one exception; see its own
-documentation.
+When the backend is absent or disabled, [`balance`](money.md#fn.balance), [`set`](money.md#fn.set), [`add`](money.md#fn.add), [`reduce`](money.md#fn.reduce) and
+[`transfer`](money.md#fn.transfer) return an error. [`try_history`](money.md#fn.try_history) and [`try_ranking`](money.md#fn.try_ranking) return empty lists.
+[`try_clear_history`](money.md#fn.try_clear_history) completes without changing any records. Registered listeners stay
+idle until a backend is available.
 
 **Amounts are never negative and a transfer is taxed**
 
@@ -17,7 +19,7 @@ not `val`. Moving the full amount means separate [`add`](money.md#fn.add) and [`
 
 ## Functions {#functions}
 
-### `money::balance` {#fn.balance}
+### `integrations::money::balance` {#fn.balance}
 
 ```rust
 pub fn balance(xuid: &str) -> Result<i64>
@@ -37,7 +39,7 @@ configured default for an xuid it has not seen.
 - Return type: `Result<i64>`
 - Slots: [`get_money`](../cpp/money.md#get_money)
 
-### `money::set` {#fn.set}
+### `integrations::money::set` {#fn.set}
 
 ```rust
 pub fn set(xuid: &str, amount: i64) -> Result<()>
@@ -51,11 +53,13 @@ Sets it to a target balance.
 - Return type: `Result<()>`
 - Slots: [`set_money`](../cpp/money.md#set_money)
 
-### `money::add` {#fn.add}
+### `integrations::money::add` {#fn.add}
 
 ```rust
 pub fn add(xuid: &str, delta: i64) -> Result<()>
 ```
+
+Adds a non-negative amount to the account balance.
 
 - Parameters:
     - xuid : `&str`
@@ -63,11 +67,13 @@ pub fn add(xuid: &str, delta: i64) -> Result<()>
 - Return type: `Result<()>`
 - Slots: [`add_money`](../cpp/money.md#add_money)
 
-### `money::reduce` {#fn.reduce}
+### `integrations::money::reduce` {#fn.reduce}
 
 ```rust
 pub fn reduce(xuid: &str, delta: i64) -> Result<()>
 ```
+
+Deducts a non-negative amount from the account balance.
 
 - Parameters:
     - xuid : `&str`
@@ -75,7 +81,7 @@ pub fn reduce(xuid: &str, delta: i64) -> Result<()>
 - Return type: `Result<()>`
 - Slots: [`reduce_money`](../cpp/money.md#reduce_money)
 
-### `money::transfer` {#fn.transfer}
+### `integrations::money::transfer` {#fn.transfer}
 
 ```rust
 pub fn transfer(from: &str, to: &str, value: i64, note: &str) -> Result<()>
@@ -92,7 +98,7 @@ receives is already taxed; see the module documentation.
 - Return type: `Result<()>`
 - Slots: [`trans_money`](../cpp/money.md#trans_money)
 
-### `money::try_history` {#fn.try_history}
+### `integrations::money::try_history` {#fn.try_history}
 
 ```rust
 pub fn try_history(xuid: &str, seconds: i32) -> Result<Vec<String>>
@@ -107,7 +113,7 @@ without the history slot, which an empty list would hide.
 - Return type: `Result<Vec<String>>`
 - Slots: [`money_get_hist`](../cpp/money.md#money_get_hist)
 
-### `money::history` {#fn.history}
+### `integrations::money::history` {#fn.history}
 
 !!! warning "Deprecated since 26.51.2"
 
@@ -126,7 +132,7 @@ read them.
 - Return type: `Vec<String>`
 - Slots: [`money_get_hist`](../cpp/money.md#money_get_hist)
 
-### `money::try_clear_history` {#fn.try_clear_history}
+### `integrations::money::try_clear_history` {#fn.try_clear_history}
 
 ```rust
 pub fn try_clear_history(seconds: i32) -> Result<()>
@@ -139,7 +145,7 @@ Clears transactions older than `seconds` seconds, and `Err` for a host that cann
 - Return type: `Result<()>`
 - Slots: [`money_clear_hist`](../cpp/money.md#money_clear_hist)
 
-### `money::clear_history` {#fn.clear_history}
+### `integrations::money::clear_history` {#fn.clear_history}
 
 !!! warning "Deprecated since 26.51.2"
 
@@ -155,7 +161,7 @@ Clears transactions older than `seconds` seconds, doing nothing on a host that c
     - seconds : `i32`
 - Slots: [`money_clear_hist`](../cpp/money.md#money_clear_hist)
 
-### `money::try_ranking` {#fn.try_ranking}
+### `integrations::money::try_ranking` {#fn.try_ranking}
 
 ```rust
 pub fn try_ranking(top_n: u16) -> Result<Vec<String>>
@@ -169,7 +175,7 @@ ranking slot.
 - Return type: `Result<Vec<String>>`
 - Slots: [`money_ranking`](../cpp/money.md#money_ranking)
 
-### `money::ranking` {#fn.ranking}
+### `integrations::money::ranking` {#fn.ranking}
 
 !!! warning "Deprecated since 26.51.2"
 
@@ -186,7 +192,7 @@ The top `top_n` of the rich list, and an empty list when the host cannot read it
 - Return type: `Vec<String>`
 - Slots: [`money_ranking`](../cpp/money.md#money_ranking)
 
-### `money::on_before` {#fn.on_before}
+### `integrations::money::on_before` {#fn.on_before}
 
 ```rust
 pub fn on_before(callback: sys::PierMoneyCb) -> Result<()>
@@ -212,7 +218,7 @@ the mod unloads. Carrying state means a `static` inside the mod itself, cleared 
 - Return type: `Result<()>`
 - Slots: [`money_listen_before_event`](../cpp/money.md#money_listen_before_event)
 
-### `money::on_after` {#fn.on_after}
+### `integrations::money::on_after` {#fn.on_after}
 
 ```rust
 pub fn on_after(callback: sys::PierMoneyCb) -> Result<()>
@@ -225,7 +231,7 @@ Registers a callback that runs after the event. The return value is ignored.
 - Return type: `Result<()>`
 - Slots: [`money_listen_after_event`](../cpp/money.md#money_listen_after_event)
 
-### `money::on_before_with` {#fn.on_before_with}
+### `integrations::money::on_before_with` {#fn.on_before_with}
 
 ```rust
 pub fn on_before_with(f: impl FnMut(&MoneyEvent) -> bool + Send + 'static) -> Result<()>
@@ -244,7 +250,7 @@ this side, and one global holds one.
 - Return type: `Result<()>`
 - Slots: [`money_listen_before_event`](../cpp/money.md#money_listen_before_event)
 
-### `money::on_after_with` {#fn.on_after_with}
+### `integrations::money::on_after_with` {#fn.on_after_with}
 
 ```rust
 pub fn on_after_with(f: impl FnMut(&MoneyEvent) + Send + 'static) -> Result<()>
@@ -258,7 +264,7 @@ nothing.
 - Return type: `Result<()>`
 - Slots: [`money_listen_after_event`](../cpp/money.md#money_listen_after_event)
 
-### `money::event_from_raw` {#fn.event_from_raw}
+### `integrations::money::event_from_raw` {#fn.event_from_raw}
 
 ```rust
 pub unsafe fn event_from_raw(
@@ -285,7 +291,7 @@ The four arguments must be the set the host passed during the callback, and `fro
     - value : `i64`
 - Return type: `MoneyEvent`
 
-### `money::guard` {#fn.guard}
+### `integrations::money::guard` {#fn.guard}
 
 ```rust
 pub fn guard(f: impl FnOnce() -> bool) -> bool
@@ -306,10 +312,15 @@ and should not be triggered by a bug.
 
 ```rust
 pub enum MoneyEventKind {
+        /// A balance was set to a target amount.
         Set,
+        /// An amount was added to a balance.
         Add,
+        /// An amount was deducted from a balance.
         Reduce,
+        /// A transfer moved value between accounts.
         Trans,
+        /// An event kind from a newer backend, preserved as its raw number.
         Unknown(i32),
 }
 ```
@@ -342,6 +353,7 @@ pub struct MoneyEvent {
     pub from: String,
     /// The xuid of the recipient. An empty string means destroyed into nothing.
     pub to: String,
+    /// Amount changed by this event, in the backend currency units.
     pub value: i64,
 }
 ```

@@ -26,9 +26,9 @@ bool (*block_get_num)(int32_t dim, int32_t x, int32_t y, int32_t z, int32_t prop
 - Section of abi.h: §D blocks & block entities
 - Position in the table: slot 39, counting from 0
 - Callers in each binding:
-    - Rust: [`Block::num`](../rust/block.md#Block.num), [`Block::is_air`](../rust/block.md#Block.is_air), [`Block::is_solid`](../rust/block.md#Block.is_solid), [`Block::is_container`](../rust/block.md#Block.is_container), [`Block::is_door`](../rust/block.md#Block.is_door), [`Block::is_fence`](../rust/block.md#Block.is_fence) and more, 35 in all
-    - Go: [`BlockAt.IsAir`](../go/block.md#BlockAt.IsAir), [`BlockAt.Data`](../go/block.md#BlockAt.Data), [`BlockAt.BlockItemId`](../go/block.md#BlockAt.BlockItemId), [`BlockAt.IsCraftingBlock`](../go/block.md#BlockAt.IsCraftingBlock), [`BlockAt.IsInteractiveBlock`](../go/block.md#BlockAt.IsInteractiveBlock), [`BlockAt.HasBlockEntity`](../go/block.md#BlockAt.HasBlockEntity) and more, 35 in all
-    - Zig: [`BlockAt.isAir`](../zig/block.md#BlockAt.isAir), [`BlockAt.data`](../zig/block.md#BlockAt.data), [`BlockAt.blockItemId`](../zig/block.md#BlockAt.blockItemId), [`BlockAt.isCraftingBlock`](../zig/block.md#BlockAt.isCraftingBlock), [`BlockAt.isInteractiveBlock`](../zig/block.md#BlockAt.isInteractiveBlock), [`BlockAt.hasBlockEntity`](../zig/block.md#BlockAt.hasBlockEntity) and more, 34 in all
+    - Rust: [`Block::num`](../rust/block.md#Block.num), [`Block::is_air`](../rust/block.md#Block.is_air), [`Block::network_id`](../rust/block.md#Block.network_id), [`Block::raw_brightness`](../rust/block.md#Block.raw_brightness), [`Block::has_comparator_signal`](../rust/block.md#Block.has_comparator_signal), [`Block::supports_top`](../rust/block.md#Block.supports_top) and more, 39 in all
+    - Go: [`BlockAt.IsAir`](../go/block.md#BlockAt.IsAir), [`BlockAt.Data`](../go/block.md#BlockAt.Data), [`BlockAt.BlockItemId`](../go/block.md#BlockAt.BlockItemId), [`BlockAt.IsCraftingBlock`](../go/block.md#BlockAt.IsCraftingBlock), [`BlockAt.IsInteractiveBlock`](../go/block.md#BlockAt.IsInteractiveBlock), [`BlockAt.HasBlockEntity`](../go/block.md#BlockAt.HasBlockEntity) and more, 39 in all
+    - Zig: [`BlockAt.isAir`](../zig/block.md#BlockAt.isAir), [`BlockAt.data`](../zig/block.md#BlockAt.data), [`BlockAt.blockItemId`](../zig/block.md#BlockAt.blockItemId), [`BlockAt.isCraftingBlock`](../zig/block.md#BlockAt.isCraftingBlock), [`BlockAt.isInteractiveBlock`](../zig/block.md#BlockAt.isInteractiveBlock), [`BlockAt.hasBlockEntity`](../zig/block.md#BlockAt.hasBlockEntity) and more, 38 in all
 
 ### `block_get_str` {#block_get_str}
 
@@ -82,7 +82,7 @@ bool (*block_action)(
 - Section of abi.h: §D blocks & block entities
 - Position in the table: slot 41, counting from 0
 - Callers in each binding:
-    - Rust: [`Block::act`](../rust/block.md#Block.act), [`Block::has_tag`](../rust/block.md#Block.has_tag), [`Block::as_item`](../rust/block.md#Block.as_item), [`Block::pop_resource`](../rust/block.md#Block.pop_resource)
+    - Rust: [`Block::act`](../rust/block.md#Block.act), [`Block::has_tag`](../rust/block.md#Block.has_tag), [`Block::as_item`](../rust/block.md#Block.as_item), [`Block::pick_stack`](../rust/block.md#Block.pick_stack), [`Block::pop_resource`](../rust/block.md#Block.pop_resource)
     - Go: [`BlockAt.HasTag`](../go/block.md#BlockAt.HasTag), [`BlockAt.GetState`](../go/block.md#BlockAt.GetState), [`BlockAt.PopResource`](../go/block.md#BlockAt.PopResource), [`BlockAt.AsItem`](../go/block.md#BlockAt.AsItem), [`Raw.BlockAction`](../go/raw.md#Raw.BlockAction)
     - Zig: [`BlockAt.hasTag`](../zig/block.md#BlockAt.hasTag), [`BlockAt.getState`](../zig/block.md#BlockAt.getState), [`BlockAt.popResource`](../zig/block.md#BlockAt.popResource), [`BlockAt.asItem`](../zig/block.md#BlockAt.asItem)
 
@@ -196,11 +196,11 @@ bool (*block_get_collision_shape)(int32_t dim, int32_t x, int32_t y, int32_t z, 
 | <span id="PIER_BPROP_EXPLOSION_RESISTANCE"></span>`PIER_BPROP_EXPLOSION_RESISTANCE` | `9` | `Block::getExplosionResistance` |
 | <span id="PIER_BPROP_FRICTION"></span>`PIER_BPROP_FRICTION` | `10` | `Block::getFriction` |
 | <span id="PIER_BPROP_IS_CONTAINER"></span>`PIER_BPROP_IS_CONTAINER` | `11` | `Block::isContainerBlock` |
-| <span id="PIER_BPROP_IS_DOOR"></span>`PIER_BPROP_IS_DOOR` | `12` | **the current engine version gives no value for this constant**: unsupported since BDS 1.26.40: `BlockType::isDoorBlock` is gone |
+| <span id="PIER_BPROP_IS_DOOR"></span>`PIER_BPROP_IS_DOOR` | `12` | `BlockProperty::Door` |
 | <span id="PIER_BPROP_IS_FENCE"></span>`PIER_BPROP_IS_FENCE` | `13` | `Block::isFenceBlock` |
 | <span id="PIER_BPROP_IS_RAIL"></span>`PIER_BPROP_IS_RAIL` | `14` | `Block::isRailBlock` |
 | <span id="PIER_BPROP_IS_SLAB"></span>`PIER_BPROP_IS_SLAB` | `15` | `Block::isSlabBlock` |
-| <span id="PIER_BPROP_IS_STAIR"></span>`PIER_BPROP_IS_STAIR` | `16` | **the current engine version gives no value for this constant**: unsupported since BDS 1.26.40: `BlockType::isStairBlock` is gone |
+| <span id="PIER_BPROP_IS_STAIR"></span>`PIER_BPROP_IS_STAIR` | `16` | `BlockProperty::Stair` |
 | <span id="PIER_BPROP_IS_WALL"></span>`PIER_BPROP_IS_WALL` | `17` | `Block::isWallBlock` |
 | <span id="PIER_BPROP_IS_CROP"></span>`PIER_BPROP_IS_CROP` | `18` | `Block::isCropBlock` |
 | <span id="PIER_BPROP_IS_UNBREAKABLE"></span>`PIER_BPROP_IS_UNBREAKABLE` | `19` | `Block::isUnbreakable` |
@@ -218,6 +218,10 @@ bool (*block_get_collision_shape)(int32_t dim, int32_t x, int32_t y, int32_t z, 
 | <span id="PIER_BPROP_IS_STEM"></span>`PIER_BPROP_IS_STEM` | `31` | `BlockType::isStemBlock` |
 | <span id="PIER_BPROP_CAN_INSTATICK"></span>`PIER_BPROP_CAN_INSTATICK` | `32` | `BlockType::canInstatick` |
 | <span id="PIER_BPROP_MAP_COLOR"></span>`PIER_BPROP_MAP_COLOR` | `33` | `BlockType::getMapColor` as 0xRRGGBB |
+| <span id="PIER_BPROP_SUPPORTS_TOP"></span>`PIER_BPROP_SUPPORTS_TOP` | `34` | Top face supplies any block support. |
+| <span id="PIER_BPROP_NETWORK_ID"></span>`PIER_BPROP_NETWORK_ID` | `35` | Unsigned network ID of the current block permutation. |
+| <span id="PIER_BPROP_RAW_BRIGHTNESS"></span>`PIER_BPROP_RAW_BRIGHTNESS` | `36` | Cell brightness with the current sky darkening applied. |
+| <span id="PIER_BPROP_HAS_COMPARATOR_SIGNAL"></span>`PIER_BPROP_HAS_COMPARATOR_SIGNAL` | `37` | Whether the block provides comparator output. |
 
 ## `PierBlockStrProp` {#PierBlockStrProp}
 
@@ -244,4 +248,4 @@ bool (*block_get_collision_shape)(int32_t dim, int32_t x, int32_t y, int32_t z, 
 | <span id="PIER_BACT_HAS_TAG"></span>`PIER_BACT_HAS_TAG` | `0` | sarg=tag → out "0"/"1" `Block::hasTag` |
 | <span id="PIER_BACT_GET_STATE"></span>`PIER_BACT_GET_STATE` | `1` | sarg=state name → out value string `Block::getState` |
 | <span id="PIER_BACT_POP_RESOURCE"></span>`PIER_BACT_POP_RESOURCE` | `2` | sarg=item SNBT → pop resource at pos `Block::popResource` |
-| <span id="PIER_BACT_AS_ITEM"></span>`PIER_BACT_AS_ITEM` | `3` | → out item SNBT `Block::asItemInstance` |
+| <span id="PIER_BACT_AS_ITEM"></span>`PIER_BACT_AS_ITEM` | `3` | Item SNBT. sarg="`without_data`" omits block actor data. |

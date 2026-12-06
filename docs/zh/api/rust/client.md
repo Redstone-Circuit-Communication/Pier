@@ -1,4 +1,4 @@
-# levilamina::client · 客户端
+# levilamina::plugin::client · 客户端
 
 只在客户端可用的能力。
 
@@ -14,7 +14,7 @@
 
 ## 函数 {#functions}
 
-### `client::is_available` {#fn.is_available}
+### `plugin::client::is_available` {#fn.is_available}
 
 ```rust
 pub fn is_available() -> bool
@@ -25,7 +25,7 @@ pub fn is_available() -> bool
 - 返回值类型：`bool`
 - 对应槽位：[`client_is_in_level`](../cpp/client.md#client_is_in_level)
 
-### `client::is_in_level` {#fn.is_in_level}
+### `plugin::client::is_in_level` {#fn.is_in_level}
 
 ```rust
 pub fn is_in_level() -> Result<bool>
@@ -36,7 +36,7 @@ pub fn is_in_level() -> Result<bool>
 - 返回值类型：`Result<bool>`
 - 对应槽位：[`client_is_in_level`](../cpp/client.md#client_is_in_level)
 
-### `client::local_player_name` {#fn.local_player_name}
+### `plugin::client::local_player_name` {#fn.local_player_name}
 
 ```rust
 pub fn local_player_name() -> Result<String>
@@ -47,7 +47,7 @@ pub fn local_player_name() -> Result<String>
 - 返回值类型：`Result<String>`
 - 对应槽位：[`client_get_local_player`](../cpp/client.md#client_get_local_player)
 
-### `client::screen_name` {#fn.screen_name}
+### `plugin::client::screen_name` {#fn.screen_name}
 
 ```rust
 pub fn screen_name() -> Result<String>
@@ -58,7 +58,7 @@ pub fn screen_name() -> Result<String>
 - 返回值类型：`Result<String>`
 - 对应槽位：[`client_get_screen_name`](../cpp/client.md#client_get_screen_name)
 
-### `client::register_key` {#fn.register_key}
+### `plugin::client::register_key` {#fn.register_key}
 
 ```rust
 pub fn register_key(
@@ -81,7 +81,7 @@ pub fn register_key(
 - 返回值类型：`Result<KeyBinding>`
 - 对应槽位：[`client_register_key`](../cpp/client.md#client_register_key)
 
-### `client::property` {#fn.property}
+### `plugin::client::property` {#fn.property}
 
 ```rust
 pub fn property(prop: i32) -> Result<f64>
@@ -96,7 +96,7 @@ pub fn property(prop: i32) -> Result<f64>
 - 返回值类型：`Result<f64>`
 - 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
-### `client::local_position` {#fn.local_position}
+### `plugin::client::local_position` {#fn.local_position}
 
 ```rust
 pub fn local_position() -> Result<[f64; 3]>
@@ -107,7 +107,7 @@ pub fn local_position() -> Result<[f64; 3]>
 - 返回值类型：`Result<[f64; 3]>`
 - 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
-### `client::local_rotation` {#fn.local_rotation}
+### `plugin::client::local_rotation` {#fn.local_rotation}
 
 ```rust
 pub fn local_rotation() -> Result<(f32, f32)>
@@ -118,7 +118,7 @@ pub fn local_rotation() -> Result<(f32, f32)>
 - 返回值类型：`Result<(f32, f32)>`
 - 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
-### `client::local_dimension` {#fn.local_dimension}
+### `plugin::client::local_dimension` {#fn.local_dimension}
 
 ```rust
 pub fn local_dimension() -> Result<i32>
@@ -129,7 +129,7 @@ pub fn local_dimension() -> Result<i32>
 - 返回值类型：`Result<i32>`
 - 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
-### `client::gui_scale` {#fn.gui_scale}
+### `plugin::client::gui_scale` {#fn.gui_scale}
 
 ```rust
 pub fn gui_scale() -> Result<f32>
@@ -140,7 +140,7 @@ pub fn gui_scale() -> Result<f32>
 - 返回值类型：`Result<f32>`
 - 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
-### `client::server_ping_ms` {#fn.server_ping_ms}
+### `plugin::client::server_ping_ms` {#fn.server_ping_ms}
 
 ```rust
 pub fn server_ping_ms() -> Result<u64>
@@ -151,7 +151,7 @@ pub fn server_ping_ms() -> Result<u64>
 - 返回值类型：`Result<u64>`
 - 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
-### `client::is_showing_menu` {#fn.is_showing_menu}
+### `plugin::client::is_showing_menu` {#fn.is_showing_menu}
 
 ```rust
 pub fn is_showing_menu() -> Result<bool>
@@ -162,7 +162,7 @@ pub fn is_showing_menu() -> Result<bool>
 - 返回值类型：`Result<bool>`
 - 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
-### `client::is_showing_pause_screen` {#fn.is_showing_pause_screen}
+### `plugin::client::is_showing_pause_screen` {#fn.is_showing_pause_screen}
 
 ```rust
 pub fn is_showing_pause_screen() -> Result<bool>
@@ -173,7 +173,7 @@ pub fn is_showing_pause_screen() -> Result<bool>
 - 返回值类型：`Result<bool>`
 - 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
-### `client::is_playing` {#fn.is_playing}
+### `plugin::client::is_playing` {#fn.is_playing}
 
 ```rust
 pub fn is_playing() -> Result<bool>
@@ -184,7 +184,7 @@ pub fn is_playing() -> Result<bool>
 - 返回值类型：`Result<bool>`
 - 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
-### `client::is_in_realm` {#fn.is_in_realm}
+### `plugin::client::is_in_realm` {#fn.is_in_realm}
 
 ```rust
 pub fn is_in_realm() -> Result<bool>
@@ -195,7 +195,7 @@ pub fn is_in_realm() -> Result<bool>
 - 返回值类型：`Result<bool>`
 - 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
-### `client::is_game_input_enabled` {#fn.is_game_input_enabled}
+### `plugin::client::is_game_input_enabled` {#fn.is_game_input_enabled}
 
 ```rust
 pub fn is_game_input_enabled() -> Result<bool>
@@ -206,7 +206,7 @@ pub fn is_game_input_enabled() -> Result<bool>
 - 返回值类型：`Result<bool>`
 - 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
-### `client::top_screen_name` {#fn.top_screen_name}
+### `plugin::client::top_screen_name` {#fn.top_screen_name}
 
 ```rust
 pub fn top_screen_name() -> Result<String>
@@ -217,7 +217,20 @@ pub fn top_screen_name() -> Result<String>
 - 返回值类型：`Result<String>`
 - 对应槽位：[`client_get_str`](../cpp/client.md#client_get_str)
 
-### `client::show_message` {#fn.show_message}
+### `plugin::client::send_command` {#fn.send_command}
+
+```rust
+pub fn send_command(command: &str) -> Result<()>
+```
+
+以本地玩家身份发送命令。成功仅表示已发送，权限由服务器检查，结果由服务器返回。
+
+- 参数：
+    - command : `&str`
+- 返回值类型：`Result<()>`
+- 对应槽位：[`client_action`](../cpp/client.md#client_action)
+
+### `plugin::client::show_message` {#fn.show_message}
 
 ```rust
 pub fn show_message(text: &str) -> Result<()>
@@ -230,7 +243,7 @@ pub fn show_message(text: &str) -> Result<()>
 - 返回值类型：`Result<()>`
 - 对应槽位：[`client_action`](../cpp/client.md#client_action)
 
-### `client::set_title` {#fn.set_title}
+### `plugin::client::set_title` {#fn.set_title}
 
 ```rust
 pub fn set_title(text: &str) -> Result<()>
@@ -243,7 +256,7 @@ pub fn set_title(text: &str) -> Result<()>
 - 返回值类型：`Result<()>`
 - 对应槽位：[`client_action`](../cpp/client.md#client_action)
 
-### `client::set_subtitle` {#fn.set_subtitle}
+### `plugin::client::set_subtitle` {#fn.set_subtitle}
 
 ```rust
 pub fn set_subtitle(text: &str) -> Result<()>
@@ -256,7 +269,7 @@ pub fn set_subtitle(text: &str) -> Result<()>
 - 返回值类型：`Result<()>`
 - 对应槽位：[`client_action`](../cpp/client.md#client_action)
 
-### `client::set_action_bar` {#fn.set_action_bar}
+### `plugin::client::set_action_bar` {#fn.set_action_bar}
 
 ```rust
 pub fn set_action_bar(text: &str) -> Result<()>
@@ -269,7 +282,7 @@ pub fn set_action_bar(text: &str) -> Result<()>
 - 返回值类型：`Result<()>`
 - 对应槽位：[`client_action`](../cpp/client.md#client_action)
 
-### `client::show_tip` {#fn.show_tip}
+### `plugin::client::show_tip` {#fn.show_tip}
 
 ```rust
 pub fn show_tip(text: &str) -> Result<()>
@@ -282,7 +295,7 @@ pub fn show_tip(text: &str) -> Result<()>
 - 返回值类型：`Result<()>`
 - 对应槽位：[`client_action`](../cpp/client.md#client_action)
 
-### `client::play_ui_sound` {#fn.play_ui_sound}
+### `plugin::client::play_ui_sound` {#fn.play_ui_sound}
 
 ```rust
 pub fn play_ui_sound(name: &str, volume: f32, pitch: f32) -> Result<()>
@@ -297,7 +310,7 @@ pub fn play_ui_sound(name: &str, volume: f32, pitch: f32) -> Result<()>
 - 返回值类型：`Result<()>`
 - 对应槽位：[`client_action`](../cpp/client.md#client_action)
 
-### `client::grab_mouse` {#fn.grab_mouse}
+### `plugin::client::grab_mouse` {#fn.grab_mouse}
 
 ```rust
 pub fn grab_mouse() -> Result<()>
@@ -308,7 +321,7 @@ pub fn grab_mouse() -> Result<()>
 - 返回值类型：`Result<()>`
 - 对应槽位：[`client_action`](../cpp/client.md#client_action)
 
-### `client::release_mouse` {#fn.release_mouse}
+### `plugin::client::release_mouse` {#fn.release_mouse}
 
 ```rust
 pub fn release_mouse() -> Result<()>
@@ -319,7 +332,7 @@ pub fn release_mouse() -> Result<()>
 - 返回值类型：`Result<()>`
 - 对应槽位：[`client_action`](../cpp/client.md#client_action)
 
-### `client::set_input_disabled` {#fn.set_input_disabled}
+### `plugin::client::set_input_disabled` {#fn.set_input_disabled}
 
 ```rust
 pub fn set_input_disabled(disabled: bool) -> Result<()>
@@ -332,7 +345,7 @@ pub fn set_input_disabled(disabled: bool) -> Result<()>
 - 返回值类型：`Result<()>`
 - 对应槽位：[`client_action`](../cpp/client.md#client_action)
 
-### `client::leave_level` {#fn.leave_level}
+### `plugin::client::leave_level` {#fn.leave_level}
 
 ```rust
 pub fn leave_level() -> Result<()>
@@ -343,7 +356,7 @@ pub fn leave_level() -> Result<()>
 - 返回值类型：`Result<()>`
 - 对应槽位：[`client_action`](../cpp/client.md#client_action)
 
-### `client::registered_keys` {#fn.registered_keys}
+### `plugin::client::registered_keys` {#fn.registered_keys}
 
 ```rust
 pub fn registered_keys() -> Result<Vec<String>>
@@ -354,7 +367,7 @@ pub fn registered_keys() -> Result<Vec<String>>
 - 返回值类型：`Result<Vec<String>>`
 - 对应槽位：[`client_list_keys`](../cpp/client.md#client_list_keys)
 
-### `client::has_key` {#fn.has_key}
+### `plugin::client::has_key` {#fn.has_key}
 
 ```rust
 pub fn has_key(name: &str) -> Result<bool>
@@ -367,7 +380,7 @@ pub fn has_key(name: &str) -> Result<bool>
 - 返回值类型：`Result<bool>`
 - 对应槽位：[`client_list_keys`](../cpp/client.md#client_list_keys)
 
-### `client::show_popup` {#fn.show_popup}
+### `plugin::client::show_popup` {#fn.show_popup}
 
 ```rust
 pub fn show_popup(message: &str, subtitle: &str) -> Result<()>
@@ -381,7 +394,7 @@ pub fn show_popup(message: &str, subtitle: &str) -> Result<()>
 - 返回值类型：`Result<()>`
 - 对应槽位：[`client_action`](../cpp/client.md#client_action)
 
-### `client::show_dev_console_message` {#fn.show_dev_console_message}
+### `plugin::client::show_dev_console_message` {#fn.show_dev_console_message}
 
 ```rust
 pub fn show_dev_console_message(text: &str) -> Result<()>
@@ -394,7 +407,7 @@ pub fn show_dev_console_message(text: &str) -> Result<()>
 - 返回值类型：`Result<()>`
 - 对应槽位：[`client_action`](../cpp/client.md#client_action)
 
-### `client::set_suspend_input` {#fn.set_suspend_input}
+### `plugin::client::set_suspend_input` {#fn.set_suspend_input}
 
 ```rust
 pub fn set_suspend_input(suspended: bool) -> Result<()>
@@ -407,7 +420,7 @@ pub fn set_suspend_input(suspended: bool) -> Result<()>
 - 返回值类型：`Result<()>`
 - 对应槽位：[`client_action`](../cpp/client.md#client_action)
 
-### `client::set_suspend_directional_input` {#fn.set_suspend_directional_input}
+### `plugin::client::set_suspend_directional_input` {#fn.set_suspend_directional_input}
 
 ```rust
 pub fn set_suspend_directional_input(suspended: bool) -> Result<()>
@@ -420,7 +433,7 @@ pub fn set_suspend_directional_input(suspended: bool) -> Result<()>
 - 返回值类型：`Result<()>`
 - 对应槽位：[`client_action`](../cpp/client.md#client_action)
 
-### `client::set_game_input_enabled` {#fn.set_game_input_enabled}
+### `plugin::client::set_game_input_enabled` {#fn.set_game_input_enabled}
 
 ```rust
 pub fn set_game_input_enabled(enabled: bool) -> Result<()>
@@ -433,7 +446,7 @@ pub fn set_game_input_enabled(enabled: bool) -> Result<()>
 - 返回值类型：`Result<()>`
 - 对应槽位：[`client_action`](../cpp/client.md#client_action)
 
-### `client::refocus_mouse` {#fn.refocus_mouse}
+### `plugin::client::refocus_mouse` {#fn.refocus_mouse}
 
 ```rust
 pub fn refocus_mouse(lost: bool) -> Result<()>
@@ -446,7 +459,7 @@ pub fn refocus_mouse(lost: bool) -> Result<()>
 - 返回值类型：`Result<()>`
 - 对应槽位：[`client_action`](../cpp/client.md#client_action)
 
-### `client::mute_audio` {#fn.mute_audio}
+### `plugin::client::mute_audio` {#fn.mute_audio}
 
 ```rust
 pub fn mute_audio() -> Result<()>
@@ -457,7 +470,7 @@ pub fn mute_audio() -> Result<()>
 - 返回值类型：`Result<()>`
 - 对应槽位：[`client_action`](../cpp/client.md#client_action)
 
-### `client::unmute_audio` {#fn.unmute_audio}
+### `plugin::client::unmute_audio` {#fn.unmute_audio}
 
 ```rust
 pub fn unmute_audio() -> Result<()>
@@ -468,7 +481,7 @@ pub fn unmute_audio() -> Result<()>
 - 返回值类型：`Result<()>`
 - 对应槽位：[`client_action`](../cpp/client.md#client_action)
 
-### `client::fade_out_music` {#fn.fade_out_music}
+### `plugin::client::fade_out_music` {#fn.fade_out_music}
 
 ```rust
 pub fn fade_out_music() -> Result<()>
@@ -479,7 +492,7 @@ pub fn fade_out_music() -> Result<()>
 - 返回值类型：`Result<()>`
 - 对应槽位：[`client_action`](../cpp/client.md#client_action)
 
-### `client::set_gui_scale_offset` {#fn.set_gui_scale_offset}
+### `plugin::client::set_gui_scale_offset` {#fn.set_gui_scale_offset}
 
 ```rust
 pub fn set_gui_scale_offset(offset: i32) -> Result<()>
@@ -492,7 +505,7 @@ pub fn set_gui_scale_offset(offset: i32) -> Result<()>
 - 返回值类型：`Result<()>`
 - 对应槽位：[`client_action`](../cpp/client.md#client_action)
 
-### `client::reset_player_movement` {#fn.reset_player_movement}
+### `plugin::client::reset_player_movement` {#fn.reset_player_movement}
 
 ```rust
 pub fn reset_player_movement() -> Result<()>
@@ -503,7 +516,7 @@ pub fn reset_player_movement() -> Result<()>
 - 返回值类型：`Result<()>`
 - 对应槽位：[`client_action`](../cpp/client.md#client_action)
 
-### `client::push_leave_game_screen` {#fn.push_leave_game_screen}
+### `plugin::client::push_leave_game_screen` {#fn.push_leave_game_screen}
 
 ```rust
 pub fn push_leave_game_screen() -> Result<()>
@@ -514,7 +527,7 @@ pub fn push_leave_game_screen() -> Result<()>
 - 返回值类型：`Result<()>`
 - 对应槽位：[`client_action`](../cpp/client.md#client_action)
 
-### `client::open_content_log_history` {#fn.open_content_log_history}
+### `plugin::client::open_content_log_history` {#fn.open_content_log_history}
 
 ```rust
 pub fn open_content_log_history() -> Result<()>
@@ -525,7 +538,7 @@ pub fn open_content_log_history() -> Result<()>
 - 返回值类型：`Result<()>`
 - 对应槽位：[`client_action`](../cpp/client.md#client_action)
 
-### `client::set_clipboard` {#fn.set_clipboard}
+### `plugin::client::set_clipboard` {#fn.set_clipboard}
 
 ```rust
 pub fn set_clipboard(text: &str) -> Result<()>
@@ -538,7 +551,7 @@ pub fn set_clipboard(text: &str) -> Result<()>
 - 返回值类型：`Result<()>`
 - 对应槽位：[`client_action`](../cpp/client.md#client_action)
 
-### `client::navigate_how_to_play` {#fn.navigate_how_to_play}
+### `plugin::client::navigate_how_to_play` {#fn.navigate_how_to_play}
 
 ```rust
 pub fn navigate_how_to_play(topic: &str) -> Result<()>
@@ -551,7 +564,7 @@ pub fn navigate_how_to_play(topic: &str) -> Result<()>
 - 返回值类型：`Result<()>`
 - 对应槽位：[`client_action`](../cpp/client.md#client_action)
 
-### `client::options` {#fn.options}
+### `plugin::client::options` {#fn.options}
 
 ```rust
 pub fn options() -> Result<Vec<(String, String)>>
@@ -562,7 +575,7 @@ pub fn options() -> Result<Vec<(String, String)>>
 - 返回值类型：`Result<Vec<(String, String)>>`
 - 对应槽位：[`client_option_list`](../cpp/client.md#client_option_list)
 
-### `client::option` {#fn.option}
+### `plugin::client::option` {#fn.option}
 
 ```rust
 pub fn option(key: &str) -> Result<String>
@@ -575,7 +588,7 @@ pub fn option(key: &str) -> Result<String>
 - 返回值类型：`Result<String>`
 - 对应槽位：[`client_option_get`](../cpp/client.md#client_option_get)
 
-### `client::set_option` {#fn.set_option}
+### `plugin::client::set_option` {#fn.set_option}
 
 ```rust
 pub fn set_option(key: &str, value: &str) -> Result<()>
@@ -1310,6 +1323,8 @@ pub struct KeyBinding {
 pub fn name(&self) -> &str
 ```
 
+返回注册此快捷键时使用的名称。
+
 - 返回值类型：`&str`
 
 ### `KeyBinding::key_codes` {#KeyBinding.key_codes}
@@ -1335,7 +1350,9 @@ pub fn forget(mut self)
 
 ```rust
 pub enum KeyAction {
+        /// The key was released.
         Up,
+        /// The key was pressed.
         Down,
         /// The host reported an action code this side does not recognize.
         Unknown(i32),
@@ -1352,6 +1369,8 @@ pub enum KeyAction {
 pub fn from_i32(v: i32) -> KeyAction
 ```
 
+将宿主动作码转换为已知动作。未知值保存在 `KeyAction::Unknown` 中。
+
 - 参数：
     - v : `i32`
 - 返回值类型：`KeyAction`
@@ -1361,5 +1380,7 @@ pub fn from_i32(v: i32) -> KeyAction
 ```rust
 pub fn is_down(self) -> bool
 ```
+
+仅当动作为 `KeyAction::Down` 时返回 `true`。
 
 - 返回值类型：`bool`

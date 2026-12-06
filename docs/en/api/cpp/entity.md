@@ -6,6 +6,10 @@
 
     **Actor: relationships, equipment, effects, geometry (dedicated fns)**
 
+    **Host information. Thread-safe.**
+
+    World snapshots. Server thread. A successful call sinks one UTF-8 JSON value. False indicates an unavailable world or chunk, invalid arguments, or a null sink. Chunk queries never load a chunk. The snapshot is independent of later world changes.
+
 ## Slots {#slots}
 
 ### `list_actors` {#list_actors}
@@ -64,9 +68,9 @@ bool (*actor_get_num)(PierActorId id, int32_t prop, double* out);
 - Section of abi.h: §C actors (players resolve here too, via player\_resolve)
 - Position in the table: slot 34, counting from 0
 - Callers in each binding:
-    - Rust: [`Entity::num`](../rust/entity.md#Entity.num), [`Entity::pos`](../rust/entity.md#Entity.pos), [`Entity::feet_pos`](../rust/entity.md#Entity.feet_pos), [`Entity::head_pos`](../rust/entity.md#Entity.head_pos), [`Entity::velocity`](../rust/entity.md#Entity.velocity), [`Entity::view_vector`](../rust/entity.md#Entity.view_vector) and more, 47 in all
-    - Go: [`Entity.PosX`](../go/entity.md#Entity.PosX), [`Entity.PosY`](../go/entity.md#Entity.PosY), [`Entity.PosZ`](../go/entity.md#Entity.PosZ), [`Entity.RotPitch`](../go/entity.md#Entity.RotPitch), [`Entity.RotYaw`](../go/entity.md#Entity.RotYaw), [`Entity.Dimension`](../go/entity.md#Entity.Dimension) and more, 59 in all
-    - Zig: [`Entity.posX`](../zig/entity.md#Entity.posX), [`Entity.posY`](../zig/entity.md#Entity.posY), [`Entity.posZ`](../zig/entity.md#Entity.posZ), [`Entity.rotPitch`](../zig/entity.md#Entity.rotPitch), [`Entity.rotYaw`](../zig/entity.md#Entity.rotYaw), [`Entity.dimension`](../zig/entity.md#Entity.dimension) and more, 58 in all
+    - Rust: [`Entity::num`](../rust/entity.md#Entity.num), [`Entity::pos`](../rust/entity.md#Entity.pos), [`Entity::feet_pos`](../rust/entity.md#Entity.feet_pos), [`Entity::head_pos`](../rust/entity.md#Entity.head_pos), [`Entity::velocity`](../rust/entity.md#Entity.velocity), [`Entity::view_vector`](../rust/entity.md#Entity.view_vector) and more, 48 in all
+    - Go: [`Entity.PosX`](../go/entity.md#Entity.PosX), [`Entity.PosY`](../go/entity.md#Entity.PosY), [`Entity.PosZ`](../go/entity.md#Entity.PosZ), [`Entity.RotPitch`](../go/entity.md#Entity.RotPitch), [`Entity.RotYaw`](../go/entity.md#Entity.RotYaw), [`Entity.Dimension`](../go/entity.md#Entity.Dimension) and more, 60 in all
+    - Zig: [`Entity.posX`](../zig/entity.md#Entity.posX), [`Entity.posY`](../zig/entity.md#Entity.posY), [`Entity.posZ`](../zig/entity.md#Entity.posZ), [`Entity.rotPitch`](../zig/entity.md#Entity.rotPitch), [`Entity.rotYaw`](../zig/entity.md#Entity.rotYaw), [`Entity.dimension`](../zig/entity.md#Entity.dimension) and more, 59 in all
 
 ### `actor_get_str` {#actor_get_str}
 
@@ -335,7 +339,6 @@ SNBT {type:"entity"|"block"|"none", pos:\[x,y,z\], `entity_id`?, `block_name`?}
 - Section of abi.h: Actor: relationships, equipment, effects, geometry (dedicated fns)
 - Position in the table: slot 118, counting from 0
 - Callers in each binding:
-    - Rust: [`Entity::trace_ray`](../rust/entity.md#Entity.trace_ray)
     - Go: [`Entity.TraceRay`](../go/entity.md#Entity.TraceRay), [`Raw.ActorTraceRay`](../go/raw.md#Raw.ActorTraceRay)
     - Zig: [`Entity.traceRay`](../zig/entity.md#Entity.traceRay)
 
@@ -401,6 +404,28 @@ bool (*actor_clone)(PierActorId id, int32_t dim, double x, double y, double z, P
     - Go: [`Entity.Clone`](../go/entity.md#Entity.Clone), [`Raw.ActorClone`](../go/raw.md#Raw.ActorClone)
     - Zig: [`Entity.cloneAt`](../zig/entity.md#Entity.cloneAt)
 
+### `actor_trace_without_liquids` {#actor_trace_without_liquids}
+
+```c
+bool (*actor_trace_without_liquids)(PierActorId actor, float max_dist, bool include_actors, void* ctx, PierStrSink sink);
+```
+
+Traces the actor's line of sight against blocks whose material is not liquid. When `include_actors` is true, actors can be hit before the first matching block. Returns the same hit record as `edit_trace_ray`. A miss is a successful query. Server thread; returns false for a missing actor or sink, or an invalid distance.
+
+- Call: `api->actor_trace_without_liquids(actor, max_dist, include_actors, ctx, sink)`
+- Parameters:
+    - actor : `PierActorId`
+    - max_dist : `float`
+    - include_actors : `bool`
+    - ctx : `void*`
+    - sink : `PierStrSink`
+- Return type: `bool`
+- Section of abi.h: Host information. Thread-safe.
+- Position in the table: slot 259, counting from 0
+- Callers in each binding:
+    - Rust: [`Entity::trace_ray_without_liquids`](../rust/entity.md#Entity.trace_ray_without_liquids)
+    - Go: [`Raw.ActorTraceWithoutLiquids`](../go/raw.md#Raw.ActorTraceWithoutLiquids)
+
 ## `PierActorNumProp` {#PierActorNumProp}
 
 `actor_get_num` / `actor_set_num` keys. (S)=settable via `actor_set_num`.
@@ -452,7 +477,7 @@ bool (*actor_clone)(PierActorId id, int32_t dim, double x, double y, double z, P
 | <span id="PIER_APROP_IS_IN_SNOW"></span>`PIER_APROP_IS_IN_SNOW` | `42` | (G) `Actor::isInSnow` |
 | <span id="PIER_APROP_IS_IN_THUNDERSTORM"></span>`PIER_APROP_IS_IN_THUNDERSTORM` | `43` | (G) `Actor::isInThunderstorm` |
 | <span id="PIER_APROP_IS_FROZEN"></span>`PIER_APROP_IS_FROZEN` | `44` | (G) `Actor::isFrozen` |
-| <span id="PIER_APROP_IS_IN_LOVE"></span>`PIER_APROP_IS_IN_LOVE` | `45` | **the current engine version gives no value for this constant**: (G) unsupported since BDS 1.26.40: `Actor::isInLove` is gone |
+| <span id="PIER_APROP_IS_IN_LOVE"></span>`PIER_APROP_IS_IN_LOVE` | `45` | (G) `Actor::isInLove` |
 | <span id="PIER_APROP_DEATH_TIME"></span>`PIER_APROP_DEATH_TIME` | `46` | (G) `Actor::getDeathTime` |
 | <span id="PIER_APROP_HAS_PASSENGER"></span>`PIER_APROP_HAS_PASSENGER` | `47` | (G) `Actor::hasPassenger` |
 | <span id="PIER_APROP_IS_SPRINTING"></span>`PIER_APROP_IS_SPRINTING` | `48` | `Actor::isSprinting` |
@@ -465,6 +490,7 @@ bool (*actor_clone)(PierActorId id, int32_t dim, double x, double y, double z, P
 | <span id="PIER_APROP_IS_SIMULATED_PLAYER"></span>`PIER_APROP_IS_SIMULATED_PLAYER` | `55` | `Actor::isSimulatedPlayer` |
 | <span id="PIER_APROP_ENTITY_TYPE"></span>`PIER_APROP_ENTITY_TYPE` | `56` | `Actor::getEntityTypeId`, the bits of an entity entry of `registry_list` |
 | <span id="PIER_APROP_CAN_FLY"></span>`PIER_APROP_CAN_FLY` | `57` | `Actor::canFly` |
+| <span id="PIER_APROP_IS_SURFACE_MOB"></span>`PIER_APROP_IS_SURFACE_MOB` | `58` | Surface classification recorded by the spawner. |
 
 ## `PierActorStrProp` {#PierActorStrProp}
 
@@ -474,7 +500,7 @@ bool (*actor_clone)(PierActorId id, int32_t dim, double x, double y, double z, P
 |---|---|---|
 | <span id="PIER_ASTR_TYPE_NAME"></span>`PIER_ASTR_TYPE_NAME` | `0` | `Actor::getTypeName` |
 | <span id="PIER_ASTR_NAME_TAG"></span>`PIER_ASTR_NAME_TAG` | `1` | `Actor::getNameTag` |
-| <span id="PIER_ASTR_SCORE_TAG"></span>`PIER_ASTR_SCORE_TAG` | `2` | `Actor::getScoreTag` |
+| <span id="PIER_ASTR_SCORE_TAG"></span>`PIER_ASTR_SCORE_TAG` | `2` | Only actors with synchronized Score data. |
 | <span id="PIER_ASTR_FILTERED_NAME"></span>`PIER_ASTR_FILTERED_NAME` | `3` | `Actor::getFilteredNameTag` |
 | <span id="PIER_ASTR_TAGS"></span>`PIER_ASTR_TAGS` | `4` | `Actor::getTags` as a JSON array of strings |
 | <span id="PIER_ASTR_OWNER_ID"></span>`PIER_ASTR_OWNER_ID` | `5` | `Actor::getOwnerId` as a decimal actor id, -1 when it has none |
@@ -512,7 +538,7 @@ bool (*actor_clone)(PierActorId id, int32_t dim, double x, double y, double z, P
 | <span id="PIER_AACT_STOP_FIRE"></span>`PIER_AACT_STOP_FIRE` | `24` | `Actor::extinguishFire` |
 | <span id="PIER_AACT_SET_VELOCITY"></span>`PIER_AACT_SET_VELOCITY` | `25` | a,b,c=vel `Actor::setVelocity` |
 | <span id="PIER_AACT_APPLY_IMPULSE"></span>`PIER_AACT_APPLY_IMPULSE` | `26` | a,b,c=impulse `Actor::applyImpulse` |
-| <span id="PIER_AACT_SET_SCORE_TAG"></span>`PIER_AACT_SET_SCORE_TAG` | `27` | sarg=text `Actor::setScoreTag` |
+| <span id="PIER_AACT_SET_SCORE_TAG"></span>`PIER_AACT_SET_SCORE_TAG` | `27` | sarg=text; fails if the actor has no Score field |
 | <span id="PIER_AACT_SET_SKIN_ID"></span>`PIER_AACT_SET_SKIN_ID` | `28` | a=skin id `Actor::setSkinID` |
 | <span id="PIER_AACT_SET_STRENGTH"></span>`PIER_AACT_SET_STRENGTH` | `29` | a=strength `Actor::setStrength` |
 | <span id="PIER_AACT_REMOVE_ALL_PASSENGERS"></span>`PIER_AACT_REMOVE_ALL_PASSENGERS` | `30` | `Actor::removeAllPassengers` |

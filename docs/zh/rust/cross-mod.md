@@ -11,7 +11,7 @@
 ## 服务：问一个问题，拿一个答案
 
 ```rust
-use levilamina::service;
+use levilamina::integrations::service;
 
 // 提供方
 let _reg = service::register("plot:owner", |_name, req| {
@@ -69,7 +69,7 @@ service::register("perms:mount", |_name, req| {
 ## 总线：告诉所有人
 
 ```rust
-use levilamina::bus;
+use levilamina::integrations::bus;
 
 let _sub = bus::subscribe("plot:claimed", |topic, payload| {
     // 返回 true 是否决，只有 publish_vetoable 会去看它

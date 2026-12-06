@@ -1,4 +1,4 @@
-# levilamina::types · 通用类型
+# levilamina::data::types · 通用类型
 
 各个领域共用的值类型。
 
@@ -12,14 +12,16 @@
 
 ```rust
 pub struct Bounds {
+    /// Lowest block coordinate on each axis; this corner is included.
     pub min: PositionI32,
+    /// Highest block coordinate on each axis; this corner is included.
     pub max: PositionI32,
 }
 ```
 
 一个闭区间的长方体，两个角都包含在内。
 
-- 实现的 trait：`Debug`、`Clone`、`Copy`、`PartialEq`、`Eq`
+- 实现的 trait：`serde::Deserialize`、`Debug`、`Clone`、`Copy`、`PartialEq`、`Eq`
 
 ### `Bounds::new` {#Bounds.new}
 
@@ -60,6 +62,8 @@ pub fn volume(&self) -> u64
 pub fn contains(&self, p: PositionI32) -> bool
 ```
 
+判断闭合边界框是否包含指定的方块坐标，边界本身也计入。
+
 - 参数：
     - p : `PositionI32`
 - 返回值类型：`bool`
@@ -69,12 +73,21 @@ pub fn contains(&self, p: PositionI32) -> bool
 ```rust
 pub enum RayHit {
         /// It hit an actor.
-        Entity { id: i64, pos: PositionF64 },
+        Entity {
+            /// Persistent actor unique ID, suitable for `Entity::from_id`.
+            id: i64,
+            /// Exact hit position in world coordinates.
+            pos: PositionF64,
+        },
         /// It hit a block. `facing` is the face hit and `block` is the block cell coordinate.
         Block {
+            /// Block-cell coordinate of the hit.
             block: PositionI32,
+            /// Engine face index of the side that was hit.
             facing: i32,
+            /// Runtime block name, such as `minecraft:stone`.
             name: String,
+            /// Exact hit position in world coordinates.
             pos: PositionF64,
         },
         /// Nothing was within range. This is not an error and stays apart from the question being
@@ -83,7 +96,7 @@ pub enum RayHit {
 }
 ```
 
-一次射线检测的结果，来自 `actor_trace_ray` 或 `edit_trace_ray`。
+引擎射线检测的结果：方块、实体或未命中。
 
 - 实现的 trait：`Debug`、`Clone`、`PartialEq`
 
@@ -93,6 +106,8 @@ pub enum RayHit {
 pub fn block_pos(&self) -> Option<PositionI32>
 ```
 
+返回射线命中的方块坐标。命中实体或未命中时返回 `None`。
+
 - 返回值类型：`Option<PositionI32>`
 
 ### `RayHit::entity_id` {#RayHit.entity_id}
@@ -100,6 +115,8 @@ pub fn block_pos(&self) -> Option<PositionI32>
 ```rust
 pub fn entity_id(&self) -> Option<i64>
 ```
+
+返回射线命中的实体标识符。命中方块或未命中时返回 `None`。
 
 - 返回值类型：`Option<i64>`
 
@@ -109,15 +126,21 @@ pub fn entity_id(&self) -> Option<i64>
 pub fn is_none(&self) -> bool
 ```
 
+判断射线是否结束且没有命中实体或方块。
+
 - 返回值类型：`bool`
 
 ## `GameMode` {#GameMode}
 
 ```rust
 pub enum GameMode {
+        /// Standard survival play with health and hunger rules.
         Survival = 0,
+        /// Creative play with the engine's creative-mode rules.
         Creative = 1,
+        /// Adventure play, where block interaction follows item restrictions.
         Adventure = 2,
+        /// Spectator play; the host ABI value is `6`, not the next enum index.
         Spectator = 6,
 }
 ```
@@ -134,6 +157,8 @@ pub enum GameMode {
 pub fn from_i32(v: i32) -> Option<GameMode>
 ```
 
+将宿主 ABI 值转换为已知游戏模式。无法识别时返回 `None`。
+
 - 参数：
     - v : `i32`
 - 返回值类型：`Option<GameMode>`
@@ -144,14 +169,19 @@ pub fn from_i32(v: i32) -> Option<GameMode>
 pub fn as_i32(self) -> i32
 ```
 
+返回宿主 ABI 使用的数值。
+
 - 返回值类型：`i32`
 
 ## `PlayerPermission` {#PlayerPermission}
 
 ```rust
 pub enum PlayerPermission {
+        /// A visitor with the most limited player permissions.
         Visitor = 0,
+        /// A regular member of the world.
         Member = 1,
+        /// An operator with elevated permissions.
         Operator = 2,
         /// In the engine this means customized per item and is not a level above Operator.
         Custom = 3,
@@ -168,6 +198,8 @@ pub enum PlayerPermission {
 pub fn from_i32(v: i32) -> Option<PlayerPermission>
 ```
 
+将宿主 ABI 值转换为已知权限等级。无法识别时返回 `None`。
+
 - 参数：
     - v : `i32`
 - 返回值类型：`Option<PlayerPermission>`
@@ -178,14 +210,19 @@ pub fn from_i32(v: i32) -> Option<PlayerPermission>
 pub fn as_i32(self) -> i32
 ```
 
+返回宿主 ABI 使用的数值。
+
 - 返回值类型：`i32`
 
 ## `Weather` {#Weather}
 
 ```rust
 pub enum Weather {
+        /// Clear weather.
         Clear = 0,
+        /// Rain without a thunderstorm.
         Rain = 1,
+        /// A thunderstorm with rain and lightning.
         Thunder = 2,
 }
 ```
@@ -200,6 +237,8 @@ pub enum Weather {
 pub fn from_i32(v: i32) -> Option<Weather>
 ```
 
+将宿主 ABI 值转换为已知天气状态。无法识别时返回 `None`。
+
 - 参数：
     - v : `i32`
 - 返回值类型：`Option<Weather>`
@@ -210,15 +249,21 @@ pub fn from_i32(v: i32) -> Option<Weather>
 pub fn as_i32(self) -> i32
 ```
 
+返回宿主 ABI 使用的数值。
+
 - 返回值类型：`i32`
 
 ## `Difficulty` {#Difficulty}
 
 ```rust
 pub enum Difficulty {
+        /// Peaceful difficulty.
         Peaceful = 0,
+        /// Easy difficulty.
         Easy = 1,
+        /// Normal difficulty.
         Normal = 2,
+        /// Hard difficulty.
         Hard = 3,
 }
 ```
@@ -233,6 +278,8 @@ pub enum Difficulty {
 pub fn from_i32(v: i32) -> Option<Difficulty>
 ```
 
+将宿主 ABI 值转换为已知难度。无法识别时返回 `None`。
+
 - 参数：
     - v : `i32`
 - 返回值类型：`Option<Difficulty>`
@@ -243,17 +290,25 @@ pub fn from_i32(v: i32) -> Option<Difficulty>
 pub fn as_i32(self) -> i32
 ```
 
+返回宿主 ABI 使用的数值。
+
 - 返回值类型：`i32`
 
 ## `TitleKind` {#TitleKind}
 
 ```rust
 pub enum TitleKind {
+        /// Clears the currently displayed title and subtitle.
         Clear = 0,
+        /// Resets title display state to the client defaults.
         Reset = 1,
+        /// Displays the main title.
         Title = 2,
+        /// Displays a subtitle below the main title.
         Subtitle = 3,
+        /// Displays text in the action bar.
         Actionbar = 4,
+        /// Updates title timing without displaying text.
         Times = 5,
 }
 ```
@@ -270,6 +325,8 @@ pub enum TitleKind {
 pub fn as_i32(self) -> i32
 ```
 
+返回宿主 ABI 使用的数值。
+
 - 返回值类型：`i32`
 
 ### `TitleKind::uses_text` {#TitleKind.uses_text}
@@ -278,7 +335,7 @@ pub fn as_i32(self) -> i32
 pub fn uses_text(self) -> bool
 ```
 
-Clear、Reset 和 Times 这三种，宿主不读 `text` 参数。
+判断此标题类型是否使用传入的 `text`。宿主处理 Clear、Reset 和 Times 时会忽略该参数。
 
 - 返回值类型：`bool`
 
@@ -286,11 +343,17 @@ Clear、Reset 和 Times 这三种，宿主不读 `text` 参数。
 
 ```rust
 pub enum EquipSlot {
+        /// The item held in the main hand.
         MainHand = 0,
+        /// The item held in the off hand.
         OffHand = 1,
+        /// The helmet armor slot.
         Helmet = 2,
+        /// The chestplate armor slot.
         Chestplate = 3,
+        /// The leggings armor slot.
         Leggings = 4,
+        /// The boots armor slot.
         Boots = 5,
 }
 ```
@@ -305,6 +368,8 @@ pub enum EquipSlot {
 pub fn from_i32(v: i32) -> Option<EquipSlot>
 ```
 
+将宿主 ABI 值转换为装备槽。无法识别时返回 `None`。
+
 - 参数：
     - v : `i32`
 - 返回值类型：`Option<EquipSlot>`
@@ -315,38 +380,60 @@ pub fn from_i32(v: i32) -> Option<EquipSlot>
 pub fn as_i32(self) -> i32
 ```
 
+返回宿主 ABI 使用的数值。
+
 - 返回值类型：`i32`
 
 ## `Ability` {#Ability}
 
 ```rust
 pub enum Ability {
+        /// May place blocks.
         Build = 0,
+        /// May break blocks.
         Mine = 1,
+        /// May use doors, switches, and similar controls.
         DoorsAndSwitches = 2,
+        /// May open containers.
         OpenContainers = 3,
+        /// May attack other players.
         AttackPlayers = 4,
+        /// May attack non-player actors.
         AttackMobs = 5,
+        /// Has operator-level privileges.
         Operator = 6,
+        /// May use teleportation.
         Teleport = 7,
+        /// Does not take damage.
         Invulnerable = 8,
+        /// Is currently flying.
         Flying = 9,
+        /// Is allowed to start flying.
         MayFly = 10,
+        /// May use instant building behavior.
         Instabuild = 11,
+        /// May summon lightning.
         Lightning = 12,
+        /// The flying speed multiplier; this is a floating-point ability.
         FlySpeed = 13,
+        /// The walking speed multiplier; this is a floating-point ability.
         WalkSpeed = 14,
+        /// Cannot send chat messages.
         Muted = 15,
+        /// Has world-builder privileges.
         WorldBuilder = 16,
+        /// May move through blocks.
         NoClip = 17,
+        /// Has privileged-builder capabilities.
         PrivilegedBuilder = 18,
+        /// The vertical flying speed multiplier; this is a floating-point ability.
         VerticalFlySpeed = 19,
 }
 ```
 
-玩家的一个能力位。`PIER_PACT_SET_ABILITY` 和 `PIER_PACT_CAN_USE_ABILITY` 的下标。
+玩家能力位。对应 `PIER_PACT_SET_ABILITY` 和 `PIER_PACT_CAN_USE_ABILITY` 的索引。
 
-名字里带 `Speed` 的三个是浮点类的能力，其余是布尔类的。传错类型不会报错，只会让值被按另一种方式解读，所以才有 [`Ability::is_float`](types.md#Ability.is_float)，[`crate::player::Player::set_ability`](player.md#Player.set_ability) 也会拿它来检查。
+三个带 `Speed` 的能力使用浮点值，其余使用布尔值。传入错误类型不会返回错误，只会被按另一种含义解释；因此 [`Ability::is_float`](types.md#Ability.is_float) 会检查类型，而 [`crate::game::player::Player::set_ability`](player.md#Player.set_ability) 会据此校验。
 
 - 实现的 trait：`Debug`、`Clone`、`Copy`、`PartialEq`、`Eq`
 
@@ -356,6 +443,8 @@ pub enum Ability {
 pub fn is_float(self) -> bool
 ```
 
+判断此能力是否使用浮点值存储。其余能力使用布尔值。
+
 - 返回值类型：`bool`
 
 ### `Ability::as_i32` {#Ability.as_i32}
@@ -364,23 +453,37 @@ pub fn is_float(self) -> bool
 pub fn as_i32(self) -> i32
 ```
 
+返回宿主 ABI 使用的数值。
+
 - 返回值类型：`i32`
 
 ## `MessageType` {#MessageType}
 
 ```rust
 pub enum MessageType {
+        /// A plain message without chat formatting.
         Raw = 0,
+        /// A player chat message.
         Chat = 1,
+        /// A message interpreted by the client as a translation key.
         Translate = 2,
+        /// A short popup message.
         Popup = 3,
+        /// A popup displayed in the jukebox notification area.
         JukeboxPopup = 4,
+        /// A small tip message displayed on screen.
         Tip = 5,
+        /// A system-generated message.
         SystemMessage = 6,
+        /// A whisper-style chat message.
         Whisper = 7,
+        /// An announcement-style chat message.
         Announcement = 8,
+        /// A whisper whose body is represented by a text object.
         TextObjectWhisper = 9,
+        /// A message whose body is represented by a text object.
         TextObject = 10,
+        /// An announcement whose body is represented by a text object.
         TextObjectAnnouncement = 11,
 }
 ```
@@ -397,14 +500,19 @@ pub enum MessageType {
 pub fn as_i32(self) -> i32
 ```
 
+返回宿主 ABI 使用的数值。
+
 - 返回值类型：`i32`
 
 ## `TitleTimes` {#TitleTimes}
 
 ```rust
 pub struct TitleTimes {
+    /// Ticks the title takes to fade in.
     pub fade_in: i32,
+    /// Ticks the title remains fully visible.
     pub stay: i32,
+    /// Ticks the title takes to fade out.
     pub fade_out: i32,
 }
 ```
@@ -420,6 +528,8 @@ pub struct TitleTimes {
 ```rust
 pub const fn new(fade_in: i32, stay: i32, fade_out: i32) -> TitleTimes
 ```
+
+创建以游戏刻计量的完整标题时间设置。
 
 - 参数：
     - fade_in : `i32`
@@ -445,6 +555,8 @@ pub struct BlockUpdate(pub i32);
 pub fn bits(self) -> i32
 ```
 
+返回传给宿主的原始更新标志位。
+
 - 返回值类型：`i32`
 
 ## `AbilityValue` {#AbilityValue}
@@ -461,6 +573,8 @@ pub trait AbilityValue: Copy { /* ... */ }
 fn as_f64(self) -> f64
 ```
 
+将值转换为通过 ABI 传递的浮点表示。
+
 - 返回值类型：`f64`
 
 ## `PositionI32` {#PositionI32}
@@ -469,7 +583,7 @@ fn as_f64(self) -> f64
 pub type PositionI32 = (i32, i32, i32);
 ```
 
-一个方块坐标。
+世界空间中的整数方块坐标 `(x, y, z)`。
 
 ## `PositionF64` {#PositionF64}
 
@@ -477,18 +591,25 @@ pub type PositionI32 = (i32, i32, i32);
 pub type PositionF64 = (f64, f64, f64);
 ```
 
-一个实体坐标或精确坐标。
+世界空间中的精确坐标 `(x, y, z)`，以方块为单位。
 
 ## `LocalTime` {#LocalTime}
 
 ```rust
 pub struct LocalTime {
+    /// Calendar year in local time.
     pub year: i32,
+    /// Month of the year, as reported by the host.
     pub month: i32,
+    /// Day of the month, as reported by the host.
     pub day: i32,
+    /// Hour of the day in local time.
     pub hour: i32,
+    /// Minute within the hour.
     pub minute: i32,
+    /// Second within the minute.
     pub second: i32,
+    /// Millisecond within the second.
     pub ms: i32,
 }
 ```
@@ -501,9 +622,13 @@ pub struct LocalTime {
 
 ```rust
 pub struct AttributeValue {
+    /// Current value of the attribute.
     pub current: f64,
+    /// Lowest allowed value.
     pub min: f64,
+    /// Highest allowed value.
     pub max: f64,
+    /// Default value used when the attribute is reset.
     pub default: f64,
 }
 ```

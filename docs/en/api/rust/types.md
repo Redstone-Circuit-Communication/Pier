@@ -1,4 +1,4 @@
-# levilamina::types
+# levilamina::data::types
 
 The value types every domain shares.
 
@@ -16,14 +16,16 @@ where no unknown value can arise.
 
 ```rust
 pub struct Bounds {
+    /// Lowest block coordinate on each axis; this corner is included.
     pub min: PositionI32,
+    /// Highest block coordinate on each axis; this corner is included.
     pub max: PositionI32,
 }
 ```
 
 A closed box, with both corners included.
 
-- Implements: `Debug`, `Clone`, `Copy`, `PartialEq`, `Eq`
+- Implements: `serde::Deserialize`, `Debug`, `Clone`, `Copy`, `PartialEq`, `Eq`
 
 ### `Bounds::new` {#Bounds.new}
 
@@ -66,6 +68,8 @@ overflows a `u32`.
 pub fn contains(&self, p: PositionI32) -> bool
 ```
 
+Returns whether the closed box contains the given block coordinate.
+
 - Parameters:
     - p : `PositionI32`
 - Return type: `bool`
@@ -75,12 +79,21 @@ pub fn contains(&self, p: PositionI32) -> bool
 ```rust
 pub enum RayHit {
         /// It hit an actor.
-        Entity { id: i64, pos: PositionF64 },
+        Entity {
+            /// Persistent actor unique ID, suitable for `Entity::from_id`.
+            id: i64,
+            /// Exact hit position in world coordinates.
+            pos: PositionF64,
+        },
         /// It hit a block. `facing` is the face hit and `block` is the block cell coordinate.
         Block {
+            /// Block-cell coordinate of the hit.
             block: PositionI32,
+            /// Engine face index of the side that was hit.
             facing: i32,
+            /// Runtime block name, such as `minecraft:stone`.
             name: String,
+            /// Exact hit position in world coordinates.
             pos: PositionF64,
         },
         /// Nothing was within range. This is not an error and stays apart from the question being
@@ -89,7 +102,7 @@ pub enum RayHit {
 }
 ```
 
-The result of one ray trace, from `actor_trace_ray` or `edit_trace_ray`.
+A block, actor, or miss reported by an engine ray trace.
 
 - Implements: `Debug`, `Clone`, `PartialEq`
 
@@ -99,6 +112,8 @@ The result of one ray trace, from `actor_trace_ray` or `edit_trace_ray`.
 pub fn block_pos(&self) -> Option<PositionI32>
 ```
 
+Returns the hit block coordinate, or `None` for an entity hit or a miss.
+
 - Return type: `Option<PositionI32>`
 
 ### `RayHit::entity_id` {#RayHit.entity_id}
@@ -106,6 +121,8 @@ pub fn block_pos(&self) -> Option<PositionI32>
 ```rust
 pub fn entity_id(&self) -> Option<i64>
 ```
+
+Returns the hit actor identifier, or `None` for a block hit or a miss.
 
 - Return type: `Option<i64>`
 
@@ -115,15 +132,21 @@ pub fn entity_id(&self) -> Option<i64>
 pub fn is_none(&self) -> bool
 ```
 
+Returns whether the ray completed without hitting an actor or block.
+
 - Return type: `bool`
 
 ## `GameMode` {#GameMode}
 
 ```rust
 pub enum GameMode {
+        /// Standard survival play with health and hunger rules.
         Survival = 0,
+        /// Creative play with the engine's creative-mode rules.
         Creative = 1,
+        /// Adventure play, where block interaction follows item restrictions.
         Adventure = 2,
+        /// Spectator play; the host ABI value is `6`, not the next enum index.
         Spectator = 6,
 }
 ```
@@ -142,6 +165,10 @@ error.
 pub fn from_i32(v: i32) -> Option<GameMode>
 ```
 
+Converts a host ABI value to a known game mode.
+
+Returns `None` when the value is not recognized.
+
 - Parameters:
     - v : `i32`
 - Return type: `Option<GameMode>`
@@ -152,14 +179,19 @@ pub fn from_i32(v: i32) -> Option<GameMode>
 pub fn as_i32(self) -> i32
 ```
 
+Returns the numeric value expected by the host ABI.
+
 - Return type: `i32`
 
 ## `PlayerPermission` {#PlayerPermission}
 
 ```rust
 pub enum PlayerPermission {
+        /// A visitor with the most limited player permissions.
         Visitor = 0,
+        /// A regular member of the world.
         Member = 1,
+        /// An operator with elevated permissions.
         Operator = 2,
         /// In the engine this means customized per item and is not a level above Operator.
         Custom = 3,
@@ -177,6 +209,10 @@ The player permission level, through `PIER_PACT_SET_PERMISSION_LEVEL` and
 pub fn from_i32(v: i32) -> Option<PlayerPermission>
 ```
 
+Converts a host ABI value to a known permission level.
+
+Returns `None` when the value is not recognized.
+
 - Parameters:
     - v : `i32`
 - Return type: `Option<PlayerPermission>`
@@ -187,14 +223,19 @@ pub fn from_i32(v: i32) -> Option<PlayerPermission>
 pub fn as_i32(self) -> i32
 ```
 
+Returns the numeric value expected by the host ABI.
+
 - Return type: `i32`
 
 ## `Weather` {#Weather}
 
 ```rust
 pub enum Weather {
+        /// Clear weather.
         Clear = 0,
+        /// Rain without a thunderstorm.
         Rain = 1,
+        /// A thunderstorm with rain and lightning.
         Thunder = 2,
 }
 ```
@@ -209,6 +250,10 @@ The weather. The three states of `set_weather`.
 pub fn from_i32(v: i32) -> Option<Weather>
 ```
 
+Converts a host ABI value to a known weather state.
+
+Returns `None` when the value is not recognized.
+
 - Parameters:
     - v : `i32`
 - Return type: `Option<Weather>`
@@ -219,15 +264,21 @@ pub fn from_i32(v: i32) -> Option<Weather>
 pub fn as_i32(self) -> i32
 ```
 
+Returns the numeric value expected by the host ABI.
+
 - Return type: `i32`
 
 ## `Difficulty` {#Difficulty}
 
 ```rust
 pub enum Difficulty {
+        /// Peaceful difficulty.
         Peaceful = 0,
+        /// Easy difficulty.
         Easy = 1,
+        /// Normal difficulty.
         Normal = 2,
+        /// Hard difficulty.
         Hard = 3,
 }
 ```
@@ -242,6 +293,10 @@ The difficulty.
 pub fn from_i32(v: i32) -> Option<Difficulty>
 ```
 
+Converts a host ABI value to a known difficulty.
+
+Returns `None` when the value is not recognized.
+
 - Parameters:
     - v : `i32`
 - Return type: `Option<Difficulty>`
@@ -252,17 +307,25 @@ pub fn from_i32(v: i32) -> Option<Difficulty>
 pub fn as_i32(self) -> i32
 ```
 
+Returns the numeric value expected by the host ABI.
+
 - Return type: `i32`
 
 ## `TitleKind` {#TitleKind}
 
 ```rust
 pub enum TitleKind {
+        /// Clears the currently displayed title and subtitle.
         Clear = 0,
+        /// Resets title display state to the client defaults.
         Reset = 1,
+        /// Displays the main title.
         Title = 2,
+        /// Displays a subtitle below the main title.
         Subtitle = 3,
+        /// Displays text in the action bar.
         Actionbar = 4,
+        /// Updates title timing without displaying text.
         Times = 5,
 }
 ```
@@ -280,6 +343,8 @@ host refuses explicitly, so they are not offered here at all.
 pub fn as_i32(self) -> i32
 ```
 
+Returns the numeric value expected by the host ABI.
+
 - Return type: `i32`
 
 ### `TitleKind::uses_text` {#TitleKind.uses_text}
@@ -289,6 +354,7 @@ pub fn uses_text(self) -> bool
 ```
 
 The host does not read the `text` argument of Clear, Reset and Times.
+Returns whether this title kind uses the supplied text argument.
 
 - Return type: `bool`
 
@@ -296,11 +362,17 @@ The host does not read the `text` argument of Clear, Reset and Times.
 
 ```rust
 pub enum EquipSlot {
+        /// The item held in the main hand.
         MainHand = 0,
+        /// The item held in the off hand.
         OffHand = 1,
+        /// The helmet armor slot.
         Helmet = 2,
+        /// The chestplate armor slot.
         Chestplate = 3,
+        /// The leggings armor slot.
         Leggings = 4,
+        /// The boots armor slot.
         Boots = 5,
 }
 ```
@@ -316,6 +388,10 @@ use.
 pub fn from_i32(v: i32) -> Option<EquipSlot>
 ```
 
+Converts a host ABI value to an equipment slot.
+
+Returns `None` when the value is not recognized.
+
 - Parameters:
     - v : `i32`
 - Return type: `Option<EquipSlot>`
@@ -326,31 +402,53 @@ pub fn from_i32(v: i32) -> Option<EquipSlot>
 pub fn as_i32(self) -> i32
 ```
 
+Returns the numeric value expected by the host ABI.
+
 - Return type: `i32`
 
 ## `Ability` {#Ability}
 
 ```rust
 pub enum Ability {
+        /// May place blocks.
         Build = 0,
+        /// May break blocks.
         Mine = 1,
+        /// May use doors, switches, and similar controls.
         DoorsAndSwitches = 2,
+        /// May open containers.
         OpenContainers = 3,
+        /// May attack other players.
         AttackPlayers = 4,
+        /// May attack non-player actors.
         AttackMobs = 5,
+        /// Has operator-level privileges.
         Operator = 6,
+        /// May use teleportation.
         Teleport = 7,
+        /// Does not take damage.
         Invulnerable = 8,
+        /// Is currently flying.
         Flying = 9,
+        /// Is allowed to start flying.
         MayFly = 10,
+        /// May use instant building behavior.
         Instabuild = 11,
+        /// May summon lightning.
         Lightning = 12,
+        /// The flying speed multiplier; this is a floating-point ability.
         FlySpeed = 13,
+        /// The walking speed multiplier; this is a floating-point ability.
         WalkSpeed = 14,
+        /// Cannot send chat messages.
         Muted = 15,
+        /// Has world-builder privileges.
         WorldBuilder = 16,
+        /// May move through blocks.
         NoClip = 17,
+        /// Has privileged-builder capabilities.
         PrivilegedBuilder = 18,
+        /// The vertical flying speed multiplier; this is a floating-point ability.
         VerticalFlySpeed = 19,
 }
 ```
@@ -361,7 +459,7 @@ A player ability bit. The index of `PIER_PACT_SET_ABILITY` and
 The three carrying `Speed` are floating-point abilities and the rest are boolean.
 Passing the wrong type raises no error and only has the value interpreted differently,
 which is why [`Ability::is_float`](types.md#Ability.is_float) exists and
-[`crate::player::Player::set_ability`](player.md#Player.set_ability) checks against it.
+[`crate::game::player::Player::set_ability`](player.md#Player.set_ability) checks against it.
 
 - Implements: `Debug`, `Clone`, `Copy`, `PartialEq`, `Eq`
 
@@ -371,6 +469,8 @@ which is why [`Ability::is_float`](types.md#Ability.is_float) exists and
 pub fn is_float(self) -> bool
 ```
 
+Returns whether this ability stores a floating-point value instead of a boolean.
+
 - Return type: `bool`
 
 ### `Ability::as_i32` {#Ability.as_i32}
@@ -379,23 +479,37 @@ pub fn is_float(self) -> bool
 pub fn as_i32(self) -> i32
 ```
 
+Returns the numeric value expected by the host ABI.
+
 - Return type: `i32`
 
 ## `MessageType` {#MessageType}
 
 ```rust
 pub enum MessageType {
+        /// A plain message without chat formatting.
         Raw = 0,
+        /// A player chat message.
         Chat = 1,
+        /// A message interpreted by the client as a translation key.
         Translate = 2,
+        /// A short popup message.
         Popup = 3,
+        /// A popup displayed in the jukebox notification area.
         JukeboxPopup = 4,
+        /// A small tip message displayed on screen.
         Tip = 5,
+        /// A system-generated message.
         SystemMessage = 6,
+        /// A whisper-style chat message.
         Whisper = 7,
+        /// An announcement-style chat message.
         Announcement = 8,
+        /// A whisper whose body is represented by a text object.
         TextObjectWhisper = 9,
+        /// A message whose body is represented by a text object.
         TextObject = 10,
+        /// An announcement whose body is represented by a text object.
         TextObjectAnnouncement = 11,
 }
 ```
@@ -414,14 +528,19 @@ a single body string on the ABI, and the author field reaches the client empty.
 pub fn as_i32(self) -> i32
 ```
 
+Returns the numeric value expected by the host ABI.
+
 - Return type: `i32`
 
 ## `TitleTimes` {#TitleTimes}
 
 ```rust
 pub struct TitleTimes {
+    /// Ticks the title takes to fade in.
     pub fade_in: i32,
+    /// Ticks the title remains fully visible.
     pub stay: i32,
+    /// Ticks the title takes to fade out.
     pub fade_out: i32,
 }
 ```
@@ -439,6 +558,8 @@ has no sensible default.
 ```rust
 pub const fn new(fade_in: i32, stay: i32, fade_out: i32) -> TitleTimes
 ```
+
+Creates a complete set of title timings, measured in game ticks.
 
 - Parameters:
     - fade_in : `i32`
@@ -466,6 +587,8 @@ that chunk is resent.
 pub fn bits(self) -> i32
 ```
 
+Returns the raw update flags passed to the host.
+
 - Return type: `i32`
 
 ## `AbilityValue` {#AbilityValue}
@@ -483,6 +606,8 @@ family, and [`Ability::is_float`](types.md#Ability.is_float) decides which appli
 fn as_f64(self) -> f64
 ```
 
+Converts the value to the floating-point representation passed through the ABI.
+
 - Return type: `f64`
 
 ## `PositionI32` {#PositionI32}
@@ -491,7 +616,7 @@ fn as_f64(self) -> f64
 pub type PositionI32 = (i32, i32, i32);
 ```
 
-A block coordinate.
+A block-cell coordinate as `(x, y, z)`, in world space.
 
 ## `PositionF64` {#PositionF64}
 
@@ -499,18 +624,25 @@ A block coordinate.
 pub type PositionF64 = (f64, f64, f64);
 ```
 
-An actor or exact coordinate.
+An exact world-space coordinate as `(x, y, z)`, measured in blocks.
 
 ## `LocalTime` {#LocalTime}
 
 ```rust
 pub struct LocalTime {
+    /// Calendar year in local time.
     pub year: i32,
+    /// Month of the year, as reported by the host.
     pub month: i32,
+    /// Day of the month, as reported by the host.
     pub day: i32,
+    /// Hour of the day in local time.
     pub hour: i32,
+    /// Minute within the hour.
     pub minute: i32,
+    /// Second within the minute.
     pub second: i32,
+    /// Millisecond within the second.
     pub ms: i32,
 }
 ```
@@ -523,9 +655,13 @@ The local time, from `PIER_SYS_LOCAL_TIME`.
 
 ```rust
 pub struct AttributeValue {
+    /// Current value of the attribute.
     pub current: f64,
+    /// Lowest allowed value.
     pub min: f64,
+    /// Highest allowed value.
     pub max: f64,
+    /// Default value used when the attribute is reset.
     pub default: f64,
 }
 ```

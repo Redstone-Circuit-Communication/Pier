@@ -3,7 +3,7 @@
 ## Raw text
 
 ```rust
-use levilamina::command::{self, CommandPermission};
+use levilamina::plugin::command::{self, CommandPermission};
 
 command::register("hello", "Say hello", CommandPermission::Any, |inv| {
     let who = if inv.raw().is_empty() {
@@ -23,7 +23,7 @@ Declaring the parameters lets the engine parse and complete them, so a player se
 argument hints on the client:
 
 ```rust
-use levilamina::command::{self, CommandPermission, ParamType};
+use levilamina::plugin::command::{self, CommandPermission, ParamType};
 
 command::builder("plot", "Plot management", CommandPermission::Any)
     .overload(|o| {

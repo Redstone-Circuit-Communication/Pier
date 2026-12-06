@@ -1,4 +1,4 @@
-# levilamina::command
+# levilamina::plugin::command
 
 Custom commands.
 **Command registration is one way**
@@ -19,7 +19,7 @@ on the client.
 
 ## Functions {#functions}
 
-### `command::register` {#fn.register}
+### `plugin::command::register` {#fn.register}
 
 ```rust
 pub fn register(
@@ -40,9 +40,30 @@ Registers a command that takes the whole raw line.
     - permission : `CommandPermission`
     - handler : `impl FnMut(&mut Invocation<'_>) + Send + 'static`
 - Return type: `Result<()>`
-- Slots: [`register_command`](../cpp/commands.md#register_command)
+- Slots: [`client_register_command`](../cpp/client.md#client_register_command), [`register_command`](../cpp/commands.md#register_command)
 
-### `command::builder` {#fn.builder}
+### `plugin::command::client_register` {#fn.client_register}
+
+```rust
+pub fn client_register(
+    name: &str,
+    description: &str,
+    permission: CommandPermission,
+    handler: impl FnMut(&mut Invocation<'_>) + Send + 'static,
+) -> Result<()>
+```
+
+Registers a raw command in the local client registry.
+
+- Parameters:
+    - name : `&str`
+    - description : `&str`
+    - permission : `CommandPermission`
+    - handler : `impl FnMut(&mut Invocation<'_>) + Send + 'static`
+- Return type: `Result<()>`
+- Slots: [`client_register_command`](../cpp/client.md#client_register_command), [`register_command`](../cpp/commands.md#register_command)
+
+### `plugin::command::builder` {#fn.builder}
 
 ```rust
 pub fn builder(
@@ -60,7 +81,7 @@ Begins declaring a command with overloads.
     - permission : `CommandPermission`
 - Return type: `CommandBuilder`
 
-### `command::register_enum` {#fn.register_enum}
+### `plugin::command::register_enum` {#fn.register_enum}
 
 ```rust
 pub fn register_enum(name: &str, values: &[(&str, u64)]) -> Result<()>
@@ -72,9 +93,23 @@ Registers a static enum for a `ParamType::Enum` parameter to reference.
     - name : `&str`
     - values : `&[(&str, u64)]`
 - Return type: `Result<()>`
-- Slots: [`register_command_enum`](../cpp/commands.md#register_command_enum)
+- Slots: [`client_register_command_enum`](../cpp/client.md#client_register_command_enum), [`register_command_enum`](../cpp/commands.md#register_command_enum)
 
-### `command::register_soft_enum` {#fn.register_soft_enum}
+### `plugin::command::client_register_enum` {#fn.client_register_enum}
+
+```rust
+pub fn client_register_enum(name: &str, values: &[(&str, u64)]) -> Result<()>
+```
+
+Registers a static enum for local client commands.
+
+- Parameters:
+    - name : `&str`
+    - values : `&[(&str, u64)]`
+- Return type: `Result<()>`
+- Slots: [`client_register_command_enum`](../cpp/client.md#client_register_command_enum), [`register_command_enum`](../cpp/commands.md#register_command_enum)
+
+### `plugin::command::register_soft_enum` {#fn.register_soft_enum}
 
 ```rust
 pub fn register_soft_enum(name: &str, values: &[&str]) -> Result<()>
@@ -87,20 +122,53 @@ parameter to reference.
     - name : `&str`
     - values : `&[&str]`
 - Return type: `Result<()>`
-- Slots: [`register_command_soft_enum`](../cpp/commands.md#register_command_soft_enum)
+- Slots: [`client_register_command_soft_enum`](../cpp/client.md#client_register_command_soft_enum), [`register_command_soft_enum`](../cpp/commands.md#register_command_soft_enum)
 
-### `command::update_soft_enum` {#fn.update_soft_enum}
+### `plugin::command::client_register_soft_enum` {#fn.client_register_soft_enum}
+
+```rust
+pub fn client_register_soft_enum(name: &str, values: &[&str]) -> Result<()>
+```
+
+Registers a mutable enum for local client commands.
+
+- Parameters:
+    - name : `&str`
+    - values : `&[&str]`
+- Return type: `Result<()>`
+- Slots: [`client_register_command_soft_enum`](../cpp/client.md#client_register_command_soft_enum), [`register_command_soft_enum`](../cpp/commands.md#register_command_soft_enum)
+
+### `plugin::command::update_soft_enum` {#fn.update_soft_enum}
 
 ```rust
 pub fn update_soft_enum(name: &str, op: SoftEnumOp, values: &[&str]) -> Result<()>
 ```
+
+Applies a set, add, or remove operation to a registered soft enum.
+
+Returns an error if the enum name has not been registered.
 
 - Parameters:
     - name : `&str`
     - op : `SoftEnumOp`
     - values : `&[&str]`
 - Return type: `Result<()>`
-- Slots: [`update_command_soft_enum`](../cpp/commands.md#update_command_soft_enum)
+- Slots: [`client_update_command_soft_enum`](../cpp/client.md#client_update_command_soft_enum), [`update_command_soft_enum`](../cpp/commands.md#update_command_soft_enum)
+
+### `plugin::command::client_update_soft_enum` {#fn.client_update_soft_enum}
+
+```rust
+pub fn client_update_soft_enum(name: &str, op: SoftEnumOp, values: &[&str]) -> Result<()>
+```
+
+Updates a mutable enum in the local client registry.
+
+- Parameters:
+    - name : `&str`
+    - op : `SoftEnumOp`
+    - values : `&[&str]`
+- Return type: `Result<()>`
+- Slots: [`client_update_command_soft_enum`](../cpp/client.md#client_update_command_soft_enum), [`update_command_soft_enum`](../cpp/commands.md#update_command_soft_enum)
 
 ## `Invocation` {#Invocation}
 
@@ -194,6 +262,8 @@ Reads a named argument. An omitted optional argument gives `None`.
 pub fn arg_str(&mut self, name: &str) -> Option<&str>
 ```
 
+Returns a string argument by name, or `None` when it is absent or has another type.
+
 - Parameters:
     - name : `&str`
 - Return type: `Option<&str>`
@@ -203,6 +273,8 @@ pub fn arg_str(&mut self, name: &str) -> Option<&str>
 ```rust
 pub fn arg_i64(&mut self, name: &str) -> Option<i64>
 ```
+
+Returns an integer argument by name, or `None` when it is absent or has another type.
 
 - Parameters:
     - name : `&str`
@@ -214,6 +286,8 @@ pub fn arg_i64(&mut self, name: &str) -> Option<i64>
 pub fn arg_f64(&mut self, name: &str) -> Option<f64>
 ```
 
+Returns a floating-point argument by name, or `None` when it is absent or has another type.
+
 - Parameters:
     - name : `&str`
 - Return type: `Option<f64>`
@@ -223,6 +297,8 @@ pub fn arg_f64(&mut self, name: &str) -> Option<f64>
 ```rust
 pub fn arg_bool(&mut self, name: &str) -> Option<bool>
 ```
+
+Returns a boolean argument by name, or `None` when it is absent or has another type.
 
 - Parameters:
     - name : `&str`
@@ -246,6 +322,8 @@ The declaration of one overload.
 pub fn required(self, name: &str, kind: ParamType) -> OverloadBuilder
 ```
 
+Adds a required argument to this overload.
+
 - Parameters:
     - name : `&str`
     - kind : `ParamType`
@@ -256,6 +334,8 @@ pub fn required(self, name: &str, kind: ParamType) -> OverloadBuilder
 ```rust
 pub fn optional(self, name: &str, kind: ParamType) -> OverloadBuilder
 ```
+
+Adds an optional argument to this overload.
 
 - Parameters:
     - name : `&str`
@@ -294,6 +374,8 @@ Sibling words that take the same arguments are one enum instead (CONTRACT.md 6.1
 pub fn required_enum(self, name: &str, kind: ParamType, enum_name: &str) -> OverloadBuilder
 ```
 
+Adds a required enum or soft-enum argument that references a registered enum by name.
+
 - Parameters:
     - name : `&str`
     - kind : `ParamType`
@@ -306,50 +388,13 @@ pub fn required_enum(self, name: &str, kind: ParamType, enum_name: &str) -> Over
 pub fn optional_enum(self, name: &str, kind: ParamType, enum_name: &str) -> OverloadBuilder
 ```
 
+Adds an optional enum or soft-enum argument that references a registered enum by name.
+
 - Parameters:
     - name : `&str`
     - kind : `ParamType`
     - enum_name : `&str`
 - Return type: `OverloadBuilder`
-
-## `CommandOrigin` {#CommandOrigin}
-
-```rust
-pub struct CommandOrigin {
-    /// The player name, or the name of the console.
-    pub name: String,
-    /// The `CommandOriginType`, where 0 is a player and 7 is the dedicated server console.
-    /// -1 when the host did not say, which is always the case for a `register` command.
-    pub kind: i32,
-    /// Where the origin is. A console has no position and gives `None`.
-    pub at: Option<(i32, f64, f64, f64)>,
-}
-```
-
-Where a command came from.
-
-- Implements: `Debug`, `Clone`, `PartialEq`
-
-### `CommandOrigin::is_console` {#CommandOrigin.is_console}
-
-```rust
-pub fn is_console(&self) -> bool
-```
-
-- Return type: `bool`
-
-### `CommandOrigin::player_name` {#CommandOrigin.player_name}
-
-```rust
-pub fn player_name(&self) -> Option<&str>
-```
-
-The player name when the origin is a player.
-
-Note this is a name and not an identity: a permission decision uses `kind` plus a
-own player table, for the reason [`crate::sel`](player.md#PlayerSel) gives.
-
-- Return type: `Option<&str>`
 
 ## `CommandBuilder` {#CommandBuilder}
 
@@ -375,6 +420,16 @@ command::builder("plot", "Plots", CommandPermission::Any)
 
 - Implements: `Debug`
 
+### `CommandBuilder::client` {#CommandBuilder.client}
+
+```rust
+pub fn client(mut self) -> Self
+```
+
+Targets the local client registry. Register again when the client command registry is rebuilt.
+
+- Return type: `Self`
+
 ### `CommandBuilder::overload` {#CommandBuilder.overload}
 
 ```rust
@@ -383,6 +438,8 @@ pub fn overload(
         build: impl FnOnce(OverloadBuilder) -> OverloadBuilder,
     ) -> CommandBuilder
 ```
+
+Adds one typed overload built from its parameter declarations.
 
 - Parameters:
     - build : `impl FnOnce(OverloadBuilder) -> OverloadBuilder,`
@@ -401,16 +458,62 @@ failure to be guessed at.
 - Parameters:
     - handler : `impl FnMut(&mut Invocation<'_>) + Send + 'static`
 - Return type: `Result<()>`
-- Slots: [`register_command_ex`](../cpp/commands.md#register_command_ex)
+- Slots: [`client_register_command_ex`](../cpp/client.md#client_register_command_ex), [`register_command_ex`](../cpp/commands.md#register_command_ex)
+
+## `CommandOrigin` {#CommandOrigin}
+
+```rust
+pub struct CommandOrigin {
+    /// The player name, or the name of the console.
+    pub name: String,
+    /// The `CommandOriginType`, where 0 is a player and 7 is the dedicated server console.
+    /// -1 when the host did not say, which is always the case for a `register` command.
+    pub kind: i32,
+    /// Where the origin is. A console has no position and gives `None`.
+    pub at: Option<(i32, f64, f64, f64)>,
+}
+```
+
+Where a command came from.
+
+- Implements: `Debug`, `Clone`, `PartialEq`
+
+### `CommandOrigin::is_console` {#CommandOrigin.is_console}
+
+```rust
+pub fn is_console(&self) -> bool
+```
+
+Returns whether this command was entered by the dedicated-server console.
+
+- Return type: `bool`
+
+### `CommandOrigin::player_name` {#CommandOrigin.player_name}
+
+```rust
+pub fn player_name(&self) -> Option<&str>
+```
+
+The player name when the origin is a player.
+
+Note this is a name and not an identity: a permission decision uses `kind` plus a
+own player table, for the reason [`crate::game::selector`](player.md) gives.
+
+- Return type: `Option<&str>`
 
 ## `CommandPermission` {#CommandPermission}
 
 ```rust
 pub enum CommandPermission {
+        /// No permission level beyond the command being registered.
         Any = 0,
+        /// The game-director permission level.
         GameDirectors = 1,
+        /// The administrator permission level.
         Admin = 2,
+        /// The host permission level.
         Host = 3,
+        /// The owner permission level.
         Owner = 4,
 }
 ```
@@ -425,31 +528,55 @@ The permission a command needs. The values mirror `CommandPermissionLevel`.
 pub fn as_i32(self) -> i32
 ```
 
+Returns the numeric permission level expected by the engine.
+
 - Return type: `i32`
 
 ## `ParamType` {#ParamType}
 
 ```rust
 pub enum ParamType {
+        /// A signed integer argument.
         Int,
+        /// A boolean argument.
         Bool,
+        /// A floating-point argument.
         Float,
+        /// A single string argument.
         String,
+        /// A value from a registered static command enum.
         Enum,
+        /// A value from a registered runtime-updatable soft enum.
         SoftEnum,
+        /// An actor argument.
         Actor,
+        /// A player argument.
         Player,
+        /// A block position argument.
         BlockPos,
+        /// A three-dimensional position argument.
         Vec3,
+        /// The remaining raw command text.
         RawText,
+        /// A message argument parsed by the command system.
         Message,
+        /// A JSON argument.
         Json,
+        /// An item argument.
         Item,
+        /// A block identifier argument.
         BlockName,
+        /// An effect identifier argument.
         Effect,
+        /// An engine dimension name, returned to the handler as its integer ID.
+        Dimension,
+        /// An actor type argument.
         ActorType,
+        /// A command argument.
         Command,
+        /// A floating-point value that may be relative to the current value.
         RelativeFloat,
+        /// A file path argument.
         FilePath,
 }
 ```
@@ -476,8 +603,11 @@ overload.
 
 ```rust
 pub enum SoftEnumOp {
+        /// Replaces the complete value set.
         Set = 0,
+        /// Adds the supplied values without replacing existing values.
         Add = 1,
+        /// Removes the supplied values from the set.
         Remove = 2,
 }
 ```

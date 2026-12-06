@@ -2185,6 +2185,12 @@ double 总是带着小数点和 `d`。SNBT 表达不了的值，NaN 或无穷大
 
 这个格子是否在盒子里。
 
+## c1a2f9019a
+
+> The result of one ray trace, from `actor_trace_ray` or `edit_trace_ray`.
+
+一次射线检测的结果，来自 `actor_trace_ray` 或 `edit_trace_ray`。
+
 ## ab28f0ef45
 
 > The cell of a block hit.
@@ -2237,6 +2243,18 @@ double 总是带着小数点和 `d`。SNBT 表达不了的值，NaN 或无穷大
 > Whether the ability holds a number and not a flag.
 
 这个能力保存的是数字还是标志。
+
+## 91efa97131
+
+> A block coordinate.
+
+一个方块坐标。
+
+## e7d0d416c1
+
+> An actor or exact coordinate.
+
+一个实体坐标或精确坐标。
 
 ## dff1682bf9
 

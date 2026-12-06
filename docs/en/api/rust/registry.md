@@ -1,4 +1,4 @@
-# levilamina::registry
+# levilamina::game::registry
 
 The engine's own registries: every block type, every item, every entity and every command
 the running game has, with the facts a rule needs to pick from them.
@@ -11,7 +11,7 @@ that would look like a game without content.
 
 ## Functions {#functions}
 
-### `registry::blocks` {#fn.blocks}
+### `game::registry::blocks` {#fn.blocks}
 
 ```rust
 pub fn blocks() -> Result<Vec<BlockType>>
@@ -22,7 +22,7 @@ Every block type.
 - Return type: `Result<Vec<BlockType>>`
 - Slots: [`registry_list`](../cpp/registry.md#registry_list)
 
-### `registry::items` {#fn.items}
+### `game::registry::items` {#fn.items}
 
 ```rust
 pub fn items() -> Result<Vec<ItemType>>
@@ -33,7 +33,7 @@ Every item, each once under its own full name.
 - Return type: `Result<Vec<ItemType>>`
 - Slots: [`registry_list`](../cpp/registry.md#registry_list)
 
-### `registry::entities` {#fn.entities}
+### `game::registry::entities` {#fn.entities}
 
 ```rust
 pub fn entities() -> Result<Vec<EntityType>>
@@ -44,7 +44,7 @@ Every entity the level knows.
 - Return type: `Result<Vec<EntityType>>`
 - Slots: [`registry_list`](../cpp/registry.md#registry_list)
 
-### `registry::commands` {#fn.commands}
+### `game::registry::commands` {#fn.commands}
 
 ```rust
 pub fn commands() -> Result<Vec<CommandType>>
@@ -60,10 +60,13 @@ does not exist before the server has built it, and the call then answers with an
 
 ```rust
 pub struct EntityType {
+    /// Namespaced entity identifier, such as `minecraft:zombie`.
     pub name: String,
     #[serde(default)]
+    /// Whether the creative inventory has a spawn egg for this entity.
     pub spawn_egg: bool,
     #[serde(default)]
+    /// Whether the engine permits this entity to be summoned.
     pub summonable: bool,
     /// An experiment has to be on for it to exist.
     #[serde(default)]
@@ -84,6 +87,8 @@ One entity the level knows.
 pub fn is_mob(&self) -> bool
 ```
 
+Returns whether this entity type is a mob.
+
 - Return type: `bool`
 
 ### `EntityType::is_monster` {#EntityType.is_monster}
@@ -91,6 +96,8 @@ pub fn is_mob(&self) -> bool
 ```rust
 pub fn is_monster(&self) -> bool
 ```
+
+Returns whether this entity type is classified as a monster.
 
 - Return type: `bool`
 
@@ -110,34 +117,45 @@ A land animal: the animal bit without the water-animal one.
 pub fn is_water_animal(&self) -> bool
 ```
 
+Returns whether this entity type is classified as a water animal.
+
 - Return type: `bool`
 
 ## `BlockType` {#BlockType}
 
 ```rust
 pub struct BlockType {
+    /// Namespaced block identifier, such as `minecraft:stone`.
     pub name: String,
     /// A [`category`] value.
     #[serde(default, deserialize_with = "whole")]
     pub category: i32,
     #[serde(default)]
+    /// Whether the block has a solid collision shape.
     pub solid: bool,
     #[serde(default)]
+    /// Whether the block is part of the base game rather than an add-on.
     pub vanilla: bool,
     #[serde(default)]
+    /// Whether the block can hold an inventory.
     pub container: bool,
     /// Gives a redstone signal of its own, as a lever or a button does.
     #[serde(default)]
     pub signal: bool,
     #[serde(default)]
+    /// Whether the block has fence-like connection behavior.
     pub fence: bool,
     #[serde(default)]
+    /// Whether the block behaves as a rail.
     pub rail: bool,
     #[serde(default)]
+    /// Whether the block is a slab.
     pub slab: bool,
     #[serde(default)]
+    /// Whether the block is a wall.
     pub wall: bool,
     #[serde(default)]
+    /// Whether the block is a crop.
     pub crop: bool,
     /// Holds a block entity: a chest, a sign, a spawner, a bed.
     #[serde(default)]
@@ -146,6 +164,7 @@ pub struct BlockType {
     #[serde(default)]
     pub destroy: f64,
     #[serde(default)]
+    /// Explosion resistance reported by the block registry.
     pub resistance: f64,
     /// The light it emits, 0 to 15.
     #[serde(default, deserialize_with = "whole")]
@@ -164,11 +183,13 @@ One block type, read from its default state.
 
 ```rust
 pub struct ItemType {
+    /// Namespaced item identifier, such as `minecraft:diamond`.
     pub name: String,
     /// 0 common, 1 uncommon, 2 rare, 3 epic.
     #[serde(default, deserialize_with = "whole")]
     pub rarity: i32,
     #[serde(default, deserialize_with = "whole")]
+    /// Maximum stack size for this item type.
     pub stack: i32,
     /// A [`category`] value.
     #[serde(default, deserialize_with = "whole")]
@@ -216,10 +237,10 @@ One command the engine's registry holds.
 
 | Name | Value | Description |
 |---|---|---|
-| <span id="ALL"></span>`ALL` | `0` |  |
-| <span id="CONSTRUCTION"></span>`CONSTRUCTION` | `1` |  |
-| <span id="NATURE"></span>`NATURE` | `2` |  |
-| <span id="EQUIPMENT"></span>`EQUIPMENT` | `3` |  |
-| <span id="ITEMS"></span>`ITEMS` | `4` |  |
+| <span id="ALL"></span>`ALL` | `0` | All creative categories. |
+| <span id="CONSTRUCTION"></span>`CONSTRUCTION` | `1` | Building blocks and construction materials. |
+| <span id="NATURE"></span>`NATURE` | `2` | Natural blocks such as plants and terrain. |
+| <span id="EQUIPMENT"></span>`EQUIPMENT` | `3` | Wearable and usable equipment. |
+| <span id="ITEMS"></span>`ITEMS` | `4` | General inventory items. |
 | <span id="COMMAND_ONLY"></span>`COMMAND_ONLY` | `5` | Reachable by commands only: barriers, command blocks, structure blocks and the like. |
-| <span id="UNDEFINED"></span>`UNDEFINED` | `6` |  |
+| <span id="UNDEFINED"></span>`UNDEFINED` | `6` | Items or blocks without a creative category. |

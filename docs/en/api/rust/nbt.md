@@ -1,4 +1,4 @@
-# levilamina::nbt
+# levilamina::data::nbt
 
 NBT values: the carrier of all structured data across the boundary.
 
@@ -12,11 +12,11 @@ Two families of accessors, with different meanings:
 * `get_*` returns a `Result`, where a missing key and a type mismatch are two different
   errors and the message carries the key name and the actual type. A protection
   decision, for permissions, plots or economy, uses this family and fails closed on an
-  `Err`. [`crate::event`](event.md) gives the consequence of collapsing them into one answer.
+  `Err`. [`crate::plugin::event`](event.md) gives the consequence of collapsing them into one answer.
 
 ## Functions {#functions}
 
-### `nbt::binary::to_binary` {#fn.to_binary}
+### `data::nbt::binary::to_binary` {#fn.to_binary}
 
 ```rust
 pub fn to_binary(snbt: &str, fmt: NbtFormat) -> Result<Vec<u8>>
@@ -30,7 +30,7 @@ Converts SNBT text into binary.
 - Return type: `Result<Vec<u8>>`
 - Slots: [`nbt_snbt_to_binary`](../cpp/data.md#nbt_snbt_to_binary)
 
-### `nbt::binary::from_binary` {#fn.from_binary}
+### `data::nbt::binary::from_binary` {#fn.from_binary}
 
 ```rust
 pub fn from_binary(data: &[u8], fmt: NbtFormat) -> Result<String>
@@ -48,17 +48,29 @@ Converts binary into SNBT text.
 
 ```rust
 pub enum NbtValue {
+        /// A signed 8-bit integer tag.
         Byte(i8),
+        /// A signed 16-bit integer tag.
         Short(i16),
+        /// A signed 32-bit integer tag.
         Int(i32),
+        /// A signed 64-bit integer tag.
         Long(i64),
+        /// A 32-bit floating-point tag.
         Float(f32),
+        /// A 64-bit floating-point tag.
         Double(f64),
+        /// A UTF-8 string tag.
         String(String),
+        /// An ordered list of NBT values.
         List(Vec<NbtValue>),
+        /// A map of named child tags.
         Compound(BTreeMap<String, NbtValue>),
+        /// A packed array of signed bytes.
         ByteArray(Vec<i8>),
+        /// A packed array of 32-bit integers.
         IntArray(Vec<i32>),
+        /// A packed array of 64-bit integers.
         LongArray(Vec<i64>),
 }
 ```
@@ -209,6 +221,8 @@ non-zero is true.
 pub fn as_str(&self) -> Option<&str>
 ```
 
+Returns this value as a string, or `None` when it has another tag type.
+
 - Return type: `Option<&str>`
 
 ### `NbtValue::as_list` {#NbtValue.as_list}
@@ -216,6 +230,8 @@ pub fn as_str(&self) -> Option<&str>
 ```rust
 pub fn as_list(&self) -> Option<&[NbtValue]>
 ```
+
+Returns this value as a borrowed list, or `None` when it is not a list.
 
 - Return type: `Option<&[NbtValue]>`
 
@@ -225,6 +241,8 @@ pub fn as_list(&self) -> Option<&[NbtValue]>
 pub fn as_compound(&self) -> Option<&BTreeMap<String, NbtValue>>
 ```
 
+Returns this value as a borrowed compound, or `None` when it is not a compound.
+
 - Return type: `Option<&BTreeMap<String, NbtValue>>`
 
 ### `NbtValue::as_compound_mut` {#NbtValue.as_compound_mut}
@@ -232,6 +250,8 @@ pub fn as_compound(&self) -> Option<&BTreeMap<String, NbtValue>>
 ```rust
 pub fn as_compound_mut(&mut self) -> Option<&mut BTreeMap<String, NbtValue>>
 ```
+
+Returns this value as a mutable compound, or `None` when it is not a compound.
 
 - Return type: `Option<&mut BTreeMap<String, NbtValue>>`
 
@@ -262,6 +282,8 @@ As above but as integers, for a block coordinate.
 pub fn is_compound(&self) -> bool
 ```
 
+Returns whether this value is a compound tag.
+
 - Return type: `bool`
 
 ### `NbtValue::is_list` {#NbtValue.is_list}
@@ -269,6 +291,8 @@ pub fn is_compound(&self) -> bool
 ```rust
 pub fn is_list(&self) -> bool
 ```
+
+Returns whether this value is a list tag.
 
 - Return type: `bool`
 
@@ -289,6 +313,8 @@ Reads a direct child key.
 ```rust
 pub fn get_mut(&mut self, key: &str) -> Option<&mut NbtValue>
 ```
+
+Returns a mutable reference to a direct child key, if this is a compound containing it.
 
 - Parameters:
     - key : `&str`
@@ -326,6 +352,8 @@ it into one.
 pub fn remove(&mut self, key: &str) -> Option<NbtValue>
 ```
 
+Removes and returns a direct child key. Returns `None` when the key is absent or this is not a compound.
+
 - Parameters:
     - key : `&str`
 - Return type: `Option<NbtValue>`
@@ -335,6 +363,8 @@ pub fn remove(&mut self, key: &str) -> Option<NbtValue>
 ```rust
 pub fn contains(&self, key: &str) -> bool
 ```
+
+Returns whether this compound contains the given direct child key.
 
 - Parameters:
     - key : `&str`
@@ -386,6 +416,8 @@ never gives back a 0.
 pub fn get_i32(&self, path: &str) -> NbtResult<i32>
 ```
 
+Reads an integer at `path` and checks that it fits in `i32`.
+
 - Parameters:
     - path : `&str`
 - Return type: `NbtResult<i32>`
@@ -395,6 +427,8 @@ pub fn get_i32(&self, path: &str) -> NbtResult<i32>
 ```rust
 pub fn get_f64(&self, path: &str) -> NbtResult<f64>
 ```
+
+Reads a numeric tag at `path` as `f64`.
 
 - Parameters:
     - path : `&str`
@@ -406,6 +440,8 @@ pub fn get_f64(&self, path: &str) -> NbtResult<f64>
 pub fn get_bool(&self, path: &str) -> NbtResult<bool>
 ```
 
+Reads an integer-style NBT boolean at `path`; zero is `false` and any nonzero value is `true`.
+
 - Parameters:
     - path : `&str`
 - Return type: `NbtResult<bool>`
@@ -415,6 +451,8 @@ pub fn get_bool(&self, path: &str) -> NbtResult<bool>
 ```rust
 pub fn get_str(&self, path: &str) -> NbtResult<&str>
 ```
+
+Reads a string tag at `path`.
 
 - Parameters:
     - path : `&str`
@@ -426,6 +464,8 @@ pub fn get_str(&self, path: &str) -> NbtResult<&str>
 pub fn get_list(&self, path: &str) -> NbtResult<&[NbtValue]>
 ```
 
+Reads a list tag at `path`.
+
 - Parameters:
     - path : `&str`
 - Return type: `NbtResult<&[NbtValue]>`
@@ -435,6 +475,8 @@ pub fn get_list(&self, path: &str) -> NbtResult<&[NbtValue]>
 ```rust
 pub fn get_vec3(&self, path: &str) -> NbtResult<(f64, f64, f64)>
 ```
+
+Reads a three-number list at `path` as an `(x, y, z)` coordinate.
 
 - Parameters:
     - path : `&str`
@@ -446,6 +488,8 @@ pub fn get_vec3(&self, path: &str) -> NbtResult<(f64, f64, f64)>
 pub fn get_block_pos(&self, path: &str) -> NbtResult<(i32, i32, i32)>
 ```
 
+Reads a three-integer list at `path` as a block coordinate.
+
 - Parameters:
     - path : `&str`
 - Return type: `NbtResult<(i32, i32, i32)>`
@@ -455,6 +499,8 @@ pub fn get_block_pos(&self, path: &str) -> NbtResult<(i32, i32, i32)>
 ```rust
 pub fn opt_i64(&self, path: &str) -> Option<i64>
 ```
+
+Reads an integer tag at `path`, returning `None` if it is missing, not an integer, or not indexable.
 
 - Parameters:
     - path : `&str`
@@ -466,6 +512,8 @@ pub fn opt_i64(&self, path: &str) -> Option<i64>
 pub fn opt_i32(&self, path: &str) -> Option<i32>
 ```
 
+Reads an integer tag at `path` as `i32`; returns `None` if absent, incompatible, or out of range.
+
 - Parameters:
     - path : `&str`
 - Return type: `Option<i32>`
@@ -475,6 +523,8 @@ pub fn opt_i32(&self, path: &str) -> Option<i32>
 ```rust
 pub fn opt_f64(&self, path: &str) -> Option<f64>
 ```
+
+Reads a numeric tag at `path` as `f64`, or returns `None` if it cannot be read.
 
 - Parameters:
     - path : `&str`
@@ -486,6 +536,8 @@ pub fn opt_f64(&self, path: &str) -> Option<f64>
 pub fn opt_bool(&self, path: &str) -> Option<bool>
 ```
 
+Reads an integer-style boolean at `path`, or returns `None` if it cannot be read.
+
 - Parameters:
     - path : `&str`
 - Return type: `Option<bool>`
@@ -495,6 +547,8 @@ pub fn opt_bool(&self, path: &str) -> Option<bool>
 ```rust
 pub fn opt_str(&self, path: &str) -> Option<&str>
 ```
+
+Reads a string tag at `path`, or returns `None` if it cannot be read.
 
 - Parameters:
     - path : `&str`
@@ -589,23 +643,51 @@ The two encodings of binary NBT.
 pub fn as_i32(self) -> i32
 ```
 
+Returns the encoding value expected by the host ABI.
+
 - Return type: `i32`
+
+## `NbtPathPart` {#NbtPathPart}
+
+```rust
+pub enum NbtPathPart<'a> {
+        /// A literal compound key, including any dots or brackets in its name.
+        Key(&'a str),
+        /// A zero-based list index.
+        Index(usize),
+}
+```
+
+One step from a compound or a list to its child. An empty path selects the root tag.
+
+- Implements: `Debug`, `Clone`, `Copy`, `PartialEq`, `Eq`, `serde::Serialize`
 
 ## `NbtError` {#NbtError}
 
 ```rust
 pub enum NbtError {
         /// The key is simply not there.
-        Missing { path: String },
+        Missing {
+            /// The key path that could not be found.
+            path: String,
+        },
         /// The key is there with a type other than the one requested.
         WrongType {
+            /// The path whose value had the wrong tag type.
             path: String,
+            /// The expected type.
             want: &'static str,
+            /// The actual type found at `path`.
             got: &'static str,
         },
         /// Reading a key on something that is not a compound tag, or an index on something that is
         /// not a list.
-        NotIndexable { path: String, got: &'static str },
+        NotIndexable {
+            /// The parent path that is not a compound or list.
+            path: String,
+            /// The actual type found at `path`.
+            got: &'static str,
+        },
 }
 ```
 
@@ -626,7 +708,9 @@ The result of a read.
 
 ```rust
 pub struct ParseError {
+    /// Byte offset of the first character that could not be parsed.
     pub at: usize,
+    /// Human-readable reason parsing failed.
     pub what: String,
 }
 ```

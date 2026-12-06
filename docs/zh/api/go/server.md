@@ -202,7 +202,7 @@ func LoadedMods() ([]LoadedMod, error)
 func ServerBdsVersion() (string, error)
 ```
 
-读取 `PIER_SRV_BDS_VERSION`：取自 `Common::getGameVersionString`
+读取 `PIER_SRV_BDS_VERSION`：正在运行的游戏版本字符串。
 
 - 返回值类型：`(string, error)`
 - 对应槽位：[`server_info_str`](../cpp/server.md#server_info_str)
@@ -213,7 +213,7 @@ func ServerBdsVersion() (string, error)
 func ServerProtocolVersion() (string, error)
 ```
 
-读取 `PIER_SRV_PROTOCOL_VERSION`：`LevelData::mNetworkVersion`：最后一次写这个存档时用的协议版本。它说明存档有多旧，和服务器现在使用的协议无关。
+读取 `PIER_SRV_PROTOCOL_VERSION`：正在运行的宿主所用的网络协议号。
 
 - 返回值类型：`(string, error)`
 - 对应槽位：[`server_info_str`](../cpp/server.md#server_info_str)
@@ -224,7 +224,7 @@ func ServerProtocolVersion() (string, error)
 func ServerLevelProtocolVersion() (string, error)
 ```
 
-读取 `PIER_SRV_LEVEL_PROTOCOL_VERSION`：正在运行的构建的版本号 `"major.minor.patch"`，取自 `CurrentGameSemVersion`。模组可以据此自带一张版本到协议的对照表，不必等 Pier 发新版。
+读取 `PIER_SRV_LEVEL_PROTOCOL_VERSION`：上次写入存档的网络协议号。
 
 - 返回值类型：`(string, error)`
 - 对应槽位：[`server_info_str`](../cpp/server.md#server_info_str)
@@ -235,7 +235,7 @@ func ServerLevelProtocolVersion() (string, error)
 func ServerGameSemVersion() (string, error)
 ```
 
-读取 `PIER_SRV_GAME_SEM_VERSION`：`PIER_SRV_GAME_SEM_VERSION`
+读取 `PIER_SRV_GAME_SEM_VERSION`：正在运行的游戏版本，格式为 `major.minor.patch`。
 
 - 返回值类型：`(string, error)`
 - 对应槽位：[`server_info_str`](../cpp/server.md#server_info_str)
@@ -291,6 +291,17 @@ func ServerEducationFeatures() (string, error)
 ```
 
 读取 `PIER_SRV_EDUCATION_FEATURES`：`LevelData::mEducationFeaturesEnabled`，"1" 或 "0"
+
+- 返回值类型：`(string, error)`
+- 对应槽位：[`server_info_str`](../cpp/server.md#server_info_str)
+
+### `ServerCurrentServerTick` {#ServerCurrentServerTick}
+
+```go
+func ServerCurrentServerTick() (string, error)
+```
+
+读取 `PIER_SRV_CURRENT_SERVER_TICK`：权威世界的 Level::getCurrentServerTick 返回的十进制刻编号。
 
 - 返回值类型：`(string, error)`
 - 对应槽位：[`server_info_str`](../cpp/server.md#server_info_str)
@@ -354,15 +365,16 @@ func SystemProcessId() (string, error)
 
 | 名称 | 值 | 说明 |
 |---|---|---|
-| <span id="SrvBdsVersion"></span>`SrvBdsVersion` | `0` | 即 `PIER_SRV_BDS_VERSION`：取自 `Common::getGameVersionString` |
-| <span id="SrvProtocolVersion"></span>`SrvProtocolVersion` | `1` | 即 `PIER_SRV_PROTOCOL_VERSION`：`LevelData::mNetworkVersion`：最后一次写这个存档时用的协议版本。它说明存档有多旧，和服务器现在使用的协议无关。 |
-| <span id="SrvLevelProtocolVersion"></span>`SrvLevelProtocolVersion` | `2` | 即 `PIER_SRV_LEVEL_PROTOCOL_VERSION`：正在运行的构建的版本号 `"major.minor.patch"`，取自 `CurrentGameSemVersion`。模组可以据此自带一张版本到协议的对照表，不必等 Pier 发新版。 |
-| <span id="SrvGameSemVersion"></span>`SrvGameSemVersion` | `3` | 即 `PIER_SRV_GAME_SEM_VERSION`：`PIER_SRV_GAME_SEM_VERSION` |
+| <span id="SrvBdsVersion"></span>`SrvBdsVersion` | `0` | 即 `PIER_SRV_BDS_VERSION`：正在运行的游戏版本字符串。 |
+| <span id="SrvProtocolVersion"></span>`SrvProtocolVersion` | `1` | 即 `PIER_SRV_PROTOCOL_VERSION`：正在运行的宿主所用的网络协议号。 |
+| <span id="SrvLevelProtocolVersion"></span>`SrvLevelProtocolVersion` | `2` | 即 `PIER_SRV_LEVEL_PROTOCOL_VERSION`：上次写入存档的网络协议号。 |
+| <span id="SrvGameSemVersion"></span>`SrvGameSemVersion` | `3` | 即 `PIER_SRV_GAME_SEM_VERSION`：正在运行的游戏版本，格式为 `major.minor.patch`。 |
 | <span id="SrvLoaderVersion"></span>`SrvLoaderVersion` | `4` | 即 `PIER_SRV_LOADER_VERSION`：`ll::getLoaderVersion`，正在运行的 LeviLamina 版本 |
 | <span id="SrvLevelName"></span>`SrvLevelName` | `5` | 即 `PIER_SRV_LEVEL_NAME`：`LevelData::mLevelName`，世界名 |
 | <span id="SrvIsHardcore"></span>`SrvIsHardcore` | `6` | 即 `PIER_SRV_IS_HARDCORE`：`LevelData::mIsHardcore`，"1" 或 "0" |
 | <span id="SrvWorldStartCount"></span>`SrvWorldStartCount` | `7` | 即 `PIER_SRV_WORLD_START_COUNT`：`LevelData::mWorldStartCount`，世界被打开过的次数 |
 | <span id="SrvEducationFeatures"></span>`SrvEducationFeatures` | `8` | 即 `PIER_SRV_EDUCATION_FEATURES`：`LevelData::mEducationFeaturesEnabled`，"1" 或 "0" |
+| <span id="SrvCurrentServerTick"></span>`SrvCurrentServerTick` | `9` | 即 `PIER_SRV_CURRENT_SERVER_TICK`：权威世界的 Level::getCurrentServerTick 返回的十进制刻编号。 |
 
 ## `Sys*` {#Sys}
 

@@ -14,16 +14,41 @@ NAV_END = "# END gen-api-docs"
 MKDOCS = {"en": os.path.join(DOCS, "mkdocs.yml"), "zh": os.path.join(DOCS, "mkdocs.zh.yml")}
 
 RUST_NAV = {
-    "root": ("crate root", "crate 根"), "player": ("player", "玩家"), "entity": ("entity", "实体"),
-    "world": ("world", "世界"), "block": ("block", "方块"), "item": ("item", "物品"),
-    "container": ("container", "容器"), "event": ("event", "事件"), "event-names": ("event::names", "事件名"),
-    "command": ("command", "命令"), "gui": ("gui", "表单"), "scoreboard": ("scoreboard", "计分板"),
-    "packet": ("packet", "数据包"), "server": ("server", "服务器"), "host": ("Host", "宿主与任务"),
-    "bus": ("bus", "事件总线"), "service": ("service", "服务"), "lane": ("lane", "快速通道"),
-    "kvdb": ("kvdb", "键值数据库"), "money": ("money", "经济"), "nbt": ("nbt", "NBT"),
-    "sim": ("sim", "模拟玩家"), "dimensions": ("dimensions", "自定义维度"), "client": ("client", "客户端"), "native": ("native", "原生逃生口"),
-    "registry": ("registry", "注册表"), "types": ("types", "通用类型"),
+    "root": ("crate root", "crate 根"),
+    "data": ("data", "共享数据"), "game": ("game", "游戏世界"),
+    "integrations": ("integrations", "模组集成"), "plugin": ("plugin", "插件功能"),
+    "runtime": ("runtime", "生命周期与宿主"),
+    "player": ("game::player", "game::player · 玩家"),
+    "entity": ("game::entity", "game::entity · 实体"),
+    "world": ("game::world", "game::world · 世界"),
+    "block": ("game::block", "game::block · 方块"),
+    "item": ("game::item", "game::item · 物品"),
+    "container": ("game::container", "game::container · 容器"),
+    "event": ("plugin::event", "plugin::event · 事件"),
+    "event-names": ("plugin::event::names", "plugin::event::names · 事件名"),
+    "command": ("plugin::command", "plugin::command · 命令"),
+    "engine": ("game::engine", "game::engine · 引擎介入点"),
+    "gui": ("plugin::gui", "plugin::gui · 表单"),
+    "scoreboard": ("game::scoreboard", "game::scoreboard · 计分板"),
+    "packet": ("plugin::packet", "plugin::packet · 数据包"),
+    "server": ("runtime::server", "runtime::server · 服务器"),
+    "host": ("runtime::Host", "runtime::Host · 宿主与任务"),
+    "bus": ("integrations::bus", "integrations::bus · 事件总线"),
+    "service": ("integrations::service", "integrations::service · 服务"),
+    "lane": ("integrations::lane", "integrations::lane · 快速通道"),
+    "kvdb": ("integrations::kvdb", "integrations::kvdb · 键值数据库"),
+    "money": ("integrations::money", "integrations::money · 经济"),
+    "geometry": ("integrations::geometry", "integrations::geometry · 绘图"),
+    "ila": ("integrations::ila", "integrations::ila · ILA 事件"),
+    "nbt": ("data::nbt", "data::nbt · NBT"),
+    "sim": ("game::simulation", "game::simulation · 模拟玩家"),
+    "dimensions": ("game::dimensions", "game::dimensions · 自定义维度"),
+    "client": ("plugin::client", "plugin::client · 客户端"),
+    "native": ("integrations::native", "integrations::native · 原生逃生口"),
+    "registry": ("game::registry", "game::registry · 注册表"),
+    "types": ("data::types", "data::types · 通用类型"),
 }
+
 SHORT = {s: (en.split(":")[0], zh.split("：")[0]) for s, en, zh in cpp.TOPICS}
 SHORT.update({"nbt": ("SNBT", "SNBT"), "raw": ("Raw", "Raw")})
 
@@ -78,9 +103,28 @@ class Site:
                     self.rust_quals.setdefault(g.anchor, (p, g.anchor))
                 for name, *_ in g.consts:
                     self.rust_quals.setdefault(name, (p, name))
-        self.rust_mods = {p.slug.replace("-", "::").replace("event::names", "names"): p for p in self.pages["rust"]}
-        self.rust_quals["sel"] = (next(p for p in self.pages["rust"] if p.slug == "player"), "PlayerSel")
-        self.rust_mods["event::names"] = next(p for p in self.pages["rust"] if p.slug == "event-names")
+        by_slug = {p.slug: p for p in self.pages["rust"]}
+        self.rust_mods = {
+            "data": by_slug["data"], "data::nbt": by_slug["nbt"], "data::types": by_slug["types"],
+            "game": by_slug["game"], "game::block": by_slug["block"],
+            "game::container": by_slug["container"], "game::dimensions": by_slug["dimensions"],
+            "game::entity": by_slug["entity"], "game::item": by_slug["item"],
+            "game::player": by_slug["player"], "game::registry": by_slug["registry"],
+            "game::scoreboard": by_slug["scoreboard"], "game::selector": by_slug["player"],
+            "game::simulation": by_slug["sim"], "game::world": by_slug["world"],
+            "integrations": by_slug["integrations"],
+            "integrations::bus": by_slug["bus"], "integrations::kvdb": by_slug["kvdb"],
+            "integrations::ila": by_slug["ila"], "integrations::geometry": by_slug["geometry"],
+            "integrations::lane": by_slug["lane"], "integrations::money": by_slug["money"],
+            "integrations::native": by_slug["native"], "integrations::service": by_slug["service"],
+            "plugin": by_slug["plugin"], "plugin::client": by_slug["client"],
+            "plugin::command": by_slug["command"], "plugin::event": by_slug["event"],
+            "plugin::event::names": by_slug["event-names"], "plugin::gui": by_slug["gui"],
+            "plugin::packet": by_slug["packet"],
+            "runtime": by_slug["runtime"], "runtime::context": by_slug["runtime"],
+            "runtime::host": by_slug["host"], "runtime::server": by_slug["server"],
+        }
+
 
     def resolve_rust(self, target, page, lang):
         t = target.strip().strip("`")
@@ -127,11 +171,11 @@ class Site:
         nslots = len(self.header.slots)
         head = {
             "rust": (["# Rust 接口", "",
-                      "`pier-rs` 包的 crate 名是 `levilamina`。每个模块一页；`Player`、`Entity`、`World` 这类类型的方法分在好几个源文件里，都合到它定义所在的那一页。",
+                      "`pier-rs` 包导出的 crate 名是 `levilamina`。公开 API 按职责分为 `runtime`、`game`、`plugin`、`integrations` 和 `data` 五组；每组先给出总览，再按子模块列出具体接口。",
                       "",
                       "`levilamina::sys` 是 `abi.h` 的逐格镜像（`pier-sys-rs` 包），其中的槽位、常量和结构体见 [C++ 接口](../cpp/index.md)。"],
                      ["# Rust API", "",
-                      "The crate of the `pier-rs` package is named `levilamina`. Each module has a page; the methods of a type such as `Player`, `Entity` or `World` are spread over several source files and are gathered on the page of the type's definition.",
+                      "The `pier-rs` package exports the `levilamina` crate. Its public API is grouped by responsibility into `runtime`, `game`, `plugin`, `integrations` and `data`; each group has an overview followed by pages for its submodules.",
                       "",
                       "`levilamina::sys` mirrors `abi.h` cell for cell (the `pier-sys-rs` package); its slots, constants and structs are on the [C++ pages](../cpp/index.md)."]),
             "go": (["# Go 接口", "",

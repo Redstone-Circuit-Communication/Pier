@@ -4,6 +4,10 @@
 
     **§I NBT binary, KvDb (thread-safe), system & server info**
 
+    **Host information. Thread-safe.**
+
+    World snapshots. Server thread. A successful call sinks one UTF-8 JSON value. False indicates an unavailable world or chunk, invalid arguments, or a null sink. Chunk queries never load a chunk. The snapshot is independent of later world changes.
+
 ## Slots {#slots}
 
 ### `nbt_snbt_to_binary` {#nbt_snbt_to_binary}
@@ -24,7 +28,7 @@ fmt: 0=disk little-endian, 1=network.
 - Section of abi.h: §I NBT binary, KvDb (thread-safe), system & server info
 - Position in the table: slot 58, counting from 0
 - Callers in each binding:
-    - Rust: [`nbt::binary::to_binary`](../rust/nbt.md#fn.to_binary), [`NbtValue::to_binary`](../rust/nbt.md#NbtValue.to_binary)
+    - Rust: [`data::nbt::binary::to_binary`](../rust/nbt.md#fn.to_binary), [`NbtValue::to_binary`](../rust/nbt.md#NbtValue.to_binary)
     - Go: [`SnbtToBinary`](../go/data.md#SnbtToBinary)
     - Zig: [`nbt.snbtToBinary`](../zig/nbt.md#nbt.snbtToBinary)
 
@@ -45,7 +49,7 @@ bool (*nbt_binary_to_snbt)(uint8_t const* data, size_t len, int32_t fmt, void* c
 - Section of abi.h: §I NBT binary, KvDb (thread-safe), system & server info
 - Position in the table: slot 59, counting from 0
 - Callers in each binding:
-    - Rust: [`nbt::binary::from_binary`](../rust/nbt.md#fn.from_binary), [`NbtValue::from_binary`](../rust/nbt.md#NbtValue.from_binary)
+    - Rust: [`data::nbt::binary::from_binary`](../rust/nbt.md#fn.from_binary), [`NbtValue::from_binary`](../rust/nbt.md#NbtValue.from_binary)
     - Go: [`BinaryToSnbt`](../go/data.md#BinaryToSnbt), [`Raw.NbtBinaryToSnbt`](../go/raw.md#Raw.NbtBinaryToSnbt)
     - Zig: [`nbt.binaryToSnbt`](../zig/nbt.md#nbt.binaryToSnbt)
 
@@ -68,7 +72,7 @@ PierKvDbHandle (*kvdb_open)(PierModHandle mod, PierStr path, bool create_if_miss
 - Section of abi.h: §I NBT binary, KvDb (thread-safe), system & server info
 - Position in the table: slot 60, counting from 0
 - Callers in each binding:
-    - Rust: [`KvDb::open`](../rust/kvdb.md#KvDb.open), [`KvDb::open_existing`](../rust/kvdb.md#KvDb.open_existing)
+    - Rust: [`KvDb::open`](../rust/kvdb.md#KvDb.open), [`KvDb::open_existing`](../rust/kvdb.md#KvDb.open_existing), [`KvDb::open_world`](../rust/kvdb.md#KvDb.open_world)
     - Go: [`OpenKvDb`](../go/data.md#OpenKvDb), [`Raw.KvdbOpen`](../go/raw.md#Raw.KvdbOpen)
 
 ### `kvdb_close` {#kvdb_close}
@@ -223,6 +227,51 @@ void (*kvdb_iter)(PierKvDbHandle h, void* ctx, PierKvSink sink);
     - Rust: [`KvDb::iter`](../rust/kvdb.md#KvDb.iter), [`KvDb::iter`](../rust/kvdb.md#KvDb.iter)
     - Go: [`KvDb.Iter`](../go/data.md#KvDb.Iter)
     - Zig: [`kvdb.KvDb.pairs`](../zig/data.md#kvdb.KvDb.pairs)
+
+### `kvdb_open_world` {#kvdb_open_world}
+
+```c
+PierKvDbHandle (*kvdb_open_world)(PierModHandle mod, PierStr path, bool create_if_missing);
+```
+
+Opens a database under this mod's data directory for the current world. Returns NULL without an active local world or when the relative path cannot be opened. The caller closes the handle with `kvdb_close`. Call from the server thread.
+
+- Call: `api->kvdb_open_world(mod, path, create_if_missing)`
+- Parameters:
+    - mod : `PierModHandle`
+    - path : `PierStr`
+    - create_if_missing : `bool`
+- Return type: `PierKvDbHandle`
+- Section of abi.h: Host information. Thread-safe.
+- Position in the table: slot 255, counting from 0
+- Callers in each binding:
+    - Rust: [`KvDb::open`](../rust/kvdb.md#KvDb.open), [`KvDb::open_existing`](../rust/kvdb.md#KvDb.open_existing), [`KvDb::open_world`](../rust/kvdb.md#KvDb.open_world)
+    - Go: [`Raw.KvdbOpenWorld`](../go/raw.md#Raw.KvdbOpenWorld)
+
+### `nbt_display` {#nbt_display}
+
+```c
+bool (*nbt_display)(int32_t source, PierActorId actor, int32_t dim, int32_t x, int32_t y, int32_t z, PierStr path, void* ctx, PierStrSink sink);
+```
+
+Formats a live tag for display in chat, with engine colors and indentation. Server thread. source 0 reads block serialization, 1 reads its block entity at (dim,x,y,z), 2 saves actor, and 3 saves that player's selected item. Only block sources use the coordinates. path is a JSON array of compound keys (strings) and list indices (unsigned integers); \[\] selects the whole tag. The synchronous sink receives the text once. Returns false for an unavailable source, a missing or invalid path, a failed save or an absent sink.
+
+- Call: `api->nbt_display(source, actor, dim, x, y, z, path, ctx, sink)`
+- Parameters:
+    - source : `int32_t`
+    - actor : `PierActorId`
+    - dim : `int32_t`
+    - x : `int32_t`
+    - y : `int32_t`
+    - z : `int32_t`
+    - path : `PierStr`
+    - ctx : `void*`
+    - sink : `PierStrSink`
+- Return type: `bool`
+- Section of abi.h: Host information. Thread-safe.
+- Position in the table: slot 258, counting from 0
+- Callers in each binding:
+    - Go: [`Raw.NbtDisplay`](../go/raw.md#Raw.NbtDisplay)
 
 ## Types {#types}
 

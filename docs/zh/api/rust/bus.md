@@ -1,20 +1,20 @@
-# levilamina::bus · 事件总线
+# levilamina::integrations::bus · 事件总线
 
-跨模组事件总线：广播，没有返回值。
+跨模组事件总线：广播消息，不返回结果。
 
-和 [`crate::service`](service.md) 互补：总线是一对多，不返回任何东西，也不保证顺序；服务是一对一，有返回值，名字独占。
+与 [`crate::integrations::service`](service.md) 互补：总线是一对多、无返回值且不保证顺序；服务是一对一、返回结果，并独占名称。
 
-**模组收不到自己的发布**
+# 发布方不会收到自己发布的消息
 
-模组收不到自己发布的消息。通知自己可以直接调用函数，而发布给自己是唯一一种任何深度上限都分辨不出的循环。跨模组的循环（A 到 B 再到 A）由深度上限截住，碰到上限时丢弃最内层的那次发布，并记一行日志。
+模组不会收到自己发布的消息。通知自身应直接调用函数；向自身发布是深度上限无法识别的唯一环路。A 调用 B 再回到 A 的跨模组环路会由深度上限捕获；触及上限时，最内层发布会被丢弃并记录日志。
 
-**整组接口都是线程安全的，回调在发布方的线程上运行**
+# 所有回调都可并发，且在发布线程上执行
 
-所以回调不能碰世界的状态；要碰，就用 `Host::schedule` 回到服务器线程。同一个回调可能被多个发布线程并发调用，因此闭包要求实现 `Fn + Send + Sync`；需要可变捕获状态时使用 `Mutex` 或原子类型。
+因此回调不能直接访问世界状态；需要回到服务器线程时，应使用 `Host::schedule`。同一个处理器可能在多个发布线程上并发运行，因此回调类型要求 `Fn + Send + Sync`；捕获的共享状态应使用内部可变性。
 
 ## 函数 {#functions}
 
-### `bus::subscribe` {#fn.subscribe}
+### `integrations::bus::subscribe` {#fn.subscribe}
 
 ```rust
 pub fn subscribe(
@@ -33,7 +33,7 @@ pub fn subscribe(
 - 返回值类型：`Result<Subscription>`
 - 对应槽位：[`bus_subscribe`](../cpp/crossmod.md#bus_subscribe)
 
-### `bus::publish` {#fn.publish}
+### `integrations::bus::publish` {#fn.publish}
 
 ```rust
 pub fn publish(topic: &str, payload: &str) -> Result<u32>
@@ -47,7 +47,7 @@ pub fn publish(topic: &str, payload: &str) -> Result<u32>
 - 返回值类型：`Result<u32>`
 - 对应槽位：[`bus_publish`](../cpp/crossmod.md#bus_publish)
 
-### `bus::publish_vetoable` {#fn.publish_vetoable}
+### `integrations::bus::publish_vetoable` {#fn.publish_vetoable}
 
 ```rust
 pub fn publish_vetoable(topic: &str, payload: &str) -> Result<Vetoable>
@@ -61,7 +61,7 @@ pub fn publish_vetoable(topic: &str, payload: &str) -> Result<Vetoable>
 - 返回值类型：`Result<Vetoable>`
 - 对应槽位：[`bus_publish_vetoable`](../cpp/crossmod.md#bus_publish_vetoable)
 
-### `bus::subscriber_count` {#fn.subscriber_count}
+### `integrations::bus::subscriber_count` {#fn.subscriber_count}
 
 ```rust
 pub fn subscriber_count(topic: &str) -> u32
@@ -96,6 +96,8 @@ pub struct Subscription {
 pub fn id(&self) -> u64
 ```
 
+返回宿主为此订阅分配的标识符。
+
 - 返回值类型：`u64`
 
 ### `Subscription::topic` {#Subscription.topic}
@@ -104,6 +106,8 @@ pub fn id(&self) -> u64
 pub fn topic(&self) -> &str
 ```
 
+返回此订阅监听的主题。
+
 - 返回值类型：`&str`
 
 ### `Subscription::forget` {#Subscription.forget}
@@ -111,6 +115,8 @@ pub fn topic(&self) -> &str
 ```rust
 pub fn forget(mut self)
 ```
+
+保留订阅，直至宿主卸载此模组。调用此方法将跳过句柄析构时的退订操作。
 
 ## `Vetoable` {#Vetoable}
 

@@ -35,13 +35,18 @@ edition = "2021"
 crate-type = ["cdylib"]
 
 [dependencies]
-pier-rs = { git = "https://github.com/Maskviva/pier", tag = "26.51.4" }
+pier-rs = { path = "../Pier/bindings/rust/pier-rs", version = "3" }
 ```
 
 `crate-type = ["cdylib"]` makes cargo build a DLL, which is what the server loads.
 
 The dependency is called `pier-rs`, while the code says `use levilamina::...`: the crate the
 package exposes is named `levilamina`.
+
+This example uses a sibling Pier v3 checkout. Only opt in to the integrations your mod uses:
+`features = ["llmoney"]` exposes `integrations::money`; `features = ["ila"]` exposes
+`integrations::ila` for iListenAttentively (`lia` is an alias). Neither installs a backend.
+Ordinary events and the native interop API need neither feature. Leave `client` off for BDS.
 
 ## Step two: write the entry point
 
@@ -117,7 +122,7 @@ subscription.
 
 ```rust
 use levilamina::prelude::*;
-use levilamina::event::{self, names};
+use levilamina::plugin::event::{self, names};
 
 struct MyMod {
     join: Option<Listener>,

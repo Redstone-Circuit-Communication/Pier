@@ -1,4 +1,4 @@
-# levilamina::kvdb · 键值数据库
+# levilamina::integrations::kvdb · 键值数据库
 
 键值存储：模组自己的持久化存储。
 
@@ -33,7 +33,7 @@ pub fn open(path: &str) -> Result<KvDb>
 - 参数：
     - path : `&str`
 - 返回值类型：`Result<KvDb>`
-- 对应槽位：[`kvdb_open`](../cpp/data.md#kvdb_open)
+- 对应槽位：[`kvdb_open_world`](../cpp/data.md#kvdb_open_world)、[`kvdb_open`](../cpp/data.md#kvdb_open)
 
 ### `KvDb::open_existing` {#KvDb.open_existing}
 
@@ -46,13 +46,28 @@ pub fn open_existing(path: &str) -> Result<KvDb>
 - 参数：
     - path : `&str`
 - 返回值类型：`Result<KvDb>`
-- 对应槽位：[`kvdb_open`](../cpp/data.md#kvdb_open)
+- 对应槽位：[`kvdb_open_world`](../cpp/data.md#kvdb_open_world)、[`kvdb_open`](../cpp/data.md#kvdb_open)
+
+### `KvDb::open_world` {#KvDb.open_world}
+
+```rust
+pub fn open_world(path: &str) -> Result<KvDb>
+```
+
+在当前世界分配给此模组的数据目录中打开或创建数据库。请在服务端线程调用，并在世界停止时释放句柄。
+
+- 参数：
+    - path : `&str`
+- 返回值类型：`Result<KvDb>`
+- 对应槽位：[`kvdb_open_world`](../cpp/data.md#kvdb_open_world)、[`kvdb_open`](../cpp/data.md#kvdb_open)
 
 ### `KvDb::path` {#KvDb.path}
 
 ```rust
 pub fn path(&self) -> &str
 ```
+
+返回打开此存储时使用的相对路径。
 
 - 返回值类型：`&str`
 
@@ -90,6 +105,8 @@ pub fn get(&self, key: &str) -> Option<String>
 pub fn set(&self, key: &str, value: &str) -> Result<()>
 ```
 
+将 `value` 写入 `key`，覆盖旧值。宿主无法写入时返回错误。
+
 - 参数：
     - key : `&str`
     - value : `&str`
@@ -115,6 +132,8 @@ pub fn del(&self, key: &str) -> Result<()>
 pub fn has(&self, key: &str) -> bool
 ```
 
+判断存储中是否存在 `key`。宿主缺少相应 ABI 槽位时返回 `false`。
+
 - 参数：
     - key : `&str`
 - 返回值类型：`bool`
@@ -125,6 +144,8 @@ pub fn has(&self, key: &str) -> bool
 ```rust
 pub fn is_empty(&self) -> bool
 ```
+
+判断存储是否为空。宿主缺少相应 ABI 槽位时按空存储处理。
 
 - 返回值类型：`bool`
 - 对应槽位：[`kvdb_is_empty`](../cpp/data.md#kvdb_is_empty)、[`kvdb_is_empty`](../cpp/data.md#kvdb_is_empty)

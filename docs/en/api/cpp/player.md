@@ -49,6 +49,10 @@
 
     **Commands as a player**
 
+    **Host information. Thread-safe.**
+
+    World snapshots. Server thread. A successful call sinks one UTF-8 JSON value. False indicates an unavailable world or chunk, invalid arguments, or a null sink. Chunk queries never load a chunk. The snapshot is independent of later world changes.
+
 ## Slots {#slots}
 
 ### `get_player_position` {#get_player_position}
@@ -105,7 +109,7 @@ Resolve a player selector to their ActorUniqueID (bridges into the actor\_\* API
 - Section of abi.h: §B player management
 - Position in the table: slot 22, counting from 0
 - Callers in each binding:
-    - Rust: [`Player::is_online`](../rust/player.md#Player.is_online), [`Player::as_entity`](../rust/player.md#Player.as_entity)
+    - Rust: [`Player::is_online`](../rust/player.md#Player.is_online), [`Player::as_entity`](../rust/player.md#Player.as_entity), [`Player::display_selected_item_nbt`](../rust/player.md#Player.display_selected_item_nbt)
     - Go: [`Player.Resolve`](../go/player.md#Player.Resolve), [`Player.IsOnline`](../go/player.md#Player.IsOnline), [`Raw.PlayerResolve`](../go/raw.md#Raw.PlayerResolve)
     - Zig: [`Player.asEntity`](../zig/player.md#Player.asEntity), [`Player.isOnline`](../zig/player.md#Player.isOnline)
 
@@ -297,9 +301,9 @@ bool (*player_action)(
 - Section of abi.h: §B player management
 - Position in the table: slot 31, counting from 0
 - Callers in each binding:
-    - Rust: [`Player::act`](../rust/player.md#Player.act), [`Player::set_ability`](../rust/player.md#Player.set_ability), [`Player::set_ability_raw`](../rust/player.md#Player.set_ability_raw), [`Player::can_use_ability`](../rust/player.md#Player.can_use_ability), [`Player::set_permission_level`](../rust/player.md#Player.set_permission_level), [`Player::stop_sleeping`](../rust/player.md#Player.stop_sleeping) and more, 25 in all
-    - Go: [`Player.SetAbility`](../go/player.md#Player.SetAbility), [`Player.CanUseAbilityAction`](../go/player.md#Player.CanUseAbilityAction), [`Player.SetSelectedSlot`](../go/player.md#Player.SetSelectedSlot), [`Player.GiveItem`](../go/player.md#Player.GiveItem), [`Player.SetSpawnPoint`](../go/player.md#Player.SetSpawnPoint), [`Player.ClearTitle`](../go/player.md#Player.ClearTitle) and more, 31 in all
-    - Zig: [`Player.setAbility`](../zig/player.md#Player.setAbility), [`Player.canUseAbilityAction`](../zig/player.md#Player.canUseAbilityAction), [`Player.setSelectedSlot`](../zig/player.md#Player.setSelectedSlot), [`Player.giveItem`](../zig/player.md#Player.giveItem), [`Player.setSpawnPoint`](../zig/player.md#Player.setSpawnPoint), [`Player.clearTitle`](../zig/player.md#Player.clearTitle) and more, 30 in all
+    - Rust: [`Player::act`](../rust/player.md#Player.act), [`Player::set_ability`](../rust/player.md#Player.set_ability), [`Player::set_ability_raw`](../rust/player.md#Player.set_ability_raw), [`Player::can_use_ability`](../rust/player.md#Player.can_use_ability), [`Player::set_permission_level`](../rust/player.md#Player.set_permission_level), [`Player::stop_sleeping`](../rust/player.md#Player.stop_sleeping) and more, 30 in all
+    - Go: [`Player.SetAbility`](../go/player.md#Player.SetAbility), [`Player.CanUseAbilityAction`](../go/player.md#Player.CanUseAbilityAction), [`Player.SetSelectedSlot`](../go/player.md#Player.SetSelectedSlot), [`Player.GiveItem`](../go/player.md#Player.GiveItem), [`Player.SetSpawnPoint`](../go/player.md#Player.SetSpawnPoint), [`Player.ClearTitle`](../go/player.md#Player.ClearTitle) and more, 34 in all
+    - Zig: [`Player.setAbility`](../zig/player.md#Player.setAbility), [`Player.canUseAbilityAction`](../zig/player.md#Player.canUseAbilityAction), [`Player.setSelectedSlot`](../zig/player.md#Player.setSelectedSlot), [`Player.giveItem`](../zig/player.md#Player.giveItem), [`Player.setSpawnPoint`](../zig/player.md#Player.setSpawnPoint), [`Player.clearTitle`](../zig/player.md#Player.clearTitle) and more, 33 in all
 
 ### `player_send_message_typed` {#player_send_message_typed}
 
@@ -551,6 +555,83 @@ The player is the origin of the command: `@s` is the player, relative coordinate
     - Go: [`Player.ExecuteCommand`](../go/player.md#Player.ExecuteCommand)
     - Zig: [`Player.executeCommand`](../zig/player.md#Player.executeCommand)
 
+### `player_send_time_scale` {#player_send_time_scale}
+
+```c
+bool (*player_send_time_scale)(PierPlayerSel player, float scale);
+```
+
+Sends one SimTimeScale level event to the selected player. The server timer and abilities are unchanged.
+
+- Call: `api->player_send_time_scale(player, scale)`
+- Parameters:
+    - player : `PierPlayerSel`
+    - scale : `float`
+- Return type: `bool`
+- Section of abi.h: Host information. Thread-safe.
+- Position in the table: slot 233, counting from 0
+- Callers in each binding:
+    - Rust: [`Player::send_time_scale`](../rust/player.md#Player.send_time_scale)
+    - Go: [`Raw.PlayerSendTimeScale`](../go/raw.md#Raw.PlayerSendTimeScale)
+
+### `player_view_mode` {#player_view_mode}
+
+```c
+bool (*player_view_mode)(PierPlayerSel player, int32_t mode);
+```
+
+Sends a client-only game mode. Pass -1 to restore the authoritative mode and resynchronize abilities.
+
+- Call: `api->player_view_mode(player, mode)`
+- Parameters:
+    - player : `PierPlayerSel`
+    - mode : `int32_t`
+- Return type: `bool`
+- Section of abi.h: Host information. Thread-safe.
+- Position in the table: slot 244, counting from 0
+- Callers in each binding:
+    - Rust: [`Player::set_view_mode`](../rust/player.md#Player.set_view_mode)
+    - Go: [`Raw.PlayerViewMode`](../go/raw.md#Raw.PlayerViewMode)
+
+### `player_create_replica` {#player_create_replica}
+
+```c
+uint64_t (*player_create_replica)(PierModHandle mod, PierPlayerSel viewer, PierPlayerSel source);
+```
+
+Shows a client-only replica of the source to the viewer with fresh identities, current appearance and skin. Returns a mod-owned handle, zero on failure.
+
+- Call: `api->player_create_replica(mod, viewer, source)`
+- Parameters:
+    - mod : `PierModHandle`
+    - viewer : `PierPlayerSel`
+    - source : `PierPlayerSel`
+- Return type: `uint64_t`
+- Section of abi.h: Host information. Thread-safe.
+- Position in the table: slot 245, counting from 0
+- Callers in each binding:
+    - Rust: [`Player::show_replica`](../rust/player.md#Player.show_replica)
+    - Go: [`Raw.PlayerCreateReplica`](../go/raw.md#Raw.PlayerCreateReplica)
+
+### `player_remove_replica` {#player_remove_replica}
+
+```c
+bool (*player_remove_replica)(PierModHandle mod, uint64_t id);
+```
+
+Removes a replica created by this mod. A disconnected viewer also releases the handle.
+
+- Call: `api->player_remove_replica(mod, id)`
+- Parameters:
+    - mod : `PierModHandle`
+    - id : `uint64_t`
+- Return type: `bool`
+- Section of abi.h: Host information. Thread-safe.
+- Position in the table: slot 246, counting from 0
+- Callers in each binding:
+    - Rust: [`PlayerReplica::remove`](../rust/player.md#PlayerReplica.remove)
+    - Go: [`Raw.PlayerRemoveReplica`](../go/raw.md#Raw.PlayerRemoveReplica)
+
 ## `PierPlayerNumProp` {#PierPlayerNumProp}
 
 `player_get_num` / `player_set_num` keys. (G)=get-only, (S)=settable.
@@ -571,7 +652,7 @@ The player is the origin of the command: `@s` is the player, relative coordinate
 | <span id="PIER_PPROP_IS_FLYING"></span>`PIER_PPROP_IS_FLYING` | `11` | (G) `Player::isFlying` |
 | <span id="PIER_PPROP_CAN_JUMP"></span>`PIER_PPROP_CAN_JUMP` | `12` | (G) `Player::canJump` |
 | <span id="PIER_PPROP_IS_EMOTING"></span>`PIER_PPROP_IS_EMOTING` | `13` | (G) `Player::isEmoting` |
-| <span id="PIER_PPROP_IS_IN_RAID"></span>`PIER_PPROP_IS_IN_RAID` | `14` | (G) `Player::isInRaid` |
+| <span id="PIER_PPROP_IS_IN_RAID"></span>`PIER_PPROP_IS_IN_RAID` | `14` | (G) Player feet inside the bounds of an ongoing raid |
 | <span id="PIER_PPROP_IS_HURT"></span>`PIER_PPROP_IS_HURT` | `15` | (G) `Player::isHurt` |
 | <span id="PIER_PPROP_IS_SCOPING"></span>`PIER_PPROP_IS_SCOPING` | `16` | (G) `Player::isScoping` |
 | <span id="PIER_PPROP_CAN_SLEEP"></span>`PIER_PPROP_CAN_SLEEP` | `17` | (G) `Player::canSleep` |
@@ -616,7 +697,7 @@ The player is the origin of the command: `@s` is the player, relative coordinate
 | <span id="PIER_PSTR_LAST_DEATH_DIMENSION"></span>`PIER_PSTR_LAST_DEATH_DIMENSION` | `7` | dimension id as string |
 | <span id="PIER_PSTR_NETWORK_STATUS"></span>`PIER_PSTR_NETWORK_STATUS` | `8` | SNBT {ping,`avg_ping`,`packet_loss`,`max_ping`} |
 | <span id="PIER_PSTR_PLATFORM_ONLINE_ID"></span>`PIER_PSTR_PLATFORM_ONLINE_ID` | `9` | `Player::getPlatformOnlineId` |
-| <span id="PIER_PSTR_RESPAWN_POS"></span>`PIER_PSTR_RESPAWN_POS` | `10` | SNBT {x,y,z,dim}: where this player would respawn. Never empty; a player with no bed reports the world spawn, and the two are not distinguishable. |
+| <span id="PIER_PSTR_RESPAWN_POS"></span>`PIER_PSTR_RESPAWN_POS` | `10` | Expected respawn location as SNBT {x,y,z,dim}. Players without a personal respawn position use the world spawn. See `PIER_PPROP_HAS_RESPAWN_POSITION`. |
 | <span id="PIER_PSTR_SELECTED_ITEM"></span>`PIER_PSTR_SELECTED_ITEM` | `11` | `Player::getSelectedItem` as item SNBT |
 | <span id="PIER_PSTR_DEVICE_MODEL"></span>`PIER_PSTR_DEVICE_MODEL` | `12` | `ConnectionRequest::getDeviceModel`; fails for a player with no connection request |
 
@@ -656,3 +737,6 @@ The player is the origin of the command: `@s` is the player, relative coordinate
 | <span id="PIER_PACT_STOP_SLEEPING"></span>`PIER_PACT_STOP_SLEEPING` | `27` | a: non-zero wakes forcefully. `Player::stopSleepInBed`; false when not asleep |
 | <span id="PIER_PACT_CAUSE_EXHAUSTION"></span>`PIER_PACT_CAUSE_EXHAUSTION` | `28` | a: amount, positive. `Player::causeFoodExhaustion` |
 | <span id="PIER_PACT_EAT"></span>`PIER_PACT_EAT` | `29` | sarg: item SNBT. `Player::eat`, the food value of that item |
+| <span id="PIER_PACT_SYNC_ABILITIES"></span>`PIER_PACT_SYNC_ABILITIES` | `30` | Sends the current ability layers and permissions to this player. |
+| <span id="PIER_PACT_SWAP_INVENTORY_SLOTS"></span>`PIER_PACT_SWAP_INVENTORY_SLOTS` | `31` | a, b: integral main inventory slots. Applies the native exchange on the server. Refresh the inventory to send the contents to its owner. |
+| <span id="PIER_PACT_REQUEST_INVENTORY_SWAP"></span>`PIER_PACT_REQUEST_INVENTORY_SWAP` | `32` | a, b: integral main inventory slots. On a client host, sends a normal inventory transaction for the local player, using these slots as read from the selected player. Returns false without a local player or for a different player. |

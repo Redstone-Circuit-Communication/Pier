@@ -10,6 +10,8 @@
 
     **宿主信息。线程安全。（`Host information. Thread-safe.`）**
 
+    在服务器线程读取世界快照。成功时回调一次，返回一个 UTF-8 JSON 值；世界或区块不可用、参数无效或回调为空时返回假。区块查询不会触发加载，快照独立于后续世界变化。
+
 ## 槽位 {#slots}
 
 ### `get_current_tick` {#get_current_tick}
@@ -186,9 +188,9 @@ bool (*server_info_str)(int32_t prop, void* ctx, PierStrSink sink);
 - 所在分节：§I 二进制 NBT、KvDb（线程安全）、系统与服务器信息（`§I NBT binary, KvDb (thread-safe), system & server info`）
 - 表内序号：第 77 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Host::server_info`](../rust/host.md#Host.server_info)、[`Host::protocol_version`](../rust/host.md#Host.protocol_version)、[`Host::level_protocol_version`](../rust/host.md#Host.level_protocol_version)、[`Host::game_sem_version`](../rust/host.md#Host.game_sem_version)、[`Host::loader_version`](../rust/host.md#Host.loader_version)、[`Host::level_name`](../rust/host.md#Host.level_name) 等，共 10 个
-    - Go：[`ServerBdsVersion`](../go/server.md#ServerBdsVersion)、[`ServerProtocolVersion`](../go/server.md#ServerProtocolVersion)、[`ServerLevelProtocolVersion`](../go/server.md#ServerLevelProtocolVersion)、[`ServerGameSemVersion`](../go/server.md#ServerGameSemVersion)、[`ServerLoaderVersion`](../go/server.md#ServerLoaderVersion)、[`ServerLevelName`](../go/server.md#ServerLevelName) 等，共 10 个
-    - Zig：[`props.srvBdsVersion`](../zig/server.md#props.srvBdsVersion)、[`props.srvProtocolVersion`](../zig/server.md#props.srvProtocolVersion)、[`props.srvLevelProtocolVersion`](../zig/server.md#props.srvLevelProtocolVersion)、[`props.srvGameSemVersion`](../zig/server.md#props.srvGameSemVersion)、[`props.srvLoaderVersion`](../zig/server.md#props.srvLoaderVersion)、[`props.srvLevelName`](../zig/server.md#props.srvLevelName) 等，共 9 个
+    - Rust：[`Host::server_info`](../rust/host.md#Host.server_info)、[`Host::protocol_version`](../rust/host.md#Host.protocol_version)、[`Host::level_protocol_version`](../rust/host.md#Host.level_protocol_version)、[`Host::game_sem_version`](../rust/host.md#Host.game_sem_version)、[`Host::loader_version`](../rust/host.md#Host.loader_version)、[`Host::level_name`](../rust/host.md#Host.level_name) 等，共 11 个
+    - Go：[`ServerBdsVersion`](../go/server.md#ServerBdsVersion)、[`ServerProtocolVersion`](../go/server.md#ServerProtocolVersion)、[`ServerLevelProtocolVersion`](../go/server.md#ServerLevelProtocolVersion)、[`ServerGameSemVersion`](../go/server.md#ServerGameSemVersion)、[`ServerLoaderVersion`](../go/server.md#ServerLoaderVersion)、[`ServerLevelName`](../go/server.md#ServerLevelName) 等，共 11 个
+    - Zig：[`props.srvBdsVersion`](../zig/server.md#props.srvBdsVersion)、[`props.srvProtocolVersion`](../zig/server.md#props.srvProtocolVersion)、[`props.srvLevelProtocolVersion`](../zig/server.md#props.srvLevelProtocolVersion)、[`props.srvGameSemVersion`](../zig/server.md#props.srvGameSemVersion)、[`props.srvLoaderVersion`](../zig/server.md#props.srvLoaderVersion)、[`props.srvLevelName`](../zig/server.md#props.srvLevelName) 等，共 10 个
 
 ### `tick_freeze` {#tick_freeze}
 
@@ -315,7 +317,7 @@ bool (*profile_take)(void* ctx, PierStrSink sink);
 - 所在分节：§I 二进制 NBT、KvDb（线程安全）、系统与服务器信息（`§I NBT binary, KvDb (thread-safe), system & server info`）
 - 表内序号：第 84 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Server::take_profile`](../rust/server.md#Server.take_profile)
+    - Rust：[`Server::take_detailed_profile`](../rust/server.md#Server.take_detailed_profile)、[`Server::take_profile`](../rust/server.md#Server.take_profile)
     - Go：[`TakeProfile`](../go/server.md#TakeProfile)、[`Raw.ProfileTake`](../go/raw.md#Raw.ProfileTake)
     - Zig：[`server.takeProfile`](../zig/server.md#server.takeProfile)
 
@@ -395,6 +397,571 @@ bool (*list_loaded_mods)(void* ctx, PierStrSink sink);
     - Rust：[`Host::loaded_mods`](../rust/host.md#Host.loaded_mods)
     - Go：[`LoadedMods`](../go/server.md#LoadedMods)、[`Raw.ListLoadedMods`](../go/raw.md#Raw.ListLoadedMods)
 
+### `simulation_clock` {#simulation_clock}
+
+```c
+bool (*simulation_clock)(float* scale, float* stepping);
+```
+
+在服务器线程读取引擎模拟计时器的倍率和剩余步数。
+
+- 调用形式：`api->simulation_clock(scale, stepping)`
+- 参数：
+    - scale : `float*`
+    - stepping : `float*`
+- 返回值类型：`bool`
+- 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
+- 表内序号：第 229 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Rust：[`Server::simulation_clock`](../rust/server.md#Server.simulation_clock)
+
+### `simulation_set_scale` {#simulation_set_scale}
+
+```c
+bool (*simulation_set_scale)(float scale);
+```
+
+设置引擎模拟倍率。零表示停止模拟时间推进，暂停开关独立生效。
+
+- 调用形式：`api->simulation_set_scale(scale)`
+- 参数：
+    - scale : `float`
+- 返回值类型：`bool`
+- 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
+- 表内序号：第 230 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Rust：[`Server::set_simulation_scale`](../rust/server.md#Server.set_simulation_scale)
+    - Go：[`Raw.SimulationSetScale`](../go/raw.md#Raw.SimulationSetScale)
+
+### `simulation_set_paused` {#simulation_set_paused}
+
+```c
+bool (*simulation_set_paused)(bool paused);
+```
+
+设置引擎模拟的暂停开关。
+
+- 调用形式：`api->simulation_set_paused(paused)`
+- 参数：
+    - paused : `bool`
+- 返回值类型：`bool`
+- 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
+- 表内序号：第 231 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Rust：[`Server::set_simulation_paused`](../rust/server.md#Server.set_simulation_paused)
+    - Go：[`Raw.SimulationSetPaused`](../go/raw.md#Raw.SimulationSetPaused)
+
+### `simulation_step` {#simulation_step}
+
+```c
+bool (*simulation_step)(int32_t ticks);
+```
+
+将模拟计时器的剩余步数设置为指定的正整数刻数。
+
+- 调用形式：`api->simulation_step(ticks)`
+- 参数：
+    - ticks : `int32_t`
+- 返回值类型：`bool`
+- 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
+- 表内序号：第 232 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Rust：[`Server::step_simulation`](../rust/server.md#Server.step_simulation)
+    - Go：[`Raw.SimulationStep`](../go/raw.md#Raw.SimulationStep)
+
+### `profile_begin_detailed` {#profile_begin_detailed}
+
+```c
+bool (*profile_begin_detailed)(uint32_t ticks);
+```
+
+开始采样每刻时长、区块及队列耗时、实体名称与子系统总耗时。通过同一个 profile_take 槽读取结果。
+
+- 调用形式：`api->profile_begin_detailed(ticks)`
+- 参数：
+    - ticks : `uint32_t`
+- 返回值类型：`bool`
+- 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
+- 表内序号：第 239 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Rust：[`Server::begin_detailed_profile`](../rust/server.md#Server.begin_detailed_profile)
+    - Go：[`Raw.ProfileBeginDetailed`](../go/raw.md#Raw.ProfileBeginDetailed)
+
+### `set_block_tick_limit` {#set_block_tick_limit}
+
+```c
+bool (*set_block_tick_limit)(PierModHandle mod, int32_t limit);
+```
+
+覆盖每次排空方块队列的最大条目数。非负上限只允许一个模组持有；传入 -1 或卸载持有者可恢复原版设置。
+
+- 调用形式：`api->set_block_tick_limit(mod, limit)`
+- 参数：
+    - mod : `PierModHandle`
+    - limit : `int32_t`
+- 返回值类型：`bool`
+- 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
+- 表内序号：第 240 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Rust：[`Server::set_block_tick_limit`](../rust/server.md#Server.set_block_tick_limit)
+    - Go：[`Raw.SetBlockTickLimit`](../go/raw.md#Raw.SetBlockTickLimit)
+
+### `last_server_tick_ns` {#last_server_tick_ns}
+
+```c
+uint64_t (*last_server_tick_ns)(void);
+```
+
+引擎性能分析器记录的上一次服务器刻时长，单位为纳秒。
+
+- 调用形式：`api->last_server_tick_ns()`
+- 返回值类型：`uint64_t`
+- 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
+- 表内序号：第 251 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Rust：[`Server::last_tick_duration`](../rust/server.md#Server.last_tick_duration)
+    - Go：[`Raw.LastServerTickNs`](../go/raw.md#Raw.LastServerTickNs)
+
+### `profile_begin_detailed_with` {#profile_begin_detailed_with}
+
+```c
+bool (*profile_begin_detailed_with)(PierModHandle mod, uint32_t ticks, bool omit_first_chunk_spawn);
+```
+
+在服务端采样 1 到 12000 个游戏刻。采样器繁忙或窗口长度无效时返回 false。omit_first_chunk_spawn 为 true 时，每个采样区块每刻跳过第一次刷怪调用，并从此处计时到下一次队列处理。窗口结束或调用方卸载后恢复正常刷怪。报告中的 queue_peaks 按队首方块所在维度和区块给出 dim、x、z 和峰值 entries。在服务端线程调用 profile_take 读取结果。
+
+- 调用形式：`api->profile_begin_detailed_with(mod, ticks, omit_first_chunk_spawn)`
+- 参数：
+    - mod : `PierModHandle`
+    - ticks : `uint32_t`
+    - omit_first_chunk_spawn : `bool`
+- 返回值类型：`bool`
+- 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
+- 表内序号：第 256 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Rust：[`Server::profile_without_chunk_spawning`](../rust/server.md#Server.profile_without_chunk_spawning)
+    - Go：[`Raw.ProfileBeginDetailedWith`](../go/raw.md#Raw.ProfileBeginDetailedWith)
+
+### `engine_listen` {#engine_listen}
+
+```c
+uint64_t (*engine_listen)(PierModHandle mod, int32_t point, PierEngineCb callback, void* user);
+```
+
+独占注册一个引擎介入点，直到释放或模组卸载。零表示忙碌或不可用，未处理的调用使用原版行为。点位 1 为推挤（输入 PierEnginePush，返回是否放行），2 为可见度（PierVisibilityQuery，浮点覆盖值），3 为电路（PierCircuitLink，是否保留），4 为广播收件人（PierPacketRecipient，是否纳入），5 为网络更新（uint64_t 策略标识，是否延迟），6 为玩家迭代（PierPlayerIteration，是否采用快照），7 为区块选择（PierChunkChoice，输出 PierChunkSelection），8 为随机刻（PierRandomTickAccess，无输出），9 为区块发布（PierPublishedChunk，是否暂存），10 为路标组（PierWaypointGroup，是否运行），11 为路标样式（PierWaypointView，输出 PierWaypointStyle），12 为定位配对（PierLocatorPair，是否跳过），13 为帧边界（PierFrameBoundary，无输出）。多个引擎线程可能同时调用。服务端线程之外只使用回调借用的操作。
+
+- 调用形式：`api->engine_listen(mod, point, callback, user)`
+- 参数：
+    - mod : `PierModHandle`
+    - point : `int32_t`
+    - callback : `PierEngineCb`
+    - user : `void*`
+- 返回值类型：`uint64_t`
+- 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
+- 表内序号：第 266 个槽位（从 0 数起）
+
+### `engine_unlisten` {#engine_unlisten}
+
+```c
+bool (*engine_unlisten)(PierModHandle mod, uint64_t id);
+```
+
+释放调用方持有的引擎注册。已开始的回调可以完成；未知 ID 返回 false。
+
+- 调用形式：`api->engine_unlisten(mod, id)`
+- 参数：
+    - mod : `PierModHandle`
+    - id : `uint64_t`
+- 返回值类型：`bool`
+- 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
+- 表内序号：第 267 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Rust：[`EngineHook::close`](../rust/engine.md#EngineHook.close)
+    - Go：[`Raw.EngineUnlisten`](../go/raw.md#Raw.EngineUnlisten)
+
+### `chunk_cache_limits` {#chunk_cache_limits}
+
+```c
+bool (*chunk_cache_limits)(uint32_t* blending, uint32_t* existence);
+```
+
+读取两种原生缓存的条目上限。宿主无法识别任一阈值时返回 false。
+
+- 调用形式：`api->chunk_cache_limits(blending, existence)`
+- 参数：
+    - blending : `uint32_t*`
+    - existence : `uint32_t*`
+- 返回值类型：`bool`
+- 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
+- 表内序号：第 268 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Rust：[`game::engine::chunk_cache_limits`](../rust/engine.md#fn.chunk_cache_limits)
+    - Go：[`Raw.ChunkCacheLimits`](../go/raw.md#Raw.ChunkCacheLimits)
+
+### `chunk_cache_override` {#chunk_cache_override}
+
+```c
+bool (*chunk_cache_override)(PierModHandle mod, uint32_t blending, uint32_t existence, bool restore);
+```
+
+同时覆盖两种缓存容量。恢复时释放所有权并写回原值。阈值不可用、所有权冲突或参数无效时返回 false。
+
+- 调用形式：`api->chunk_cache_override(mod, blending, existence, restore)`
+- 参数：
+    - mod : `PierModHandle`
+    - blending : `uint32_t`
+    - existence : `uint32_t`
+    - restore : `bool`
+- 返回值类型：`bool`
+- 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
+- 表内序号：第 269 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Rust：[`SettingOverride::restore`](../rust/engine.md#SettingOverride.restore)、[`game::engine::override_chunk_cache_limits`](../rust/engine.md#fn.override_chunk_cache_limits)
+    - Go：[`Raw.ChunkCacheOverride`](../go/raw.md#Raw.ChunkCacheOverride)
+
+### `worker_backlog` {#worker_backlog}
+
+```c
+bool (*worker_backlog)(float* seconds);
+```
+
+读取异步工作池的积压等待阈值，单位为秒。工作池不可用时返回 false。
+
+- 调用形式：`api->worker_backlog(seconds)`
+- 参数：
+    - seconds : `float*`
+- 返回值类型：`bool`
+- 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
+- 表内序号：第 270 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Rust：[`game::engine::worker_backlog`](../rust/engine.md#fn.worker_backlog)
+
+### `worker_backlog_override` {#worker_backlog_override}
+
+```c
+bool (*worker_backlog_override)(PierModHandle mod, float seconds, bool restore);
+```
+
+设置有限的非负积压阈值，或恢复调用方持有的覆盖。卸载会释放所有权。工作池或所有权不可用时返回 false。
+
+- 调用形式：`api->worker_backlog_override(mod, seconds, restore)`
+- 参数：
+    - mod : `PierModHandle`
+    - seconds : `float`
+    - restore : `bool`
+- 返回值类型：`bool`
+- 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
+- 表内序号：第 271 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Rust：[`SettingOverride::restore`](../rust/engine.md#SettingOverride.restore)、[`game::engine::override_worker_backlog`](../rust/engine.md#fn.override_worker_backlog)
+    - Go：[`Raw.WorkerBacklogOverride`](../go/raw.md#Raw.WorkerBacklogOverride)
+
+### `map_entity_trackers` {#map_entity_trackers}
+
+```c
+bool (*map_entity_trackers)(void* ctx, PierStrSink sink);
+```
+
+以 JSON 数组列出实体追踪键，每项为地图 ID 和实体 ID。没有服务端世界或接收回调时返回 false。
+
+- 调用形式：`api->map_entity_trackers(ctx, sink)`
+- 参数：
+    - ctx : `void*`
+    - sink : `PierStrSink`
+- 返回值类型：`bool`
+- 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
+- 表内序号：第 272 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Rust：[`game::engine::map_trackers`](../rust/engine.md#fn.map_trackers)
+    - Go：[`Raw.MapEntityTrackers`](../go/raw.md#Raw.MapEntityTrackers)
+
+### `map_remove_entity_trackers` {#map_remove_entity_trackers}
+
+```c
+int64_t (*map_remove_entity_trackers)(PierActorId actor, bool single_map, int64_t map_id);
+```
+
+通过地图管理器移除匹配的实体追踪键。single_map 为真时只检查 map_id。返回移除数，世界不可用时返回 -1。
+
+- 调用形式：`api->map_remove_entity_trackers(actor, single_map, map_id)`
+- 参数：
+    - actor : `PierActorId`
+    - single_map : `bool`
+    - map_id : `int64_t`
+- 返回值类型：`int64_t`
+- 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
+- 表内序号：第 273 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Rust：[`game::engine::remove_map_trackers`](../rust/engine.md#fn.remove_map_trackers)
+    - Go：[`Raw.MapRemoveEntityTrackers`](../go/raw.md#Raw.MapRemoveEntityTrackers)
+
+## 类型 {#types}
+
+### `PierEngineVec3` {#PierEngineVec3}
+
+```c
+typedef struct PierEngineVec3
+{
+    float x, y, z;
+} PierEngineVec3;
+```
+
+引擎回调中的世界坐标。
+
+### `PierChunkPos` {#PierChunkPos}
+
+```c
+typedef struct PierChunkPos
+{
+    int32_t x, z;
+} PierChunkPos;
+```
+
+水平方向的区块坐标。
+
+### `PierEngineCell` {#PierEngineCell}
+
+```c
+typedef struct PierEngineCell
+{
+    int32_t x, y, z;
+} PierEngineCell;
+```
+
+整数方块坐标。
+
+### `PierEnginePush` {#PierEnginePush}
+
+```c
+typedef struct PierEnginePush
+{
+    PierActorId owner, other;
+    PierEngineVec3 delta;
+    bool vector_push, owner_is_player, other_is_player, self_only;
+} PierEnginePush;
+```
+
+一次实体推挤。vector_push 为真时 delta 是冲量，否则 other 标识另一个实体。
+
+### `PierVisibilityQuery` {#PierVisibilityQuery}
+
+```c
+typedef struct PierVisibilityQuery
+{
+    int32_t dimension;
+    PierEngineVec3 center, min, max;
+    float result;
+} PierVisibilityQuery;
+```
+
+可见度查询。查询前 result 为负数，原版计算完成后为计算结果。
+
+### `PierCircuitLink` {#PierCircuitLink}
+
+```c
+typedef struct PierCircuitLink
+{
+    PierEngineCell source, target;
+    bool present, pending_add;
+} PierCircuitLink;
+```
+
+一个待更新电路以及位于 target 的关联组件。
+
+### `PierPacketRecipient` {#PierPacketRecipient}
+
+```c
+typedef struct PierPacketRecipient
+{
+    PierActorId actor, player;
+    int32_t dimension, packet_id;
+    uint32_t subclient;
+    bool is_actor, tracking;
+} PierPacketRecipient;
+```
+
+一个候选数据包收件人。回调前已排除原调用指定的玩家。
+
+### `PierPlayerIteration` {#PierPlayerIteration}
+
+```c
+typedef struct PierPlayerIteration
+{
+    int32_t dimension;
+    bool counting;
+} PierPlayerIteration;
+```
+
+玩家遍历或计数请求。仅遍历时使用 dimension。
+
+### `PierChunkChoice` {#PierChunkChoice}
+
+```c
+typedef struct PierChunkChoice
+{
+    uint64_t source, count;
+    void* context;
+    size_t (*copy_keys)(void* context, PierChunkPos* output, size_t capacity);
+    uint64_t (*next_index)(void* context);
+} PierChunkChoice;
+```
+
+一次区块选择。source 标识存活的区块源，世界关闭后标识可能被复用。copy_keys 最多写入 capacity 个坐标，返回当前映射大小。next_index 从原生生成器取数。两者只可在本次回调的线程上使用。
+
+### `PierChunkSelection` {#PierChunkSelection}
+
+```c
+typedef struct PierChunkSelection
+{
+    int32_t action;
+    PierChunkPos position;
+} PierChunkSelection;
+```
+
+action 为 0 时使用原版选择，为 1 时返回空结果，为 2 时按坐标查找已加载区块。
+
+### `PierTickLocation` {#PierTickLocation}
+
+```c
+typedef struct PierTickLocation
+{
+    uint32_t subchunk;
+    uint16_t index;
+} PierTickLocation;
+```
+
+一个预取目标。index 用三个四位字段依次编码 x、z 和 y。
+
+### `PierRandomTickAccess` {#PierRandomTickAccess}
+
+```c
+typedef struct PierRandomTickAccess
+{
+    uint32_t seed, layers, speed;
+    void* context;
+    void (*prefetch)(void* context, const PierTickLocation* locations, size_t count);
+} PierRandomTickAccess;
+```
+
+刷怪回调完成后的区块。读取种子不会推进生成器。prefetch 分阶段读取指定的局部索引；上下文和函数仅在本次回调内有效。
+
+### `PierPublishedChunk` {#PierPublishedChunk}
+
+```c
+typedef struct PierPublishedChunk
+{
+    PierActorId player;
+    PierChunkPos center, position;
+    int32_t dimension, chunk_dimension, state;
+    uint32_t radius;
+    bool parked, view_changed, biome_override;
+} PierPublishedChunk;
+```
+
+发布器中的活动或暂存区块。state 为 0 表示不在视图内，1 表示正在加载，2 表示可以发送。
+
+### `PierWaypointGroup` {#PierWaypointGroup}
+
+```c
+typedef struct PierWaypointGroup
+{
+    PierActorId viewer;
+    bool unchanged, missing_player;
+} PierWaypointGroup;
+```
+
+管理器当前的定位栏状态，以及是否有存活玩家尚无路标。
+
+### `PierWaypointTexture` {#PierWaypointTexture}
+
+```c
+typedef struct PierWaypointTexture
+{
+    int32_t lower, upper;
+    bool bounded;
+    float width, height;
+} PierWaypointTexture;
+```
+
+一个距离区间及其原生图标尺寸。没有上界时区间向上开放。
+
+### `PierWaypointView` {#PierWaypointView}
+
+```c
+typedef struct PierWaypointView
+{
+    PierActorId viewer;
+    float distance;
+    bool visible;
+    const PierWaypointTexture* textures;
+    size_t count;
+} PierWaypointView;
+```
+
+针对一个观察者的路标更新。纹理列表只在回调期间有效。
+
+### `PierWaypointStyle` {#PierWaypointStyle}
+
+```c
+typedef struct PierWaypointStyle
+{
+    int32_t action;
+    size_t index;
+    bool visible;
+} PierWaypointStyle;
+```
+
+action 为 0 时使用原版更新，为 1 时清除纹理，为 2 时选择 index 对应的纹理。接管更新后写入可见性，图标尺寸来自所选纹理。
+
+### `PierSentLocation` {#PierSentLocation}
+
+```c
+typedef struct PierSentLocation
+{
+    int32_t kind;
+    PierEngineVec3 position;
+} PierSentLocation;
+```
+
+kind 为 0 表示无记录，1 表示已隐藏，2 表示包含位置。
+
+### `PierLocatorPair` {#PierLocatorPair}
+
+```c
+typedef struct PierLocatorPair
+{
+    int32_t phase, viewer_dimension, observed_dimension;
+    uint64_t sender;
+    PierActorId viewer, observed;
+    bool has_data, spectator, has_position;
+    void* context;
+    bool (*should_send)(void* context, const PierSentLocation* previous);
+    bool (*run)(void* context, const PierSentLocation* previous, PierSentLocation* result);
+} PierLocatorPair;
+```
+
+定位阶段 0 为检查，1 为隐藏，2 为全部隐藏完毕，3 为游戏用户离开。后两个阶段没有可调用的上下文。配对期间，should_send 执行原版移动判断，run 在隔离的已发送位置窗口中执行一次原版操作并返回新记录，随后恢复原映射。所有指针只在回调期间有效。
+
+### `PierFrameBoundary` {#PierFrameBoundary}
+
+```c
+typedef struct PierFrameBoundary
+{
+    uint64_t frame, time_ns;
+    uint32_t phase;
+} PierFrameBoundary;
+```
+
+帧边界使用单调时钟。phase 为 0 时开始更新，1 时开始世界刻，2 时完成世界刻，3 时结束更新。没有世界刻的帧只产生 0 和 3。
+
+### `PierEngineCb` {#PierEngineCb}
+
+```c
+typedef void (*PierEngineCb)(void* user, const void* input, void* decision);
+```
+
+同步引擎回调。engine_listen 的点位决定输入和输出类型。所有对象和嵌套操作只在本次回调期间有效。
+
 ## `PierSysInfoProp` {#PierSysInfoProp}
 
 | 名称 | 值 | 说明 |
@@ -411,12 +978,31 @@ bool (*list_loaded_mods)(void* ctx, PierStrSink sink);
 
 | 名称 | 值 | 说明 |
 |---|---|---|
-| <span id="PIER_SRV_BDS_VERSION"></span>`PIER_SRV_BDS_VERSION` | `0` | 取自 `Common::getGameVersionString` |
-| <span id="PIER_SRV_PROTOCOL_VERSION"></span>`PIER_SRV_PROTOCOL_VERSION` | `1` | `LevelData::mNetworkVersion`：最后一次写这个存档时用的协议版本。它说明存档有多旧，和服务器现在使用的协议无关。 |
-| <span id="PIER_SRV_LEVEL_PROTOCOL_VERSION"></span>`PIER_SRV_LEVEL_PROTOCOL_VERSION` | `2` | 正在运行的构建的版本号 `"major.minor.patch"`，取自 `CurrentGameSemVersion`。模组可以据此自带一张版本到协议的对照表，不必等 Pier 发新版。 |
-| <span id="PIER_SRV_GAME_SEM_VERSION"></span>`PIER_SRV_GAME_SEM_VERSION` | `3` |  |
+| <span id="PIER_SRV_BDS_VERSION"></span>`PIER_SRV_BDS_VERSION` | `0` | 正在运行的游戏版本字符串。 |
+| <span id="PIER_SRV_PROTOCOL_VERSION"></span>`PIER_SRV_PROTOCOL_VERSION` | `1` | 正在运行的宿主所用的网络协议号。 |
+| <span id="PIER_SRV_LEVEL_PROTOCOL_VERSION"></span>`PIER_SRV_LEVEL_PROTOCOL_VERSION` | `2` | 上次写入存档的网络协议号。 |
+| <span id="PIER_SRV_GAME_SEM_VERSION"></span>`PIER_SRV_GAME_SEM_VERSION` | `3` | 正在运行的游戏版本，格式为 `major.minor.patch`。 |
 | <span id="PIER_SRV_LOADER_VERSION"></span>`PIER_SRV_LOADER_VERSION` | `4` | `ll::getLoaderVersion`，正在运行的 LeviLamina 版本 |
 | <span id="PIER_SRV_LEVEL_NAME"></span>`PIER_SRV_LEVEL_NAME` | `5` | `LevelData::mLevelName`，世界名 |
 | <span id="PIER_SRV_IS_HARDCORE"></span>`PIER_SRV_IS_HARDCORE` | `6` | `LevelData::mIsHardcore`，"1" 或 "0" |
 | <span id="PIER_SRV_WORLD_START_COUNT"></span>`PIER_SRV_WORLD_START_COUNT` | `7` | `LevelData::mWorldStartCount`，世界被打开过的次数 |
 | <span id="PIER_SRV_EDUCATION_FEATURES"></span>`PIER_SRV_EDUCATION_FEATURES` | `8` | `LevelData::mEducationFeaturesEnabled`，"1" 或 "0" |
+| <span id="PIER_SRV_CURRENT_SERVER_TICK"></span>`PIER_SRV_CURRENT_SERVER_TICK` | `9` | 权威世界的 Level::getCurrentServerTick 返回的十进制刻编号。 |
+
+## `PIER_ENGINE_*` {#PIER_ENGINE_PUSH-group}
+
+| 名称 | 值 | 说明 |
+|---|---|---|
+| <span id="PIER_ENGINE_PUSH"></span>`PIER_ENGINE_PUSH` | `1` |  |
+| <span id="PIER_ENGINE_VISIBILITY"></span>`PIER_ENGINE_VISIBILITY` | `2` |  |
+| <span id="PIER_ENGINE_CIRCUIT"></span>`PIER_ENGINE_CIRCUIT` | `3` |  |
+| <span id="PIER_ENGINE_RECIPIENTS"></span>`PIER_ENGINE_RECIPIENTS` | `4` |  |
+| <span id="PIER_ENGINE_NETWORKING"></span>`PIER_ENGINE_NETWORKING` | `5` |  |
+| <span id="PIER_ENGINE_PLAYERS"></span>`PIER_ENGINE_PLAYERS` | `6` |  |
+| <span id="PIER_ENGINE_CHUNK_CHOICE"></span>`PIER_ENGINE_CHUNK_CHOICE` | `7` |  |
+| <span id="PIER_ENGINE_RANDOM_TICKS"></span>`PIER_ENGINE_RANDOM_TICKS` | `8` |  |
+| <span id="PIER_ENGINE_PUBLISHER"></span>`PIER_ENGINE_PUBLISHER` | `9` |  |
+| <span id="PIER_ENGINE_WAYPOINT_GROUP"></span>`PIER_ENGINE_WAYPOINT_GROUP` | `10` |  |
+| <span id="PIER_ENGINE_WAYPOINT_STYLE"></span>`PIER_ENGINE_WAYPOINT_STYLE` | `11` |  |
+| <span id="PIER_ENGINE_LOCATOR"></span>`PIER_ENGINE_LOCATOR` | `12` |  |
+| <span id="PIER_ENGINE_FRAME"></span>`PIER_ENGINE_FRAME` | `13` |  |
