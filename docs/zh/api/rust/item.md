@@ -20,7 +20,7 @@ pub struct ItemStack {
 
 快照本身带有的字段，即 `Name`、`Count`、`Damage` 和 `tag` 复合标签，从第一次使用时缓存的解析结果里在本地读取；只有需要物品注册表的属性，比如堆叠上限或攻击伤害，才会跨过 ABI，这时宿主每次调用都要解析 SNBT，并构造一个引擎的 ItemStack。
 
-- 实现的 trait：`Clone`、`PartialEq`、`Eq`、`Hash`、`Debug`、`Display`、`From`
+- 实现的 trait：`Clone`、`Debug`、`Display`、`Eq`、`From`、`Hash`、`PartialEq`
 
 ### `ItemStack::mining_speed` {#ItemStack.mining_speed}
 

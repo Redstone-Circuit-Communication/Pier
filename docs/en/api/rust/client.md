@@ -1325,7 +1325,7 @@ pub struct KeyBinding {
 
 One registered hotkey. Dropping it deregisters.
 
-- Implements: `Drop`, `Debug`
+- Implements: `Debug`, `Drop`
 
 ### `KeyBinding::name` {#KeyBinding.name}
 

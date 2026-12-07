@@ -40,7 +40,7 @@ pub struct Player {
 
 一名玩家。它只存着选择器，不存指针。
 
-- 实现的 trait：`Debug`、`Clone`、`PartialEq`、`Eq`、`Hash`、`Display`、`From`、`CommandValue`
+- 实现的 trait：`Debug`、`Clone`、`PartialEq`、`Eq`、`Hash`、`CommandValue`、`Display`、`From`
 
 ### `Player::by_name` {#Player.by_name}
 
@@ -1605,7 +1605,7 @@ pub enum PlayerSel {
 
 怎样指定一名玩家。
 
-- 实现的 trait：`Debug`、`Clone`、`PartialEq`、`Eq`、`Hash`、`From`、`Display`
+- 实现的 trait：`Debug`、`Clone`、`PartialEq`、`Eq`、`Hash`、`Display`、`From`
 
 ### `PlayerSel::name` {#PlayerSel.name}
 

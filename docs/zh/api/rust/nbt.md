@@ -74,7 +74,7 @@ pub enum NbtValue {
 
 变体的集合和早先的一代相同，所以现有的代码不用改就能编译。
 
-- 实现的 trait：`Debug`、`Clone`、`PartialEq`、`From`、`> From`、`Display`、`CommandValue`
+- 实现的 trait：`Debug`、`Clone`、`PartialEq`、`> From`、`CommandValue`、`Display`、`From`
 
 ### `NbtValue::compound` {#NbtValue.compound}
 

@@ -28,7 +28,7 @@ compound, are read locally from a parse cached on first use; only properties tha
 the item registry, such as the stack limit or the attack damage, cross the ABI, where the
 host parses the SNBT and builds an engine ItemStack for every call.
 
-- Implements: `Clone`, `PartialEq`, `Eq`, `Hash`, `Debug`, `Display`, `From`
+- Implements: `Clone`, `Debug`, `Display`, `Eq`, `From`, `Hash`, `PartialEq`
 
 ### `ItemStack::mining_speed` {#ItemStack.mining_speed}
 

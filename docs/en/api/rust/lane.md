@@ -134,7 +134,7 @@ pub struct Lane<C: LaneContract> {
 
 An acquired lane. Dropping it returns the lease.
 
-- Implements: `Drop`, `Debug`
+- Implements: `Debug`, `Drop`
 
 ### `Lane::is_alive` {#Lane.is_alive}
 
@@ -192,7 +192,7 @@ pub struct Publication {
 
 One publication. Dropping it withdraws the lane.
 
-- Implements: `Drop`, `Debug`
+- Implements: `Debug`, `Drop`
 
 ### `Publication::id` {#Publication.id}
 

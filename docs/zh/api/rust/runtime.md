@@ -294,7 +294,7 @@ pub struct Error(pub String);
 
 一次 ABI 调用失败的原因。消息是写给人看的，可以直接记进日志。
 
-- 实现的 trait：`Debug`、`From`、`Display`、`Error`
+- 实现的 trait：`Debug`、`Display`、`Error`、`From`
 
 ### `Error::new` {#Error.new}
 

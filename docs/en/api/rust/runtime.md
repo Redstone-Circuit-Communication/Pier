@@ -310,7 +310,7 @@ pub struct Error(pub String);
 Why one ABI call failed. The message is meant for a human and can go straight into a
 log.
 
-- Implements: `Debug`, `From`, `Display`, `Error`
+- Implements: `Debug`, `Display`, `Error`, `From`
 
 ### `Error::new` {#Error.new}
 

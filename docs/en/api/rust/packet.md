@@ -246,7 +246,7 @@ explicit because registering and discarding looks identical in code to registeri
 forgetting to keep the returned value, and the latter is a bug. The host clears what
 remains when the mod unloads, at teardown stage 90.
 
-- Implements: `Drop`, `Debug`
+- Implements: `Debug`, `Drop`
 
 ### `PacketHook::forget` {#PacketHook.forget}
 

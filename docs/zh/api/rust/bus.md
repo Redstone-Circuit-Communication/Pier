@@ -88,7 +88,7 @@ pub struct Subscription {
 
 [`Subscription::forget`](bus.md#Subscription.forget) 让它一直存活到模组卸载，那时由宿主清掉。
 
-- 实现的 trait：`Drop`、`Debug`
+- 实现的 trait：`Debug`、`Drop`
 
 ### `Subscription::id` {#Subscription.id}
 

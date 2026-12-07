@@ -95,7 +95,7 @@ One subscription. Dropping it unsubscribes.
 
 [`Subscription::forget`](bus.md#Subscription.forget) keeps it alive until the mod unloads, when the host clears it.
 
-- Implements: `Drop`, `Debug`
+- Implements: `Debug`, `Drop`
 
 ### `Subscription::id` {#Subscription.id}
 

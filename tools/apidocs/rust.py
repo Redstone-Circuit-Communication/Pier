@@ -552,7 +552,10 @@ def build(slot_names):
                 dm = re.match(r"#\[derive\((.*)\)\]", a)
                 if dm:
                     derived += [x.strip() for x in dm.group(1).split(",") if x.strip()]
-            g.traits = derived + [x for x in c.trait_impls.get(name, []) if x not in derived]
+            # `os.walk` does not promise a directory order. Several modules implement
+            # the shared runtime Error type, so preserve derive order but sort manual
+            # impls to keep generated pages identical on Windows and Linux.
+            g.traits = derived + sorted(x for x in c.trait_impls.get(name, []) if x not in derived)
             groups[key] = g
             pages[slug].groups.append(g)
             src = "%s/%s" % (SRC_REL, t.file)

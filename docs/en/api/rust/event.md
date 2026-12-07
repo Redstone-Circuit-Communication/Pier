@@ -685,7 +685,7 @@ A subscription handle. Dropping it unsubscribes.
 remains at unload, really calling `removeListener` and reporting a failure rather than
 staying silent.
 
-- Implements: `Drop`, `Debug`
+- Implements: `Debug`, `Drop`
 
 ### `Listener::event_id` {#Listener.event_id}
 

@@ -51,7 +51,7 @@ pub struct Player {
 
 One player. It holds a selector and no pointer.
 
-- Implements: `Debug`, `Clone`, `PartialEq`, `Eq`, `Hash`, `Display`, `From`, `CommandValue`
+- Implements: `Debug`, `Clone`, `PartialEq`, `Eq`, `Hash`, `CommandValue`, `Display`, `From`
 
 ### `Player::by_name` {#Player.by_name}
 
@@ -1661,7 +1661,7 @@ pub enum PlayerSel {
 
 How to point at a player.
 
-- Implements: `Debug`, `Clone`, `PartialEq`, `Eq`, `Hash`, `From`, `Display`
+- Implements: `Debug`, `Clone`, `PartialEq`, `Eq`, `Hash`, `Display`, `From`
 
 ### `PlayerSel::name` {#PlayerSel.name}
 

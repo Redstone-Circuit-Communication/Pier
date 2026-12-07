@@ -115,7 +115,7 @@ pub struct Lane<C: LaneContract> {
 
 一个已获取的快速通道。丢弃它就会归还租约。
 
-- 实现的 trait：`Drop`、`Debug`
+- 实现的 trait：`Debug`、`Drop`
 
 ### `Lane::is_alive` {#Lane.is_alive}
 
@@ -165,7 +165,7 @@ pub struct Publication {
 
 一次发布。丢弃它就会撤回通道。
 
-- 实现的 trait：`Drop`、`Debug`
+- 实现的 trait：`Debug`、`Drop`
 
 ### `Publication::id` {#Publication.id}
 

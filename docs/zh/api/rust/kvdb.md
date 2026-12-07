@@ -20,7 +20,7 @@ pub struct KvDb {
 
 一个已打开的键值存储。丢弃它就会关闭。
 
-- 实现的 trait：`Send`、`Sync`、`Drop`、`Debug`
+- 实现的 trait：`Debug`、`Drop`、`Send`、`Sync`
 
 ### `KvDb::open` {#KvDb.open}
 

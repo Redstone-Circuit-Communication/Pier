@@ -23,7 +23,7 @@ pub struct KvDb {
 
 One open key-value store. Dropping it closes it.
 
-- Implements: `Send`, `Sync`, `Drop`, `Debug`
+- Implements: `Debug`, `Drop`, `Send`, `Sync`
 
 ### `KvDb::open` {#KvDb.open}
 

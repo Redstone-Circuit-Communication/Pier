@@ -1315,7 +1315,7 @@ pub struct KeyBinding {
 
 一个已注册的热键。丢弃它就会注销。
 
-- 实现的 trait：`Drop`、`Debug`
+- 实现的 trait：`Debug`、`Drop`
 
 ### `KeyBinding::name` {#KeyBinding.name}
 
