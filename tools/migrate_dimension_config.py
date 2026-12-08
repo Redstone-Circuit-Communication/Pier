@@ -6,22 +6,11 @@ dimension spec shape. Run once, with the server stopped. Writes a .bak next to t
   {seed:N, generatorType:"Void"}        -> {seed:N, sky:{client:"end", skylight:false, weather:false}, terrain:{kind:"native", generator:"void"}}
   {seed:N, layout:{plotSize..}}         -> left alone, and reported
 
-A native terrain is migrated in place and generates what it generated before. A plot layout
-has no in-file equivalent since 26.32.2: its terrain is a template pack now, which is a
-binary the host verifies by hash, so the entry is left as it is and the steps are printed.
-The dimension keeps its id either way, because the id lives in the same entry and is not
-touched.
+Only legacy native recipes are rewritten; never infer a generator for plugin terrain.
 """
 import json, re, shutil, sys
 
-PLOT_STEPS = """  a plot world is a template pack now. Three steps, with the server stopped:
-    1. write the old layout into a layers spec and convert it:
-       python3 tools/pier-pack/pierpack/cli.py from-layers <spec> -o source.json
-       or start from tools/pier-pack/fixtures/plot.json, which is the same world
-    2. python3 -m pierpack.cli build source.json -o <pack dir>/terrain.ptpl
-       python3 -m pierpack.cli hash <pack dir>/terrain.ptpl   into the pack config
-    3. register the same name once through md_add_dimension_pack; the id in this file is
-       kept, so the chunks already generated stay where they are"""
+PLOT_STEPS = "Legacy plot layout left untouched. Export the world offline using its owning plugin."
 
 
 def snbt_get(s, key, default=None):
@@ -38,6 +27,8 @@ def migrate(snbt):
     seed = snbt_get(snbt, "seed", 0)
     if "layout:" in snbt:
         return snbt, False, PLOT_STEPS
+    if "generatorType:" not in snbt:
+        return snbt, False, None
     gen = (snbt_get(snbt, "generatorType", "Overworld") or "Overworld").lower().replace("theend", "end")
     if gen == "void":
         return '{seed:%d,sky:{client:"end",skylight:false,weather:false},terrain:{kind:"native",generator:"void"}}' % seed, True, None

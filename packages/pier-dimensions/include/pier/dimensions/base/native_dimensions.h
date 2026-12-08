@@ -43,7 +43,7 @@ bool available();
  */
 std::optional<int> registerCustomDimension(
     std::string const &name, int minY, int maxY, GeneratorType gen,
-    ::std::unordered_set<int> const &taken,
+    std::string const &defaultBiome, ::std::unordered_set<int> const &taken,
     std::function<void()> const &bindFactory, int preferred = -1);
 
 /** The id the engine currently has for this name, read out of

@@ -2,11 +2,9 @@
  * SpecDimension.cpp: sky, height and generator choice, all read from the stored
  * spec.
  *
- * What is read here is the payload already stored in dimension_config.json and
- * not the argument of the call, because generateNewData runs once when the
- * dimension is first created. A dimension built from a spec stays that spec
- * across restarts; a pack edit on the mod side does not reach it, by design:
- * the stored hash pins the binary.
+ * The manager passes the persisted terrain recipe and this boot's native
+ * structure definitions separately. Template assets stay with the mod; the
+ * generator holds immutable host-owned copies while its workers are running.
  *
  * The three structure symbols in the native branch are resolved lazily and not
  * at load: resolving them eagerly pulls in the structure registry before the
@@ -60,10 +58,6 @@
 #include "pier/dimensions/base/utils.h"
 #include "pier/dimensions/dim/custom_dimension_manager.h"
 #include "pier/dimensions/gen/supplied_generator.h"
-#include "pier/dimensions/gen/template_generator.h"
-#include "pier/dimensions/gen/volume_generator.h"
-#include "pier/dimensions/pack/layers_pack.h"
-#include "pier/dimensions/pack/pack_locate.h"
 #include "pier/support/i18n.h"
 #include "pier/support/log.h"
 
@@ -149,15 +143,16 @@ bool createEndCityFeature(StructureFeatureRegistry *self, Dimension &dimension,
  * villages and the rest. */
 void setStructureState(Dimension &dim, WorldGenerator &gen, uint seed,
                        br::worldgen::StructureSetRegistry const &sets,
-                       bool featuresAdded) {
+                       bool featuresAdded, bool requested = true) {
   if (featuresAdded) {
     gen.mStructureFeatureRegistry->mGeneratorState =
         br::worldgen::ChunkGeneratorStructureState::createNormal(
             seed, gen.getBiomeSource(), sets);
     return;
   }
-  hostLogger().warn("[dim] {}",
-                    pier::trf("dim.structures.none", dim.mName.get()));
+  if (requested)
+    hostLogger().warn("[dim] {}",
+                      pier::trf("dim.structures.none", dim.mName.get()));
   gen.mStructureFeatureRegistry->mGeneratorState =
       br::worldgen::ChunkGeneratorStructureState::createFlat(
           seed, gen.getBiomeSource(), {});
@@ -224,11 +219,10 @@ spec::DimensionSpec specOf(std::string const &name, CompoundTag const &stored) {
   for (auto const &p : problems)
     hostLogger().warn("[dim] {}", pier::trf("dim.spec_dimension.2", name, p));
   if (!s) {
-    // Refusing here would fastfail on a chunk thread. The dimension is already
-    // registered by id; the least harmful shape is a void with the stored seed.
+    // No usable recipe: do not persist a newly generated void chunk.
     hostLogger().error("[dim] {}", pier::trf("dim.spec_dimension.3", name));
     spec::DimensionSpec v;
-    v.terrain = spec::Native{GeneratorType::Void};
+    v.terrain = spec::Supplied{};
     return v;
   }
   return *s;
@@ -240,8 +234,10 @@ SpecDimension::SpecDimension(std::string const &name,
     : Dimension(DimensionArguments(std::move(info.arguments), info.dimId,
                                    spec::dimensionHeightOf(info.data), name,
                                    name)),
-      mSpec(specOf(name, info.data)),
+      mSpec(specOf(name, info.data)), mStructures(info.structures),
       mHeight(spec::dimensionHeightOf(info.data)) {
+  if (auto *n = std::get_if<spec::Native>(&mSpec.terrain); n && n->postProcess)
+    markNativeOverlay(info.dimId.mValue);
   mDefaultBrightness->sky = Brightness::MAX();
   mHasWeather = mSpec.sky.weather;
   if (mSpec.sky.client == GeneratorType::Nether) {
@@ -252,20 +248,6 @@ SpecDimension::SpecDimension(std::string const &name,
     mDimensionBrightnessRamp = std::make_unique<OverworldBrightnessRamp>();
   }
   mDimensionBrightnessRamp->buildBrightnessRamp();
-}
-
-CompoundTag SpecDimension::generateNewData(std::string const &verbatimSnbt) {
-  // The parsed tag, not the caller's bytes. CustomDimensionManager writes it
-  // back out with SnbtFormat::Minimize, so dimension_config.json holds the
-  // normalized form and the equality it compares is structural, not byte for
-  // byte. A mod-side record that keeps the caller's own spacing will not match
-  // it as bytes. Slots.cpp parsed it already; a parse failure here cannot
-  // happen and is not papered over with a default.
-  auto tag = CompoundTag::fromSnbt(verbatimSnbt);
-  if (!tag)
-    throw std::runtime_error(
-        "the dimension spec that parsed a moment ago does not parse now");
-  return *tag;
 }
 
 /*
@@ -331,28 +313,34 @@ std::unique_ptr<WorldGenerator> SpecDimension::createGenerator(
       gen = std::make_unique<OverworldGeneratorMultinoise>(
           *this, LevelSeed64{seed}, biome);
       hostLogger().debug("[dim] '{}': overworld generator", mName.get());
-      setStructureState(
-          *this, *gen, seed, structureSetRegistry,
-          overworldAddStructureFeatures(*gen->mStructureFeatureRegistry, seed,
-                                        false, levelData.getBaseGameVersion()));
+      setStructureState(*this, *gen, seed, structureSetRegistry,
+                        n->structures &&
+                            overworldAddStructureFeatures(
+                                *gen->mStructureFeatureRegistry, seed, false,
+                                levelData.getBaseGameVersion()),
+                        n->structures);
       break;
     case GeneratorType::Nether:
       gen = std::make_unique<NetherGenerator>(*this, seed, biome);
       hostLogger().debug("[dim] '{}': nether generator", mName.get());
       setStructureState(
           *this, *gen, seed, structureSetRegistry,
-          netherAddStructureFeatures(
-              *gen->mStructureFeatureRegistry, seed,
-              levelData.getBaseGameVersion(),
-              static_cast<Experiments &>(levelData.mExperiments.get())));
+          n->structures &&
+              netherAddStructureFeatures(
+                  *gen->mStructureFeatureRegistry, seed,
+                  levelData.getBaseGameVersion(),
+                  static_cast<Experiments &>(levelData.mExperiments.get())),
+          n->structures);
       break;
     case GeneratorType::TheEnd: {
       uint s = seed;
       gen = std::make_unique<TheEndGenerator>(*this, seed, biome);
       hostLogger().debug("[dim] {}", pier::trf("dim.terrain.end", mName.get()));
-      setStructureState(
-          *this, *gen, seed, structureSetRegistry,
-          createEndCityFeature(gen->mStructureFeatureRegistry.get(), *this, s));
+      setStructureState(*this, *gen, seed, structureSetRegistry,
+                        n->structures &&
+                            createEndCityFeature(
+                                gen->mStructureFeatureRegistry.get(), *this, s),
+                        n->structures);
       break;
     }
     case GeneratorType::Flat:
@@ -377,135 +365,9 @@ std::unique_ptr<WorldGenerator> SpecDimension::createGenerator(
     return gen;
   }
 
-  if (mSpec.isSupplied()) {
-    // The terrain belongs to a mod. It is there when that mod registered this
-    // dimension this session, and absent when the save has a dimension whose
-    // mod is gone -- the chunks stay, and the spec is what the mod will
-    // register against next time, so a void here loses nothing.
-    if (auto terrain = suppliedTerrainOf(mName.get())) {
-      hostLogger().debug("[dim] {}", pier::trf("dim.supplied.by", mName.get(),
-                                               terrain->owner));
-      gen = std::make_unique<SuppliedGenerator>(
-          *this, seed, levelData.mFlatWorldOptions, std::move(terrain),
-          mHeight.mMin, mHeight.mMax - mHeight.mMin);
-      gen->mStructureFeatureRegistry->mGeneratorState =
-          br::worldgen::ChunkGeneratorStructureState::createFlat(
-              seed, gen->getBiomeSource(), {});
-      return gen;
-    }
-    hostLogger().error("[dim] {}",
-                       pier::trf("dim.spec_dimension.7", mName.get()));
-    // Returned here and not left to fall through. Below this point the terrain
-    // is read as a Pack, and a supplied spec reaching that line throws
-    // bad_variant_access on a chunk thread -- the shape of failure this file
-    // has already been fixed for once.
-    gen = voidWith(*this, "minecraft:plains");
-    gen->mStructureFeatureRegistry->mGeneratorState =
-        br::worldgen::ChunkGeneratorStructureState::createFlat(
-            seed, gen->getBiomeSource(), {});
-    return gen;
-  }
-
-  if (auto const *l = std::get_if<spec::Layers>(&mSpec.terrain)) {
-    std::vector<std::string> problems;
-    // Held for as long as the generator: MountedTemplate points into the pack.
-    mLayersPack =
-        pack::buildFromLayers(*l, mHeight.mMin, mHeight.mMax, problems);
-    std::optional<pack::MountedTemplate> mounted;
-    if (mLayersPack)
-      mounted = pack::mountTemplate(*mLayersPack, {}, {}, mHeight.mMin,
-                                    mHeight.mMax, problems);
-    if (mLayersPack && mounted) {
-      // The grid tail is its own key rather than a hardcoded ", on a grid":
-      // a translation that cannot move that clause has to reorder the whole
-      // sentence around it, and some languages put it first.
-      hostLogger().debug("[dim] {}",
-                         pier::trf("dim.terrain.layers", mName.get(),
-                                   l->layers.size(),
-                                   l->grid ? pier::tr("dim.terrain.layers.grid")
-                                           : std::string_view{}));
-      gen = std::make_unique<TemplateGenerator>(
-          *this, seed, levelData.mFlatWorldOptions, mLayersPack,
-          std::move(*mounted));
-      gen->mStructureFeatureRegistry->mGeneratorState =
-          br::worldgen::ChunkGeneratorStructureState::createFlat(
-              seed, gen->getBiomeSource(), {});
-      return gen;
-    }
-    // Refusing here would fastfail on a chunk thread; the dimension is already
-    // registered by id. A void with the reasons is the least harmful shape, and
-    // the stored spec stays, so the terrain returns once the recipe is fixed.
-    for (auto const &msg : problems)
-      hostLogger().error("[dim] {}",
-                         pier::trf("dim.spec_dimension.8", mName.get(), msg));
-    hostLogger().error("[dim] {}",
-                       pier::trf("dim.spec_dimension.9", mName.get()));
-    gen = voidWith(*this, l->biome);
-    gen->mStructureFeatureRegistry->mGeneratorState =
-        br::worldgen::ChunkGeneratorStructureState::createFlat(
-            seed, gen->getBiomeSource(), {});
-    return gen;
-  }
-
-  auto const *pp = std::get_if<spec::Pack>(&mSpec.terrain);
-  if (!pp) {
-    // Every alternative above returns, so this is unreachable today. It is a
-    // get_if and not a get because the next alternative added to the variant
-    // would otherwise land here as an exception thrown on a chunk thread.
-    hostLogger().error("[dim] {}",
-                       pier::trf("dim.spec_dimension.10", mName.get()));
-    gen = voidWith(*this, "minecraft:plains");
-    gen->mStructureFeatureRegistry->mGeneratorState =
-        br::worldgen::ChunkGeneratorStructureState::createFlat(
-            seed, gen->getBiomeSource(), {});
-    return gen;
-  }
-  auto const &p = *pp;
-  std::vector<std::string> problems;
-  pack::PackStatus status = pack::PackStatus::Ok;
-  if (p.isTemplate()) {
-    auto tpl = pack::PackCache::instance().templateAt(p.path, p.sha256, "",
-                                                      status, problems);
-    std::optional<pack::MountedTemplate> mounted;
-    if (tpl)
-      mounted = pack::mountTemplate(*tpl, p.params, p.roles, mSpec.minY,
-                                    mSpec.maxY, problems);
-    if (tpl && mounted) {
-      gen = std::make_unique<TemplateGenerator>(
-          *this, seed, levelData.mFlatWorldOptions, tpl, std::move(*mounted));
-      gen->mStructureFeatureRegistry->mGeneratorState =
-          br::worldgen::ChunkGeneratorStructureState::createFlat(
-              seed, gen->getBiomeSource(), {});
-      return gen;
-    }
-  } else {
-    auto vol = pack::PackCache::instance().volumeAt(p.path, p.sha256, "",
-                                                    status, problems);
-    if (vol) {
-      if (mSpec.minY != vol->minY() || mSpec.maxY != vol->maxY())
-        problems.push_back(
-            "the stored height does not match the pack's fixed range");
-      else {
-        auto seeded = std::make_shared<pack::SeededVolume const>(vol, seed);
-        gen = std::make_unique<VolumeGenerator>(
-            *this, seed, levelData.mFlatWorldOptions, std::move(seeded));
-        gen->mStructureFeatureRegistry->mGeneratorState =
-            br::worldgen::ChunkGeneratorStructureState::createFlat(
-                seed, gen->getBiomeSource(), {});
-        return gen;
-      }
-    }
-  }
-  // Refusing here would fastfail on a chunk thread. The dimension is already
-  // registered by id; a void with an error line is the least harmful shape, and
-  // the stored spec stays so the terrain returns once the pack is back in
-  // place.
-  for (auto const &msg : problems)
-    hostLogger().error("[dim] {}", pier::trf("dim.spec_dimension.11",
-                                             mName.get(), p.path, msg));
-  hostLogger().error("[dim] {}", pier::trf("dim.spec_dimension.12", mName.get(),
-                                           static_cast<int>(status)));
-  gen = voidWith(*this, "minecraft:plains");
+  gen = std::make_unique<SuppliedGenerator>(
+      *this, seed, levelData.mFlatWorldOptions, mHeight.mMin,
+      mHeight.mMax - mHeight.mMin, mSpec.defaultBiome, mStructures);
   gen->mStructureFeatureRegistry->mGeneratorState =
       br::worldgen::ChunkGeneratorStructureState::createFlat(
           seed, gen->getBiomeSource(), {});

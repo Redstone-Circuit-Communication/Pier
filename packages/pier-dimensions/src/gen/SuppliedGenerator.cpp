@@ -1,11 +1,9 @@
 /**
  * SuppliedGenerator.cpp: fills a chunk from whatever the owning mod returns.
  *
- * The buffer is rewritten whole each call from the indices the mod wrote, with
- * no static rows, and the prototype BlockVolume is re-pointed at it per call,
- * which is what the upstream flat generator does with its own. Biomes go in per
- * column through LevelChunk::_setBiome with the whole column filled, the shape
- * Bedrock stores for a dimension without a 3D biome source.
+ * Full generation supplies a block volume and biome columns with optional 3-D
+ * overrides. Native overlays snapshot both block layers and the 3-D biomes,
+ * then commit only edits after validating the callback output.
  *
  * This runs on chunk worker threads and calls out of the process image into a
  * mod. The contract that makes it safe is on PierGenerateChunkFn in abi.h; what
@@ -17,10 +15,26 @@
 
 #include "pier/dimensions/gen/supplied_generator.h"
 
+#include "mc/dataloadhelper/DefaultDataLoadHelper.h"
+#include "mc/world/item/SaveContext.h"
+#include "mc/world/item/SaveContextFactory.h"
+#include "mc/world/item/registry/ItemRegistryManager.h"
+#include "mc/world/level/BlockSource.h"
+#include "mc/world/level/block/actor/BlockActor.h"
+#include "mc/world/level/block/actor/VanillaBlockActorFactory.h"
+#include "mc/world/level/chunk/ChunkViewSource.h"
+#include "pier/host/spi.h"
+#include "pier/support/snbt.h"
+#include "pier/support/str.h"
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <mutex>
+#include <numeric>
+#include <shared_mutex>
 #include <unordered_map>
+#include <unordered_set>
+#include <utility>
 
 #include "ll/api/service/Bedrock.h"
 
@@ -49,8 +63,15 @@ constexpr int kW = 16;
 constexpr int kColumns = kW * kW;
 
 Block const *lookupBlock(std::string const &id) {
-  return &BlockTypeRegistry::mBlockTypeRegistry().mValue.getDefaultBlockState(
-      HashedString{id}, true);
+  if (id.starts_with('{')) {
+    auto tag = CompoundTag::fromSnbt(id);
+    if (!tag)
+      return nullptr;
+    auto block = Block::tryGetFromRegistry(*tag);
+    return block ? &*block : nullptr;
+  }
+  auto block = Block::tryGetFromRegistry(HashedString{id});
+  return block ? &*block : nullptr;
 }
 
 /** Newline-separated, trimmed, empty lines dropped. The palettes arrive this
@@ -81,10 +102,193 @@ std::vector<std::string> lines(std::string const &text) {
 }
 } // namespace
 
-std::shared_ptr<SuppliedTerrain const> resolveSuppliedTerrain(
-    std::string const &dimName, std::string const &materialPalette,
-    std::string const &biomePalette, PierGenerateChunkFn fn, void *user,
-    std::string const &owner, std::vector<std::string> &problems) {
+namespace {
+using Provider = std::shared_ptr<SuppliedTerrain const>;
+std::shared_mutex providersMutex;
+std::unordered_set<int> overlays;
+std::unordered_map<std::string, Provider> providers;
+
+struct EntityWrites {
+  int minY, height;
+  std::unordered_map<std::size_t, CompoundTag> tags;
+  LevelChunk *original = nullptr;
+  BlockSource *source = nullptr;
+  static bool read(void *context, int32_t kind, uint8_t x, int32_t y, uint8_t z,
+                   void *target, PierStrSink sink) noexcept {
+    try {
+      auto &self = *static_cast<EntityWrites *>(context);
+      if (!self.original || !sink || x >= 16 || z >= 16 || y < self.minY ||
+          y >= self.minY + self.height)
+        return false;
+      ChunkBlockPos pos{x, ChunkLocalHeight{static_cast<short>(y - self.minY)},
+                        z};
+      auto &chunk = *self.original;
+      if (kind == 2) {
+        HashedString const &id = chunk.getBiome(pos).mHash;
+        sink(target, ps(id.getString()));
+        return true;
+      }
+      if (kind == 3) {
+        auto actor = chunk.getBlockEntity(pos);
+        CompoundTag tag;
+        if (!actor ||
+            !actor->save(tag, *SaveContextFactory::createCloneSaveContext()))
+          return false;
+        sink(target, ps(wireSnbt(tag)));
+        return true;
+      }
+      if (kind != 0 && kind != 1)
+        return false;
+      auto cp = chunk.mPosition.get();
+      auto const &block =
+          kind == 0
+              ? chunk.getBlock(pos)
+              : self.source->getExtraBlock({cp.x * 16 + x, y, cp.z * 16 + z});
+      sink(target, ps(wireSnbt(block.mSerializationId.get())));
+      return true;
+    } catch (...) {
+      return false;
+    }
+  }
+  static bool put(void *context, uint8_t x, int32_t y, uint8_t z,
+                  PierStr snbt) noexcept {
+    try {
+      auto &self = *static_cast<EntityWrites *>(context);
+      if (x >= 16 || z >= 16 || y < self.minY || y >= self.minY + self.height ||
+          !snbt.ptr)
+        return false;
+      auto tag = CompoundTag::fromSnbt(sv(snbt));
+      if (!tag)
+        return false;
+      self.tags.insert_or_assign((x * 16 + z) * self.height + y - self.minY,
+                                 std::move(*tag));
+      return true;
+    } catch (...) {
+      return false;
+    }
+  }
+};
+using Actors = std::vector<std::shared_ptr<BlockActor>>;
+// A block with no explicit SNBT still needs its vanilla inventory/ticker.
+bool stageDefaultActor(BlockType const &type, BlockPos const &pos,
+                       Actors &out) {
+  auto actor = VanillaBlockActorFactory::createBlockActor(pos, type);
+  if (!actor || actor->getType() != type.mBlockEntityType)
+    return false;
+  out.push_back(std::move(actor));
+  return true;
+}
+void placeActors(LevelChunk &chunk, short minY, Actors &actors) {
+  for (auto &actor : actors) {
+    auto const pos = actor->mPosition.get();
+    if (chunk.getBlockEntity({pos, minY}))
+      chunk.removeBlockEntity(pos);
+    chunk._placeBlockEntity(std::move(actor));
+  }
+}
+template <class BlockAt>
+bool prepareActors(LevelChunk &chunk, EntityWrites &writes, BlockAt blockAt,
+                   Actors &out) {
+  auto cp = chunk.mPosition.get();
+  if (cp.x < INT32_MIN / 16 || cp.x > INT32_MAX / 16 || cp.z < INT32_MIN / 16 ||
+      cp.z > INT32_MAX / 16)
+    return false;
+  DefaultDataLoadHelper helper{};
+  for (auto &[i, tag] : writes.tags) {
+    auto column = i / writes.height;
+    BlockPos pos{cp.x * 16 + static_cast<int>(column / 16),
+                 writes.minY + static_cast<int>(i % writes.height),
+                 cp.z * 16 + static_cast<int>(column % 16)};
+    auto const &type = blockAt(i).getBlockType();
+    if (type.mBlockEntityType == BlockActorType::Undefined)
+      return false;
+    tag.putInt("x", pos.x);
+    tag.putInt("y", pos.y);
+    tag.putInt("z", pos.z);
+    auto actor = BlockActor::loadStatic(type, pos, chunk.mLevel, tag, helper);
+    if (!actor || actor->getType() != type.mBlockEntityType ||
+        actor->mPosition.get() != pos)
+      return false;
+    out.push_back(std::move(actor));
+  }
+  return true;
+}
+Provider invoke(std::string const &name, PierChunkRequest &req,
+                SuppliedTerrain const *expected = nullptr) {
+  std::shared_lock lock{providersMutex};
+  auto it = providers.find(name);
+  if (it == providers.end() || (expected && it->second.get() != expected) ||
+      it->second->dimension != req.dim_id)
+    return {};
+  auto owner = it->second->owner.lock();
+  if (!owner)
+    return {};
+  CallbackScope scope{owner.get(), "generate_chunk"};
+  if (scope.revoked())
+    return {};
+  try {
+    if (it->second->fn(it->second->user, &req))
+      return it->second;
+  } catch (...) {
+    // Reject the chunk rather than committing buffers from an interrupted callback.
+  }
+  return {};
+}
+
+void release(Provider const &p) {
+  if (p && p->release)
+    p->release(p->user);
+}
+void teardownTerrain(HostedMod *owner) {
+  std::unique_lock lock{providersMutex};
+  std::erase_if(providers, [owner](auto const &entry) {
+    if (entry.second->owner.lock().get() != owner)
+      return false;
+    release(entry.second);
+    return true;
+  });
+}
+spi::TeardownReg teardown{{30, "dimension-generators", teardownTerrain}};
+} // namespace
+
+bool terrainOwnedByAnother(std::string const &name, HostedMod const *owner) {
+  std::shared_lock lock{providersMutex};
+  auto it = providers.find(name);
+  return it != providers.end() && it->second->owner.lock().get() != owner;
+}
+void rememberSuppliedTerrain(std::string const &name, Provider p) {
+  std::unique_lock lock{providersMutex};
+  auto &slot = providers[name];
+  release(std::exchange(slot, std::move(p)));
+}
+void forgetSuppliedTerrain(std::string const &name) {
+  std::unique_lock lock{providersMutex};
+  if (auto node = providers.extract(name))
+    release(node.mapped());
+}
+
+bool needsNativeOverlay(int id) {
+  std::shared_lock lock{providersMutex};
+  return overlays.contains(id);
+}
+void markNativeOverlay(int id) {
+  std::unique_lock lock{providersMutex};
+  overlays.insert(id);
+}
+void clearSuppliedTerrains() {
+  std::unique_lock lock{providersMutex};
+  for (auto const &[_, p] : providers)
+    release(p);
+  providers.clear();
+  overlays.clear();
+}
+
+std::shared_ptr<SuppliedTerrain>
+resolveSuppliedTerrain(std::string const &dimName,
+                       std::string const &materialPalette,
+                       std::string const &biomePalette, PierGenerateChunkFn fn,
+                       void *user, HostedMod &owner, PierTaskCb releaseFn,
+                       std::vector<std::string> &problems) {
   if (!fn) {
     problems.push_back(
         "no generator callback was given, so nothing would fill the terrain");
@@ -115,7 +319,8 @@ std::shared_ptr<SuppliedTerrain const> resolveSuppliedTerrain(
   auto out = std::make_shared<SuppliedTerrain>();
   out->fn = fn;
   out->user = user;
-  out->owner = owner;
+  out->owner = owner.weak_from_this();
+  out->release = releaseFn;
 
   auto level = ll::service::getLevel();
   if (!level) {
@@ -131,6 +336,8 @@ std::shared_ptr<SuppliedTerrain const> resolveSuppliedTerrain(
       problems.push_back("block '" + name + "' is not in the registry");
       continue;
     }
+    out->materialIds.try_emplace(b,
+                                 static_cast<uint16_t>(out->materials.size()));
     out->materials.push_back(b);
   }
   for (auto const &name : bios) {
@@ -142,6 +349,7 @@ std::shared_ptr<SuppliedTerrain const> resolveSuppliedTerrain(
           "behavior pack loaded before mods; check the pack and the spelling");
       continue;
     }
+    out->biomeIds.try_emplace(b, static_cast<uint16_t>(out->biomes.size()));
     out->biomes.push_back(b);
   }
   if (out->materials.size() != mats.size() ||
@@ -157,20 +365,52 @@ std::shared_ptr<SuppliedTerrain const> resolveSuppliedTerrain(
   return out;
 }
 
-SuppliedGenerator::SuppliedGenerator(
-    Dimension &dimension, uint seed, Json::Value const &options,
-    std::shared_ptr<SuppliedTerrain const> terrain, std::int32_t minY,
-    std::int32_t height)
+SuppliedGenerator::SuppliedGenerator(Dimension &dimension, uint seed,
+                                     Json::Value const &options,
+                                     std::int32_t minY, std::int32_t height,
+                                     std::string const &defaultBiome,
+                                     NativeStructures const &structures)
     : FlatWorldGenerator(dimension, seed, options),
-      mTerrain(std::move(terrain)), mMinY(minY), mHeight(height),
+      mHasStructures(!structures.empty()), mMinY(minY), mHeight(height),
       mDimId(static_cast<std::int32_t>(dimension.getDimensionId())),
       mDimName(dimension.mName.get()) {
-  mBiome = mTerrain && !mTerrain->biomes.empty()
-               ? mTerrain->biomes.front()
-               : dimension.mLevel.getBiomeRegistry().lookupByName(
-                     "minecraft:plains");
+  mBiome = dimension.mLevel.getBiomeRegistry().lookupByName(defaultBiome);
   if (mBiome)
     mBiomeSource = std::make_unique<FixedBiomeSource>(*mBiome);
+  installNativeStructures(*mStructureFeatureRegistry, seed, structures);
+}
+
+bool SuppliedGenerator::structurePostProcessChunk(ChunkViewSource &view) {
+  return mHasStructures ? placeNativeStructures(*this, view)
+                        : FlatWorldGenerator::structurePostProcessChunk(view);
+}
+
+bool SuppliedGenerator::findNearestStructureFeature(
+    HashedString type, BlockPos const &origin, BlockPos &pos, bool newOnly,
+    std::optional<HashedString> biomeTag, int radius) {
+  if (mHasStructures)
+    return WorldGenerator::findNearestStructureFeature(
+        std::move(type), origin, pos, newOnly, std::move(biomeTag), radius);
+  return FlatWorldGenerator::findNearestStructureFeature(
+      std::move(type), origin, pos, newOnly, std::move(biomeTag), radius);
+}
+HashedString
+SuppliedGenerator::findStructureFeatureTypeAt(BlockPos const &pos) {
+  return mHasStructures ? WorldGenerator::findStructureFeatureTypeAt(pos)
+                        : FlatWorldGenerator::findStructureFeatureTypeAt(pos);
+}
+bool SuppliedGenerator::isStructureFeatureTypeAt(BlockPos const &pos,
+                                                 HashedString type) const {
+  return mHasStructures
+             ? WorldGenerator::isStructureFeatureTypeAt(pos, std::move(type))
+             : FlatWorldGenerator::isStructureFeatureTypeAt(pos,
+                                                            std::move(type));
+}
+void SuppliedGenerator::garbageCollectBlueprints(buffer_span<ChunkPos> chunks) {
+  if (mHasStructures)
+    WorldGenerator::garbageCollectBlueprints(chunks);
+  else
+    FlatWorldGenerator::garbageCollectBlueprints(chunks);
 }
 
 SuppliedGenerator::ThreadBuffer &SuppliedGenerator::acquireBuffer() {
@@ -180,9 +420,12 @@ SuppliedGenerator::ThreadBuffer &SuppliedGenerator::acquireBuffer() {
   if (buf.blocks.size() != size) {
     buf.blocks.assign(size, nullptr);
     buf.materials.assign(size, 0);
+    buf.extra.resize(size);
+    buf.biomes3d.resize(size);
     buf.biomes.assign(static_cast<std::size_t>(kColumns), 0);
   }
   buf.volume = mPrototype;
+  buf.volume->mDimensionBottom = mMinY;
   buf.volume->mHeight = static_cast<uint>(mHeight);
   buf.volume->mBlocks->mBegin = buf.blocks.data();
   buf.volume->mBlocks->mEnd = buf.blocks.data() + buf.blocks.size();
@@ -190,6 +433,12 @@ SuppliedGenerator::ThreadBuffer &SuppliedGenerator::acquireBuffer() {
 }
 
 void SuppliedGenerator::loadChunk(LevelChunk &lc, bool) {
+  // Chunk workers do not inherit Bedrock's thread-local item registry. Loading a
+  // container's Items without it terminates the process rather than returning an error.
+  auto items = lc.mLevel.getItemRegistry().mWeakRegistry.lock();
+  if (!items)
+    return;
+  ItemRegistryManager::ScopedItemRegistry itemScope{items};
   auto &buf = acquireBuffer();
   auto const &chunkPos = lc.mPosition.get();
   std::fill(buf.materials.begin(), buf.materials.end(),
@@ -206,94 +455,220 @@ void SuppliedGenerator::loadChunk(LevelChunk &lc, bool) {
   req.out_materials = buf.materials.data();
   req.out_biomes = buf.biomes.data();
 
-  bool filled = false;
-  try {
-    filled =
-        mTerrain && mTerrain->fn && mTerrain->fn(mTerrain->user, &req) != 0;
-  } catch (...) {
-    // A throw here would unwind through the engine's chunk pipeline. Air and a
-    // line is the worst honest answer; letting it out is not an answer at all.
-    filled = false;
+  req.out_extra = buf.extra.data();
+  req.out_biomes_3d = buf.biomes3d.data();
+  std::fill(buf.extra.begin(), buf.extra.end(), 0);
+  std::fill(buf.biomes3d.begin(), buf.biomes3d.end(), UINT16_MAX);
+  EntityWrites writes{mMinY, mHeight, {}};
+  req.context = &writes;
+  req.put_block_entity = &EntityWrites::put;
+  req.read_original = &EntityWrites::read;
+  auto terrain = invoke(mDimName, req);
+  Actors actors;
+  if (!terrain ||
+      std::ranges::any_of(
+          buf.materials,
+          [&](auto i) { return i >= terrain->materials.size(); }) ||
+      std::ranges::any_of(
+          buf.extra, [&](auto i) { return i >= terrain->materials.size(); }) ||
+      std::ranges::any_of(
+          buf.biomes, [&](auto i) { return i >= terrain->biomes.size(); }) ||
+      std::ranges::any_of(buf.biomes3d,
+                          [&](auto i) {
+                            return i != UINT16_MAX &&
+                                   i >= terrain->biomes.size();
+                          }) ||
+      !prepareActors(
+          lc, writes,
+          [&](std::size_t i) -> Block const & {
+            return *terrain->materials[buf.materials[i]];
+          },
+          actors)) {
+    if (!mReported.exchange(true))
+      hostLogger().error(
+          "[dim] {}",
+          pier::trf("dim.generator.refused", mDimName, chunkPos.x, chunkPos.z));
+    return;
   }
-  if (!filled) {
-    static std::atomic<bool> said{false};
-    if (!said.exchange(true)) {
-      hostLogger().error("[supplied] {}",
-                         pier::trf("dim.supplied_generator.1", mDimName,
-                                   chunkPos.x, chunkPos.z,
-                                   mTerrain ? mTerrain->owner : "(none)"));
+  for (std::size_t i = 0; i < buf.blocks.size(); ++i) {
+    auto block = terrain->materials[buf.materials[i]];
+    buf.blocks[i] = block;
+    auto const &type = block->getBlockType();
+    if (type.mBlockEntityType != BlockActorType::Undefined &&
+        !writes.tags.contains(i)) {
+      auto col = static_cast<int>(i / mHeight);
+      BlockPos world{chunkPos.x * 16 + col / 16,
+                     mMinY + static_cast<int>(i % mHeight),
+                     chunkPos.z * 16 + col % 16};
+      if (!stageDefaultActor(type, world, actors))
+        return;
     }
   }
-
-  // Bounds-checked here and not trusted from the callback: an index past the
-  // palette is a pointer this host would then hand to the chunk pipeline.
-  auto const matCount = static_cast<std::uint16_t>(mTerrain->materials.size());
-  for (std::size_t i = 0; i < buf.blocks.size(); ++i) {
-    auto idx = buf.materials[i];
-    buf.blocks[i] = mTerrain->materials[idx < matCount ? idx : 0];
-  }
   lc.setBlockVolume(*buf.volume, 0);
-
-  auto const bioCount = static_cast<std::uint16_t>(mTerrain->biomes.size());
-  for (int x = 0; x < kW; ++x) {
-    for (int z = 0; z < kW; ++z) {
-      auto idx = buf.biomes[static_cast<std::size_t>(x * kW + z)];
-      auto const *biome = mTerrain->biomes[idx < bioCount ? idx : 0];
-      if (biome) {
-        lc._setBiome(*biome,
-                     ChunkBlockPos{static_cast<uchar>(x),
-                                   ChunkLocalHeight{static_cast<short>(0)},
-                                   static_cast<uchar>(z)},
-                     true);
+  for (unsigned char x = 0; x < kW; ++x) {
+    for (unsigned char z = 0; z < kW; ++z) {
+      auto const column = static_cast<std::size_t>(x * kW + z);
+      lc._setBiome(*terrain->biomes[buf.biomes[column]],
+                   {x, ChunkLocalHeight{0}, z}, true);
+      for (short y = 0; y < mHeight; ++y) {
+        auto i = column * mHeight + y;
+        ChunkBlockPos pos{x, ChunkLocalHeight{y}, z};
+        if (auto extra = buf.extra[i])
+          lc.setExtraBlock(pos, *terrain->materials[extra], nullptr);
+        if (auto biome = buf.biomes3d[i]; biome != UINT16_MAX)
+          lc._setBiome(*terrain->biomes[biome], pos, false);
       }
     }
   }
+  placeActors(lc, static_cast<short>(mMinY), actors);
   lc.recomputeHeightMap(false);
+  if (mHasStructures)
+    prepareNativeStructures(*this, lc);
   if (!lc.tryChangeState(ChunkState::Generating, ChunkState::Generated)) {
     hostLogger().error("[supplied] {}", pier::trf("dim.supplied_generator.2",
                                                   chunkPos.x, chunkPos.z));
   }
 }
-} // namespace pier::dimensions
-
-namespace pier::dimensions {
-namespace {
-/** Name to terrain, for the dimensions a mod supplies.
- *
- *  Written on the server thread at registration and read in createGenerator,
- *  which the engine may call from a chunk thread, so every access holds
- *  terrainsMutex. A generator copies its shared_ptr once and the chunk threads
- * work from that copy, so the lock is taken once per dimension and not per
- * chunk.
- */
-std::unordered_map<std::string, std::shared_ptr<SuppliedTerrain const>> &
-terrains() {
-  static std::unordered_map<std::string, std::shared_ptr<SuppliedTerrain const>>
-      map;
-  return map;
+bool applyNativeOverlay(ChunkViewSource &view) {
+  if (!view.mLevel || !view.mDimension)
+    return false;
+  auto &dim = *view.mDimension;
+  auto &box = view.mArea->mChunkDataBox;
+  ChunkPos cp;
+  {
+    std::shared_lock lock{box.mMutex};
+    auto const &b = box.mContent.mBounds;
+    cp = {std::midpoint(b.mMin->x, b.mMax->x),
+          std::midpoint(b.mMin->z, b.mMax->z)};
+  }
+  auto chunk = view.getExistingChunk(cp);
+  if (!chunk || cp.x < INT32_MIN / 16 || cp.x > INT32_MAX / 16 ||
+      cp.z < INT32_MIN / 16 || cp.z > INT32_MAX / 16)
+    return false;
+  auto const range = dim.mHeightRange.get();
+  int h = range.mMax - range.mMin;
+  if (h <= 0)
+    return false;
+  int id = dim.getDimensionId().mValue;
+  Provider p;
+  {
+    std::shared_lock lock{providersMutex};
+    auto it = providers.find(dim.mName.get());
+    if (it == providers.end() || it->second->dimension != id)
+      return false;
+    p = it->second;
+  }
+  auto items = view.mLevel->getItemRegistry().mWeakRegistry.lock();
+  if (!items)
+    return false;
+  ItemRegistryManager::ScopedItemRegistry itemScope{items};
+  BlockSource source{*view.mLevel, dim, view, false, true, false, false};
+  struct Cells {
+    std::vector<uint16_t> blocks, extra, biomes;
+  };
+  thread_local Cells before, after;
+  auto count = static_cast<std::size_t>(256 * h);
+  before.blocks.resize(count);
+  before.extra.resize(count);
+  before.biomes.resize(count);
+  auto local = [h](std::size_t i) {
+    return ChunkBlockPos{static_cast<uchar>(i / h / 16),
+                         ChunkLocalHeight{static_cast<short>(i % h)},
+                         static_cast<uchar>(i / h % 16)};
+  };
+  auto paletteId = [](auto const &map, auto const &value) -> uint16_t {
+    auto it = map.find(&value);
+    return it == map.end() ? UINT16_MAX : it->second;
+  };
+  for (std::size_t i = 0; i < count; ++i) {
+    auto pos = local(i);
+    BlockPos wp{cp.x * 16 + pos.x, range.mMin + pos.y.mVal, cp.z * 16 + pos.z};
+    before.blocks[i] = paletteId(p->materialIds, chunk->getBlock(pos));
+    before.extra[i] = paletteId(p->materialIds, source.getExtraBlock(wp));
+    before.biomes[i] = paletteId(p->biomeIds, chunk->getBiome(pos));
+  }
+  after = before;
+  std::array<uint16_t, 256> columns;
+  columns.fill(UINT16_MAX);
+  EntityWrites writes{range.mMin, h, {}, chunk.get(), &source};
+  PierChunkRequest req{id,
+                       cp.x,
+                       cp.z,
+                       range.mMin,
+                       h,
+                       after.blocks.data(),
+                       columns.data(),
+                       after.extra.data(),
+                       after.biomes.data(),
+                       true,
+                       &writes,
+                       &EntityWrites::put,
+                       &EntityWrites::read};
+  // A concurrent replacement must never receive indices computed against an
+  // older palette.
+  auto accepted = invoke(dim.mName.get(), req, p.get());
+  if (!accepted)
+    return false;
+  auto valid = [](auto const &out, auto const &original, std::size_t limit) {
+    for (std::size_t i = 0; i < out.size(); ++i)
+      if (out[i] != original[i] && out[i] >= limit)
+        return false;
+    return true;
+  };
+  if (!valid(after.blocks, before.blocks, p->materials.size()) ||
+      !valid(after.extra, before.extra, p->materials.size()) ||
+      !valid(after.biomes, before.biomes, p->biomes.size()))
+    return false;
+  Actors actors;
+  if (!prepareActors(
+          *chunk, writes,
+          [&](std::size_t i) -> Block const & {
+            return before.blocks[i] == after.blocks[i]
+                       ? chunk->getBlock(local(i))
+                       : *p->materials[after.blocks[i]];
+          },
+          actors))
+    return false;
+  // Create defaults before applying any edits. Rotating a chest must preserve
+  // its inventory; only replace a compatible actor when the mod staged SNBT.
+  for (std::size_t i = 0; i < count; ++i) {
+    if (before.blocks[i] == after.blocks[i] || writes.tags.contains(i))
+      continue;
+    auto const &type = p->materials[after.blocks[i]]->getBlockType();
+    if (type.mBlockEntityType == BlockActorType::Undefined)
+      continue;
+    auto pos = local(i);
+    auto existing = chunk->getBlockEntity(pos);
+    if (existing && existing->getType() == type.mBlockEntityType)
+      continue;
+    if (!stageDefaultActor(
+            type,
+            {cp.x * 16 + pos.x, range.mMin + pos.y.mVal, cp.z * 16 + pos.z},
+            actors))
+      return false;
+  }
+  bool blocksChanged = false;
+  for (std::size_t i = 0; i < count; ++i) {
+    auto pos = local(i);
+    if (before.blocks[i] != after.blocks[i]) {
+      BlockPos world{cp.x * 16 + pos.x, range.mMin + pos.y.mVal,
+                     cp.z * 16 + pos.z};
+      auto block = p->materials[after.blocks[i]];
+      if (auto old = chunk->getBlockEntity(pos);
+          old && old->getType() != block->getBlockType().mBlockEntityType)
+        chunk->removeBlockEntity(world);
+      chunk->setBlockSimple(pos, *block);
+      blocksChanged = true;
+    }
+    if (before.extra[i] != after.extra[i])
+      chunk->setExtraBlock(pos, *p->materials[after.extra[i]], nullptr);
+    if (before.biomes[i] != after.biomes[i])
+      chunk->_setBiome(*p->biomes[after.biomes[i]], pos, false);
+  }
+  placeActors(*chunk, range.mMin, actors);
+  if (blocksChanged)
+    chunk->recomputeHeightMap(false);
+  return true;
 }
 
-std::mutex &terrainsMutex() {
-  static std::mutex m;
-  return m;
-}
-} // namespace
-
-void rememberSuppliedTerrain(std::string const &dimName,
-                             std::shared_ptr<SuppliedTerrain const> terrain) {
-  std::lock_guard lock{terrainsMutex()};
-  terrains()[dimName] = std::move(terrain);
-}
-
-std::shared_ptr<SuppliedTerrain const>
-suppliedTerrainOf(std::string const &dimName) {
-  std::lock_guard lock{terrainsMutex()};
-  auto it = terrains().find(dimName);
-  return it == terrains().end() ? nullptr : it->second;
-}
-
-void forgetSuppliedTerrain(std::string const &dimName) {
-  std::lock_guard lock{terrainsMutex()};
-  terrains().erase(dimName);
-}
 } // namespace pier::dimensions

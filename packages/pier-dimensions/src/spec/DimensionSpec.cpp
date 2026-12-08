@@ -107,12 +107,6 @@ std::optional<GeneratorType> generatorNamed(std::string_view name) {
   return std::nullopt;
 }
 
-bool hexDigits(std::string const &s) {
-  if (s.size() != 64)
-    return false;
-  return std::all_of(s.begin(), s.end(),
-                     [](unsigned char c) { return std::isxdigit(c) != 0; });
-}
 } // namespace
 
 namespace {
@@ -182,6 +176,11 @@ GeneratorType clientGeneratorOf(CompoundTag const &stored) {
   return s ? s->sky.client : GeneratorType::Flat;
 }
 
+std::string defaultBiomeOf(CompoundTag const &stored) {
+  auto [s, problems] = DimensionSpec::fromNbt(stored);
+  return s ? s->defaultBiome : "minecraft:plains";
+}
+
 std::vector<std::string> DimensionSpec::clamp() {
   std::vector<std::string> changed;
   auto clampInt = [&](int &v, int lo, int hi, char const *what) {
@@ -193,35 +192,20 @@ std::vector<std::string> DimensionSpec::clamp() {
   // Height stays on subchunk boundaries. Rounding outward would silently make
   // the dimension taller than asked; rounding inward keeps every asked-for
   // block.
+  clampInt(minY, kWorldMinY, kWorldMaxY - 16, "height.min");
+  clampInt(maxY, kWorldMinY + 16, kWorldMaxY, "height.max");
   if (minY % 16 != 0) {
-    minY += (minY % 16 + 16) % 16;
+    minY += (16 - minY % 16) % 16;
     changed.push_back("height.min rounded up to a subchunk boundary");
   }
   if (maxY % 16 != 0) {
     maxY -= (maxY % 16 + 16) % 16;
     changed.push_back("height.max rounded down to a subchunk boundary");
   }
-  clampInt(minY, kWorldMinY, kWorldMaxY - 16, "height.min");
   clampInt(maxY, minY + 16, kWorldMaxY, "height.max");
   if (auto *n = std::get_if<Native>(&terrain); n && n->biome.empty())
     n->biome = "minecraft:plains";
   return changed;
-}
-
-CompoundTag packTerrainTag(Pack const &p) {
-  CompoundTag t;
-  t.putString("kind", p.kind);
-  t.putString("pack", p.path);
-  t.putString("sha256", p.sha256);
-  CompoundTag params;
-  for (auto const &[k, v] : p.params)
-    params.putInt64(k, v);
-  t.putCompound("params", std::move(params));
-  CompoundTag roles;
-  for (auto const &[k, v] : p.roles)
-    roles.putString(k, v);
-  t.putCompound("roles", std::move(roles));
-  return t;
 }
 
 std::pair<std::optional<DimensionSpec>, std::vector<std::string>>
@@ -229,18 +213,17 @@ DimensionSpec::fromNbt(CompoundTag const &t) {
   std::vector<std::string> problems;
   DimensionSpec s;
   s.seed = static_cast<uint>(num(t, "seed", 0, &problems));
+  s.defaultBiome = str(t, "default_biome", "minecraft:plains", &problems);
 
   // No terrain section is not an incomplete payload any more: it is how a mod
   // that supplies its own terrain describes a dimension. The pre-26.20.3 shapes
   // still have to be told apart, since they carry their terrain under other
   // keys and reading them as supplied would silently produce an empty world.
   bool const supplied = !t.contains("terrain");
+
   if (supplied && (t.contains("layout") || t.contains("generatorType"))) {
-    problems.push_back("the payload is in the pre-26.20.3 shape; run "
-                       "tools/migrate_dimension_config.py once on "
-                       "worlds/<level>/dimension_config.json, then restart. A "
-                       "plot entry is not migrated in place: the tool prints "
-                       "the steps for building its terrain as a template pack");
+    problems.push_back(
+        "legacy dimension recipe; migrate it offline before registration");
     return {std::nullopt, problems};
   }
 
@@ -274,6 +257,8 @@ DimensionSpec::fromNbt(CompoundTag const &t) {
 
   if (supplied) {
     s.terrain = Supplied{};
+    for (auto const &change : s.clamp())
+      problems.push_back(change);
     return {s, problems};
   }
   auto const *terrainp = compound(t, "terrain", &problems);
@@ -283,7 +268,16 @@ DimensionSpec::fromNbt(CompoundTag const &t) {
   }
   auto const &terrain = *terrainp;
   auto const kind = str(terrain, "kind", "", &problems);
-  if (kind == "native") {
+  if (kind == "supplied") {
+    bool const seeded = terrain.contains("chest_loot_seed");
+    if (!terrain.contains("structures", Tag::List) ||
+        terrain.size() != 2 + size_t(seeded) ||
+        (seeded && !terrain.contains("chest_loot_seed", Tag::Int64)))
+      return {std::nullopt,
+              {"supplied terrain requires structures and accepts an optional "
+               "long chest_loot_seed"}};
+    s.terrain = Supplied{};
+  } else if (kind == "native") {
     auto g = generatorNamed(str(terrain, "generator", "", &problems));
     if (!g) {
       problems.push_back(
@@ -291,106 +285,25 @@ DimensionSpec::fromNbt(CompoundTag const &t) {
       return {std::nullopt, problems};
     }
     s.terrain = Native{*g, str(terrain, "biome", "minecraft:plains", &problems),
-                       num(terrain, "engine_terrain", 1, &problems) != 0};
-  } else if (kind == "template" || kind == "volume") {
-    Pack p;
-    p.kind = kind;
-    p.path = str(terrain, "pack", "", &problems);
-    p.sha256 = str(terrain, "sha256", "", &problems);
-    // The caller's spec names no hash yet; the stored one always does, because
-    // Slots.cpp writes it. A hash that is present and malformed is refused.
-    if (!p.sha256.empty() && !hexDigits(p.sha256))
-      problems.push_back("terrain.sha256 is not 64 hex digits");
-    if (terrain.contains("params")) {
-      auto const *paramsp = compound(terrain, "params", &problems);
-      for (auto const &[k, v] : paramsp ? *paramsp : CompoundTag{}) {
-        auto id = v.getId();
-        if (id != Tag::Type::Int64 && id != Tag::Type::Int &&
-            id != Tag::Type::Short && id != Tag::Type::Byte) {
-          problems.push_back("terrain.params." + k + " is not an integer");
-          continue;
-        }
-        p.params[k] = static_cast<std::int64_t>(v);
-      }
-    }
-    if (terrain.contains("roles")) {
-      auto const *rolesp = compound(terrain, "roles", &problems);
-      for (auto const &[k, v] : rolesp ? *rolesp : CompoundTag{}) {
-        if (v.getId() != Tag::Type::String) {
-          problems.push_back("terrain.roles." + k + " is not a string");
-          continue;
-        }
-        p.roles[k] = std::string{static_cast<std::string_view>(v)};
-      }
-    }
-    s.terrain = std::move(p);
-  } else if (kind == "layers") {
-    Layers l;
-    l.baseY = static_cast<int>(num(terrain, "base_y", 63, &problems));
-    l.biome = str(terrain, "biome", "minecraft:plains", &problems);
-    if (terrain.contains("layers") && terrain.at("layers").is_array()) {
-      for (auto const &ePtr : terrain.at("layers").get<ListTag>()) {
-        if (!ePtr || ePtr->getId() != Tag::Type::Compound)
-          continue;
-        auto const &c = static_cast<CompoundTag const &>(*ePtr);
-        l.layers.push_back(
-            Layers::Layer{str(c, "block", "", &problems),
-                          static_cast<int>(num(c, "thickness", 1, &problems))});
-      }
-    }
-    if (l.layers.empty() && !terrain.contains("grid")) {
-      // A stack of nothing with no grid is a void, and native/void is the one
-      // that says so. Reading it as terrain would give a dimension whose only
-      // block is the bedrock floor, which nobody writes down on purpose.
-      problems.push_back(
-          "terrain.layers is empty and there is no grid; use terrain.kind "
-          "native with generator void for an empty world");
+                       boolean(terrain, "engine_terrain", true, &problems),
+                       boolean(terrain, "structures", true, &problems),
+                       boolean(terrain, "post_process", false, &problems)};
+    auto const &n = std::get<Native>(s.terrain);
+    if (n.postProcess && (!n.engineTerrain || (*g != GeneratorType::Overworld &&
+                                               *g != GeneratorType::Nether &&
+                                               *g != GeneratorType::TheEnd))) {
+      problems.emplace_back(
+          "post_process requires native overworld, nether, or end terrain");
       return {std::nullopt, problems};
     }
-    if (auto const *gp = compound(terrain, "grid", &problems)) {
-      auto const &g = *gp;
-      Layers::Grid grid;
-      grid.cell = static_cast<int>(num(g, "cell", 64, &problems));
-      grid.gap = static_cast<int>(num(g, "gap", 7, &problems));
-      grid.edge = static_cast<int>(num(g, "edge", 1, &problems));
-      grid.gapBlock = str(g, "gap_block", "minecraft:birch_planks", &problems);
-      grid.edgeBlock =
-          str(g, "edge_block", "minecraft:stone_block_slab", &problems);
-      grid.confine = num(g, "confine", 0, &problems) != 0;
-      l.grid = grid;
-    }
-    s.terrain = l;
-  } else if (kind == "noise") {
-    problems.push_back(
-        "terrain.kind noise is not served inline; build a terrain pack with "
-        "tools/pier-pack and register it with md_add_dimension_pack. The "
-        "layers kind is served again and needs no tool");
-    return {std::nullopt, problems};
   } else {
     problems.push_back(
-        "terrain.kind must be native, layers, template or volume");
+        "terrain.kind must be native or supplied; omit terrain for a plain plugin generator");
     return {std::nullopt, problems};
   }
-
-  bool fatal = std::any_of(problems.begin(), problems.end(), [](auto const &p) {
-    return p.find("empty") != std::string::npos ||
-           p.find("hex") != std::string::npos ||
-           p.find("not an integer") != std::string::npos;
-  });
-  if (fatal)
-    return {std::nullopt, problems};
   for (auto const &c : s.clamp())
     problems.push_back(c);
   return {s, problems};
 }
 
-std::pair<std::optional<DimensionSpec>, std::vector<std::string>>
-DimensionSpec::fromSnbt(std::string const &snbt) {
-  if (snbt.empty())
-    return {std::nullopt, {"the spec is empty"}};
-  auto tag = CompoundTag::fromSnbt(snbt);
-  if (!tag)
-    return {std::nullopt, {"the spec is not valid SNBT"}};
-  return fromNbt(*tag);
-}
 } // namespace pier::dimensions::spec

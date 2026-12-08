@@ -13,6 +13,7 @@ constexpr std::string_view kEnUS[] = {
     "range are not reachable\",",
     "  \"dim.structures.symbol_missing\": \"{} not found; custom {} dimen"
     "sions generate no structures\",",
+    "  \"dim.structures.locate_unavailable\": \"'{}': structure generation is registered, but this server did not expose a completion list for /locate structure\",",
     "  \"dim.structures.none\": \"'{}': the engine functions that fill a "
     "generator's structure feature registry are not in this build, so thi"
     "s dimension generates its terrain without structures. The alternativ"
@@ -23,11 +24,6 @@ constexpr std::string_view kEnUS[] = {
     "why a teleport used to land in place\",",
     "  \"dim.factory.building\": \"the factory for '{}' is building the d"
     "imension for id {}\",",
-    "  \"dim.supplied.by\": \"'{}': terrain supplied by '{}'\",",
-    "  \"dim.supplied.missing\": \"'{}' has no terrain this session: its "
-    "spec says the terrain comes from a mod and no mod registered it. The"
-    " chunks already generated stay where they are; the world is void unt"
-    "il that mod is loaded again\",",
     "  \"lang.loaded\": \"language {} ({}): {} key(s) from {}\",",
     "  \"lang.source.builtin\": \"the lines shipped with this host\",",
     "  \"lang.pick.config\": \"named in config.json\",",
@@ -39,8 +35,6 @@ constexpr std::string_view kEnUS[] = {
     "  \"dim.registered\": \"'{}' built through the factory and registere"
     "d as id {}, registry id {}\",",
     "  \"dim.ready\": \"'{}' ready with id {}\",",
-    "  \"dim.terrain.layers\": \"'{}': layered terrain, {} layer(s){}\",",
-    "  \"dim.terrain.layers.grid\": \", on a grid\",",
     "  \"dim.terrain.end\": \"'{}': end generator\",",
     "  \"host.ready\": \"ready, ABI v{}, api table {} bytes, built {} {}"
     "\",",
@@ -198,19 +192,15 @@ constexpr std::string_view kEnUS[] = {
     "  \"dim.custom_dimension_manager.3\": \"{} was not sent into '{}' (i"
     "d {}): it was registered after they joined, so their client has no d"
     "efinition for it and would not have loaded it\",",
-    "  \"dim.custom_dimension_manager.4\": \"dimension_config: '{}' has i"
-    "d {}, below the first usable custom dimension id {}; the entry keeps"
-    " its data and is reallocated on registration. Anything built in it u"
-    "nder the old id stays in the save and will not appear in the new dim"
-    "ension\",",
-    "  \"dim.custom_dimension_manager.5\": \"dimension_config: id {} is d"
-    "eclared by '{}' and by {}. '{}' loses the number and is reallocated "
-    "on registration; anything it saved under id {} belongs to the other "
-    "dimension now and will not be reachable. Sort this out in dimension_"
-    "config.json before running either of them\",",
-    "  \"dim.custom_dimension_manager.6\": \"dimension_config: the data o"
-    "f '{}' (id {}) could not be read; the id is kept and the data is reg"
-    "enerated at registration\",",
+    "  \"dim.custom_dimension_manager.4\": \"dimension_config: '{}' has id"
+    " {}, below the first usable custom dimension id {}; registration r"
+    "efused until repaired offline\",",
+    "  \"dim.custom_dimension_manager.5\": \"dimension_config: id {} is sh"
+    "ared by '{}' and {}; registration refused for all conflicting entr"
+    "ies until repaired offline\",",
+    "  \"dim.custom_dimension_manager.6\": \"dimension_config: unreadable "
+    "data for '{}' (id {}); the id is reserved and registration refused"
+    " until repaired offline\",",
     "  \"dim.custom_dimension_manager.7\": \"'{}' is not a dimension this"
     " host knows, so there is nothing to retire\",",
     "  \"dim.custom_dimension_manager.8\": \"writing dimension_config.jso"
@@ -219,8 +209,6 @@ constexpr std::string_view kEnUS[] = {
     "  \"dim.custom_dimension_manager.9\": \"'{}' retired: removed from d"
     "imension_config.json and not registered again; its chunks stay in th"
     "e save and the id is not reused\",",
-    "  \"dim.custom_dimension_manager.10\": \"'{}' lost its data, regener"
-    "ating it and keeping id {}\",",
     "  \"dim.custom_dimension_manager.11\": \"the factory for '{}' was ca"
     "lled before its id was fixed and the engine does not know it either;"
     " refusing to build the dimension rather than using a default that wo"
@@ -371,19 +359,10 @@ constexpr std::string_view kEnUS[] = {
     "er runs, so a symbol address resolved wrongly. Actor crossing is now"
     " entirely unconfined; the piston path is unaffected, since it hooks "
     "a different symbol\",",
-    "  \"dim.supplied_generator.1\": \"'{}' did not fill chunk ({}, {}) a"
-    "nd this dimension is generating air. Said once; the mod that owns it"
-    " is '{}'\",",
+    "  \"dim.generator.hook\": \"'{}': required native decoration hook is unavailable\",",
+    "  \"dim.generator.refused\": \"'{}': chunk ({}, {}) was not generated: missing provider, rejected output or invalid block entity\",",
     "  \"dim.supplied_generator.2\": \"chunk ({}, {}) failed the Generati"
     "ng to Generated transition; it will not be sent\",",
-    "  \"dim.template_generator.1\": \"biome '{}' is not in the registry "
-    "any more; using minecraft:plains for this session\",",
-    "  \"dim.template_generator.2\": \"chunk ({}, {}) failed the Generati"
-    "ng to Generated transition; it will not be sent\",",
-    "  \"dim.volume_generator.1\": \"biome '{}' is not in the registry an"
-    "y more; using minecraft:plains for this session\",",
-    "  \"dim.volume_generator.2\": \"chunk ({}, {}) failed the Generating"
-    " to Generated transition; it will not be sent\",",
     "  \"dim.bridge.1\": \"'{}' resolved to id {} from the config mirror "
     "rather than the engine dimension table; the two have drifted apart, "
     "so teleports and block writes may land in the wrong place, check the"
@@ -456,41 +435,19 @@ constexpr std::string_view kEnUS[] = {
     " be read (see the lines above). The dimension was not created; a wro"
     "ng spec persists with the dimension and terrain generated from it ca"
     "nnot be regenerated\",",
-    "  \"dim.slots.4\": \"add_dimension('{}') refused: a {} terrain is re"
-    "gistered through md_add_dimension_pack, which verifies the pack befo"
-    "re the spec is stored\",",
-    "  \"dim.slots.5\": \"add_dimension('{}') refused: the payload has no"
-    " terrain section, which means the terrain comes from the calling mod"
-    "; use md_add_dimension_generated\",",
+    "  \"dim.slots.5\": \"'{}' requires a plugin generation callback; use md_add_dimension_generated\",",
     "  \"dim.slots.6\": \"add_dimension('{}') threw: {}. The spec was: {}"
     "\",",
-    "  \"dim.slots.7\": \"add_dimension_pack('{}', '{}'): {}\",",
-    "  \"dim.slots.8\": \"add_dimension_pack('{}') refused with {}; nothi"
-    "ng was stored\",",
-    "  \"dim.slots.9\": \"add_dimension_pack('{}'): {}\",",
-    "  \"dim.slots.10\": \"add_dimension_pack('{}'): the spec names pack "
-    "'{}' and the call names '{}'; the call wins\",",
-    "  \"dim.slots.11\": \"add_dimension_pack('{}'): parameters or roles "
-    "differ from the stored ones; the stored ones apply\",",
-    "  \"dim.slots.12\": \"add_dimension_pack('{}'): a volume pack takes "
-    "no parameters or roles; the given ones are dropped\",",
-    "  \"dim.slots.13\": \"add_dimension_pack('{}'): the height is taken "
-    "from the pack, [{}, {})\",",
     "  \"dim.slots.14\": \"add_dimension_generated('{}'): {}\",",
-    "  \"dim.slots.15\": \"add_dimension_generated('{}') refused: the spe"
-    "c carries a terrain section, and this slot does not read one. Accept"
-    "ing a field that is ignored is how a spec comes to describe a world "
-    "nobody generates\",",
+    "  \"dim.slots.15\": \"'{}' requires supplied terrain or native terrain with post_process enabled\",",
     "  \"dim.slots.16\": \"add_dimension_generated('{}'): {}\",",
-    "  \"dim.slots.17\": \"add_dimension_generated('{}') threw: {}. The s"
-    "pec was: {}\",",
+    "  \"dim.slots.17\": \"add_dimension_generated('{}') threw: {}\",",
     "  \"dim.spec_dimension.1\": \"StructureFeatureRegistry::addStructure"
     "Feature<EndCityFeature> not found; custom end dimensions generate no"
     " end cities\",",
     "  \"dim.spec_dimension.2\": \"'{}': {}\",",
-    "  \"dim.spec_dimension.3\": \"'{}': the stored spec could not be rea"
-    "d, generating a void. The terrain differs from what was chosen at cr"
-    "eation; fix dimension_config.json and restart\",",
+    "  \"dim.spec_dimension.3\": \"'{}': cannot generate with the stored r"
+    "ecipe; repair dimension_config.json offline and restart\",",
     "  \"dim.spec_dimension.4\": \"'{}': the {} generator needs its own b"
     "iome and neither the level's override nor the vanilla name is in the"
     " biome registry; generating a void instead, because that generator k"
@@ -501,18 +458,6 @@ constexpr std::string_view kEnUS[] = {
     "_config.json, or drop it, for the terrain the template chose\",",
     "  \"dim.spec_dimension.6\": \"'{}' has a native generator {} with no"
     " branch; this is a bug\",",
-    "  \"dim.spec_dimension.7\": \"'{}' has no terrain this session: its "
-    "spec says the terrain comes from a mod and no mod registered it. The"
-    " chunks already generated stay where they are; the world is void unt"
-    "il that mod is loaded again\",",
-    "  \"dim.spec_dimension.8\": \"'{}': {}\",",
-    "  \"dim.spec_dimension.9\": \"'{}': the layered terrain could not be"
-    " built; generating a void for this session\",",
-    "  \"dim.spec_dimension.10\": \"'{}': the stored terrain is of a kind"
-    " this generator does not build; generating a void\",",
-    "  \"dim.spec_dimension.11\": \"'{}': pack '{}': {}\",",
-    "  \"dim.spec_dimension.12\": \"'{}': the terrain pack cannot be moun"
-    "ted (status {}); generating a void for this session\",",
     "  \"hooks.hook_events.1\": \"a mod callback for a synthetic event th"
     "rew and was contained; this warning prints once, the exception above"
     " prints every time\",",

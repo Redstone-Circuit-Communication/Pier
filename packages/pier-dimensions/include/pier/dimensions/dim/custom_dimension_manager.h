@@ -7,15 +7,15 @@
  * the bundle a factory closure receives: arguments holds the derived-dimension
  * constructor parameters from the engine, valid only while the closure runs;
  * data holds this package's payload, the seed and layout; dimId is the id
- * already decided, which the closure must not guess at again. addDimension is a
- * template and a caller writes addDimension<SpecDimension>(name, spec_snbt).
- * The dimension type is fixed at compile time and both the factory closure and
- * generateNewData follow from it, as a template parameter rather than a runtime
- * enum so that adding a dimension kind needs no change here. This package is an
+ * already decided. addDimension takes the validated compound by value, so a
+ * large mod-owned template need not be parsed again. The template parameter
+ * supplies the concrete dimension factory. This package is an
  * object package compiled into the host and exports no symbol, so there is no
  * export macro. No id-by-name function forwarding to
  * VanillaDimensions::fromString may be added either: that route reads back
  * garbage for a custom dimension, for the reason rt/Bridge.cpp gives. */
+
+#include "pier/dimensions/gen/native_structures.h"
 
 #include <concepts>
 #include <functional>
@@ -36,6 +36,7 @@ struct DimensionFactoryInfo {
   DerivedDimensionArguments &arguments;
   CompoundTag const &data;
   DimensionType dimId;
+  NativeStructures const &structures;
 };
 
 class CustomDimensionManager {
@@ -71,15 +72,15 @@ public:
    * (contract §5.2). On the ABI side `PIER_API_GUARD_END_VAL(-1)` turns the
    * exception into -1.
    */
-  template <std::derived_from<Dimension> D, class... Args>
-  DimensionType addDimension(std::string const &dimName, Args &&...args) {
+  template <std::derived_from<Dimension> D>
+  DimensionType addDimension(std::string const &dimName, CompoundTag recipe) {
     return addDimension(
         dimName,
         [dimName](
             DimensionFactoryInfo const &info) -> std::shared_ptr<Dimension> {
           return std::make_shared<D>(dimName, info);
         },
-        [&] { return D::generateNewData(std::forward<Args>(args)...); });
+        std::move(recipe));
   }
 
   /**
@@ -101,6 +102,6 @@ public:
 protected:
   DimensionType addDimension(std::string const &dimName,
                              std::function<DimensionFactoryT> factory,
-                             std::function<CompoundTag()> const &newData);
+                             CompoundTag requested);
 };
 } // namespace pier::dimensions

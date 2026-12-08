@@ -38,9 +38,6 @@ constexpr char const *kSeed = R"({
     "disabled": [],
     "decision_ttl_ms": 250
   },
-  "dimensions": {
-    "max_pack_size_mb": 512
-  },
   "watchdog": {
     "enabled": true,
     "warn_ms": 2000,
@@ -176,16 +173,6 @@ Config read(nlohmann::json const &root, std::vector<ConfigProblem> &out) {
   c.disabledEvents = list(root, "hooks.disabled", out);
   c.decisionTtlMs =
       number(root, "hooks.decision_ttl_ms", d.decisionTtlMs, 0, 5000, out);
-  constexpr std::uint64_t kBytesPerMiB = 1024ull * 1024;
-  auto const maxSizeMb = std::min<std::uint64_t>(
-      (std::numeric_limits<std::size_t>::max() - 1) / kBytesPerMiB,
-      static_cast<std::uint64_t>(std::numeric_limits<std::int64_t>::max()));
-  auto const maxSizeMbSetting = number(
-      root, "dimensions.max_pack_size_mb",
-      static_cast<std::int64_t>(d.maxPackSizeBytes / kBytesPerMiB), 1,
-      static_cast<std::int64_t>(maxSizeMb), out);
-  c.maxPackSizeBytes =
-      static_cast<std::uint64_t>(maxSizeMbSetting) * kBytesPerMiB;
   // A limit of an hour is already no limit in practice; the ceiling only keeps
   // a typo with extra digits from overflowing the millisecond count.
   c.watchdogEnabled = flag(root, "watchdog.enabled", d.watchdogEnabled, out);

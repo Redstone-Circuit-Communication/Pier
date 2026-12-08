@@ -1,14 +1,4 @@
-/**
- * pier-dimensions/rt/Slots.cpp: fills this package's capability into the ABI
- * table.
- *
- * ABI adaptation only. Two entries create dimensions: md_add_dimension for a
- * native terrain and md_add_dimension_pack for a terrain pack, which checks
- * three sources against each other, the spec's terrain kind, the config's type
- * and the binary's magic, before anything is stored. md_pack_inspect answers
- * what a pack asks for without registering anything. Every function runs on the
- * server thread.
- */
+/** Native dimension registration and plugin-supplied generation. */
 #include <atomic>
 #include <cstdint>
 #include <map>
@@ -33,11 +23,9 @@
 #include "pier/dimensions/dim/dimension_rules.h"
 #include "pier/dimensions/gen/cell_confine.h"
 #include "pier/dimensions/gen/supplied_generator.h"
-#include "pier/dimensions/pack/pack_inspect.h"
-#include "pier/dimensions/pack/pack_locate.h"
-#include "pier/dimensions/pack/template_pack.h"
 #include "pier/dimensions/spec/dimension_spec.h"
 #include "pier/dimensions/spec/spec_dimension.h"
+#include "pier/dimensions/spawn/native_spawning.h"
 
 #include "pier/host/spi.h"
 #include "pier/support/guard.h"
@@ -50,11 +38,46 @@ namespace pier::dimensions::rt {
 int idByName(std::string const &name);
 
 namespace {
+
+bool api_spawn_set_native_profile(PierModHandle mod, std::int32_t dim,
+                                  PierStr profileSnbt) {
+  PIER_API_GUARD_BEGIN
+  if (!profileSnbt.ptr && profileSnbt.len != 0)
+    return false;
+  return setNativeSpawnProfile(mod, dim, profileSnbt.len ? sv(profileSnbt) : std::string_view{});
+  PIER_API_GUARD_END_VAL(false)
+}
 using pier::hostLogger;
 using pier::ps;
 using pier::toString;
 using spec::DimensionSpec;
-namespace pk = pier::dimensions::pack;
+
+// Both registration paths keep the parsed tag for the factory. Parsing a
+// structure's entire template palette twice would cost memory at enable time.
+struct ParsedRecipe {
+  CompoundTag tag;
+  DimensionSpec spec;
+};
+std::optional<ParsedRecipe> parseRecipe(std::string const &name, PierStr input,
+                                        std::string_view message) {
+  if (!input.ptr || !input.len) {
+    hostLogger().warn("[dim] {}",
+                      pier::trf(message, name, "the spec is empty"));
+    return std::nullopt;
+  }
+  auto tag = CompoundTag::fromSnbt(sv(input));
+  if (!tag) {
+    hostLogger().warn("[dim] {}",
+                      pier::trf(message, name, "the spec is not valid SNBT"));
+    return std::nullopt;
+  }
+  auto [spec, problems] = DimensionSpec::fromNbt(*tag);
+  for (auto const &p : problems)
+    hostLogger().warn("[dim] {}", pier::trf(message, name, p));
+  if (!spec)
+    return std::nullopt;
+  return ParsedRecipe{std::move(*tag), std::move(*spec)};
+}
 
 bool biomeExists(std::string const &dimName, std::string const &biome) {
   // Before the level exists there is no biome registry to ask, and a dimension
@@ -80,40 +103,20 @@ bool biomeExists(std::string const &dimName, std::string const &biome) {
 int32_t api_md_add_dimension(PierStr name, PierStr specSnbt) {
   PIER_API_GUARD_BEGIN
   std::string const dimName = toString(name);
-  std::string const raw = toString(specSnbt);
-  auto [s, problems] = DimensionSpec::fromSnbt(raw);
-  for (auto const &p : problems)
-    hostLogger().warn("[dim] {}", pier::trf("dim.slots.2", dimName, p));
-  if (!s) {
+  auto recipe = parseRecipe(dimName, specSnbt, "dim.slots.2");
+  if (!recipe) {
     hostLogger().error("[dim] {}", pier::trf("dim.slots.3", dimName));
     return -1;
   }
-  if (s->isPack()) {
-    hostLogger().error("[dim] {}",
-                       pier::trf("dim.slots.4", dimName,
-                                 std::get<spec::Pack>(s->terrain).kind));
-    return -1;
-  }
-  if (s->isSupplied()) {
+  if (recipe->spec.isSupplied() || std::get<spec::Native>(recipe->spec.terrain).postProcess) {
     // A payload with no terrain section belongs to the other slot. Taking
     // it here would register a dimension nothing fills, and the world
     // would come up void with the registration having reported success.
     hostLogger().error("[dim] {}", pier::trf("dim.slots.5", dimName));
     return -1;
   }
-  // get_if and not get: the terrain has three alternatives and this slot
-  // serves two of them, so a get here throws for the third rather than
-  // falling through. A layers terrain reached this line and the throw came
-  // out of the registration as a refusal with no reason attached.
-  if (auto const *n = std::get_if<spec::Native>(&s->terrain)) {
+  if (auto const *n = std::get_if<spec::Native>(&recipe->spec.terrain)) {
     if (n->generator == GeneratorType::Void && !biomeExists(dimName, n->biome))
-      return -1;
-  } else if (auto const *l = std::get_if<spec::Layers>(&s->terrain)) {
-    // Checked here for the same reason the pack path checks it before
-    // storing: TemplateGenerator treats a biome it cannot find as the
-    // registry having changed under it, and says so, which is the wrong
-    // thing to tell someone who simply mistyped it in a recipe.
-    if (!biomeExists(dimName, l->biome))
       return -1;
   }
   // Named here rather than left to the outer guard. That one catches every
@@ -122,224 +125,14 @@ int32_t api_md_add_dimension(PierStr name, PierStr specSnbt) {
   // dimension nor the recipe that produced it.
   try {
     auto id = CustomDimensionManager::getInstance().addDimension<SpecDimension>(
-        dimName, raw);
+        dimName, std::move(recipe->tag));
     return id.mValue;
   } catch (std::exception const &e) {
     hostLogger().error("[dim] {}",
-                       pier::trf("dim.slots.6", dimName, e.what(), raw));
+                       pier::trf("dim.slots.6", dimName, e.what(), sv(specSnbt)));
     return -1;
   }
   PIER_API_GUARD_END_VAL(-1)
-}
-
-int32_t code(pk::PackStatus s) { return static_cast<int32_t>(s); }
-
-int32_t code(pk::MountFailure f) {
-  switch (f) {
-  case pk::MountFailure::Params:
-    return code(pk::PackStatus::Params);
-  case pk::MountFailure::Constraint:
-    return code(pk::PackStatus::Constraint);
-  case pk::MountFailure::Height:
-    return code(pk::PackStatus::Height);
-  default:
-    return code(pk::PackStatus::Host);
-  }
-}
-
-std::string normalizedPath(std::string p) {
-  for (auto &c : p)
-    if (c == '\\')
-      c = '/';
-  return p;
-}
-
-/** The stored spec of a name, when the host already knows it. */
-std::optional<DimensionSpec> storedSpecOf(std::string const &dimName,
-                                          std::vector<std::string> &problems) {
-  auto const &list = CustomDimensionConfig::getConfig().dimensionList;
-  auto it = list.find(dimName);
-  if (it == list.end())
-    return std::nullopt;
-  auto [s, p] = DimensionSpec::fromSnbt(it->second.sNbt);
-  for (auto &line : p)
-    problems.push_back("stored spec: " + line);
-  return s;
-}
-
-int32_t api_md_add_dimension_pack(PierStr name, PierStr configPath,
-                                  PierStr specSnbt) {
-  PIER_API_GUARD_BEGIN
-  std::string const dimName = toString(name);
-  std::string const configRel = normalizedPath(toString(configPath));
-  std::vector<std::string> problems;
-  auto fail = [&](int32_t rc) {
-    for (auto const &p : problems)
-      hostLogger().error("[dim] {}",
-                         pier::trf("dim.slots.7", dimName, configRel, p));
-    hostLogger().error("[dim] {}", pier::trf("dim.slots.8", dimName, rc));
-    return rc;
-  };
-  auto [s, specProblems] = DimensionSpec::fromSnbt(toString(specSnbt));
-  for (auto const &p : specProblems)
-    hostLogger().warn("[dim] {}", pier::trf("dim.slots.9", dimName, p));
-  if (!s) {
-    problems.push_back("the spec could not be read");
-    return fail(code(pk::PackStatus::Spec));
-  }
-  if (!s->isPack()) {
-    problems.push_back(
-        "the spec's terrain is native; md_add_dimension serves that");
-    return fail(code(pk::PackStatus::Spec));
-  }
-  auto given = std::get<spec::Pack>(s->terrain);
-  if (given.path != configRel && !given.path.empty())
-    hostLogger().warn(
-        "[dim] {}", pier::trf("dim.slots.10", dimName, given.path, configRel));
-
-  pk::PackStatus status = pk::PackStatus::Ok;
-  auto loc = pk::locatePack(configRel, "", status, problems);
-  if (!loc)
-    return fail(code(status));
-  if (loc->kind != given.kind) {
-    problems.push_back("the spec says " + given.kind +
-                       " but the pack config says " + loc->kind);
-    return fail(code(pk::PackStatus::KindMismatch));
-  }
-  // A name the host already knows is served from its stored spec; the pack
-  // on disk has to be the one it was created with, and the caller's
-  // parameters are the stored ones or they are ignored with a line.
-  auto stored = storedSpecOf(dimName, problems);
-  spec::Pack effective = given;
-  if (stored) {
-    if (!stored->isPack()) {
-      problems.push_back(
-          "the name already exists with a native terrain; retire it first");
-      return fail(code(pk::PackStatus::StoredMismatch));
-    }
-    effective = std::get<spec::Pack>(stored->terrain);
-    if (effective.sha256 != loc->sha256) {
-      problems.push_back(
-          "this world was created from a binary with hash " + effective.sha256 +
-          " and the pack config now names " + loc->sha256 +
-          "; terrain from a different binary cannot continue this world");
-      return fail(code(pk::PackStatus::StoredMismatch));
-    }
-    if (given.params != effective.params || given.roles != effective.roles)
-      hostLogger().warn("[dim] {}", pier::trf("dim.slots.11", dimName));
-    s->minY = stored->minY;
-    s->maxY = stored->maxY;
-  }
-  effective.kind = loc->kind;
-  effective.path = configRel;
-  effective.sha256 = loc->sha256;
-
-  std::optional<pk::MountedTemplate> mounted;
-  if (loc->kind == "template") {
-    auto tpl = pk::PackCache::instance().templateAt(configRel, loc->sha256, "",
-                                                    status, problems);
-    if (!tpl)
-      return fail(code(status));
-    if (!biomeExists(dimName, tpl->biome))
-      return fail(code(pk::PackStatus::Host));
-    pk::MountFailure why = pk::MountFailure::None;
-    mounted = pk::mountTemplate(*tpl, effective.params, effective.roles,
-                                s->minY, s->maxY, problems, &why);
-    if (!mounted)
-      return fail(code(why));
-    // Every bound value is stored, derived ones excluded, so the persisted
-    // spec does not depend on the pack's defaults staying what they are.
-    effective.params.clear();
-    for (std::size_t i = 0; i < tpl->params.size(); ++i)
-      if (tpl->params[i].kind != pk::ParamKind::Derived)
-        effective.params[tpl->params[i].name] = mounted->values[i];
-  } else {
-    auto vol = pk::PackCache::instance().volumeAt(configRel, loc->sha256, "",
-                                                  status, problems);
-    if (!vol)
-      return fail(code(status));
-    // Every missing name in one pass, not the first. A pack carries a
-    // handful, and refusing on the first turns fixing them into one
-    // rebuild and one restart each.
-    bool allPresent = true;
-    for (auto const &b : vol->biomeNames)
-      allPresent &= biomeExists(dimName, b);
-    if (!allPresent)
-      return fail(code(pk::PackStatus::Host));
-    if (!effective.params.empty() || !effective.roles.empty())
-      hostLogger().warn("[dim] {}", pier::trf("dim.slots.12", dimName));
-    effective.params.clear();
-    effective.roles.clear();
-    // A volume pack fixes its height; the spec's is replaced, not clamped
-    // against, since the pack was built for exactly this range.
-    if (!stored && (s->minY != vol->minY() || s->maxY != vol->maxY()))
-      hostLogger().warn("[dim] {}", pier::trf("dim.slots.13", dimName,
-                                              vol->minY(), vol->maxY()));
-    s->minY = vol->minY();
-    s->maxY = vol->maxY();
-  }
-
-  auto tag = CompoundTag::fromSnbt(toString(specSnbt));
-  if (!tag) {
-    problems.push_back("the spec that parsed a moment ago does not parse now");
-    return fail(code(pk::PackStatus::Spec));
-  }
-  tag->remove("terrain");
-  tag->putCompound("terrain", spec::packTerrainTag(effective));
-  CompoundTag height;
-  height.putInt("min", s->minY);
-  height.putInt("max", s->maxY);
-  tag->remove("height");
-  tag->putCompound("height", std::move(height));
-  auto id = CustomDimensionManager::getInstance().addDimension<SpecDimension>(
-      dimName, tag->toSnbt(SnbtFormat::Minimize));
-  if (id.mValue < 0) {
-    problems.push_back(
-        "the dimension manager refused the registration (see the lines above)");
-    return fail(code(pk::PackStatus::Host));
-  }
-  // The confinement grid is the pack's own geometry, registered from the
-  // same mount that produced the terrain, which is what keeps the two from
-  // ever disagreeing about where a cell ends.
-  if (mounted && mounted->confine)
-    setCellGrid(id.mValue, mounted->confine->first, mounted->confine->second);
-  return id.mValue;
-  PIER_API_GUARD_END_VAL(PIER_PACK_HOST)
-}
-
-int32_t api_md_pack_inspect(PierStr configPath, void *ctx, PierStrSink sink) {
-  PIER_API_GUARD_BEGIN
-  std::string const configRel = normalizedPath(toString(configPath));
-  std::vector<std::string> problems;
-  pk::PackStatus status = pk::PackStatus::Ok;
-  auto emit = [&](std::string const &json) {
-    if (sink)
-      sink(ctx, ps(json));
-  };
-  auto loc = pk::locatePack(configRel, "", status, problems);
-  if (!loc) {
-    emit(pk::refusalJson(status, problems));
-    return code(status);
-  }
-  if (loc->kind == "template") {
-    auto tpl = pk::PackCache::instance().templateAt(configRel, loc->sha256, "",
-                                                    status, problems);
-    if (!tpl) {
-      emit(pk::refusalJson(status, problems));
-      return code(status);
-    }
-    emit(pk::templateJson(*tpl, configRel));
-    return 0;
-  }
-  auto vol = pk::PackCache::instance().volumeAt(configRel, loc->sha256, "",
-                                                status, problems);
-  if (!vol) {
-    emit(pk::refusalJson(status, problems));
-    return code(status);
-  }
-  emit(pk::volumeJson(*vol, configRel));
-  return 0;
-  PIER_API_GUARD_END_VAL(PIER_PACK_HOST)
 }
 
 bool api_md_retire_dimension(PierStr name) {
@@ -349,6 +142,7 @@ bool api_md_retire_dimension(PierStr name) {
       CustomDimensionManager::getInstance().retireDimension(dimName);
   if (!id)
     return false;
+  forgetSuppliedTerrain(dimName);
   // The cell grid goes with it. Leaving it behind keeps confining actors in
   // a dimension the host no longer registers.
   if (*id >= 0)
@@ -425,44 +219,49 @@ void api_md_list_dimensions(void *ctx, PierStrSink sink) {
   PIER_API_GUARD_END_VOID
 }
 
-std::int32_t api_md_add_dimension_generated(PierStr name, PierStr specSnbt,
+std::int32_t api_md_add_dimension_generated(PierModHandle mod, PierStr name,
+                                            PierStr specSnbt,
                                             PierStr materialPalette,
                                             PierStr biomePalette,
-                                            PierGenerateChunkFn fn,
-                                            void *user) {
+                                            PierGenerateChunkFn fn, void *user,
+                                            PierTaskCb release) {
   PIER_API_GUARD_BEGIN
   auto const dimName = toString(name);
-  std::string const raw = toString(specSnbt);
-  auto [s, problems] = DimensionSpec::fromSnbt(raw);
-  for (auto const &p : problems)
-    hostLogger().warn("[dim] {}", pier::trf("dim.slots.14", dimName, p));
-  if (!s)
+  auto recipe = parseRecipe(dimName, specSnbt, "dim.slots.14");
+  if (!recipe)
     return -1;
-  if (!s->isSupplied()) {
+  if (!recipe->spec.isSupplied() &&
+      !std::get<spec::Native>(recipe->spec.terrain).postProcess) {
     hostLogger().error("[dim] {}", pier::trf("dim.slots.15", dimName));
     return -1;
   }
+  if (auto *n = std::get_if<spec::Native>(&recipe->spec.terrain);
+      n && !enableOverlayHook(n->generator)) {
+    hostLogger().error("[dim] {}", pier::trf("dim.generator.hook", dimName));
+    return -1;
+  }
+  auto *owner = asMod(mod);
+  if (!owner || owner->unloading.load() ||
+      terrainOwnedByAnother(dimName, owner))
+    return -1;
   std::vector<std::string> palette;
   auto terrain = resolveSuppliedTerrain(dimName, toString(materialPalette),
                                         toString(biomePalette), fn, user,
-                                        dimName, palette);
+                                        *owner, release, palette);
   for (auto const &p : palette)
     hostLogger().error("[dim] {}", pier::trf("dim.slots.16", dimName, p));
   if (!terrain)
     return -1;
 
-  // Remembered before the registration and dropped if it fails: a
-  // generator built between the two would find nothing and the world
-  // would come up void with no line saying why.
-  rememberSuppliedTerrain(dimName, terrain);
   try {
     auto id = CustomDimensionManager::getInstance().addDimension<SpecDimension>(
-        dimName, raw);
+        dimName, std::move(recipe->tag));
+    terrain->dimension = id.mValue;
+    rememberSuppliedTerrain(dimName, std::move(terrain));
     return id.mValue;
   } catch (std::exception const &e) {
-    forgetSuppliedTerrain(dimName);
     hostLogger().error("[dim] {}",
-                       pier::trf("dim.slots.17", dimName, e.what(), raw));
+                       pier::trf("dim.slots.17", dimName, e.what()));
     return -1;
   }
   PIER_API_GUARD_END_VAL(-1)
@@ -491,11 +290,11 @@ bool api_md_set_dimension_cells(std::int32_t dimId, std::int32_t cell,
 }
 
 void fill(PierApi &api) {
+  api.spawn_set_native_profile = &api_spawn_set_native_profile;
+
   api.md_add_dimension_generated = &api_md_add_dimension_generated;
   api.md_set_dimension_cells = &api_md_set_dimension_cells;
   api.md_add_dimension = &api_md_add_dimension;
-  api.md_add_dimension_pack = &api_md_add_dimension_pack;
-  api.md_pack_inspect = &api_md_pack_inspect;
   api.md_retire_dimension = &api_md_retire_dimension;
   api.md_get_dimension_id = &api_md_get_dimension_id;
   api.md_set_dimension_rule = &api_md_set_dimension_rule;

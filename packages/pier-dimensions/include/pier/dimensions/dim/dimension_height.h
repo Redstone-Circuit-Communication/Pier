@@ -34,16 +34,9 @@ namespace pier::dimensions {
 inline constexpr int kWorldMinY = -64;
 inline constexpr int kWorldMaxY = 320;
 
-/** The y of the bedrock layer: the vanilla bottom, which is now also the
- * dimension bottom. Kept apart from kWorldMinY so a spec that lowers the bottom
- * keeps its bedrock where the terrain expects it. */
-inline constexpr int kBedrockY = -64;
-
 static_assert(kWorldMinY % 16 == 0,
               "the dimension bottom must align to a subchunk boundary");
 static_assert(kWorldMaxY % 16 == 0,
               "the dimension top must align to a subchunk boundary");
 static_assert(kWorldMinY < kWorldMaxY, "the dimension height range is empty");
-static_assert(kWorldMinY <= kBedrockY && kBedrockY < kWorldMaxY,
-              "the bedrock layer must lie inside the dimension range");
 } // namespace pier::dimensions

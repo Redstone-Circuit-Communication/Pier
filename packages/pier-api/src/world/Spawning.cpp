@@ -52,7 +52,8 @@ bool api_spawn_density(int32_t dim, int32_t cx, int32_t cz, void *ctx,
 }
 
 std::optional<SpawnConditions> conditionsAt(BlockSource &region, BlockPos pos) {
-  auto const &height = region.getDimension().mHeightRange.get();
+  auto const &dimension = region.getDimension();
+  auto const &height = dimension.mHeightRange.get();
   if (pos.y < height.mMin || pos.y >= height.mMax)
     return {};
   BlockPos scan{pos.x, height.mMax, pos.z};
@@ -68,18 +69,27 @@ std::optional<SpawnConditions> conditionsAt(BlockSource &region, BlockPos pos) {
       auto in = [&](Material type) {
         return a == type && (surface || b == type);
       };
+      // Natural herds sample raw light at the feet, not the rendering brightness ramp.
+      int light = region._getRawBrightness({pos.x, pos.y + 1, pos.z}, dimension.mSkyDarken, true).mValue;
       return SpawnConditions{surface,
                              in(Material::Water),
                              in(Material::Bubble),
                              in(Material::Lava),
                              !surface,
                              0,
-                             static_cast<int>(region.getBrightness(pos)),
+                             light,
                              pos};
     }
     surface = false;
   }
   return {};
+}
+
+// Cluster selection uses the feet for land and the supplied floor for water or lava.
+SpawnConditions choiceConditions(SpawnConditions conditions, BlockPos const &floor) {
+  if (!conditions.isInWater && !conditions.isInLava)
+    conditions.pos = floor + BlockPos{0, 1, 0};
+  return conditions;
 }
 
 bool api_spawn_conditions(int32_t dim, int32_t x, int32_t y, int32_t z,
@@ -93,10 +103,12 @@ bool api_spawn_conditions(int32_t dim, int32_t x, int32_t y, int32_t z,
   if (!conditions)
     return emit(nullptr, ctx, sink);
   Json candidates = Json::array();
-  auto const &biome = region->getBiome(pos);
+  auto const selection = choiceConditions(*conditions, pos);
+  auto const &biome = region->getBiome(selection.pos);
   for (auto const &entry : biome.mMobs.get()) {
-    if (!entry ||
-        !entry->mSpawnRules->canSpawnInConditions(*conditions, *region))
+    if (!entry || entry->mRandomWeight <= 0 ||
+        !entry->mSpawnRules->canSpawnInConditions(selection, *region) ||
+        (selection.pos.get() != pos && !entry->mSpawnRules->canSpawnInConditions(*conditions, *region)))
       continue;
     auto const &rules = entry->mSpawnRules.get();
     candidates.push_back(
@@ -139,10 +151,7 @@ bool api_spawn_cluster(int32_t dim, int32_t x, int32_t y, int32_t z,
       static_cast<BedrockSpawner &>(region->getLevel().getSpawner());
   spawner._updateBaseTypeCount(*region, ChunkPos(floor));
   BlockPos above = floor + BlockPos{0, 1, 0};
-  conditions->rawBrightness = static_cast<int>(region->getBrightness(above));
-  auto groundTest = *conditions;
-  if (!groundTest.isInWater && !groundTest.isInLava)
-    groundTest.pos = above;
+  auto groundTest = choiceConditions(*conditions, floor);
   auto *choice =
       region->getBlock(floor).getBlockType().getMobToSpawn(groundTest, *region);
   Json spawned = Json::array();

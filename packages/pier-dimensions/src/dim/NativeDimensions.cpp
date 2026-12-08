@@ -67,14 +67,13 @@ std::pair<int, int> advertisedRange(int minY, int maxY) {
   return *override_;
 }
 
-/** Makes the engine definition match the constructed dimension.
- * Native registration accepts only a name and id, so its default height and
- * generator may differ from the stored spec. The engine reads both layouts;
- * disagreement can crash a chunk worker. Read the registered id back through
- * the engine iterator before writing the definition fields.
+/** Aligns the engine definition with the stored dimension spec.
+ * The engine reads both layouts. A conflicting height or generator can crash
+ * a chunk worker. The registered id is verified before updating the fields.
  */
-bool alignDefinitionShape(DimensionManager *mgr, std::string const &name,
-                          int id, int minY, int maxY, GeneratorType gen) {
+bool alignDefinition(DimensionManager *mgr, std::string const &name,
+                     int id, int minY, int maxY, GeneratorType gen,
+                     std::string const &defaultBiome) {
   using Definition = ::DimensionDefinitionGroup::DimensionDefinition;
   auto &group = mgr->mDimensionDefinitionGroup.get();
 
@@ -114,6 +113,7 @@ bool alignDefinitionShape(DimensionManager *mgr, std::string const &name,
   entry->mMinY = minY;
   entry->mHeightRange = maxY - minY;
   entry->mGeneratorType = gen;
+  entry->mDefaultBiome = defaultBiome;
 
   bool agrees = false;
   group.forEachDimensionDefinition(
@@ -121,7 +121,7 @@ bool alignDefinitionShape(DimensionManager *mgr, std::string const &name,
         if (n != name)
           return;
         agrees = d.mMinY == minY && d.mMinY + d.mHeightRange == maxY &&
-                 d.mGeneratorType == gen;
+                 d.mGeneratorType == gen && d.mDefaultBiome.get() == defaultBiome;
       });
   if (!agrees) {
     hostLogger().error("[dim] {}",
@@ -522,7 +522,8 @@ bool isActive(int dimId) {
  *  name the engine already knows: that case returns before registering. */
 std::optional<int>
 registerCustomDimension(std::string const &rawName, int minY, int maxY,
-                        GeneratorType gen, std::unordered_set<int> const &taken,
+                        GeneratorType gen, std::string const &defaultBiome,
+                        std::unordered_set<int> const &taken,
                         std::function<void()> const &bindFactory,
                         int preferred) {
   auto const name = engineNameOf(rawName);
@@ -545,6 +546,10 @@ registerCustomDimension(std::string const &rawName, int minY, int maxY,
   // the engine's number and register nothing: re-registering a live name is how
   // a second id gets handed to a dimension players have already built in.
   if (auto const existing = engineDimensionId(rawName)) {
+    auto const advertised = advertisedRange(minY, maxY);
+    if (!alignDefinition(mgr, name, *existing, advertised.first,
+                         advertised.second, gen, defaultBiome))
+      return std::nullopt;
     // The engine may have bound a factory of its own for the name by now;
     // the caller's closure has to be the one create() finds.
     bindFactory();
@@ -595,7 +600,7 @@ registerCustomDimension(std::string const &rawName, int minY, int maxY,
         .mGeneratorType = gen,
         .mDimensionType = ::DimensionType{suggested},
         .mPackId = ::mce::UUID{},
-        .mDefaultBiome = std::string{},
+        .mDefaultBiome = defaultBiome,
     };
 
     // The third argument, from 26.40, is the resource pack the definition
@@ -621,8 +626,8 @@ registerCustomDimension(std::string const &rawName, int minY, int maxY,
     // A shape that cannot be aligned is refused here: the line it logs says
     // entering the dimension is not safe, and registering it anyway would let
     // a player in.
-    if (!alignDefinitionShape(mgr, name, suggested, advertised.first,
-                              advertised.second, gen)) {
+    if (!alignDefinition(mgr, name, suggested, advertised.first,
+                         advertised.second, gen, defaultBiome)) {
       return std::nullopt;
     }
   } catch (std::exception const &e) {

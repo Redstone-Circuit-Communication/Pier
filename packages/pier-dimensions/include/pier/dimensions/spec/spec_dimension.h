@@ -11,34 +11,23 @@
 #include <memory>
 #include <string>
 
-#include "mc/deps/nbt/CompoundTag.h"
 #include "mc/world/level/dimension/Dimension.h"
 
-#include "pier/dimensions/pack/template_pack.h"
 #include "pier/dimensions/spec/dimension_spec.h"
+#include "pier/dimensions/gen/native_structures.h"
 
 namespace pier::dimensions {
 struct DimensionFactoryInfo;
 
 class SpecDimension final : public Dimension {
   spec::DimensionSpec mSpec;
-  /** The pack assembled from a layers spec. MountedTemplate points into it, so
-   * it has to outlive the generator, and the generator lives as long as this.
-   */
-  std::shared_ptr<pack::TemplatePack const> mLayersPack;
+  NativeStructures mStructures;
   /** The range the Dimension was built with. Not mSpec's, which an engine
    * generator overrides: see spec::dimensionHeightOf. */
   DimensionHeightRange mHeight;
 
 public:
   SpecDimension(std::string const &name, DimensionFactoryInfo const &info);
-
-  /** The payload stored at first registration. The tag parsed from the caller's
-   * SNBT, not the caller's bytes: CustomDimensionManager serializes it back out
-   * with SnbtFormat::Minimize before writing dimension_config.json, so a byte
-   * comparison against the caller's own record does not hold and only
-   * structural equality does. */
-  static CompoundTag generateNewData(std::string const &verbatimSnbt);
 
   [[nodiscard]] spec::DimensionSpec const &spec() const { return mSpec; }
 

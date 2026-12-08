@@ -65,10 +65,6 @@ struct Config {
    * read from. */
   std::int64_t decisionTtlMs = 250;
 
-  /** Maximum binary size accepted for one dimension pack, in bytes. The config
-   *  file expresses this in MiB; 512 MiB keeps the reader's memory use bounded
-   * before it validates the pack's contents. */
-  std::uint64_t maxPackSizeBytes = 512ull * 1024 * 1024;
 
   /** The watchdog over threads held inside a pier mod. On by default; off makes
    *  every dispatch skip it entirely. */
