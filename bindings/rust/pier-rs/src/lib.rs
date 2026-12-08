@@ -39,7 +39,7 @@ pub use game::world::{BlockCell, Box3D, IndexedScan, PaletteEntry, Scan, World};
 pub use integrations::kvdb::KvDb;
 pub use integrations::service::CallError;
 #[cfg(feature = "macros")]
-pub use plugin::command::{Command, CommandEnum, CommandValue};
+pub use plugin::command::{Command, CommandEnum, CommandValue, SoftEnum};
 pub use plugin::command::{CommandOrigin, CommandPermission, Invocation, ParamType, SoftEnumOp};
 pub use plugin::event::{
     Event, EventPriority, EventRef, Listener, PlayerIdentity, Priority, Wiring,
@@ -66,10 +66,10 @@ pub mod prelude {
     //! One `use levilamina::prelude::*;` brings in what writing a mod needs most.
     pub use crate::integrations::service;
     #[cfg(feature = "macros")]
-    pub use crate::plugin::command::{Command, CommandEnum, CommandValue};
+    pub use crate::plugin::command::{Command, CommandEnum, CommandValue, SoftEnum};
     pub use crate::plugin::event::names;
     pub use crate::{
-        register_mod, Block, ConnectionState, Container, Direction, Directions, Entity, Error,
+        nbt, register_mod, Block, ConnectionState, Container, Direction, Directions, Entity, Error,
         Event, EventRef, GameMode, GamingStatus, Host, ItemStack, LeviMod, Listener, LogLevel,
         Logger, ModContext, NbtValue, Packet, PacketHook, Packets, Player, PlayerIdentity,
         PlayerSel, Priority, Result, Server, TaskId, Verdict, Wiring, World,

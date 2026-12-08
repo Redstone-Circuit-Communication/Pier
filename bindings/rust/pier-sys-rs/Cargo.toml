@@ -1,9 +1,9 @@
 [package]
 name = "pier-sys-rs"
-version = "26.60.1"
+version = "26.60.2"
 edition = "2021"
 license = "Apache-2.0"
-description = "Raw FFI declarations for Pier, cell for cell against packages/pier-abi/include/sdk/abi.h (ABI v2)."
+description = "Raw FFI declarations for Pier, cell for cell against packages/pier-abi/include/sdk/abi.h (ABI v3)."
 readme = "../../../README.md"
 repository = "https://github.com/Maskviva/Pier"
 keywords = ["levilamina", "minecraft", "bedrock", "ffi"]
@@ -22,7 +22,7 @@ path = "src/lib.rs"
 # On features: from v1 onward these are build-time target declarations only and affect no
 # layout.
 #
-# The layout of ABI v2 is identical on every target (contract §2.1) and an absent
+# The layout of ABI v3 is identical on every target (contract §2.1) and an absent
 # capability is a NULL slot, so no feature changes a field of PierApi: the dimension
 # capability is decided at runtime. `client` changes nothing in this crate; it is kept
 # because pier-rs forwards its own `client` feature here and a feature is public surface

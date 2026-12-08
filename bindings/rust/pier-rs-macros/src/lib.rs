@@ -1,3 +1,5 @@
+mod routes;
+
 use proc_macro::TokenStream;
 use quote::{format_ident, quote};
 use syn::{
@@ -5,10 +7,12 @@ use syn::{
     Type,
 };
 
-/// Derives a typed command tree from a named-field struct.
+/// Derives a typed command tree from a named-field struct or an enum of subcommands.
 ///
-/// Fields use [`command` attributes](https://docs.rs/pier-rs/latest/levilamina/plugin/command/index.html)
-/// to declare required and optional arguments, static choices, or nested command nodes.
+/// Each argument's Rust type selects both its native parameter kind and its payload decoder.
+/// Field attributes declare required and optional arguments, static or soft enums, and nested
+/// command nodes. An enum handler matches `NameArgs`; siblings with identical argument
+/// schemas share one native completion parameter.
 #[proc_macro_derive(Command, attributes(command))]
 pub fn derive_command(input: TokenStream) -> TokenStream {
     expand_command(parse_macro_input!(input as DeriveInput))
@@ -23,6 +27,18 @@ pub fn derive_command(input: TokenStream) -> TokenStream {
 #[proc_macro_derive(CommandEnum, attributes(command))]
 pub fn derive_command_enum(input: TokenStream) -> TokenStream {
     expand_command_enum(parse_macro_input!(input as DeriveInput))
+        .unwrap_or_else(syn::Error::into_compile_error)
+        .into()
+}
+
+/// Derives a typed value and runtime registration data for a mutable command soft enum.
+///
+/// Use `#[command(soft_enum)]` on a `Command` field to bind this type to the native soft-enum
+/// parameter. Variant names become the initial values; `#[command(rename = "...")]` overrides
+/// an individual value, and `#[command(name = "...")]` sets the process-wide enum name.
+#[proc_macro_derive(SoftEnum, attributes(command))]
+pub fn derive_soft_enum(input: TokenStream) -> TokenStream {
+    expand_soft_enum(parse_macro_input!(input as DeriveInput))
         .unwrap_or_else(syn::Error::into_compile_error)
         .into()
 }
@@ -44,8 +60,8 @@ struct FieldOptions {
     argument: bool,
     choices: bool,
     rename: Option<LitStr>,
-    param: Option<LitStr>,
     soft_enum: Option<LitStr>,
+    derived_soft_enum: bool,
 }
 
 #[derive(Default)]
@@ -58,6 +74,7 @@ enum FieldKind {
         kind: Option<Ident>,
         choices: bool,
         soft_enum: Option<LitStr>,
+        derived_soft_enum: bool,
     },
     Subcommand,
 }
@@ -111,10 +128,12 @@ fn parse_field_options(attrs: &[syn::Attribute]) -> syn::Result<FieldOptions> {
                 options.choices = true;
             } else if meta.path.is_ident("rename") {
                 options.rename = Some(meta.value()?.parse()?);
-            } else if meta.path.is_ident("param") {
-                options.param = Some(meta.value()?.parse()?);
             } else if meta.path.is_ident("soft_enum") {
-                options.soft_enum = Some(meta.value()?.parse()?);
+                if meta.input.peek(syn::Token![=]) {
+                    options.soft_enum = Some(meta.value()?.parse()?);
+                } else {
+                    options.derived_soft_enum = true;
+                }
             } else {
                 return Err(meta.error("unsupported command field option"));
             }
@@ -158,32 +177,6 @@ fn option_inner(ty: &Type) -> Option<Type> {
         GenericArgument::Type(ty) => Some(ty.clone()),
         _ => None,
     })
-}
-
-fn parse_kind(name: &str) -> Option<Ident> {
-    let ident = match name {
-        "int" => "Int",
-        "bool" => "Bool",
-        "float" => "Float",
-        "string" => "String",
-        "actor" => "Actor",
-        "player" => "Player",
-        "block_pos" => "BlockPos",
-        "vec3" => "Vec3",
-        "raw_text" => "RawText",
-        "message" => "Message",
-        "json" => "Json",
-        "item" => "Item",
-        "block_name" => "BlockName",
-        "effect" => "Effect",
-        "dimension" => "Dimension",
-        "actor_type" => "ActorType",
-        "command" => "Command",
-        "relative_float" => "RelativeFloat",
-        "file_path" => "FilePath",
-        _ => return None,
-    };
-    Some(format_ident!("{}", ident))
 }
 
 fn to_snake_case(value: &str) -> String {
@@ -302,6 +295,36 @@ fn is_builtin_value_type(ty: &Type) -> bool {
     })
 }
 
+fn is_string_command_type(ty: &Type) -> bool {
+    if !is_builtin_value_type(ty) {
+        return false;
+    }
+    matches!(ty, Type::Path(path) if path.path.segments.last().is_some_and(|segment| segment.ident == "String"))
+}
+
+fn child_word(
+    ident: &Ident,
+    rename: Option<&LitStr>,
+    siblings: &mut std::collections::HashSet<String>,
+) -> syn::Result<String> {
+    let word = rename
+        .map(LitStr::value)
+        .unwrap_or_else(|| to_snake_case(&ident.to_string()));
+    if word.is_empty() || word.chars().any(char::is_whitespace) {
+        return Err(syn::Error::new_spanned(
+            ident,
+            "a nested command word must be a non-empty single word",
+        ));
+    }
+    if !siblings.insert(word.to_ascii_lowercase()) {
+        return Err(syn::Error::new_spanned(
+            ident,
+            "sibling command words must be unique (case-insensitive)",
+        ));
+    }
+    Ok(word)
+}
+
 fn field_models(fields: &syn::FieldsNamed) -> syn::Result<Vec<FieldModel>> {
     let mut models = Vec::new();
     let mut child_words = std::collections::HashSet::new();
@@ -317,8 +340,8 @@ fn field_models(fields: &syn::FieldsNamed) -> syn::Result<Vec<FieldModel>> {
             || options.required
             || options.optional
             || options.choices
-            || options.param.is_some()
-            || options.soft_enum.is_some();
+            || options.soft_enum.is_some()
+            || options.derived_soft_enum;
 
         if options.subcommand && explicit_argument {
             return Err(syn::Error::new_spanned(
@@ -330,24 +353,7 @@ fn field_models(fields: &syn::FieldsNamed) -> syn::Result<Vec<FieldModel>> {
             options.subcommand || (!explicit_argument && !is_builtin_value_type(&value_type));
 
         if is_subcommand {
-            let word = options
-                .rename
-                .as_ref()
-                .map(LitStr::value)
-                .unwrap_or_else(|| to_snake_case(&ident.to_string()));
-            if word.is_empty() || word.chars().any(char::is_whitespace) {
-                return Err(syn::Error::new_spanned(
-                    field,
-                    "a nested command word must be a non-empty single word",
-                ));
-            }
-            let folded = word.to_ascii_lowercase();
-            if !child_words.insert(folded) {
-                return Err(syn::Error::new_spanned(
-                    field,
-                    "sibling command words must be unique (case-insensitive)",
-                ));
-            }
+            let word = child_word(&ident, options.rename.as_ref(), &mut child_words)?;
             models.push(FieldModel {
                 ident,
                 original_type: value_type,
@@ -371,16 +377,22 @@ fn field_models(fields: &syn::FieldsNamed) -> syn::Result<Vec<FieldModel>> {
                 "a required command argument must not use Option<T>",
             ));
         }
-        if options.choices && (options.param.is_some() || options.soft_enum.is_some()) {
+        if options.choices && (options.soft_enum.is_some() || options.derived_soft_enum) {
             return Err(syn::Error::new_spanned(
                 field,
-                "choices cannot be combined with param or soft_enum",
+                "choices cannot be combined with soft_enum",
             ));
         }
-        if options.soft_enum.is_some() && options.param.is_some() {
+        if options.soft_enum.is_some() && options.derived_soft_enum {
             return Err(syn::Error::new_spanned(
                 field,
-                "soft_enum cannot be combined with param",
+                "use either soft_enum or soft_enum = \"name\", not both",
+            ));
+        }
+        if options.soft_enum.is_some() && !is_string_command_type(&value_type) {
+            return Err(syn::Error::new_spanned(
+                &field.ty,
+                "a named soft enum field must use String; use #[command(soft_enum)] with a SoftEnum type for a typed enum",
             ));
         }
         let optional = options.optional || wrapped.is_some();
@@ -408,37 +420,28 @@ fn field_models(fields: &syn::FieldsNamed) -> syn::Result<Vec<FieldModel>> {
                 kind: Some(format_ident!("Enum")),
                 choices: true,
                 soft_enum: None,
+                derived_soft_enum: false,
+            }
+        } else if options.derived_soft_enum {
+            FieldKind::Argument {
+                kind: Some(format_ident!("SoftEnum")),
+                choices: false,
+                soft_enum: None,
+                derived_soft_enum: true,
             }
         } else if let Some(soft_enum) = options.soft_enum {
             FieldKind::Argument {
                 kind: Some(format_ident!("SoftEnum")),
                 choices: false,
                 soft_enum: Some(soft_enum),
-            }
-        } else if let Some(param) = options.param {
-            let name = param.value();
-            let Some(kind) = parse_kind(&name) else {
-                return Err(syn::Error::new_spanned(
-                    param,
-                    "unknown command parameter kind",
-                ));
-            };
-            if kind == "Enum" || kind == "SoftEnum" {
-                return Err(syn::Error::new_spanned(
-                    field,
-                    "use command(choices) for a static enum or command(soft_enum = \"name\") for a soft enum",
-                ));
-            }
-            FieldKind::Argument {
-                kind: Some(kind),
-                choices: false,
-                soft_enum: None,
+                derived_soft_enum: false,
             }
         } else {
             FieldKind::Argument {
                 kind: None,
                 choices: false,
                 soft_enum: None,
+                derived_soft_enum: false,
             }
         };
         models.push(FieldModel {
@@ -463,24 +466,87 @@ fn expand_command(input: DeriveInput) -> syn::Result<proc_macro2::TokenStream> {
     if !input.generics.params.is_empty() {
         return Err(syn::Error::new_spanned(
             &input.generics,
-            "Command does not support generic structs yet",
+            "Command does not support generic schemas",
         ));
     }
-    let Data::Struct(data) = &input.data else {
-        return Err(syn::Error::new_spanned(
-            &input.ident,
-            "Command can only be derived for structs",
-        ));
-    };
-    let Fields::Named(fields) = &data.fields else {
-        return Err(syn::Error::new_spanned(
-            &input.ident,
-            "Command structs must use named fields",
-        ));
-    };
     let options = parse_container_options(&input.attrs)?;
-    let models = field_models(fields)?;
     let ident = &input.ident;
+    let mut output = match &input.data {
+        Data::Struct(data) => match &data.fields {
+            Fields::Named(fields) => expand_command_struct(ident, fields, &options)?,
+            _ => {
+                return Err(syn::Error::new_spanned(
+                    ident,
+                    "Command structs must use named fields",
+                ))
+            }
+        },
+        Data::Enum(data) => routes::expand(&input, data, &options)?,
+        _ => {
+            return Err(syn::Error::new_spanned(
+                ident,
+                "Command requires a struct or enum",
+            ))
+        }
+    };
+    if let Some(name) = options.name {
+        let description = options
+            .description
+            .unwrap_or_else(|| LitStr::new(&name.value(), name.span()));
+        let permission = match options
+            .permission
+            .as_ref()
+            .map(ToString::to_string)
+            .as_deref()
+            .unwrap_or("Any")
+        {
+            "Any" => format_ident!("Any"),
+            "GameDirectors" => format_ident!("GameDirectors"),
+            "Admin" => format_ident!("Admin"),
+            "Host" => format_ident!("Host"),
+            "Owner" => format_ident!("Owner"),
+            _ => {
+                return Err(syn::Error::new_spanned(
+                    options.permission,
+                    "permission must be Any, GameDirectors, Admin, Host, or Owner",
+                ))
+            }
+        };
+        let client = options.client;
+        output.extend(quote! {
+            impl #ident {
+                /// Registers this command tree with the native command registry.
+                pub fn register(
+                    handler: impl for<'a> ::core::ops::FnMut(
+                        <Self as ::levilamina::plugin::command::__macro_support::CommandNode>::Args,
+                        &mut ::levilamina::plugin::command::Invocation<'a>,
+                    ) + ::core::marker::Send + 'static,
+                ) -> ::levilamina::Result<()> {
+                    ::levilamina::plugin::command::__macro_support::register::<Self>(
+                        #name,
+                        #description,
+                        ::levilamina::plugin::command::CommandPermission::#permission,
+                        #client,
+                        handler,
+                    )
+                }
+            }
+        });
+    } else if options.description.is_some() || options.permission.is_some() || options.client {
+        return Err(syn::Error::new_spanned(
+            &input.ident,
+            "description, permission, and client registration require name = \"...\"",
+        ));
+    }
+    Ok(output)
+}
+
+fn expand_command_struct(
+    ident: &Ident,
+    fields: &syn::FieldsNamed,
+    options: &ContainerOptions,
+) -> syn::Result<proc_macro2::TokenStream> {
+    let models = field_models(fields)?;
     let args_ident = format_ident!("__PierCommandArgsFor{}", ident);
     let children: Vec<_> = models
         .iter()
@@ -518,7 +584,7 @@ fn expand_command(input: DeriveInput) -> syn::Result<proc_macro2::TokenStream> {
 
     let append_params = models.iter().filter_map(|field| {
         match &field.kind {
-            FieldKind::Argument { kind, choices, soft_enum } => {
+            FieldKind::Argument { kind, choices, soft_enum, derived_soft_enum } => {
                 let label = &field.label;
                 let optional = field.optional;
                 let kind_expr = if *choices {
@@ -532,6 +598,9 @@ fn expand_command(input: DeriveInput) -> syn::Result<proc_macro2::TokenStream> {
                 let enum_name = if *choices {
                     let ty = &field.value_type;
                     quote!(Some(<#ty as ::levilamina::plugin::command::__macro_support::CommandEnum>::NAME))
+                } else if *derived_soft_enum {
+                    let ty = &field.value_type;
+                    quote!(Some(<#ty as ::levilamina::plugin::command::__macro_support::SoftEnum>::NAME))
                 } else if let Some(name) = soft_enum {
                     let name = name.value();
                     quote!(Some(#name))
@@ -616,7 +685,26 @@ fn expand_command(input: DeriveInput) -> syn::Result<proc_macro2::TokenStream> {
         _ => None,
     });
 
-    let mut output = quote! {
+    let register_soft_enums = models.iter().filter_map(|field| match &field.kind {
+        FieldKind::Argument {
+            derived_soft_enum: true,
+            ..
+        } => {
+            let ty = &field.value_type;
+            Some(quote! {
+                ::levilamina::plugin::command::__macro_support::register_soft_enum::<#ty>(client, seen)?;
+            })
+        }
+        FieldKind::Subcommand => {
+            let ty = &field.original_type;
+            Some(quote! {
+                <#ty as ::levilamina::plugin::command::__macro_support::CommandNode>::__register_soft_enums(client, seen)?;
+            })
+        }
+        _ => None,
+    });
+
+    Ok(quote! {
         #[doc(hidden)]
         #[allow(missing_docs, non_camel_case_types, dead_code)]
         pub struct #args_ident {
@@ -652,64 +740,21 @@ fn expand_command(input: DeriveInput) -> syn::Result<proc_macro2::TokenStream> {
 
             fn __register_enums(
                 client: bool,
-                seen: &mut ::std::collections::HashMap<&'static str, &'static [(&'static str, u64)]>,
+                seen: &mut ::std::collections::HashMap<&'static str, ::levilamina::plugin::command::__macro_support::RegisteredCommandEnum>,
             ) -> ::levilamina::Result<()> {
                 #(#register_enums)*
                 Ok(())
             }
-        }
-    };
 
-    if let Some(name) = options.name {
-        let description = options
-            .description
-            .unwrap_or_else(|| LitStr::new(&name.value(), name.span()));
-        let permission = match options
-            .permission
-            .as_ref()
-            .map(ToString::to_string)
-            .as_deref()
-            .unwrap_or("Any")
-        {
-            "Any" => format_ident!("Any"),
-            "GameDirectors" => format_ident!("GameDirectors"),
-            "Admin" => format_ident!("Admin"),
-            "Host" => format_ident!("Host"),
-            "Owner" => format_ident!("Owner"),
-            _ => {
-                return Err(syn::Error::new_spanned(
-                    options.permission,
-                    "permission must be Any, GameDirectors, Admin, Host, or Owner",
-                ))
+            fn __register_soft_enums(
+                client: bool,
+                seen: &mut ::std::collections::HashMap<&'static str, ::levilamina::plugin::command::__macro_support::RegisteredCommandEnum>,
+            ) -> ::levilamina::Result<()> {
+                #(#register_soft_enums)*
+                Ok(())
             }
-        };
-        let client = options.client;
-        output.extend(quote! {
-            impl #ident {
-                /// Registers this command tree with the native command registry.
-                pub fn register(
-                    handler: impl for<'a> ::core::ops::FnMut(
-                        <Self as ::levilamina::plugin::command::__macro_support::CommandNode>::Args,
-                        &mut ::levilamina::plugin::command::Invocation<'a>,
-                    ) + ::core::marker::Send + 'static,
-                ) -> ::levilamina::Result<()> {
-                    ::levilamina::plugin::command::__macro_support::register::<Self>(
-                        #name,
-                        #description,
-                        ::levilamina::plugin::command::CommandPermission::#permission,
-                        #client,
-                        handler,
-                    )
-                }
-            }
-        });
-    } else if options.description.is_some() || options.permission.is_some() || options.client {
-        return Err(syn::Error::new_spanned(
-            &input.ident,
-            "description, permission, and client registration require name = \"...\"",
-        ));
-    }
-    Ok(output)
+        }
+    })
 }
 
 fn expand_command_enum(input: DeriveInput) -> syn::Result<proc_macro2::TokenStream> {
@@ -804,9 +849,105 @@ fn expand_command_enum(input: DeriveInput) -> syn::Result<proc_macro2::TokenStre
     })
 }
 
+fn expand_soft_enum(input: DeriveInput) -> syn::Result<proc_macro2::TokenStream> {
+    if !input.generics.params.is_empty() {
+        return Err(syn::Error::new_spanned(
+            &input.generics,
+            "SoftEnum does not support generic enums",
+        ));
+    }
+    let Data::Enum(data) = &input.data else {
+        return Err(syn::Error::new_spanned(
+            &input.ident,
+            "SoftEnum can only be derived for enums",
+        ));
+    };
+    if data.variants.is_empty() {
+        return Err(syn::Error::new_spanned(
+            &input.ident,
+            "a soft enum must contain at least one variant",
+        ));
+    }
+    let options = parse_container_options(&input.attrs)?;
+    if options.description.is_some()
+        || options.permission.is_some()
+        || options.client
+        || options.terminal
+    {
+        return Err(syn::Error::new_spanned(
+            &input.ident,
+            "soft enums support only command(name = \"...\")",
+        ));
+    }
+
+    let ident = &input.ident;
+    let enum_name = options.name.map(|name| quote!(#name)).unwrap_or_else(|| {
+        quote!(concat!(
+            "pier_rs_soft_",
+            module_path!(),
+            "_",
+            stringify!(#ident)
+        ))
+    });
+    let mut entries = Vec::new();
+    let mut unique = std::collections::HashSet::new();
+    for variant in &data.variants {
+        if !matches!(variant.fields, Fields::Unit) {
+            return Err(syn::Error::new_spanned(
+                &variant.fields,
+                "soft enum variants must be unit variants",
+            ));
+        }
+        let variant_options = parse_variant_options(&variant.attrs)?;
+        let variant_ident = &variant.ident;
+        let value = to_snake_case(
+            &variant_options
+                .rename
+                .map(|value| value.value())
+                .unwrap_or_else(|| variant.ident.to_string()),
+        );
+        if value.is_empty() || !unique.insert(value.to_ascii_lowercase()) {
+            return Err(syn::Error::new_spanned(
+                variant,
+                "soft enum values must be non-empty and unique (case-insensitive)",
+            ));
+        }
+        entries.push((variant_ident.clone(), value));
+    }
+
+    let values = entries.iter().map(|(_, value)| quote!(#value));
+    let parse_arms = entries
+        .iter()
+        .map(|(variant, value)| quote!(#value => ::core::option::Option::Some(Self::#variant)));
+
+    Ok(quote! {
+        impl ::levilamina::plugin::command::__macro_support::SoftEnum for #ident {
+            const NAME: &'static str = #enum_name;
+            const VALUES: &'static [&'static str] = &[#(#values),*];
+
+            fn parse_command_value(value: &str) -> ::core::option::Option<Self> {
+                match value {
+                    #(#parse_arms,)*
+                    _ => ::core::option::Option::None,
+                }
+            }
+        }
+
+        impl ::levilamina::plugin::command::__macro_support::CommandValue for #ident {
+            const KIND: ::levilamina::plugin::command::ParamType = ::levilamina::plugin::command::ParamType::SoftEnum;
+
+            fn decode(value: &::levilamina::NbtValue) -> ::core::result::Result<Self, ::std::string::String> {
+                let text = value.as_str().ok_or_else(|| ::std::format!("expected a soft-enum string, got {}", value.type_name()))?;
+                <Self as ::levilamina::plugin::command::__macro_support::SoftEnum>::parse_command_value(text)
+                    .ok_or_else(|| ::std::format!("unknown soft-enum value {:?}", text))
+            }
+        }
+    })
+}
+
 #[cfg(test)]
 mod type_classification_tests {
-    use super::is_builtin_value_type;
+    use super::{is_builtin_value_type, is_string_command_type};
     use syn::parse_quote;
 
     #[test]
@@ -817,6 +958,26 @@ mod type_classification_tests {
         assert!(is_builtin_value_type(&parse_quote!(ll::cmd::player)));
         assert!(!is_builtin_value_type(&parse_quote!(custom::Player)));
         assert!(!is_builtin_value_type(&parse_quote!(custom::String)));
+    }
+
+    #[test]
+    fn only_string_command_types_accept_a_named_soft_enum() {
+        assert!(is_string_command_type(&parse_quote!(String)));
+        assert!(is_string_command_type(&parse_quote!(types::String)));
+        assert!(!is_string_command_type(&parse_quote!(types::Player)));
+        assert!(!is_string_command_type(&parse_quote!(i32)));
+    }
+
+    #[test]
+    fn rejects_a_named_soft_enum_on_a_non_string_argument() {
+        let input: syn::DeriveInput = syn::parse_quote! {
+            struct Invalid {
+                #[command(soft_enum = "runtime_groups")]
+                value: i32,
+            }
+        };
+        let error = super::expand_command(input).unwrap_err().to_string();
+        assert!(error.contains("a named soft enum field must use String"));
     }
 
     #[test]

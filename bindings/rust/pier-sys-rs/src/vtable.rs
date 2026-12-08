@@ -9,7 +9,7 @@ use core::ffi::c_void;
 use crate::api::PierApi;
 use crate::types::PierModHandle;
 
-/// The table a mod fills in inside `pier_main` and hands to the host.
+/// The table a mod fills in inside `pier_main_v3` and hands to the host.
 ///
 /// It carries its own `struct_size`, so the vtable follows the append-only path too: the
 /// host reads only the fields within the length the mod declared, and adding a callback
@@ -42,7 +42,7 @@ pub struct PierModVTable {
     pub on_unload: Option<unsafe extern "C" fn(instance: *mut c_void) -> bool>,
 }
 
-/// The single entry point a mod must export. The host looks for the name `pier_main` and
+/// The single entry point a mod must export. The host looks for the name `pier_main_v3` and
 /// nothing else, and refuses to load explicitly with no fallback when it is absent
 /// (contract §2.4).
 pub type PierMainFn = unsafe extern "C" fn(

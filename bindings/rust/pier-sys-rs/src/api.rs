@@ -443,18 +443,18 @@ pub struct PierApi {
     pub container_get_items:
         Option<unsafe extern "C" fn(PierContainerRef, *mut c_void, PierSlotSink) -> bool>,
     pub md_add_dimension: Option<unsafe extern "C" fn(PierStr, PierStr) -> i32>,
-    pub md_add_dimension_pack: Option<unsafe extern "C" fn(PierStr, PierStr, PierStr) -> i32>,
-    pub md_pack_inspect: Option<unsafe extern "C" fn(PierStr, *mut c_void, PierStrSink) -> i32>,
     pub md_retire_dimension: Option<unsafe extern "C" fn(PierStr) -> bool>,
     pub service_caller: Option<unsafe extern "C" fn(*mut c_void, PierStrSink)>,
     pub md_add_dimension_generated: Option<
         unsafe extern "C" fn(
+            PierModHandle,
             PierStr,
             PierStr,
             PierStr,
             PierStr,
             PierGenerateChunkFn,
             *mut c_void,
+            PierReleaseFn,
         ) -> i32,
     >,
     pub md_set_dimension_cells: Option<unsafe extern "C" fn(i32, i32, i32) -> bool>,
@@ -602,6 +602,7 @@ pub struct PierApi {
     pub worker_backlog_override: Option<unsafe extern "C" fn(PierModHandle, f32, bool) -> bool>,
     pub map_entity_trackers: Option<unsafe extern "C" fn(*mut c_void, PierStrSink) -> bool>,
     pub map_remove_entity_trackers: Option<unsafe extern "C" fn(PierActorId, bool, i64) -> i64>,
+    pub spawn_set_native_profile: Option<unsafe extern "C" fn(PierModHandle, i32, PierStr) -> bool>,
 }
 
 impl PierApi {

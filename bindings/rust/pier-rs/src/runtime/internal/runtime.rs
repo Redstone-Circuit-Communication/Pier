@@ -27,9 +27,9 @@ pub(crate) struct Runtime {
 }
 
 /// A `OnceLock` can be set once only. `/pier reload` does not unload the image and runs
-/// `pier_main` again, so a second `set` necessarily fails, a pier-rs mod cannot reload at
+/// `pier_main_v3` again, so a second `set` necessarily fails, a pier-rs mod cannot reload at
 /// all, and the SDK prints not one log line on failure. Overwriting is therefore allowed:
-/// every `pier_main` receives a new `PierModHandle`, since the old HostedMod is destroyed
+/// every `pier_main_v3` receives a new `PierModHandle`, since the old HostedMod is destroyed
 /// and the old handle dangles, and it has to be replaced.
 /// The old `Runtime` is leaked on purpose, a few dozen bytes per reload: a callback still
 /// running may hold a `&'static` into it, and freeing it is the real use-after-free.

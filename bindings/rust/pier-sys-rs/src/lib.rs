@@ -1,10 +1,10 @@
-//! `levilamina_sys`: the raw FFI declarations of Pier ABI v2.
+//! `levilamina_sys`: the raw FFI declarations of Pier ABI v3.
 //! This crate is a cell-for-cell mirror of `packages/pier-abi/include/sdk/abi.h` and the reference
 //! implementation of the four steps contract §10 gives for adding a language:
 //! 1. read `sdk/abi.h` only;
 //! 2. declare the `PierApi` mirror, declaring every field unconditionally, with no
 //!    target branch anywhere;
-//! 3. export `pier_main` and fill the vtable with `struct_size`, `abi_version`,
+//! 3. export `pier_main_v3` and fill the vtable with `struct_size`, `abi_version`,
 //!    `mod_flags` and the three lifecycle callbacks;
 //! 4. before calling a non-core slot, check that `struct_size` covers it and that the
 //!    slot is not NULL.
@@ -29,7 +29,7 @@ pub use types::*;
 pub use vtable::{PierMainFn, PierModVTable};
 
 /// The ABI version this crate is compiled against. Goes into `PierModVTable::abi_version`.
-pub const PIER_ABI_VERSION: u32 = 2;
+pub const PIER_ABI_VERSION: u32 = 3;
 
 /// The oldest mod ABI the host accepts. Compatibility is a range and not an equality:
 /// `MIN_SUPPORTED <= mod_abi <= VERSION` (contract §2.2).
@@ -37,10 +37,10 @@ pub const PIER_ABI_VERSION: u32 = 2;
 /// A copy lives in the mirror so that a mod can state for itself, when loading fails,
 /// that it was built against one version while the host wants a given range, rather than
 /// reporting only that the version does not match.
-pub const PIER_ABI_MIN_SUPPORTED: u32 = 2;
+pub const PIER_ABI_MIN_SUPPORTED: u32 = 3;
 
 /// The entry symbol name a mod must export.
-pub const PIER_MAIN_SYMBOL: &str = "pier_main";
+pub const PIER_MAIN_SYMBOL: &str = "pier_main_v3";
 
 /// Bit 0 of `host_flags` and `mod_flags`: this side is a client build.
 ///

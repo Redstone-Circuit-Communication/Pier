@@ -5,16 +5,22 @@
 //! does not provide it. That is rule 3 of contract §1 at runtime: the optional package is
 //! absent, the layout is unchanged, and the slots are empty.
 //!
-//! Registration is idempotent: [`add_dimension`] and [`add_dimension_pack`] return the
+//! Registration is idempotent: [`add_dimension`] and [`add_dimension_generated`] return the
 //! same persisted id for the same name on the next startup, so a mod registers at startup
 //! rather than probing with [`dimension_id`] first, which misses on the first startup.
-//! A pack terrain is a directory with a config and a binary built by `tools/pier-pack`;
-//! [`pack_inspect`] tells what it asks for and [`add_dimension_pack`] mounts it, and the
-//! host stores the file hash and every bound value with the dimension.
+//! Terrain files and generation rules belong to the plugin.
 
 use crate::rt::error::{Error, Result};
 use crate::rt::ffi::{collect_strs, s};
 use crate::sys;
+
+mod generation;
+mod registration;
+mod structures;
+pub use crate::terrain_palette;
+pub use generation::ChunkColumn;
+pub use registration::{GeneratedDimension, GenerationMode, NativeEnvironment};
+pub use structures::StructureBuilder;
 
 /// The vanilla generator of a `terrain:{kind:"native"}` spec.
 ///
@@ -322,10 +328,7 @@ impl PlotMerge {
 /// itself, and a failure in between makes the two views diverge with no way back. A whole
 /// push pulls both sides back into agreement every time.
 ///
-/// The grid comes from the template pack's CONF section at [`add_dimension_pack`]: a push
-/// to a dimension without one is dropped with a warning. The geometry the mod side must
-/// match: with `period = cell + gap`, a column `(x, z)` is inside a cell when
-/// `mod(x, period) < cell && mod(z, period) < cell`.
+/// Set cell geometry before publishing merges.
 pub fn set_plot_merges(dimension: i32, merges: &[PlotMerge]) -> Result<()> {
     let f = crate::require_slot!(md_set_plot_merges, "pushing the plot merge table");
     // The ABI takes count triples of (x, z, mask), meaning count*3 i32 values.
@@ -341,9 +344,8 @@ pub fn set_plot_merges(dimension: i32, merges: &[PlotMerge]) -> Result<()> {
 
 /// Adds a custom dimension with a native terrain; see `md_add_dimension` in `abi.h`.
 ///
-/// The spec is opaque to this SDK: the shape is owned by the host and the RSW world
-/// manager (`rsw_world_spec::Generator::to_spec_snbt`) writes it. This function only
-/// carries the string across. A pack terrain is refused here; see [`add_dimension_pack`].
+/// The host interprets the SNBT recipe. For a plugin callback instead of a native-only
+/// generator, use [`add_dimension_generated`].
 pub fn add_dimension(name: &str, spec_snbt: &str) -> Result<i32> {
     let f = crate::require_slot!(md_add_dimension, "registering a dimension from a spec");
     let r = unsafe { f(s(name), s(spec_snbt)) };
@@ -353,147 +355,6 @@ pub fn add_dimension(name: &str, spec_snbt: &str) -> Result<i32> {
         )));
     }
     Ok(r)
-}
-
-/// Why the host refused a pack; the values are `PIER_PACK_*`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum PackStatus {
-    /// The pack config path is invalid or outside the allowed server-root path.
-    BadPath,
-    /// The pack configuration file could not be read.
-    ConfigUnreadable,
-    /// The pack configuration file is malformed or has invalid fields.
-    ConfigInvalid,
-    /// The pack binary could not be read.
-    BinaryUnreadable,
-    /// The pack binary is corrupt or fails its structural checks.
-    Corrupt,
-    /// The binary kind does not match the terrain kind requested by the spec.
-    KindMismatch,
-    /// The stored pack hash does not match the binary on disk.
-    HashMismatch,
-    /// The pack uses a format or feature this host does not support.
-    Unsupported,
-    /// The spec parameters do not match the pack configuration.
-    Params,
-    /// A value violates a constraint declared by the pack.
-    Constraint,
-    /// The requested dimension height is outside the pack limits.
-    Height,
-    /// The stored dimension metadata does not match the pack.
-    StoredMismatch,
-    /// The dimension spec is invalid for this pack.
-    Spec,
-    /// The host does not provide the required pack operation.
-    Host,
-    /// A code this SDK does not know; the host is newer than the mirror.
-    Other(i32),
-}
-
-impl PackStatus {
-    /// Converts a host result code, preserving unknown codes in [`PackStatus::Other`].
-    pub fn from_code(code: i32) -> PackStatus {
-        match code {
-            sys::PIER_PACK_BAD_PATH => PackStatus::BadPath,
-            sys::PIER_PACK_CONFIG_UNREADABLE => PackStatus::ConfigUnreadable,
-            sys::PIER_PACK_CONFIG_INVALID => PackStatus::ConfigInvalid,
-            sys::PIER_PACK_BINARY_UNREADABLE => PackStatus::BinaryUnreadable,
-            sys::PIER_PACK_CORRUPT => PackStatus::Corrupt,
-            sys::PIER_PACK_KIND_MISMATCH => PackStatus::KindMismatch,
-            sys::PIER_PACK_HASH_MISMATCH => PackStatus::HashMismatch,
-            sys::PIER_PACK_UNSUPPORTED => PackStatus::Unsupported,
-            sys::PIER_PACK_PARAMS => PackStatus::Params,
-            sys::PIER_PACK_CONSTRAINT => PackStatus::Constraint,
-            sys::PIER_PACK_HEIGHT => PackStatus::Height,
-            sys::PIER_PACK_STORED_MISMATCH => PackStatus::StoredMismatch,
-            sys::PIER_PACK_SPEC => PackStatus::Spec,
-            sys::PIER_PACK_HOST => PackStatus::Host,
-            other => PackStatus::Other(other),
-        }
-    }
-}
-
-/// A refusal of [`add_dimension_pack`] or [`pack_inspect`], with the host's reasons when
-/// the call produced any.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct PackError {
-    /// Classified reason for the refusal.
-    pub status: PackStatus,
-    /// Human-readable diagnostic lines returned by the host, when available.
-    pub problems: Vec<String>,
-}
-
-impl std::fmt::Display for PackError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{:?}", self.status)?;
-        for p in &self.problems {
-            write!(f, ": {p}")?;
-        }
-        Ok(())
-    }
-}
-
-/// Adds a custom dimension whose terrain is a pack; see `md_add_dimension_pack` in
-/// `abi.h`.
-///
-/// `config_path` names the pack config relative to the server root with forward slashes;
-/// `spec_snbt` is a spec whose terrain has `kind:"template"` or `"volume"` plus `params`
-/// and `roles`. The host verifies the pack, binds the values and stores everything with
-/// the dimension. A negative return is a `PIER_PACK_*` code and becomes a [`PackError`]
-/// with no problem lines; the reasons are in the host log, and [`pack_inspect`] on the
-/// same path returns them as JSON.
-pub fn add_dimension_pack(
-    name: &str,
-    config_path: &str,
-    spec_snbt: &str,
-) -> std::result::Result<i32, PackError> {
-    let f = match crate::opt_slot!(md_add_dimension_pack) {
-        Some(f) => f,
-        None => {
-            return Err(PackError {
-                status: PackStatus::Host,
-                problems: vec!["this host does not provide md_add_dimension_pack".to_owned()],
-            })
-        }
-    };
-    let r = unsafe { f(s(name), s(config_path), s(spec_snbt)) };
-    if r < 0 {
-        return Err(PackError {
-            status: PackStatus::from_code(r),
-            problems: Vec::new(),
-        });
-    }
-    Ok(r)
-}
-
-/// What a pack asks for, as the JSON document `md_pack_inspect` describes, without
-/// registering anything. A refusal carries the host's problem lines.
-pub fn pack_inspect(config_path: &str) -> std::result::Result<String, PackError> {
-    let f = match crate::opt_slot!(md_pack_inspect) {
-        Some(f) => f,
-        None => {
-            return Err(PackError {
-                status: PackStatus::Host,
-                problems: vec!["this host does not provide md_pack_inspect".to_owned()],
-            })
-        }
-    };
-    let mut r = 0i32;
-    let out = collect_strs(|ctx, sink| r = unsafe { f(s(config_path), ctx, sink) });
-    let json = out.into_iter().next().unwrap_or_default();
-    if r == 0 {
-        return Ok(json);
-    }
-    // The refusal document carries the same reasons the host logged; they are handed
-    // back rather than parsed, since the SDK carries no JSON reader.
-    Err(PackError {
-        status: PackStatus::from_code(r),
-        problems: if json.is_empty() {
-            Vec::new()
-        } else {
-            vec![json]
-        },
-    })
 }
 
 /// Retires a custom dimension; see `md_retire_dimension` in `abi.h`.
@@ -524,21 +385,74 @@ pub fn retire_dimension(name: &str) -> Result<bool> {
 /// A generator that reads only what it mounted satisfies all three; one that consults the
 /// current state of the world satisfies none.
 pub trait ChunkSource: Send + Sync + 'static {
-    /// Fills one chunk. `materials` has `256 * height` entries, indexed
-    /// `(x * 16 + z) * height + y` with y counted from `min_y`; `biomes` has 256, one per
-    /// column. Both hold indices into the two palettes given at registration, and material
-    /// 0 is air.
-    ///
-    /// Returning false means the chunk could not be filled; the host writes air and logs it.
-    fn fill(
-        &self,
-        chunk_x: i32,
-        chunk_z: i32,
-        min_y: i32,
-        height: i32,
-        materials: &mut [u16],
-        biomes: &mut [u16],
-    ) -> bool;
+    /// Writes a deterministic chunk. Return false to discard the entire output.
+    fn fill(&self, chunk: &mut ChunkBuffer<'_>) -> bool;
+}
+
+/// Original data available during a native overlay. Block states and entities return SNBT.
+#[derive(Clone, Copy, Debug)]
+#[repr(i32)]
+pub enum OriginalCell {
+    /// Original primary block, including all states.
+    Block,
+    /// Original secondary block, including liquid states.
+    Extra,
+    /// Namespaced biome identifier.
+    Biome,
+    /// Serialized block entity, if present.
+    BlockEntity,
+}
+
+/// Generation-worker buffers. All coordinates in a column use world Y and local X/Z.
+/// Borrowed only for the duration of one callback; no live level calls are permitted.
+pub struct ChunkBuffer<'a> {
+    /// Dimension id assigned by the engine.
+    pub dimension: i32,
+    /// Chunk position (in chunks, not blocks).
+    pub position: (i32, i32),
+    /// World Y at the bottom of the chunk, inclusive.
+    pub min_y: i32,
+    /// Number of blocks in a column.
+    pub height: usize,
+    /// Primary block palette indices, in X/Z/Y order. Zero is air.
+    pub blocks: &'a mut [u16],
+    /// Secondary block palette indices (e.g. water inside a stair), same layout.
+    pub extra: &'a mut [u16],
+    /// Biome palette index per column, indexed by x * 16 + z.
+    pub biomes: &'a mut [u16],
+    /// Per-cell biome overrides in X/Z/Y order. u16::MAX inherits the column.
+    pub biomes_3d: &'a mut [u16],
+    /// False for an empty chunk, true after native decoration. In overlay mode u16::MAX
+    /// represents an unlisted original value. Leave it untouched to preserve that cell.
+    pub native_overlay: bool,
+    request: &'a sys::PierChunkRequest,
+}
+impl ChunkBuffer<'_> {
+    /// Copies the original value even if it is not in the registration palettes.
+    /// Returns None outside the current chunk, in a blank generator, or when absent.
+    pub fn original(&self, x: u8, y: i32, z: u8, kind: OriginalCell) -> Option<String> {
+        let read = self.request.read_original?;
+        crate::rt::ffi::try_collect_strs(|ctx, sink| unsafe {
+            read(self.request.context, kind as i32, x, y, z, ctx, sink)
+        })?
+        .pop()
+    }
+
+    /// Stages block entity data (for example a chest with Items or LootTable).
+    /// Write the matching block first. The host checks the final block type before
+    /// committing any edits. X/Z are local, Y is absolute. Later calls replace earlier data.
+    pub fn put_block_entity(&mut self, x: u8, y: i32, z: u8, snbt: &str) -> bool {
+        self.request
+            .put_block_entity
+            .is_some_and(|put| unsafe { put(self.request.context, x, y, z, s(snbt)) })
+    }
+
+    /// Returns the index for a block, secondary block or biome override, or None outside the chunk.
+    pub fn index(&self, x: u8, world_y: i32, z: u8) -> Option<usize> {
+        let y = usize::try_from(world_y.checked_sub(self.min_y)?).ok()?;
+        (x < 16 && z < 16 && y < self.height)
+            .then(|| (usize::from(x) * 16 + usize::from(z)) * self.height + y)
+    }
 }
 
 /// What is handed to the host at registration, with its two palettes.
@@ -556,38 +470,165 @@ unsafe extern "C" fn generate_trampoline(
     request: *const sys::PierChunkRequest,
 ) -> i32 {
     // A panic must not cross the FFI boundary into the engine's chunk pipeline, where
-    // unwinding is undefined behavior. It is caught and reported as 0, and the host writes
-    // air and logs it.
+    // unwinding is undefined behavior. Returning zero discards the output.
     let done = std::panic::catch_unwind(|| {
         let (source, req) = unsafe { (&*(user as *const Terrain), &*request) };
         let n = 256usize * req.height.max(0) as usize;
         if n == 0 || req.out_materials.is_null() || req.out_biomes.is_null() {
             return false;
         }
-        let materials = unsafe { std::slice::from_raw_parts_mut(req.out_materials, n) };
-        let biomes = unsafe { std::slice::from_raw_parts_mut(req.out_biomes, 256) };
-        source.source.fill(
-            req.chunk_x,
-            req.chunk_z,
-            req.min_y,
-            req.height,
-            materials,
-            biomes,
-        )
+        if req.out_extra.is_null() || req.out_biomes_3d.is_null() {
+            return false;
+        }
+        source.source.fill(&mut ChunkBuffer {
+            dimension: req.dim_id,
+            native_overlay: req.native_overlay,
+            request: req,
+            position: (req.chunk_x, req.chunk_z),
+            min_y: req.min_y,
+            height: req.height as usize,
+            blocks: unsafe { std::slice::from_raw_parts_mut(req.out_materials, n) },
+            extra: unsafe { std::slice::from_raw_parts_mut(req.out_extra, n) },
+            biomes: unsafe { std::slice::from_raw_parts_mut(req.out_biomes, 256) },
+            biomes_3d: unsafe { std::slice::from_raw_parts_mut(req.out_biomes_3d, n) },
+        })
     });
     i32::from(done.unwrap_or(false))
+}
+
+/// One chunk-contained Bedrock template in a native structure. Offsets are in
+/// blocks from the start chunk's northwest corner and the structure's base Y.
+/// `template` is the root compound of a `.mcstructure`, not a path or a Java template.
+#[derive(Debug)]
+pub struct StructureTile {
+    /// Relative X, Y and Z of the template's minimum corner.
+    pub offset: (i32, i32, i32),
+    /// Bedrock template data, including both block layers and optional block entities.
+    pub template: crate::NbtValue,
+}
+
+/// A native Bedrock structure feature in a plugin-generated dimension.
+/// One start lies at chunk `(i * spacing, j * spacing)` for every integer `i`, `j`.
+#[derive(Debug)]
+pub struct NativeStructure {
+    /// Namespaced structure ID, also used by `/locate structure`.
+    pub id: String,
+    /// Distance between starts, in chunks (1–1024).
+    pub spacing: i32,
+    /// Absolute Y of the structure origin.
+    pub y: i32,
+    /// Templates to place; each must fit horizontally within a single chunk.
+    /// Tile chunk offsets must be within 32 chunks of the start on each axis.
+    pub tiles: Vec<StructureTile>,
+}
+
+impl NativeStructure {
+    fn into_tag(self) -> crate::NbtValue {
+        use crate::NbtValue as N;
+        N::obj([
+            ("id", self.id.into()),
+            ("spacing", self.spacing.into()),
+            ("y", self.y.into()),
+            (
+                "tiles",
+                N::list(self.tiles.into_iter().map(|tile| {
+                    let (x, y, z) = tile.offset;
+                    N::obj([
+                        ("x", x.into()),
+                        ("y", y.into()),
+                        ("z", z.into()),
+                        ("template", tile.template),
+                    ])
+                })),
+            ),
+        ])
+    }
+}
+
+/// Registers supplied terrain and its native structure features together, before chunk generation.
+/// Bedrock owns the blueprints, and places each tile during structure post-processing. No
+/// behavior pack is needed for templates. Registration rejects invalid templates and old hosts
+/// that do not understand explicit `terrain.kind = "supplied"`. Assets are not saved in the dimension recipe.
+pub fn add_dimension_with_structures(
+    name: &str,
+    spec_snbt: &str,
+    terrain: Terrain,
+    structures: Vec<NativeStructure>,
+) -> Result<i32> {
+    register_structures(name, spec_snbt, terrain, structures, None)
+}
+
+/// Registers structures whose `Chest` block entities reference native loot tables.
+/// For a chest with `LootTable` and no explicit `LootTableSeed`, Bedrock receives a seed
+/// derived from `base_seed`, the dimension name, table path and final block position.
+/// Pass `World::get().seed()?` to reproduce rewards across saves with the same world seed.
+/// The table must be loaded before registration. A seeded chest cannot contain preset items.
+pub fn add_dimension_with_seeded_chests(
+    name: &str,
+    spec_snbt: &str,
+    terrain: Terrain,
+    structures: Vec<NativeStructure>,
+    base_seed: i64,
+) -> Result<i32> {
+    register_structures(name, spec_snbt, terrain, structures, Some(base_seed))
+}
+
+fn register_structures(
+    name: &str,
+    spec_snbt: &str,
+    terrain: Terrain,
+    structures: Vec<NativeStructure>,
+    seed: Option<i64>,
+) -> Result<i32> {
+    let spec = structure_spec(spec_snbt, structures, seed)?;
+    add_dimension_generated(name, &spec.to_snbt(), terrain)
+}
+
+fn structure_spec(
+    spec_snbt: &str,
+    structures: Vec<NativeStructure>,
+    seed: Option<i64>,
+) -> Result<crate::NbtValue> {
+    let spec = crate::NbtValue::parse(spec_snbt)
+        .map_err(|e| Error(format!("invalid dimension spec: {e}")))?;
+    attach_structures(spec, structures, seed)
+}
+
+fn attach_structures(
+    mut spec: crate::NbtValue,
+    structures: Vec<NativeStructure>,
+    seed: Option<i64>,
+) -> Result<crate::NbtValue> {
+    use crate::NbtValue as N;
+    if structures.is_empty() {
+        return Err(Error("expected at least one native structure".into()));
+    }
+    if !spec.is_compound() || spec.get("terrain").is_some() {
+        return Err(Error("native structure registration needs a supplied dimension spec without a terrain section".into()));
+    }
+    let mut definition = N::obj([
+        ("kind", "supplied".into()),
+        (
+            "structures",
+            N::list(structures.into_iter().map(NativeStructure::into_tag)),
+        ),
+    ]);
+    if let Some(seed) = seed {
+        definition.insert("chest_loot_seed", N::Long(seed));
+    }
+    spec.insert("terrain", definition);
+    Ok(spec)
 }
 
 /// Registers a dimension whose terrain this mod fills; see `md_add_dimension_generated` in
 /// `abi.h`.
 ///
-/// `spec_snbt` carries only seed, height and sky. A terrain section is refused, since the
-/// host does not read one.
+/// Omit `terrain` for generation from scratch. To edit an engine-generated Nether,
+/// use `terrain:{kind:"native",generator:"nether",post_process:1b,structures:0b}`.
+/// The callback edits only its own chunk, after native decoration. Unlisted cells are
+/// preserved. In overlay mode use `biomes_3d`; the column buffer is not applied.
 ///
-/// `terrain` is leaked into a `'static`: the host uses it on chunk threads for as long as
-/// the dimension lives, and that lifetime is the host's, so this side has no moment at
-/// which reclaiming it is safe. A refused registration leaks it too, because a generator
-/// built during the attempt may still hold it. Register once per dimension.
+/// Ownership transfers on success. Replacement, retirement and unload drop the source after the last callback.
 pub fn add_dimension_generated(name: &str, spec_snbt: &str, terrain: Terrain) -> Result<i32> {
     let f = crate::require_slot!(
         md_add_dimension_generated,
@@ -598,20 +639,34 @@ pub fn add_dimension_generated(name: &str, spec_snbt: &str, terrain: Terrain) ->
             "material palette entry 0 must be minecraft:air; the host writes it where nothing was filled".into(),
         ));
     }
+    if terrain
+        .materials
+        .iter()
+        .chain(&terrain.biomes)
+        .any(|s| s.trim().is_empty() || s.contains(['\r', '\n']))
+    {
+        return Err(Error("each palette entry must be one nonempty line".into()));
+    }
     let mats = terrain.materials.join("\n");
     let bios = terrain.biomes.join("\n");
-    let leaked: &'static Terrain = Box::leak(Box::new(terrain));
+    unsafe extern "C" fn release(user: *mut core::ffi::c_void) {
+        let _ = std::panic::catch_unwind(|| unsafe { drop(Box::from_raw(user.cast::<Terrain>())) });
+    }
+    let user = Box::into_raw(Box::new(terrain)).cast();
     let r = unsafe {
         f(
+            crate::rt::runtime::rt().handle(),
             s(name),
             s(spec_snbt),
             s(&mats),
             s(&bios),
             generate_trampoline,
-            leaked as *const Terrain as *mut core::ffi::c_void,
+            user,
+            Some(release),
         )
     };
     if r < 0 {
+        unsafe { release(user) };
         return Err(Error(format!(
             "the host refused the generated dimension '{name}'; the reason is in the host log"
         )));
@@ -653,18 +708,35 @@ mod tests {
     use super::*;
 
     #[test]
+    fn seeded_structure_specs_round_trip_full_width_seeds_and_keep_opt_in_explicit() {
+        use crate::NbtValue as N;
+        let structures = || {
+            vec![NativeStructure {
+                id: "test:ruin".into(),
+                spacing: 2,
+                y: 32,
+                tiles: Vec::new(),
+            }]
+        };
+        for seed in [0, -1, i64::MIN, 1_i64 << 45] {
+            let spec = structure_spec("{}", structures(), Some(seed)).unwrap();
+            let decoded = N::parse(&spec.to_snbt()).unwrap();
+            assert_eq!(
+                decoded.path("terrain.chest_loot_seed"),
+                Some(&N::Long(seed))
+            );
+        }
+        let plain = structure_spec("{}", structures(), None).unwrap();
+        assert!(plain.path("terrain.chest_loot_seed").is_none());
+        assert!(structure_spec("{terrain:{}}", structures(), Some(1)).is_err());
+    }
+
+    #[test]
     fn a_plot_merge_mask_is_north_east_south_west_from_the_low_bit() {
         let m = PlotMerge::from_dirs(1, 2, [true, false, true, false]);
         assert_eq!((m.x, m.z, m.mask), (1, 2, 0b0101));
         assert!(!m.is_empty());
         assert!(PlotMerge::from_dirs(0, 0, [false; 4]).is_empty());
-    }
-
-    #[test]
-    fn a_pack_status_keeps_a_code_it_does_not_list() {
-        assert!(matches!(PackStatus::from_code(-1), PackStatus::BadPath));
-        assert!(matches!(PackStatus::from_code(-14), PackStatus::Host));
-        assert!(matches!(PackStatus::from_code(-99), PackStatus::Other(-99)));
     }
 
     #[test]

@@ -73,7 +73,8 @@ ALLOWED = {
     "lane": {"rt"},
     "bus": {"rt"},
     "scoreboard": {"rt", "nbt"},
-    "dimensions": {"rt"},
+    # Native structure tiles carry Bedrock templates as typed NBT compounds.
+    "dimensions": {"rt", "nbt"},
     # The engine's block, item and entity registries, read through one slot.
     "registry": {"rt"},
     "command": {"rt", "nbt"},

@@ -27,9 +27,9 @@ use crate::rt::runtime::rt;
 use crate::sys;
 
 #[cfg(feature = "macros")]
-pub use __macro_support::CommandValue;
+pub use __macro_support::{types, CommandValue, SoftEnum};
 #[cfg(feature = "macros")]
-pub use pier_rs_macros::{Command, CommandEnum};
+pub use pier_rs_macros::{Command, CommandEnum, SoftEnum};
 #[cfg(feature = "macros")]
 #[doc(hidden)]
 pub mod __macro_support;
@@ -275,7 +275,8 @@ impl Invocation<'_> {
         Ok(self
             .parsed
             .as_ref()
-            .and_then(|value| value.path(&format!("args.{name}"))))
+            .and_then(|value| value.get("args"))
+            .and_then(|args| args.get(name)))
     }
 
     /// Parses the argument SNBT lazily, once per invocation.
@@ -558,12 +559,14 @@ fn register_enum_in(client: bool, name: &str, values: &[(&str, u64)]) -> Result<
 }
 
 /// Registers a soft enum that can change at runtime, for a [`ParamType::SoftEnum`]
-/// parameter to reference.
+/// parameter to reference. Re-registering the same initial definition through Pier is safe;
+/// a conflicting definition or a name registered outside Pier is rejected.
 pub fn register_soft_enum(name: &str, values: &[&str]) -> Result<()> {
     register_soft_enum_in(false, name, values)
 }
 
-/// Registers a mutable enum for local client commands.
+/// Registers a mutable enum for local client commands. Re-registering the same initial
+/// definition through Pier is safe; a conflicting definition or a name registered outside Pier is rejected.
 pub fn client_register_soft_enum(name: &str, values: &[&str]) -> Result<()> {
     register_soft_enum_in(true, name, values)
 }

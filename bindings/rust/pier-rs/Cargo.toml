@@ -1,9 +1,9 @@
 [package]
 name = "pier-rs"
-version = "3.0.0"
+version = "4.0.0"
 edition = "2021"
 license = "Apache-2.0"
-description = "Writing LeviLamina mods in safe Rust. Rust API v3 on Pier ABI v2 / BDS 1.26.60 / LeviLamina 26.60.7."
+description = "Writing LeviLamina mods in safe Rust. Rust API v4 on Pier ABI v3 / BDS 1.26.60 / LeviLamina 26.60.7."
 readme = "../../../README.md"
 repository = "https://github.com/Maskviva/Pier"
 keywords = ["levilamina", "minecraft", "bedrock", "mod", "bds"]
@@ -12,7 +12,7 @@ categories = ["game-development", "api-bindings"]
 [package.metadata.minecraft]
 bds_version = "1.26.60"
 levilamina_version = "26.60.7"
-abi_version = 2
+abi_version = 3
 lane_protocol = 1
 
 # See pier-sys-rs: the package name changed and the crate name did not, since
@@ -28,8 +28,8 @@ path = "src/lib.rs"
 # is optional and business code enables it itself.
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-pier-sys-rs = { version = "26.60.1", path = "../pier-sys-rs", default-features = false }
-pier-rs-macros = { version = "3.0.0", path = "../pier-rs-macros", optional = true }
+pier-sys-rs = { version = "26.60.2", path = "../pier-sys-rs", default-features = false }
+pier-rs-macros = { version = "4.0.0", path = "../pier-rs-macros", optional = true }
 
 # `client` sets the target flag. Integration features expose Rust APIs only; they neither
 # install a native mod nor change the layout of the shared ABI table.

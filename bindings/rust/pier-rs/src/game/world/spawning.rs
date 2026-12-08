@@ -52,7 +52,7 @@ pub struct SpawnConditions {
     pub lava: bool,
     /// Brightness used to evaluate the biome rules.
     pub brightness: i32,
-    /// Biome identifier at the supplied floor.
+    /// Biome at the native selection position: the feet for land, the supplied floor for water or lava.
     pub biome: String,
     /// Matching rules in engine order.
     pub candidates: Vec<SpawnCandidate>,
@@ -72,6 +72,36 @@ impl World {
             Err(Error(
                 "global spawn budget is unavailable or already owned".into(),
             ))
+        }
+    }
+    /// Installs a data-only native natural-spawn candidate profile for one dimension.
+    ///
+    /// The profile selects canonical entity identifiers already present in Bedrock's biome
+    /// spawn tables. Their behavior-pack spawn rules stay in the native engine, so brightness,
+    /// height, fluids, blocks, distance, difficulty, world age, placement, collision, density,
+    /// herd, caps and spawn events do not cross the Rust ABI on each attempt. The optional
+    /// `rules` object adds profile gates for brightness, height and surface/fluid kind.
+    ///
+    /// Pass an empty string to remove this mod-owned profile. `{entries:[]}` suppresses natural
+    /// candidates in the dimension. The entity must have native spawn rules in the behavior pack;
+    /// this API does not construct unavailable Bedrock `MobSpawnRules` objects in Rust.
+    pub fn set_native_spawn_profile(&self, dim: i32, profile_snbt: &str) -> Result<()> {
+        let set = crate::require_slot!(
+            spawn_set_native_profile,
+            "setting a native natural-spawn profile"
+        );
+        if unsafe {
+            set(
+                crate::rt::runtime::rt().handle(),
+                dim,
+                crate::rt::ffi::s(profile_snbt),
+            )
+        } {
+            Ok(())
+        } else {
+            Err(Error(format!(
+                "native natural-spawn profile for dimension {dim} was rejected"
+            )))
         }
     }
     /// Spawns one mob of the requested type above a loaded floor using natural-spawn placement.

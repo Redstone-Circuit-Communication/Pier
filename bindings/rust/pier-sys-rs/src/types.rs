@@ -213,6 +213,8 @@ impl PierMoneyEvent {
 // `Option`, since an empty slot is the formal way to say the capability was not compiled
 // into the host.
 
+/// Nullable cleanup callback invoked after the host stops dispatching.
+pub type PierReleaseFn = Option<unsafe extern "C" fn(user: *mut c_void)>;
 pub type PierTaskCb = unsafe extern "C" fn(user: *mut c_void);
 pub type PierStrSink = unsafe extern "C" fn(ctx: *mut c_void, s: PierStr);
 
@@ -231,6 +233,20 @@ pub struct PierChunkRequest {
     pub height: i32,
     pub out_materials: *mut u16,
     pub out_biomes: *mut u16,
+    /// Secondary blocks, indexed like materials. Zero is air.
+    pub out_extra: *mut u16,
+    /// Per-cell biome overrides, indexed like materials. u16::MAX inherits the column.
+    pub out_biomes_3d: *mut u16,
+    /// True if the buffers are prefilled from native terrain.
+    pub native_overlay: bool,
+    /// Borrowed exclusively for this call.
+    pub context: *mut c_void,
+    /// Stages block entity data at local X/Z and world Y.
+    pub put_block_entity: Option<unsafe extern "C" fn(*mut c_void, u8, i32, u8, PierStr) -> bool>,
+    /// Read a value from the original native chunk using a synchronous string sink.
+    pub read_original: Option<
+        unsafe extern "C" fn(*mut c_void, i32, u8, i32, u8, *mut c_void, PierStrSink) -> bool,
+    >,
 }
 
 /// Fills one chunk. Non-zero means filled.

@@ -13,6 +13,7 @@
 //!   `Err`. [`crate::plugin::event`] gives the consequence of collapsing them into one answer.
 
 pub mod binary;
+mod literal;
 mod parse;
 mod write;
 

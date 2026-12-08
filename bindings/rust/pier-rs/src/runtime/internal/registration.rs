@@ -61,7 +61,7 @@ pub struct ModSlot<T: LeviMod>(pub Mutex<Option<T>>);
 /// declares an insufficient length.
 ///
 /// # Safety
-/// The `pier_main` call `register_mod!` expands to, where `api` comes from the host.
+/// The `pier_main_v3` call `register_mod!` expands to, where `api` comes from the host.
 #[doc(hidden)]
 pub unsafe fn __init_runtime(api: *const sys::PierApi, handle: sys::PierModHandle) -> bool {
     if api.is_null() {
@@ -211,7 +211,7 @@ pub fn __load<T: LeviMod>(slot: &'static ModSlot<T>) -> bool {
     ok
 }
 
-/// Generates the `pier_main` entry point. Written once per mod.
+/// Generates the `pier_main_v3` entry point. Written once per mod.
 ///
 /// ```ignore
 /// struct MyMod;
@@ -227,7 +227,7 @@ macro_rules! register_mod {
         /// The host looks for this symbol alone and refuses to load explicitly when it is absent
         /// (contract §2.4).
         #[no_mangle]
-        pub unsafe extern "C" fn pier_main(
+        pub unsafe extern "C" fn pier_main_v3(
             api: *const $crate::sys::PierApi,
             handle: $crate::sys::PierModHandle,
             out: *mut $crate::sys::PierModVTable,
