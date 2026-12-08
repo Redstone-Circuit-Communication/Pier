@@ -10,7 +10,7 @@
 //!    `levilamina_sys`.
 //! 2. Declare the whole table unconditionally, which the mirror does and
 //!    `sys-mirrors-abi` guards.
-//! 3. Export `pier_main` with `struct_size`, `abi_version`, `mod_flags` and the three
+//! 3. Export `pier_main_v3` with `struct_size`, `abi_version`, `mod_flags` and the three
 //!    lifecycle callbacks filled in, which is what `register_mod!` expands to.
 //! 4. Check both gates before calling any non-core slot, shown here with `host_abi()`.
 //!

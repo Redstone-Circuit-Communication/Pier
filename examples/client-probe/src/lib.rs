@@ -472,8 +472,6 @@ fn slot_map() -> Vec<(&'static str, bool)> {
         edit_set_blocks,
         container_get_items,
         md_add_dimension,
-        md_add_dimension_pack,
-        md_pack_inspect,
         md_retire_dimension,
         service_caller,
         md_add_dimension_generated,

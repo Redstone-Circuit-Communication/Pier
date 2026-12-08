@@ -3,7 +3,7 @@
 // whatever language it is written, with a log line at every lifecycle step.
 //
 // It is built as a DLL, not run as a program: `go build -buildmode=c-shared`. The host calls
-// pier_main, which the binding exports, after the Go runtime has run init below; main is
+// pier_main_v3, which the binding exports, after the Go runtime has run init below; main is
 // required by the build mode and never runs.
 package main
 

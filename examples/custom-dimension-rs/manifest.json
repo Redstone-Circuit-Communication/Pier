@@ -1,0 +1,11 @@
+{
+  "name": "CustomDimension",
+  "entry": "custom_dimension_rs.dll",
+  "type": "pier",
+  "platform": "server",
+  "version": "0.1.0",
+  "description": "Rust terrain with a two-chunk native Bedrock structure and native spawning of the Aurum Horror.",
+  "dependencies": [
+    { "name": "Pier" }
+  ]
+}

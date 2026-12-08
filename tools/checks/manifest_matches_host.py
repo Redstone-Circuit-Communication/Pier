@@ -85,6 +85,15 @@ def run():
             r.fail("%s is not valid JSON: %s" % (rel, e))
             continue
 
+        # The Aurum example ships Bedrock data and resource packs alongside its
+        # mod. Their manifests describe engine modules, not loadable DLLs.
+        modules = j.get("modules")
+        if ("type" not in j and "entry" not in j and "format_version" in j
+                and isinstance(j.get("header"), dict) and isinstance(modules, list) and modules
+                and all(isinstance(m, dict) and m.get("type") in ("data", "resources") for m in modules)):
+            r.note("%s is a Bedrock content pack" % rel)
+            continue
+
         # A native mod is LeviLamina's to load, not the host's, so the equality below is
         # not its contract. It is read here only to say so, because a pier mod that got
         # this field wrong would otherwise leave the run silently.

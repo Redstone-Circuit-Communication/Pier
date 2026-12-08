@@ -128,10 +128,10 @@ bool onUnload(void *) {
 /*
  * PIER_MAIN_EXPORT and not a bare extern "C". Declaring the symbol does not
  * export it: a Windows DLL exports only what is marked, and a mod that only
- * declares pier_main builds cleanly and is then refused at load. The macro
+ * declares pier_main_v3 builds cleanly and is then refused at load. The macro
  * comes from abi.h and carries the C linkage too.
  */
-PIER_MAIN_EXPORT bool pier_main(PierApi const *api, PierModHandle self,
+PIER_MAIN_EXPORT bool pier_main_v3(PierApi const *api, PierModHandle self,
                                 PierModVTable *out) {
   if (api == nullptr || out == nullptr)
     return false;

@@ -27,6 +27,7 @@ members = [
     "bindings/rust/pier-rs",
     "bindings/rust/pier-rs-macros",
     "examples/hello-pier-rs",
+    "examples/custom-dimension-rs",
 ]
 
 [profile.release]
