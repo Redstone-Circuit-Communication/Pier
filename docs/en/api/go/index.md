@@ -24,8 +24,8 @@ Module `github.com/Maskviva/pier/bindings/go`, package `levilamina`. The pages a
 | [Simulated players](sim.md) | 4 | 0 | 0 |
 | [Client](client.md) | 117 | 2 | 103 |
 | [Native escape hatch](native.md) | 13 | 3 | 14 |
-| [Custom dimensions](dimensions.md) | 16 | 4 | 0 |
+| [Custom dimensions](dimensions.md) | 13 | 3 | 0 |
 | [Cross-mod](crossmod.md) | 26 | 11 | 4 |
 | [Registries](registry.md) | 1 | 0 | 0 |
 | [SNBT](nbt.md) | 14 | 2 | 12 |
-| [Raw](raw.md) | 235 | 1 | 0 |
+| [Raw](raw.md) | 234 | 1 | 0 |

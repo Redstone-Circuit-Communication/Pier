@@ -116,7 +116,8 @@ pub fn register_soft_enum(name: &str, values: &[&str]) -> Result<()>
 ```
 
 Registers a soft enum that can change at runtime, for a `ParamType::SoftEnum`
-parameter to reference.
+parameter to reference. Re-registering the same initial definition through Pier is safe;
+a conflicting definition or a name registered outside Pier is rejected.
 
 - Parameters:
     - name : `&str`
@@ -130,7 +131,8 @@ parameter to reference.
 pub fn client_register_soft_enum(name: &str, values: &[&str]) -> Result<()>
 ```
 
-Registers a mutable enum for local client commands.
+Registers a mutable enum for local client commands. Re-registering the same initial
+definition through Pier is safe; a conflicting definition or a name registered outside Pier is rejected.
 
 - Parameters:
     - name : `&str`

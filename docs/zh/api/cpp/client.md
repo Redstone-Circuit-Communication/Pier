@@ -166,7 +166,7 @@ bool (*client_get_num)(int32_t prop, double* out);
     - out : `double*`
 - 返回值类型：`bool`
 - 所在分节：客户端能力组（续）。和上面的 client_* 一样，在服务端宿主上为 NULL；（`Client capability group, continued. NULL on a server host, like client_* above;`）
-- 表内序号：第 202 个槽位（从 0 数起）
+- 表内序号：第 200 个槽位（从 0 数起）
 - 各绑定里的调用方：
     - Rust：[`plugin::client::property`](../rust/client.md#fn.property)、[`plugin::client::local_position`](../rust/client.md#fn.local_position)、[`plugin::client::local_rotation`](../rust/client.md#fn.local_rotation)、[`plugin::client::local_dimension`](../rust/client.md#fn.local_dimension)、[`plugin::client::gui_scale`](../rust/client.md#fn.gui_scale)、[`plugin::client::server_ping_ms`](../rust/client.md#fn.server_ping_ms) 等，共 80 个
     - Go：[`ClientPosX`](../go/client.md#ClientPosX)、[`ClientPosY`](../go/client.md#ClientPosY)、[`ClientPosZ`](../go/client.md#ClientPosZ)、[`ClientPitch`](../go/client.md#ClientPitch)、[`ClientYaw`](../go/client.md#ClientYaw)、[`ClientDimension`](../go/client.md#ClientDimension) 等，共 70 个
@@ -187,7 +187,7 @@ bool (*client_get_str)(int32_t prop, void* ctx, PierStrSink sink);
     - sink : `PierStrSink`
 - 返回值类型：`bool`
 - 所在分节：客户端能力组（续）。和上面的 client_* 一样，在服务端宿主上为 NULL；（`Client capability group, continued. NULL on a server host, like client_* above;`）
-- 表内序号：第 203 个槽位（从 0 数起）
+- 表内序号：第 201 个槽位（从 0 数起）
 - 各绑定里的调用方：
     - Rust：[`plugin::client::top_screen_name`](../rust/client.md#fn.top_screen_name)、[`Client::screen_name`](../rust/client.md#Client.screen_name)、[`Client::top_screen_name`](../rust/client.md#Client.top_screen_name)、[`Client::platform_id`](../rust/client.md#Client.platform_id)、[`Client::platform_online_id`](../rust/client.md#Client.platform_online_id)、[`Client::local_xuid`](../rust/client.md#Client.local_xuid) 等，共 9 个
     - Go：[`ClientScreenName`](../go/client.md#ClientScreenName)、[`ClientTopScreenName`](../go/client.md#ClientTopScreenName)、[`ClientPlatformId`](../go/client.md#ClientPlatformId)、[`ClientPlatformOnlineId`](../go/client.md#ClientPlatformOnlineId)、[`ClientLocalXuid`](../go/client.md#ClientLocalXuid)、[`ClientLocalUuid`](../go/client.md#ClientLocalUuid) 等，共 9 个
@@ -210,7 +210,7 @@ bool (*client_action)(int32_t action, PierStr sarg, double a, double b, double c
     - c : `double`
 - 返回值类型：`bool`
 - 所在分节：客户端能力组（续）。和上面的 client_* 一样，在服务端宿主上为 NULL；（`Client capability group, continued. NULL on a server host, like client_* above;`）
-- 表内序号：第 204 个槽位（从 0 数起）
+- 表内序号：第 202 个槽位（从 0 数起）
 - 各绑定里的调用方：
     - Rust：[`plugin::client::send_command`](../rust/client.md#fn.send_command)、[`plugin::client::show_message`](../rust/client.md#fn.show_message)、[`plugin::client::set_title`](../rust/client.md#fn.set_title)、[`plugin::client::set_subtitle`](../rust/client.md#fn.set_subtitle)、[`plugin::client::set_action_bar`](../rust/client.md#fn.set_action_bar)、[`plugin::client::show_tip`](../rust/client.md#fn.show_tip) 等，共 26 个
     - Go：[`ClientShowMessage`](../go/client.md#ClientShowMessage)、[`ClientSetTitle`](../go/client.md#ClientSetTitle)、[`ClientSetSubtitle`](../go/client.md#ClientSetSubtitle)、[`ClientSetActionBar`](../go/client.md#ClientSetActionBar)、[`ClientShowTip`](../go/client.md#ClientShowTip)、[`ClientPlayUiSound`](../go/client.md#ClientPlayUiSound) 等，共 27 个
@@ -230,7 +230,7 @@ bool (*client_list_keys)(void* ctx, PierStrSink sink);
     - sink : `PierStrSink`
 - 返回值类型：`bool`
 - 所在分节：客户端能力组（续）。和上面的 client_* 一样，在服务端宿主上为 NULL；（`Client capability group, continued. NULL on a server host, like client_* above;`）
-- 表内序号：第 205 个槽位（从 0 数起）
+- 表内序号：第 203 个槽位（从 0 数起）
 - 各绑定里的调用方：
     - Rust：[`plugin::client::registered_keys`](../rust/client.md#fn.registered_keys)、[`plugin::client::has_key`](../rust/client.md#fn.has_key)
     - Go：[`Raw.ClientListKeys`](../go/raw.md#Raw.ClientListKeys)
@@ -250,7 +250,7 @@ bool (*client_option_list)(void* ctx, PierKvSink sink);
     - sink : `PierKvSink`
 - 返回值类型：`bool`
 - 所在分节：客户端能力组：选项。在服务端宿主上为 NULL，只能在客户端线程调用。（`Client capability group, options. NULL on a server host. Client thread only. An`）
-- 表内序号：第 217 个槽位（从 0 数起）
+- 表内序号：第 215 个槽位（从 0 数起）
 - 各绑定里的调用方：
     - Rust：[`plugin::client::options`](../rust/client.md#fn.options)
     - Go：[`ClientOptions`](../go/client.md#ClientOptions)
@@ -271,7 +271,7 @@ bool (*client_option_get)(PierStr key, void* ctx, PierStrSink sink);
     - sink : `PierStrSink`
 - 返回值类型：`bool`
 - 所在分节：客户端能力组：选项。在服务端宿主上为 NULL，只能在客户端线程调用。（`Client capability group, options. NULL on a server host. Client thread only. An`）
-- 表内序号：第 218 个槽位（从 0 数起）
+- 表内序号：第 216 个槽位（从 0 数起）
 - 各绑定里的调用方：
     - Rust：[`plugin::client::option`](../rust/client.md#fn.option)
     - Go：[`Raw.ClientOptionGet`](../go/raw.md#Raw.ClientOptionGet)
@@ -291,7 +291,7 @@ bool (*client_option_set)(PierStr key, PierStr value);
     - value : `PierStr`
 - 返回值类型：`bool`
 - 所在分节：客户端能力组：选项。在服务端宿主上为 NULL，只能在客户端线程调用。（`Client capability group, options. NULL on a server host. Client thread only. An`）
-- 表内序号：第 219 个槽位（从 0 数起）
+- 表内序号：第 217 个槽位（从 0 数起）
 - 各绑定里的调用方：
     - Rust：[`plugin::client::set_option`](../rust/client.md#fn.set_option)
     - Go：[`Raw.ClientOptionSet`](../go/raw.md#Raw.ClientOptionSet)
@@ -322,7 +322,7 @@ bool (*client_register_command)(
     - user : `void*`
 - 返回值类型：`bool`
 - 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
-- 表内序号：第 261 个槽位（从 0 数起）
+- 表内序号：第 259 个槽位（从 0 数起）
 - 各绑定里的调用方：
     - Rust：[`plugin::command::register`](../rust/command.md#fn.register)、[`plugin::command::client_register`](../rust/command.md#fn.client_register)
 
@@ -353,7 +353,7 @@ bool (*client_register_command_ex)(
     - user : `void*`
 - 返回值类型：`bool`
 - 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
-- 表内序号：第 262 个槽位（从 0 数起）
+- 表内序号：第 260 个槽位（从 0 数起）
 - 各绑定里的调用方：
     - Rust：[`CommandBuilder::register`](../rust/command.md#CommandBuilder.register)
 
@@ -371,7 +371,7 @@ bool (*client_register_command_enum)(PierStr name, PierStr values_snbt);
     - values_snbt : `PierStr`
 - 返回值类型：`bool`
 - 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
-- 表内序号：第 263 个槽位（从 0 数起）
+- 表内序号：第 261 个槽位（从 0 数起）
 - 各绑定里的调用方：
     - Rust：[`plugin::command::register_enum`](../rust/command.md#fn.register_enum)、[`plugin::command::client_register_enum`](../rust/command.md#fn.client_register_enum)
     - Go：[`Raw.ClientRegisterCommandEnum`](../go/raw.md#Raw.ClientRegisterCommandEnum)
@@ -390,7 +390,7 @@ bool (*client_register_command_soft_enum)(PierStr name, PierStr values_snbt);
     - values_snbt : `PierStr`
 - 返回值类型：`bool`
 - 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
-- 表内序号：第 264 个槽位（从 0 数起）
+- 表内序号：第 262 个槽位（从 0 数起）
 - 各绑定里的调用方：
     - Rust：[`plugin::command::register_soft_enum`](../rust/command.md#fn.register_soft_enum)、[`plugin::command::client_register_soft_enum`](../rust/command.md#fn.client_register_soft_enum)
     - Go：[`Raw.ClientRegisterCommandSoftEnum`](../go/raw.md#Raw.ClientRegisterCommandSoftEnum)
@@ -410,7 +410,7 @@ bool (*client_update_command_soft_enum)(PierStr name, int32_t op, PierStr values
     - values_snbt : `PierStr`
 - 返回值类型：`bool`
 - 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
-- 表内序号：第 265 个槽位（从 0 数起）
+- 表内序号：第 263 个槽位（从 0 数起）
 - 各绑定里的调用方：
     - Rust：[`plugin::command::update_soft_enum`](../rust/command.md#fn.update_soft_enum)、[`plugin::command::client_update_soft_enum`](../rust/command.md#fn.client_update_soft_enum)
     - Go：[`Raw.ClientUpdateCommandSoftEnum`](../go/raw.md#Raw.ClientUpdateCommandSoftEnum)

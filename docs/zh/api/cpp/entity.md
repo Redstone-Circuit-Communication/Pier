@@ -421,7 +421,7 @@ bool (*actor_trace_without_liquids)(PierActorId actor, float max_dist, bool incl
     - sink : `PierStrSink`
 - 返回值类型：`bool`
 - 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
-- 表内序号：第 259 个槽位（从 0 数起）
+- 表内序号：第 257 个槽位（从 0 数起）
 - 各绑定里的调用方：
     - Rust：[`Entity::trace_ray_without_liquids`](../rust/entity.md#Entity.trace_ray_without_liquids)
     - Go：[`Raw.ActorTraceWithoutLiquids`](../go/raw.md#Raw.ActorTraceWithoutLiquids)

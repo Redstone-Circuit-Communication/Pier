@@ -17,9 +17,6 @@ The default file:
     "disabled": [],
     "decision_ttl_ms": 250
   },
-  "dimensions": {
-    "max_pack_size_mb": 512
-  },
   "watchdog": {
     "enabled": true,
     "warn_ms": 2000,
@@ -131,7 +128,7 @@ it ends the process so a panel or supervisor brings the server back.
 | `hang_ms` | 30000 | 0–3600000 | End the process once a mod has held a thread this long while running; 0 never ends it |
 | `shutdown_ms` | 10000 | 0–3600000 | The same limit once shutdown has begun; 0 waits forever |
 
-Every place Pier runs a mod's code is watched: loading and unloading the DLL, `pier_main`,
+Every place Pier runs a mod's code is watched: loading and unloading the DLL, `pier_main_v3`,
 the three lifecycle functions, and every event, command, task, form, bus, service, packet
 and hook callback.
 
@@ -188,18 +185,6 @@ LeviLamina's own error line still comes first, since it is printed before any mo
   mod brought up by `/pier load`. A native C++ mod that depends on it is still refused.
 - Only the spelling `pier` is adopted. Any other wrong name stays with LeviLamina's error.
 - `false` leaves those mods refused, and LeviLamina's line is the only report.
-
-## Dimension pack size `dimensions.max_pack_size_mb` {#dimensions-max-pack-size}
-
-```json
-"dimensions": { "max_pack_size_mb": 512 }
-```
-
-The largest binary file a dimension pack may load. The value is a whole number of MiB,
-with a default of 512 and a minimum of 1. A file already above the limit is refused before
-reading; a growing file is rejected as soon as it would exceed the limit. The pack's JSON
-config is unaffected. Values beyond the
-largest byte count this process can represent are clamped and reported.
 
 ## Native access `native_detour` {#native-detour}
 

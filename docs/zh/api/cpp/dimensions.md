@@ -120,11 +120,7 @@ void (*md_clear_dimension_rules)(int32_t dimension);
 int32_t (*md_get_dimension_id)(PierStr name);
 ```
 
-把维度名解析成维度 id。找不到时返回 -1。
-
-只对**真正**注册过的名字返回 id：不认识的名字得到 -1，永远不会得到 `VanillaDimensions::Undefined()`（它的数值会在运行时被修改，看起来像一个有效的 id）。
-
-很少需要用到这个调用。`md_add_dimension` 和 `md_add_dimension_pack` 是幂等的，以后启动时用同一个名字重新注册，会返回同一个持久化的 id，所以调用方在启动时无条件注册就行，不必先探测。
+解析实际注册的维度 ID，未找到返回 -1。通常直接在启动时注册同名同配方即可，不必先查询。
 
 - 调用形式：`api->md_get_dimension_id(name)`
 - 参数：
@@ -143,9 +139,7 @@ int32_t (*md_get_dimension_id)(PierStr name);
 void (*md_set_plot_merges)(int32_t dimension, int32_t const* entries, int32_t count);
 ```
 
-整体替换一个维度的合并标记。`entries` 是 `count` 个三元组 `(x, z, mask)`，也就是 `count * 3` 个 int32；`mask` 是位集合，1=北，2=东，4=南，8=西，和插件的 `merged[]` 下标对应。只需要发送确实带有标记的地皮。
-
-整体替换，不做增量：增量要求两边永远对表里现有的内容达成一致，而 `unlink` 会先清掉邻居再保存自己，两步之间出错，两边的视图就分开了，而且没有办法恢复。整体替换让每一次推送都把两边拉回一致。网格来自 `md_add_dimension_pack` 时模板包的 CONF 段；对没有网格的维度推送会被丢弃，并记一条警告。模组一侧必须对上的单元几何是：令 `period = cell + gap`，世界坐标 (x, z) 处的一列在单元内，当且仅当 `mod(x,period) < cell && mod(z,period) < cell`。
+整体替换合并标记。输入是 `count` 组三元组 `(x,z,mask)`；先用 `md_set_dimension_cells` 设置网格。周期为 cell+gap；两个坐标对周期取非负余数均小于 cell 才在地块内。
 
 - 调用形式：`api->md_set_plot_merges(dimension, entries, count)`
 - 参数：
@@ -192,29 +186,7 @@ void (*md_list_dimensions)(void* ctx, PierStrSink sink);
 int32_t (*md_add_dimension)(PierStr name, PierStr spec_snbt);
 ```
 
-用一份声明式的描述，添加一个使用原生地形的自定义维度。
-
-`spec_snbt` 是一个 `CompoundTag` 的 SNBT 字符串：
-
-```text
-{seed:123,
- height:{min:-64,max:320},            可选，上下限都是 16 的倍数
- sky:{client:"overworld"|"nether"|"end", skylight:true, weather:true,
-      time:12000},                       可选，0 到 23999
- terrain:{kind:"native",
-          generator:"overworld"|"nether"|"end"|"flat"|"void",
-          biome:"minecraft:plains"}       biome 只在 void 时读取
-```
-
-`sky.time` 把这个维度固定在一天中的某一刻，其他维度仍然跟着关卡时钟走。下界和末地的客户端天空本来就没有昼夜循环，所以这个字段只影响主世界天空显示的内容。
-
-三种原版生成器带有它们的结构（村庄、要塞、末地城）；和原版维度不同的是种子、高度和天空。
-
-`sky.client` 是在 `DimensionDefinition` 里告诉客户端的天空：下界和末地的天空没有昼夜，那两个维度就是这样锁定时间的。它和服务器一侧的生成器互相独立。
-
-`kind` 为 template 或 volume 的地形在这里会被拒绝，返回 -1：它们要走 `md_add_dimension_pack`，那里会先校验地形包，再保存描述。高度不在子区块边界上，或者生成器的名字宿主不认识，也同样拒绝；不会退回到一个「差不多」的生成器，因为描述会和维度一起持久化，按错误描述生成的地形没法重新生成。
-
-按名字幂等。返回维度 id（>=3）或 -1。
+注册原版地形。SNBT 描述 seed、子区块对齐的高度、天空和 `terrain:{kind:"native",generator:"overworld"|"nether"|"end"|"flat"|"void"}`；天空可独立于生成器。成功返回维度 ID，失败返回 -1。需要回调时使用 `md_add_dimension_generated`。
 
 - 调用形式：`api->md_add_dimension(name, spec_snbt)`
 - 参数：
@@ -227,91 +199,6 @@ int32_t (*md_add_dimension)(PierStr name, PierStr spec_snbt);
     - Rust：[`game::dimensions::add_dimension`](../rust/dimensions.md#fn.add_dimension)
     - Go：[`AddDimension`](../go/dimensions.md#AddDimension)、[`Raw.MdAddDimension`](../go/raw.md#Raw.MdAddDimension)
     - Zig：[`dimensions.addDimension`](../zig/dimensions.md#dimensions.addDimension)
-
-### `md_add_dimension_pack` {#md_add_dimension_pack}
-
-```c
-int32_t (*md_add_dimension_pack)(PierStr name, PierStr config_path, PierStr spec_snbt);
-```
-
-添加一个地形来自地形包的自定义维度。地形包是一个目录，里面有一个配置文件和一个由 tools/pier-pack 构建的二进制文件。`config_path` 指定配置文件，相对于服务器根目录，用正斜杠，不能有 `..`，也不能是绝对路径；二进制文件的名字写在配置里，相对于配置文件。
-
-宿主只读配置里的四个键，别的都不看：
-
-```text
-{"pier_terrain":1, "type":"template"|"volume",
- "binary":"terrain.ptpl", "sha256":"<64 位十六进制数>"}
-```
-
-文件里的其他内容都属于模组（标题、描述、预览图），宿主从不读取。
-
-`spec_snbt` 和 `md_add_dimension` 的形状一样，地形部分换成地形包：
-
-```text
-terrain:{kind:"template"|"volume",
-         params:{plot_size:64, road_width:7},   模板参数，整数
-         roles:{floor:"minecraft:stone"}}        模板角色的替换
-```
-
-地形包标记为 fixed 的参数不能给别的值；标记为 derived 的参数根本不能给；free 的参数必须在范围内并落在步长上；choice 的参数必须是选项之一。地形包里没有的角色，或者没有注册的方块，都会被拒绝。地形包自己的约束会用绑定后的值检查，不满足的约束会拒绝注册，并把它的消息写进日志。
-
-保存任何东西之前，要比较三个来源：描述里的 `terrain.kind`、配置里的 `type`、二进制文件的魔数，而且二进制文件的哈希必须等于配置里的 `sha256`。保存下来的描述包含路径、这个哈希、每一个绑定的参数和角色替换，所以只凭存档就能重新生成地形。
-
-以后启动时，保存下来的描述优先：同一个名字返回同一个 id；这次给的参数如果不同，会被忽略，并记一条警告；配置的 `sha256` 不再是保存的那个时，以 `PIER_PACK_STORED_MISMATCH` 拒绝，因为另一个二进制生成的地形不能接着一个已有的世界用。修改地形包，就意味着新建世界，或者换一个名字。
-
-带 CONF 段的模板包会用生成地形的同一次挂载，为约束规则注册单元网格，所以两者永远一致；之后可以用 `md_set_plot_merges`。
-
-返回维度 id（>=3），或者下面某个 `PIER_PACK_*` 代码，这些代码都是负数。
-
-- 调用形式：`api->md_add_dimension_pack(name, config_path, spec_snbt)`
-- 参数：
-    - name : `PierStr`
-    - config_path : `PierStr`
-    - spec_snbt : `PierStr`
-- 返回值类型：`int32_t`
-- 所在分节：追加：批量读写方块（`Appended: bulk block reads and writes`）
-- 表内序号：第 194 个槽位（从 0 数起）
-- 各绑定里的调用方：
-    - Rust：[`game::dimensions::add_dimension_pack`](../rust/dimensions.md#fn.add_dimension_pack)
-    - Go：[`AddDimensionPack`](../go/dimensions.md#AddDimensionPack)、[`Raw.MdAddDimensionPack`](../go/raw.md#Raw.MdAddDimensionPack)
-    - Zig：[`dimensions.addDimensionPack`](../zig/dimensions.md#dimensions.addDimensionPack)
-
-### `md_pack_inspect` {#md_pack_inspect}
-
-```c
-int32_t (*md_pack_inspect)(PierStr config_path, void* ctx, PierStrSink sink);
-```
-
-查看一个包要求什么，不注册任何东西。输出回调收到一个 JSON 文档，形状和 `pier-pack inspect` 打印的一样：
-
-```text
-{"ok":true,"kind":"template","pack":"...","sha256":"...","name":"...",
-"biome":"...","height":{"min":-512,"max":320,"fixed":false},
-"params":[{"name":"plot_size","kind":"free","default":64,"min":4,
-"max":512,"step":1},
-{"name":"wall_style","kind":"choice","default":0,"choices":[0,1]},
-{"name":"plot_depth","kind":"derived"},
-{"name":"size","kind":"fixed","value":256}],
-"roles":[{"name":"floor","default":"minecraft:grass_block"}],
-"zones":["interior","border","road"],
-"constraints":["..."], "shapes":23, "picks":1,
-"voxels":[{"size":[5,4,3],"palette":5}], "confine":true}
-```
-
-模组按 `"params"` 构造表单：`free` 用滑块，`choice` 用列表，`fixed` 是只读的值，`derived` 不显示。被拒绝时，输出回调收到 `{"ok":false,"status":<code>,"problems":["..."]}`，并返回这个代码。返回 0 或某个 `PIER_PACK_*` 代码。只能在服务器线程调用。
-
-- 调用形式：`api->md_pack_inspect(config_path, ctx, sink)`
-- 参数：
-    - config_path : `PierStr`
-    - ctx : `void*`
-    - sink : `PierStrSink`
-- 返回值类型：`int32_t`
-- 所在分节：追加：批量读写方块（`Appended: bulk block reads and writes`）
-- 表内序号：第 195 个槽位（从 0 数起）
-- 各绑定里的调用方：
-    - Rust：[`game::dimensions::pack_inspect`](../rust/dimensions.md#fn.pack_inspect)
-    - Go：[`InspectPack`](../go/dimensions.md#InspectPack)、[`Raw.MdPackInspect`](../go/raw.md#Raw.MdPackInspect)
-    - Zig：[`dimensions.packInspect`](../zig/dimensions.md#dimensions.packInspect)
 
 ### `md_retire_dimension` {#md_retire_dimension}
 
@@ -332,7 +219,7 @@ id 不会退回到池里。退役的名字再次注册时是一个新维度，�
     - name : `PierStr`
 - 返回值类型：`bool`
 - 所在分节：追加：批量读写方块（`Appended: bulk block reads and writes`）
-- 表内序号：第 196 个槽位（从 0 数起）
+- 表内序号：第 194 个槽位（从 0 数起）
 - 各绑定里的调用方：
     - Rust：[`game::dimensions::retire_dimension`](../rust/dimensions.md#fn.retire_dimension)
     - Go：[`RetireDimension`](../go/dimensions.md#RetireDimension)、[`Raw.MdRetireDimension`](../go/raw.md#Raw.MdRetireDimension)
@@ -341,45 +228,49 @@ id 不会退回到池里。退役的名字再次注册时是一个新维度，�
 ### `md_add_dimension_generated` {#md_add_dimension_generated}
 
 ```c
-int32_t (*md_add_dimension_generated)(PierStr name, PierStr spec_snbt,
+int32_t (*md_add_dimension_generated)(PierModHandle mod, PierStr name, PierStr spec_snbt,
                                       PierStr material_palette, PierStr biome_palette,
-                                      PierGenerateChunkFn fn, void* user);
+                                      PierGenerateChunkFn fn, void* user, PierReleaseFn release);
 ```
 
-注册一个地形由调用方模组自己填充的维度。
+注册由调用插件生成的维度。
 
-`spec_snbt` 是去掉 terrain 段的 `md_add_dimension` 的形状：
+`spec_snbt` 采用 `md_add_dimension` 的配方格式，未指定 `terrain` 时由插件生成地形：
 
-```text
-{seed:<u32>,
- height:{min:<int>,max:<int>},        16 的倍数，在世界范围之内
- sky:{client:"overworld"|"nether"|"end", skylight:<bool>, weather:<bool>,
-      time:<0..23999，可选>}}
-```
+    {seed:<u32>,
+     height:{min:<int>,max:<int>},
+     sky:{client:"overworld"|"nether"|"end", skylight:<bool>, weather:<bool>,
+          time:<可选，0..23999>}}
 
-这里带 terrain 段会被拒绝：宿主不读它，而接受一个会被忽略的字段，描述就会写着一个没有人生成的世界。
+高度须为 16 的整数倍且在世界高度范围内。原生结构使用 `terrain:{kind:"supplied",structures:[{id,spacing,y,tiles:[{x,y,z,template}]}]}`。`spacing` 为 1 到 1024 个区块，两个区块坐标均为其整数倍的位置是起点。模板偏移量以方块为单位，相对起点区块西北角及基准高度 `y`。每个 Bedrock 模板的水平方向须完全落在一个区块内，垂直方向不得超出维度高度，其所在区块的水平偏移在两个方向上都不得超过 32 个区块。支持方块和方块实体，不支持随模板放置生物。模板在注册时编译，不写入维度配置；正在使用的生成器不能热替换结构，须重启服务器。
 
-`material_palette` 和 `biome_palette` 是用换行分隔的名字。材料索引 0 必须是空气，没有动过的列里就是它。每个名字都在这里解析一次：方块或生物群系注册表里没有的名字会让注册失败，不会留到以后变成地形里的一个空洞。
+`terrain.chest_loot_seed` 是可选的 64 位长整型。模板的 `Chest` 包含 `LootTable` 而未指定 `LootTableSeed` 时，奖励表须在注册时能解析为原生奖池，`Items` 必须不存在或为空。放置时，宿主把基础种子、维度名称、奖励表路径和箱子的世界坐标合成该箱子的种子。显式的整型 `LootTableSeed` 保留原生语义；已有箱子不会重新设种。
 
-`fn` 在区块工作线程上被调用；它的约定写在 `PierGenerateChunkFn` 上，和通常的约定不一样。`user` 原样传回，宿主从不读取。
+也可以用 `terrain:{kind:"native",generator:"nether",post_process:1b,structures:0b}` 在原版装饰后调用回调，适用于主世界、下界和末地。`structures` 默认为真；叠加模式保留未修改的方块。
 
-维度、它的 id 和它的描述都像 `md_add_dimension` 那样持久化，所以下次启动时它会回来，但地形要等同一个模组再次注册它才会回来。模组已经不在的维度会作为虚空加载，保留它的区块，并提示一次。
+`material_palette` 和 `biome_palette` 都是以换行分隔的名称列表。方块索引 0 必须是空气，未写入的列保持空气。名称在注册时按方块或群系注册表一次性解析；任何未知名称都会让注册失败。方块可以写带命名空间的名称或单行方块状态 SNBT。
 
-按名字幂等。返回维度 id（>=3）或 -1。
+`fn` 在区块工作线程执行，约束见 `PierGenerateChunkFn`。`user` 原样回传，宿主不会读取。维度、ID 和配方按 `md_add_dimension` 的规则持久化；下次启动后需要提供方重新注册才能继续生成地形。生成不会请求相邻区块。
 
-- 调用形式：`api->md_add_dimension_generated(name, spec_snbt, material_palette, biome_palette, fn, user)`
+成功后，回调被替换、维度退役或 DLL 卸载前，宿主等正在进行的生成结束，再调用可选的 `release(user)` 一次。失败时 `user` 仍归调用方。`release` 不得抛异常或调用宿主槽位。
+
+按名称幂等；返回维度 ID（至少为 3），失败返回 -1。
+
+- 调用形式：`api->md_add_dimension_generated(mod, name, spec_snbt, material_palette, biome_palette, fn, user, release)`
 - 参数：
+    - mod : `PierModHandle`
     - name : `PierStr`
     - spec_snbt : `PierStr`
     - material_palette : `PierStr`
     - biome_palette : `PierStr`
     - fn : `PierGenerateChunkFn`
     - user : `void*`
+    - release : `PierReleaseFn`
 - 返回值类型：`int32_t`
 - 所在分节：地形归模组所有的维度（`Dimensions whose terrain belongs to the mod`）
-- 表内序号：第 198 个槽位（从 0 数起）
+- 表内序号：第 196 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`game::dimensions::add_dimension_generated`](../rust/dimensions.md#fn.add_dimension_generated)
+    - Rust：[`game::dimensions::add_dimension_with_structures`](../rust/dimensions.md#fn.add_dimension_with_structures)、[`game::dimensions::add_dimension_with_seeded_chests`](../rust/dimensions.md#fn.add_dimension_with_seeded_chests)、[`game::dimensions::add_dimension_generated`](../rust/dimensions.md#fn.add_dimension_generated)
     - Go：[`AddGeneratedDimension`](../go/dimensions.md#AddGeneratedDimension)
     - Zig：[`dimensions.addDimensionGenerated`](../zig/dimensions.md#dimensions.addDimensionGenerated)
 
@@ -402,7 +293,7 @@ id 不是这个宿主注册的维度时返回 false。
     - gap : `int32_t`
 - 返回值类型：`bool`
 - 所在分节：地形归模组所有的维度（`Dimensions whose terrain belongs to the mod`）
-- 表内序号：第 199 个槽位（从 0 数起）
+- 表内序号：第 197 个槽位（从 0 数起）
 - 各绑定里的调用方：
     - Rust：[`game::dimensions::set_dimension_cells`](../rust/dimensions.md#fn.set_dimension_cells)
     - Go：[`SetDimensionCells`](../go/dimensions.md#SetDimensionCells)、[`Raw.MdSetDimensionCells`](../go/raw.md#Raw.MdSetDimensionCells)
@@ -422,6 +313,24 @@ typedef struct PierChunkRequest
     int32_t height;
     uint16_t* out_materials;
     uint16_t* out_biomes;
+    /** Secondary block layer, same layout as out_materials; zero means air. */
+    uint16_t* out_extra;
+    /** Optional biome overrides (UINT16_MAX = use column). Same cell layout. */
+    uint16_t* out_biomes_3d;
+    /** Nonzero during native post-processing. Buffers start with native palette
+     * indices, or UINT16_MAX for unlisted values. Unmodified cells are preserved.
+     * Column biomes are unused in this mode; read/write the 3-D cells instead. */
+    bool native_overlay;
+    /** Stage block-entity SNBT for a local X/Z and absolute Y. The final block
+     * determines the actor type; coordinates are supplied by the host. Calls
+     * are synchronous and valid only inside this callback, on this thread. */
+    void* context;
+    bool (*put_block_entity)(void* context, uint8_t x, int32_t y, uint8_t z, PierStr snbt);
+    /** Reads original native overlay data, never staged writes. Kind 0: primary block
+     * state SNBT; 1: extra block state SNBT; 2: biome registry name; 3: block entity
+     * SNBT. False when absent, out of bounds, or not an overlay. Copy during sink. */
+    bool (*read_original)(void* context, int32_t kind, uint8_t x, int32_t y, uint8_t z,
+                          void* sink_ctx, PierStrSink sink);
 } PierChunkRequest;
 ```
 
@@ -437,16 +346,7 @@ typedef struct PierChunkRequest
 typedef int32_t (*PierGenerateChunkFn)(void* user, const PierChunkRequest* request);
 ```
 
-填充一个区块。返回非零表示已经填好；返回零表示模组填不了，宿主会写入空气，并且每个维度只提示一次。
-
-**线程**，这一条和这个文件里的其他内容正好相反：宿主在它的**区块工作线程**上调用这个函数，同时可能有好几个，分别处理同一个维度的不同区块。宿主不做任何串行化。
-
-- 它必须能和自己并发运行。
-- 对同一个 (dim_id, chunk_x, chunk_z)，它必须永远给出同样的结果：区块生成一次就保存下来，以后生成的邻居如果用的是另一个结果，就会留下一条以后怎么编辑都去不掉的接缝。
-- 它不能调用这个 API 上的任何其他槽位。那些槽位都是为服务器线程写的，从这里调用，会碰到一份没有任何人加锁保护的状态。
-- 它不能让异常跨过边界。
-
-只读取注册时交给它的数据的生成器，这四条都满足。查询实时世界状态的生成器，一条都不满足。
+并发生成一个区块。返回非零表示完成；返回 0 时丢弃插件输出。相同维度、区块坐标与种子必须给出相同结果。只允许用当前请求的借用操作，不得访问其他宿主槽位，也不得让异常越过 ABI。
 
 ### `PierPaletteSink` {#PierPaletteSink}
 
@@ -504,25 +404,3 @@ typedef struct PierBlockCell
 | <span id="PIER_DIMRULE_PISTON_CROSS_PLOT"></span>`PIER_DIMRULE_PISTON_CROSS_PLOT` | `11` | 从 26.20.3 起退役，请用 `PIER_DIMRULE_PISTON_CROSS_CELL` |
 | <span id="PIER_DIMRULE_ENTITY_CROSS_CELL"></span>`PIER_DIMRULE_ENTITY_CROSS_CELL` | `12` |  |
 | <span id="PIER_DIMRULE_ENTITY_CROSS_PLOT"></span>`PIER_DIMRULE_ENTITY_CROSS_PLOT` | `12` | 从 26.20.3 起退役，请用 `PIER_DIMRULE_ENTITY_CROSS_CELL` |
-
-## `PierPackStatus` {#PierPackStatus}
-
-`md_add_dimension_pack` 和 `md_pack_inspect` 的返回码。维度 id 从不为负，所以调用方靠正负号区分两者。
-
-| 名称 | 值 | 说明 |
-|---|---|---|
-| <span id="PIER_PACK_OK"></span>`PIER_PACK_OK` | `0` |  |
-| <span id="PIER_PACK_BAD_PATH"></span>`PIER_PACK_BAD_PATH` | `-1` | 是绝对路径、含有 `..`，或者跑出了服务器根目录 |
-| <span id="PIER_PACK_CONFIG_UNREADABLE"></span>`PIER_PACK_CONFIG_UNREADABLE` | `-2` | 配置文件打不开 |
-| <span id="PIER_PACK_CONFIG_INVALID"></span>`PIER_PACK_CONFIG_INVALID` | `-3` | 不是 JSON，或者缺少某个必需的键，或者键的格式不对 |
-| <span id="PIER_PACK_BINARY_UNREADABLE"></span>`PIER_PACK_BINARY_UNREADABLE` | `-4` | 配置里指定的二进制文件打不开 |
-| <span id="PIER_PACK_CORRUPT"></span>`PIER_PACK_CORRUPT` | `-5` | 某一段的哈希对不上，或者某个索引越界 |
-| <span id="PIER_PACK_KIND_MISMATCH"></span>`PIER_PACK_KIND_MISMATCH` | `-6` | 描述里的 kind、配置里的 type 和二进制文件的魔数三者对不上 |
-| <span id="PIER_PACK_HASH_MISMATCH"></span>`PIER_PACK_HASH_MISMATCH` | `-7` | 二进制文件的哈希和配置里的 sha256 不一致 |
-| <span id="PIER_PACK_UNSUPPORTED"></span>`PIER_PACK_UNSUPPORTED` | `-8` | 这个宿主不支持的包类型或格式版本 |
-| <span id="PIER_PACK_PARAMS"></span>`PIER_PACK_PARAMS` | `-9` | 某个参数或角色超出了地形包允许的范围 |
-| <span id="PIER_PACK_CONSTRAINT"></span>`PIER_PACK_CONSTRAINT` | `-10` | 用这些值检查时，地形包的某条约束不满足 |
-| <span id="PIER_PACK_HEIGHT"></span>`PIER_PACK_HEIGHT` | `-11` | 维度的高度和地形包不匹配 |
-| <span id="PIER_PACK_STORED_MISMATCH"></span>`PIER_PACK_STORED_MISMATCH` | `-12` | 这个名字已经存在，用的是另一个二进制文件或另一种地形 |
-| <span id="PIER_PACK_SPEC"></span>`PIER_PACK_SPEC` | `-13` | 描述读不出来，或者里面没有地形包类的地形 |
-| <span id="PIER_PACK_HOST"></span>`PIER_PACK_HOST` | `-14` | 宿主的其他拒绝；原因写在日志里 |

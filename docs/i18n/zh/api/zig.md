@@ -53,22 +53,16 @@ Zig 直接调用宿主的函数指针，中间没有生成的那一层：`slot("
 
 用 `std.fmt` 格式化的 `log`，写进一个 2048 字节的缓冲区。
 
-## 4ef05d7b32
+## cb8adad9eb
 
-> Exports pier_main for mod type M, named `name` in the log. Call it from the root file:
+> Exports pier_main_v3 for mod type M, named `name` in the log. Call it from the root file:
 >
 >     comptime { levilamina.exportMod(MyMod, "my-mod"); }
 >
 > M declares any of `pub fn load`, `enable`, `disable` and `unload`, each taking a
 > `*levilamina.Context` and returning `!void`; an error is logged and refuses the step.
 
-为模组类型 `M` 导出 `pier_main`，在日志里以 `name` 命名。在根文件里调用：
-
-```zig
-comptime { levilamina.exportMod(MyMod, "my-mod"); }
-```
-
-`M` 可以声明 `pub fn load`、`enable`、`disable` 和 `unload` 中的任意几个，每个都接收 `*levilamina.Context`，返回 `!void`；返回错误时会记录日志，并拒绝这一步。
+用 `comptime { levilamina.exportMod(MyMod, "my-mod"); }` 导出 `pier_main_v3`。可按需实现 load、enable、disable、unload，各接收 `*levilamina.Context` 并返回 `!void`。出错将记录并拒绝本次操作。
 
 ## 97aea70c59
 
@@ -1656,13 +1650,13 @@ ll::memory::HookPriority 的各个优先级，供 hookInstall 使用。
 
 一个已安装的 detour：hookRemove 使用的 id，以及 detour 用来调用下一个 detour 或引擎的地址。
 
-## 6d084de358
+## 57739f733a
 
 > A generator for `addDimensionGenerated`. Returning false means the chunk could not be
-> filled; the host writes air and logs it. It runs on chunk threads, so it must not touch
+> filled; the host discards the output. It runs on chunk threads, so it must not touch
 > state another thread writes.
 
-`addDimensionGenerated` 用的生成器。返回 false 表示这个区块没能填充；宿主会写入空气并记一条日志。它运行在区块线程上，所以不能碰别的线程会写的状态。
+`addDimensionGenerated` 的区块回调。它在工作线程执行，不得访问其他线程正在修改的状态；返回 false 丢弃输出。
 
 ## 07a9bf646b
 
@@ -1704,14 +1698,6 @@ ll::memory::HookPriority 的各个优先级，供 hookInstall 使用。
 
 用一份声明式规格添加一个原生地形的自定义维度，并返回它的 id。被拒绝的原因在宿主日志里。
 
-## e00fec58a3
-
-> Adds a custom dimension whose terrain is a terrain pack: a directory with a config file and
-> a binary built by tools/pier-pack. `config_path` is relative to the server root, with
-> forward slashes, no `..` and not absolute.
-
-添加一个地形来自地形包的自定义维度：地形包是一个目录，里面有一个配置文件和一个由 tools/pier-pack 生成的二进制文件。`config_path` 相对于服务器根目录，使用正斜杠，不含 `..`，也不是绝对路径。
-
 ## dd520c7c8f
 
 > Retires a custom dimension: it is dropped from the host's tables and from
@@ -1720,14 +1706,14 @@ ll::memory::HookPriority 的各个优先级，供 hookInstall 使用。
 
 注销一个自定义维度：把它从宿主的表和 dimension_config.json 里去掉，下次启动时就不会再有东西注册它。它写出的区块保留。返回是否存在这个名字的已注册维度。
 
-## a369591499
+## 5336804be3
 
-> Registers a dimension whose terrain the mod fills itself, and returns its id. `spec_snbt`
-> carries only seed, height and sky. Entry 0 of `materials` must be "minecraft:air", which
-> the host reads as nothing written. `user` must stay valid for as long as the dimension
-> lives, which is the host's lifetime and not the mod's.
+> Registers a chunk generator and returns its dimension id. Omit `terrain` for blank chunks,
+> or select native terrain with `post_process:1b` to edit chunks after vanilla decoration.
+> Material index zero must be `minecraft:air`. On success, the host calls `release`, if
+> provided, after the last callback; on failure, the caller retains `user`.
 
-注册一个地形由 mod 自己填充的维度，并返回它的 id。`spec_snbt` 只带种子、高度和天空。`materials` 的第 0 项必须是 "minecraft:air"，宿主把它读作“没有写入”。`user` 必须在维度存活期间一直有效，这是宿主的生命周期，不是 mod 的。
+注册区块生成器并返回维度 ID。省略 `terrain` 即从空白生成；选择原版地形并设置 `post_process:1b` 则在原版装饰后修改区块。材质索引 0 必须是 `minecraft:air`。注册成功后，宿主在最后一次回调结束后调用可选的 `release`；失败时 `user` 仍归调用方。
 
 ## c6ba28aa6f
 
@@ -1755,32 +1741,6 @@ ll::memory::HookPriority 的各个优先级，供 hookInstall 使用。
 
 按北、东、南、西的顺序，用四个方向拼出一个掩码。
 
-## 040d1bbc61
-
-> Why the host refused a terrain pack; the values are `PIER_PACK_*`.
-
-宿主为什么拒绝一个地形包；取值是 `PIER_PACK_*`。
-
-## 48e5aa7084
-
-> Per-dimension rules. The values correspond to `PIER_DIMRULE_*`.
-
-按维度生效的规则。取值对应 `PIER_DIMRULE_*`。
-
-## e3026c1155
-
-> The outcome of registering a terrain pack: its dimension id, or why it was refused.
-
-注册一个地形包的结果：它的维度 id，或者被拒绝的原因。
-
-## cfe9d75182
-
-> What a pack asks for, as the JSON document `md_pack_inspect` describes, without registering
-> anything. The text is owned by the caller. A refusal gives its status and, when the host
-> wrote one, its reasons in `problems`, owned by the caller as well.
-
-一个地形包提出的要求，格式是 `md_pack_inspect` 描述的那份 JSON 文档，不会注册任何东西。文本由调用方持有。被拒绝时给出状态，宿主写了原因的话还给出 `problems`，同样由调用方持有。
-
 ## 856ac4cd93
 
 > What the host asks a generator to fill: one chunk. `materials` has `256 * height` entries,
@@ -1789,6 +1749,24 @@ ll::memory::HookPriority 的各个优先级，供 hookInstall 使用。
 > is air.
 
 宿主要求生成器填充的内容：一个区块。`materials` 有 `256 * height` 项，按 `(x * 16 + z) * height + y` 索引，y 从 `min_y` 起算；`biomes` 有 256 项，每列一项。两者存的都是注册时给出的两张调色板里的索引，材质 0 是空气。
+
+## 4610697d09
+
+> Copies original block or extra SNBT (0/1), biome name (2), or block entity SNBT (3).
+
+复制原版主方块或副层 SNBT（0/1）、群系名（2）或方块实体 SNBT（3）。
+
+## b38b31e3c4
+
+> Stage block entity SNBT inside the current callback. Y is absolute.
+
+在当前区块回调内暂存方块实体 SNBT。Y 为世界高度。
+
+## 48e5aa7084
+
+> Per-dimension rules. The values correspond to `PIER_DIMRULE_*`.
+
+按维度生效的规则。取值对应 `PIER_DIMRULE_*`。
 
 ## e88831dcbc
 

@@ -2,7 +2,7 @@
 
 Package levilamina writes LeviLamina mods in Go, on Pier's C ABI.
 
-A mod is a DLL built with `go build -buildmode=c-shared`. It implements Mod, calls Register from an init function, and has an empty main. The host calls `pier_main` after the Go runtime has run every init, so the registered mod is there when the handshake asks.
+A mod is a DLL built with `go build -buildmode=c-shared`. It implements Mod, calls Register from an init function, and has an empty main. The host calls `pier_main_v3` after the Go runtime has run every init, so the registered mod is there when the handshake asks.
 
 Everything that reaches the host goes through the slot gates of contract section 10: a call to a slot the host does not have returns a \*NotProvidedError without calling anything.
 

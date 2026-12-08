@@ -956,6 +956,22 @@ pub fn set_global_spawn_cap(&self, cap: Option<u32>) -> Result<()>
 - 返回值类型：`Result<()>`
 - 对应槽位：[`spawn_set_global_cap`](../cpp/world.md#spawn_set_global_cap)
 
+### `World::set_native_spawn_profile` {#World.set_native_spawn_profile}
+
+```rust
+pub fn set_native_spawn_profile(&self, dim: i32, profile_snbt: &str) -> Result<()>
+```
+
+为指定维度设置原生自然刷怪候选列表。配置只引用 Bedrock 群系刷怪表中已有的实体标识符：行为包里的生成规则仍由引擎执行。亮度、高度、流体、方块、距离、难度、世界年龄、放置、碰撞、密度、群体数量、上限和生成事件都不需要每次跨 Rust ABI。可选的 `rules` 对亮度、高度及地表或流体类别再加一层筛选。
+
+传空字符串移除本插件的配置；传 `{entries:[]}` 会禁止此维度的自然候选。实体必须在行为包中有原生刷怪规则；这个接口不会在 Rust 中构造 `MobSpawnRules`。
+
+- 参数：
+    - dim : `i32`
+    - profile_snbt : `&str`
+- 返回值类型：`Result<()>`
+- 对应槽位：[`spawn_set_native_profile`](../cpp/world.md#spawn_set_native_profile)
+
 ### `World::spawn_natural_mob` {#World.spawn_natural_mob}
 
 ```rust
@@ -1656,7 +1672,7 @@ pub struct SpawnConditions {
     pub lava: bool,
     /// Brightness used to evaluate the biome rules.
     pub brightness: i32,
-    /// Biome identifier at the supplied floor.
+    /// Biome at the native selection position: the feet for land, the supplied floor for water or lava.
     pub biome: String,
     /// Matching rules in engine order.
     pub candidates: Vec<SpawnCandidate>,

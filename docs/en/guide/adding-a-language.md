@@ -22,10 +22,10 @@ This is the one rule whose violation is worst. A conditional field set made the 
 offsets drift per target once, every slot after the fork landed on the wrong function
 pointer, and both sides compiled. Do not reintroduce it.
 
-### 3. Export `pier_main`
+### 3. Export `pier_main_v3`
 
 ```c
-bool pier_main(const PierApi* api, PierModHandle self, PierModVTable* out);
+bool pier_main_v3(const PierApi* api, PierModHandle self, PierModVTable* out);
 ```
 
 Fill `out` with `struct_size`, `abi_version`, `mod_flags` and the three lifecycle

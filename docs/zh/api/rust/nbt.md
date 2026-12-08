@@ -699,3 +699,28 @@ pub struct ParseError {
 解析失败。`at` 是出错处的字节偏移。
 
 - 实现的 trait：`Debug`、`Clone`、`PartialEq`、`Eq`、`Display`、`Error`
+
+## 宏 {#macros}
+
+### `nbt!` {#macro.nbt}
+
+```rust
+nbt! ([B; $($n:expr),* $(,)?])
+nbt! ([I; $($n:expr),* $(,)?])
+nbt! ([L; $($n:expr),* $(,)?])
+nbt! ([$($v:tt),* $(,)?])
+nbt! ({$($k:tt : $v:tt),* $(,)?})
+nbt! ([$($items:tt)+])
+nbt! ({$($fields:tt)+})
+nbt! ($value:expr)
+```
+
+用复合标签、列表和 Rust 表达式构造 `NbtValue`。动态键写在圆括号里。叶子值通过 `Into<NbtValue>` 转换，`bool`、`i32` 和 `i64` 分别生成 Byte、Int 和 Long 标签。`[B; ...]`、`[I; ...]`、`[L; ...]` 生成对应的数组标签。基岩版列表中的元素须使用同一种标签类型。默认 features 即可使用。
+
+```
+use levilamina::{nbt, NbtValue};
+let floor = 7;
+let tag = nbt!({"rules": {"surface": true, "y": floor + 1}, "offset": [0, -1, 2]});
+assert_eq!(tag.path("rules.surface"), Some(&NbtValue::Byte(1)));
+assert_eq!(tag.get_i32("rules.y"), Ok(8));
+```

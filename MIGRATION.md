@@ -1,5 +1,9 @@
 # The migration ledger: from the old repository to the Pier v2 rewrite
 
+## ABI 3: plugin-owned terrain
+
+ABI 3 removes host terrain packs. Rebuild every plugin; the sole entry is `pier_main_v3`, so ABI 2 code never receives the new table. Existing plugin worlds require an explicit offline migration or a separate save, not a same-name re-registration. The generated-dimension callback owns its source only after successful registration; a rejected call leaves ownership with the caller. Native overlays see only their centre chunk.
+
 This table is the criterion for capabilities only ever increasing over the old version. It
 is counted row by row before delivery, and every row is either done, meaning the new
 repository has a matching implementation, or cut, saying why it was removed by design and
@@ -59,6 +63,7 @@ the new repository right now.
 | `docs/guide/world.md` | `docs/en/guide/world.md` | ⬜ outstanding, to be migrated by rewriting file by file |
 | `docs/index.md` | `docs/en/index.md` | ⬜ outstanding, to be migrated by rewriting file by file |
 | `docs/package.json` | `docs/requirements.txt` | ✔ done, the site moved from VitePress to MkDocs and its dependencies are Python ones |
+| `examples/custom-dimension-rs/*` | `examples/custom-dimension-rs/*` | ✔ added: complete Rust-generated Aurum dimension demo, Bedrock-native Aurum Sentinel behavior/spawn rule, client visuals, and installable packs |
 | `examples/region-scan/Cargo.toml` | `examples/hello-pier-rs/Cargo.toml` | ✔ done, rewritten as hello-pier-rs |
 | `examples/region-scan/manifest.json` | `examples/hello-pier-rs/manifest.json` | ✔ done, rewritten: the type and the dependency name became "pier"; the mod the old version depended on no longer existed and the example could not load |
 | `examples/region-scan/src/lib.rs` | `examples/hello-pier-rs/src/lib.rs` | ⬜ outstanding, region-scan itself is still to be migrated: it depends on the types, command and player domain modules, which were not written yet, so hello-pier verifies the four steps of contract §10 first |
@@ -373,6 +378,7 @@ one direction only: adding the `ledger-covers-tree` check caught 31 of them at o
 | `docs/zh/guide/faq.md` | ✔ added: the Chinese edition of the FAQ |
 | `bindings/rust/pier-rs-macros/Cargo.toml` | ✔ added: the optional Rust command derive macro crate manifest |
 | `bindings/rust/pier-rs-macros/src/lib.rs` | ✔ added: the `Command` and `CommandEnum` derives |
+| `bindings/rust/pier-rs-macros/src/routes.rs` | ✔ derives typed subcommand dispatch and grouped native completion for `Command` enums |
 | `bindings/go/go.mod` | ✔ added: the Go module of the Go binding |
 | `bindings/go/levilamina/abi.go` | ✔ added: the cgo side of the Go binding: string views, the slot gates, and pier_main's handshake |
 | `bindings/go/levilamina/exports.go` | ✔ added: every Go function the host calls, from pier_main to the event and command callbacks |
@@ -1048,6 +1054,7 @@ fixture is compared cell by cell with a line-for-line port of the 26.20.2 `PlotG
 | `packages/pier-support/src/LangFiles.cpp` | the embedded English JSON, byte-checked against `lang/en_US.json` by `lang-embedded` |
 | `tools/checks/lang_embedded.py` | that the embedded copy has not drifted from `lang/en_US.json`, which is the one way holding the text twice fails |
 | `packages/pier-dimensions/include/pier/dimensions/gen/supplied_generator.h` | the palettes and callback of a dimension a mod fills, and the generator that asks it per chunk |
+| `packages/pier-dimensions/src/gen/NativeOverlay.cpp` | dispatch the plugin overlay after native decoration in opted-in dimensions |
 | `packages/pier-dimensions/src/gen/SuppliedGenerator.cpp` | resolving both palettes once against the live registries, the per-chunk call with its bounds checks and its refusal to let a throw cross back, and the name-to-terrain table a supplied dimension is built from |
 | `packages/pier-dimensions/include/pier/dimensions/pack/pack_locate.h` | from a config path to a verified binary: the path policy, the four keys, the hash and kind checks, and the cache of decoded packs |
 | `packages/pier-dimensions/src/pack/PackLocate.cpp` | the path policy, a small strict JSON scanner for the config, binary verification, the cache |
@@ -1199,3 +1206,11 @@ The Rust event, bus, service, client-key, and packet callback APIs now require `
 | `bindings/rust/pier-rs/src/game/engine/simulation.rs` | Simulation decisions and frame boundaries. |
 | `bindings/rust/pier-rs/src/game/engine/players.rs` | Player, broadcast and locator decisions. |
 | `bindings/rust/pier-rs/src/game/engine/chunks.rs` | Borrowed chunk and publication APIs. |
+
+## Native structures in plugin-generated dimensions
+
+- `packages/pier-dimensions/src/gen/NativeStructures.cpp` and `packages/pier-dimensions/include/pier/dimensions/gen/native_structures.h`: per-generator Bedrock features, blueprints, chunk-local templates and vanilla locator names. No template files are installed into the world.
+- `bindings/rust/pier-rs/src/game/dimensions.rs`: typed Bedrock template tiles on the existing generated-dimension ABI slot.
+- `packages/pier-dimensions/src/gen/StructureLoot.cpp` and `packages/pier-dimensions/include/pier/dimensions/gen/structure_loot.h`: bind a resolved table and position-derived seed to native structure chests.
+- `examples/custom-dimension-rs/src/loot.rs`: publishes the mod-owned native chest table before LL builds the server pack stack.
+- `examples/custom-dimension-rs`: Aurum terrain, a two-chunk reward court, biome and mob packs, and offline checks for the layout and pack references.

@@ -526,7 +526,7 @@ bool (*player_execute_command)(PierPlayerSel sel, PierStr cmd, void* ctx,
     - sink : `PierCmdOutputSink`
 - 返回值类型：`bool`
 - 所在分节：以玩家身份执行命令（`Commands as a player`）
-- 表内序号：第 201 个槽位（从 0 数起）
+- 表内序号：第 199 个槽位（从 0 数起）
 - 各绑定里的调用方：
     - Rust：[`Player::execute_command`](../rust/player.md#Player.execute_command)
     - Go：[`Player.ExecuteCommand`](../go/player.md#Player.ExecuteCommand)
@@ -546,7 +546,7 @@ bool (*player_send_time_scale)(PierPlayerSel player, float scale);
     - scale : `float`
 - 返回值类型：`bool`
 - 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
-- 表内序号：第 233 个槽位（从 0 数起）
+- 表内序号：第 231 个槽位（从 0 数起）
 - 各绑定里的调用方：
     - Rust：[`Player::send_time_scale`](../rust/player.md#Player.send_time_scale)
     - Go：[`Raw.PlayerSendTimeScale`](../go/raw.md#Raw.PlayerSendTimeScale)
@@ -565,7 +565,7 @@ bool (*player_view_mode)(PierPlayerSel player, int32_t mode);
     - mode : `int32_t`
 - 返回值类型：`bool`
 - 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
-- 表内序号：第 244 个槽位（从 0 数起）
+- 表内序号：第 242 个槽位（从 0 数起）
 - 各绑定里的调用方：
     - Rust：[`Player::set_view_mode`](../rust/player.md#Player.set_view_mode)
     - Go：[`Raw.PlayerViewMode`](../go/raw.md#Raw.PlayerViewMode)
@@ -585,7 +585,7 @@ uint64_t (*player_create_replica)(PierModHandle mod, PierPlayerSel viewer, PierP
     - source : `PierPlayerSel`
 - 返回值类型：`uint64_t`
 - 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
-- 表内序号：第 245 个槽位（从 0 数起）
+- 表内序号：第 243 个槽位（从 0 数起）
 - 各绑定里的调用方：
     - Rust：[`Player::show_replica`](../rust/player.md#Player.show_replica)
     - Go：[`Raw.PlayerCreateReplica`](../go/raw.md#Raw.PlayerCreateReplica)
@@ -604,7 +604,7 @@ bool (*player_remove_replica)(PierModHandle mod, uint64_t id);
     - id : `uint64_t`
 - 返回值类型：`bool`
 - 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
-- 表内序号：第 246 个槽位（从 0 数起）
+- 表内序号：第 244 个槽位（从 0 数起）
 - 各绑定里的调用方：
     - Rust：[`PlayerReplica::remove`](../rust/player.md#PlayerReplica.remove)
     - Go：[`Raw.PlayerRemoveReplica`](../go/raw.md#Raw.PlayerRemoveReplica)

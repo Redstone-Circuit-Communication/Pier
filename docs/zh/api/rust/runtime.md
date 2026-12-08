@@ -347,13 +347,7 @@ pub enum LogLevel {
 register_mod! ($ty:ty)
 ```
 
-生成 `pier_main` 入口点。每个模组写一次。
-
-```rust
-struct MyMod;
-impl LeviMod for MyMod { /* ... */ }
-levilamina::register_mod!(MyMod);
-```
+生成 `pier_main_v3` 入口。每个插件调用一次，例如 `levilamina::register_mod!(MyMod);`。
 
 ### `require_slot!` {#macro.require_slot}
 

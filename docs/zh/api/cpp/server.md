@@ -373,7 +373,7 @@ bool (*get_mods_root)(void* ctx, PierStrSink sink);
     - sink : `PierStrSink`
 - 返回值类型：`bool`
 - 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
-- 表内序号：第 221 个槽位（从 0 数起）
+- 表内序号：第 219 个槽位（从 0 数起）
 - 各绑定里的调用方：
     - Rust：[`Host::mods_root`](../rust/host.md#Host.mods_root)
     - Go：[`ModsRoot`](../go/server.md#ModsRoot)、[`Raw.GetModsRoot`](../go/raw.md#Raw.GetModsRoot)
@@ -392,7 +392,7 @@ bool (*list_loaded_mods)(void* ctx, PierStrSink sink);
     - sink : `PierStrSink`
 - 返回值类型：`bool`
 - 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
-- 表内序号：第 222 个槽位（从 0 数起）
+- 表内序号：第 220 个槽位（从 0 数起）
 - 各绑定里的调用方：
     - Rust：[`Host::loaded_mods`](../rust/host.md#Host.loaded_mods)
     - Go：[`LoadedMods`](../go/server.md#LoadedMods)、[`Raw.ListLoadedMods`](../go/raw.md#Raw.ListLoadedMods)
@@ -411,7 +411,7 @@ bool (*simulation_clock)(float* scale, float* stepping);
     - stepping : `float*`
 - 返回值类型：`bool`
 - 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
-- 表内序号：第 229 个槽位（从 0 数起）
+- 表内序号：第 227 个槽位（从 0 数起）
 - 各绑定里的调用方：
     - Rust：[`Server::simulation_clock`](../rust/server.md#Server.simulation_clock)
 
@@ -428,7 +428,7 @@ bool (*simulation_set_scale)(float scale);
     - scale : `float`
 - 返回值类型：`bool`
 - 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
-- 表内序号：第 230 个槽位（从 0 数起）
+- 表内序号：第 228 个槽位（从 0 数起）
 - 各绑定里的调用方：
     - Rust：[`Server::set_simulation_scale`](../rust/server.md#Server.set_simulation_scale)
     - Go：[`Raw.SimulationSetScale`](../go/raw.md#Raw.SimulationSetScale)
@@ -446,7 +446,7 @@ bool (*simulation_set_paused)(bool paused);
     - paused : `bool`
 - 返回值类型：`bool`
 - 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
-- 表内序号：第 231 个槽位（从 0 数起）
+- 表内序号：第 229 个槽位（从 0 数起）
 - 各绑定里的调用方：
     - Rust：[`Server::set_simulation_paused`](../rust/server.md#Server.set_simulation_paused)
     - Go：[`Raw.SimulationSetPaused`](../go/raw.md#Raw.SimulationSetPaused)
@@ -464,7 +464,7 @@ bool (*simulation_step)(int32_t ticks);
     - ticks : `int32_t`
 - 返回值类型：`bool`
 - 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
-- 表内序号：第 232 个槽位（从 0 数起）
+- 表内序号：第 230 个槽位（从 0 数起）
 - 各绑定里的调用方：
     - Rust：[`Server::step_simulation`](../rust/server.md#Server.step_simulation)
     - Go：[`Raw.SimulationStep`](../go/raw.md#Raw.SimulationStep)
@@ -482,7 +482,7 @@ bool (*profile_begin_detailed)(uint32_t ticks);
     - ticks : `uint32_t`
 - 返回值类型：`bool`
 - 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
-- 表内序号：第 239 个槽位（从 0 数起）
+- 表内序号：第 237 个槽位（从 0 数起）
 - 各绑定里的调用方：
     - Rust：[`Server::begin_detailed_profile`](../rust/server.md#Server.begin_detailed_profile)
     - Go：[`Raw.ProfileBeginDetailed`](../go/raw.md#Raw.ProfileBeginDetailed)
@@ -501,7 +501,7 @@ bool (*set_block_tick_limit)(PierModHandle mod, int32_t limit);
     - limit : `int32_t`
 - 返回值类型：`bool`
 - 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
-- 表内序号：第 240 个槽位（从 0 数起）
+- 表内序号：第 238 个槽位（从 0 数起）
 - 各绑定里的调用方：
     - Rust：[`Server::set_block_tick_limit`](../rust/server.md#Server.set_block_tick_limit)
     - Go：[`Raw.SetBlockTickLimit`](../go/raw.md#Raw.SetBlockTickLimit)
@@ -517,7 +517,7 @@ uint64_t (*last_server_tick_ns)(void);
 - 调用形式：`api->last_server_tick_ns()`
 - 返回值类型：`uint64_t`
 - 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
-- 表内序号：第 251 个槽位（从 0 数起）
+- 表内序号：第 249 个槽位（从 0 数起）
 - 各绑定里的调用方：
     - Rust：[`Server::last_tick_duration`](../rust/server.md#Server.last_tick_duration)
     - Go：[`Raw.LastServerTickNs`](../go/raw.md#Raw.LastServerTickNs)
@@ -537,7 +537,7 @@ bool (*profile_begin_detailed_with)(PierModHandle mod, uint32_t ticks, bool omit
     - omit_first_chunk_spawn : `bool`
 - 返回值类型：`bool`
 - 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
-- 表内序号：第 256 个槽位（从 0 数起）
+- 表内序号：第 254 个槽位（从 0 数起）
 - 各绑定里的调用方：
     - Rust：[`Server::profile_without_chunk_spawning`](../rust/server.md#Server.profile_without_chunk_spawning)
     - Go：[`Raw.ProfileBeginDetailedWith`](../go/raw.md#Raw.ProfileBeginDetailedWith)
@@ -558,7 +558,7 @@ uint64_t (*engine_listen)(PierModHandle mod, int32_t point, PierEngineCb callbac
     - user : `void*`
 - 返回值类型：`uint64_t`
 - 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
-- 表内序号：第 266 个槽位（从 0 数起）
+- 表内序号：第 264 个槽位（从 0 数起）
 
 ### `engine_unlisten` {#engine_unlisten}
 
@@ -574,7 +574,7 @@ bool (*engine_unlisten)(PierModHandle mod, uint64_t id);
     - id : `uint64_t`
 - 返回值类型：`bool`
 - 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
-- 表内序号：第 267 个槽位（从 0 数起）
+- 表内序号：第 265 个槽位（从 0 数起）
 - 各绑定里的调用方：
     - Rust：[`EngineHook::close`](../rust/engine.md#EngineHook.close)
     - Go：[`Raw.EngineUnlisten`](../go/raw.md#Raw.EngineUnlisten)
@@ -593,7 +593,7 @@ bool (*chunk_cache_limits)(uint32_t* blending, uint32_t* existence);
     - existence : `uint32_t*`
 - 返回值类型：`bool`
 - 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
-- 表内序号：第 268 个槽位（从 0 数起）
+- 表内序号：第 266 个槽位（从 0 数起）
 - 各绑定里的调用方：
     - Rust：[`game::engine::chunk_cache_limits`](../rust/engine.md#fn.chunk_cache_limits)
     - Go：[`Raw.ChunkCacheLimits`](../go/raw.md#Raw.ChunkCacheLimits)
@@ -614,7 +614,7 @@ bool (*chunk_cache_override)(PierModHandle mod, uint32_t blending, uint32_t exis
     - restore : `bool`
 - 返回值类型：`bool`
 - 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
-- 表内序号：第 269 个槽位（从 0 数起）
+- 表内序号：第 267 个槽位（从 0 数起）
 - 各绑定里的调用方：
     - Rust：[`SettingOverride::restore`](../rust/engine.md#SettingOverride.restore)、[`game::engine::override_chunk_cache_limits`](../rust/engine.md#fn.override_chunk_cache_limits)
     - Go：[`Raw.ChunkCacheOverride`](../go/raw.md#Raw.ChunkCacheOverride)
@@ -632,7 +632,7 @@ bool (*worker_backlog)(float* seconds);
     - seconds : `float*`
 - 返回值类型：`bool`
 - 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
-- 表内序号：第 270 个槽位（从 0 数起）
+- 表内序号：第 268 个槽位（从 0 数起）
 - 各绑定里的调用方：
     - Rust：[`game::engine::worker_backlog`](../rust/engine.md#fn.worker_backlog)
 
@@ -651,7 +651,7 @@ bool (*worker_backlog_override)(PierModHandle mod, float seconds, bool restore);
     - restore : `bool`
 - 返回值类型：`bool`
 - 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
-- 表内序号：第 271 个槽位（从 0 数起）
+- 表内序号：第 269 个槽位（从 0 数起）
 - 各绑定里的调用方：
     - Rust：[`SettingOverride::restore`](../rust/engine.md#SettingOverride.restore)、[`game::engine::override_worker_backlog`](../rust/engine.md#fn.override_worker_backlog)
     - Go：[`Raw.WorkerBacklogOverride`](../go/raw.md#Raw.WorkerBacklogOverride)
@@ -670,7 +670,7 @@ bool (*map_entity_trackers)(void* ctx, PierStrSink sink);
     - sink : `PierStrSink`
 - 返回值类型：`bool`
 - 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
-- 表内序号：第 272 个槽位（从 0 数起）
+- 表内序号：第 270 个槽位（从 0 数起）
 - 各绑定里的调用方：
     - Rust：[`game::engine::map_trackers`](../rust/engine.md#fn.map_trackers)
     - Go：[`Raw.MapEntityTrackers`](../go/raw.md#Raw.MapEntityTrackers)
@@ -690,7 +690,7 @@ int64_t (*map_remove_entity_trackers)(PierActorId actor, bool single_map, int64_
     - map_id : `int64_t`
 - 返回值类型：`int64_t`
 - 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
-- 表内序号：第 273 个槽位（从 0 数起）
+- 表内序号：第 271 个槽位（从 0 数起）
 - 各绑定里的调用方：
     - Rust：[`game::engine::remove_map_trackers`](../rust/engine.md#fn.remove_map_trackers)
     - Go：[`Raw.MapRemoveEntityTrackers`](../go/raw.md#Raw.MapRemoveEntityTrackers)

@@ -109,9 +109,7 @@ ev.edit(|v| {
 它是一个由 `[x, y, z]` 整数三元组组成的列表：
 
 ```rust
-ev.set("keep", NbtValue::List(vec![
-    NbtValue::List(vec![NbtValue::Int(10), NbtValue::Int(64), NbtValue::Int(-3)]),
-]));
+ev.set("keep", levilamina::nbt!([[10, 64, -3]]));
 ```
 
 所有订阅者的格子合在一起保留，`cancel()` 的优先级高于它们。格子超过 16384 个时 `blocks` 为空、`truncated` 为 1，

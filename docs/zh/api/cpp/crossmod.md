@@ -350,7 +350,7 @@ void (*service_caller)(void* ctx, PierStrSink sink);
     - ctx : `void*`
     - sink : `PierStrSink`
 - 所在分节：追加：批量读写方块（`Appended: bulk block reads and writes`）
-- 表内序号：第 197 个槽位（从 0 数起）
+- 表内序号：第 195 个槽位（从 0 数起）
 - 各绑定里的调用方：
     - Rust：[`integrations::service::caller`](../rust/service.md#fn.caller)
     - Go：[`ServiceCaller`](../go/crossmod.md#ServiceCaller)、[`Raw.ServiceCaller`](../go/raw.md#Raw.ServiceCaller)

@@ -819,7 +819,7 @@ Reads one PIER\_WPROP\_\* value of dimension `dim` into \*out. Returns false, le
     - out : `double*`
 - Return type: `bool`
 - Section of abi.h: World state readers. Server thread only.
-- Position in the table: slot 220, counting from 0
+- Position in the table: slot 218, counting from 0
 - Callers in each binding:
     - Rust: [`World::weather_value`](../rust/world.md#World.weather_value), [`World::rain_level`](../rust/world.md#World.rain_level), [`World::target_rain_level`](../rust/world.md#World.target_rain_level), [`World::lightning_level`](../rust/world.md#World.lightning_level), [`World::target_lightning_level`](../rust/world.md#World.target_lightning_level), [`World::fog_level`](../rust/world.md#World.fog_level) and more, 7 in all
     - Go: [`Raw.WorldGetNum`](../go/raw.md#Raw.WorldGetNum)
@@ -843,7 +843,7 @@ The next scheduled or random block ticks in a loaded chunk, in heap order, inclu
     - sink : `PierStrSink`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 223, counting from 0
+- Position in the table: slot 221, counting from 0
 - Callers in each binding:
     - Rust: [`World::chunk_ticks`](../rust/world.md#World.chunk_ticks)
     - Go: [`Raw.ChunkTicks`](../go/raw.md#Raw.ChunkTicks)
@@ -865,7 +865,7 @@ Structure spawn positions and structure-piece boxes in one loaded chunk. The JSO
     - sink : `PierStrSink`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 224, counting from 0
+- Position in the table: slot 222, counting from 0
 - Callers in each binding:
     - Rust: [`World::chunk_structures`](../rust/world.md#World.chunk_structures)
     - Go: [`Raw.ChunkStructures`](../go/raw.md#Raw.ChunkStructures)
@@ -888,7 +888,7 @@ The live circuit component at a loaded block, or JSON null for no component. Inc
     - sink : `PierStrSink`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 225, counting from 0
+- Position in the table: slot 223, counting from 0
 - Callers in each binding:
     - Rust: [`World::circuit_component`](../rust/world.md#World.circuit_component)
     - Go: [`Raw.CircuitComponent`](../go/raw.md#Raw.CircuitComponent)
@@ -910,7 +910,7 @@ Block positions of the active redstone components in one loaded chunk.
     - sink : `PierStrSink`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 226, counting from 0
+- Position in the table: slot 224, counting from 0
 - Callers in each binding:
     - Rust: [`World::chunk_circuits`](../rust/world.md#World.chunk_circuits)
     - Go: [`Raw.ChunkCircuits`](../go/raw.md#Raw.ChunkCircuits)
@@ -931,7 +931,7 @@ One village by UUID, or JSON null if it no longer exists. Contains `raid_bounds`
     - sink : `PierStrSink`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 227, counting from 0
+- Position in the table: slot 225, counting from 0
 - Callers in each binding:
     - Rust: [`World::village_details`](../rust/world.md#World.village_details)
     - Go: [`Raw.VillageDetails`](../go/raw.md#Raw.VillageDetails)
@@ -950,7 +950,7 @@ The portal manager records as an array of {dimension, pos, span, `x_step`, `z_st
     - sink : `PierStrSink`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 228, counting from 0
+- Position in the table: slot 226, counting from 0
 - Callers in each binding:
     - Rust: [`World::portal_records`](../rust/world.md#World.portal_records)
     - Go: [`Raw.PortalRecords`](../go/raw.md#Raw.PortalRecords)
@@ -972,7 +972,7 @@ Refreshes natural spawning counters for a loaded chunk and sinks one JSON snapsh
     - sink : `PierStrSink`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 234, counting from 0
+- Position in the table: slot 232, counting from 0
 - Callers in each binding:
     - Rust: [`World::spawn_density`](../rust/world.md#World.spawn_density)
     - Go: [`Raw.SpawnDensity`](../go/raw.md#Raw.SpawnDensity)
@@ -995,7 +995,7 @@ Evaluates biome spawn rules at this ground block. Sinks JSON null for a column w
     - sink : `PierStrSink`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 235, counting from 0
+- Position in the table: slot 233, counting from 0
 - Callers in each binding:
     - Rust: [`World::spawn_conditions`](../rust/world.md#World.spawn_conditions)
     - Go: [`Raw.SpawnConditions`](../go/raw.md#Raw.SpawnConditions)
@@ -1016,7 +1016,7 @@ Replaces the seven natural spawning caps for one side of a dimension. Fractional
     - count : `size_t`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 236, counting from 0
+- Position in the table: slot 234, counting from 0
 - Callers in each binding:
     - Rust: [`World::set_spawn_density_caps`](../rust/world.md#World.set_spawn_density_caps)
 
@@ -1035,7 +1035,7 @@ Creates a group from a JSON array of line, box, arrow, cylinder or text primitiv
     - shapes : `PierStr`
 - Return type: `uint64_t`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 237, counting from 0
+- Position in the table: slot 235, counting from 0
 - Callers in each binding:
     - Rust: [`Drawing::new`](../rust/geometry.md#Drawing.new)
     - Go: [`Raw.DrawGeometry`](../go/raw.md#Raw.DrawGeometry)
@@ -1054,7 +1054,7 @@ Removes a geometry group owned by the caller and all of its primitives. Remainin
     - id : `uint64_t`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 238, counting from 0
+- Position in the table: slot 236, counting from 0
 - Callers in each binding:
     - Rust: [`Drawing::remove`](../rust/geometry.md#Drawing.remove)
     - Go: [`Raw.RemoveGeometry`](../go/raw.md#Raw.RemoveGeometry)
@@ -1073,7 +1073,7 @@ Starts or stops collecting completed Nether and End decoration passes for this m
     - enable : `bool`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 241, counting from 0
+- Position in the table: slot 239, counting from 0
 - Callers in each binding:
     - Rust: [`DecorationWatch::start`](../rust/world.md#DecorationWatch.start)
     - Go: [`Raw.DecorationWatch`](../go/raw.md#Raw.DecorationWatch)
@@ -1093,7 +1093,7 @@ Drains completed decoration batches as one JSON array on the server thread. Each
     - sink : `PierStrSink`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 242, counting from 0
+- Position in the table: slot 240, counting from 0
 - Callers in each binding:
     - Rust: [`DecorationWatch::take`](../rust/world.md#DecorationWatch.take)
     - Go: [`Raw.DecorationTake`](../go/raw.md#Raw.DecorationTake)
@@ -1114,7 +1114,7 @@ Reads the storage-backed saved flag without loading or generating the chunk.
     - saved : `bool*`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 243, counting from 0
+- Position in the table: slot 241, counting from 0
 - Callers in each binding:
     - Rust: [`World::is_chunk_saved`](../rust/world.md#World.is_chunk_saved)
     - Go: [`Raw.ChunkSaved`](../go/raw.md#Raw.ChunkSaved)
@@ -1138,7 +1138,7 @@ Attempts an explicit natural herd at or below a loaded block. Applies biome, her
     - sink : `PierStrSink`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 248, counting from 0
+- Position in the table: slot 246, counting from 0
 - Callers in each binding:
     - Rust: [`World::spawn_cluster`](../rust/world.md#World.spawn_cluster)
     - Go: [`Raw.SpawnCluster`](../go/raw.md#Raw.SpawnCluster)
@@ -1157,7 +1157,7 @@ Overrides the natural global spawning limit after each mob-count update. Pass -1
     - cap : `int32_t`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 249, counting from 0
+- Position in the table: slot 247, counting from 0
 - Callers in each binding:
     - Rust: [`World::set_global_spawn_cap`](../rust/world.md#World.set_global_spawn_cap)
     - Go: [`Raw.SpawnSetGlobalCap`](../go/raw.md#Raw.SpawnSetGlobalCap)
@@ -1180,7 +1180,7 @@ Spawns one mob above a loaded floor position with the natural-spawn flag. The en
     - out : `PierActorId*`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 252, counting from 0
+- Position in the table: slot 250, counting from 0
 - Callers in each binding:
     - Rust: [`World::spawn_natural_mob`](../rust/world.md#World.spawn_natural_mob)
     - Go: [`Raw.SpawnNaturalMob`](../go/raw.md#Raw.SpawnNaturalMob)
@@ -1202,7 +1202,7 @@ Applies selected entries of a seven-float spawning pool on dimension initializat
     - caps : `float const*`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 253, counting from 0
+- Position in the table: slot 251, counting from 0
 - Callers in each binding:
     - Rust: [`World::override_spawn_caps`](../rust/world.md#World.override_spawn_caps)
 
@@ -1227,7 +1227,7 @@ Lists the \[x,y,z\] positions returned by the block source for a world-space sea
     - sink : `PierStrSink`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 257, counting from 0
+- Position in the table: slot 255, counting from 0
 - Callers in each binding:
     - Rust: [`World::block_entities_in`](../rust/world.md#World.block_entities_in)
     - Go: [`Raw.BlockEntitiesInBox`](../go/raw.md#Raw.BlockEntitiesInBox)
@@ -1245,10 +1245,30 @@ Collects every completed decoration pass for this mod until drained or stopped. 
     - mod : `PierModHandle`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 260, counting from 0
+- Position in the table: slot 258, counting from 0
 - Callers in each binding:
     - Rust: [`DecorationWatch::start_lossless`](../rust/world.md#DecorationWatch.start_lossless)
     - Go: [`Raw.DecorationWatchAll`](../go/raw.md#Raw.DecorationWatchAll)
+
+### `spawn_set_native_profile` {#spawn_set_native_profile}
+
+```c
+bool (*spawn_set_native_profile)(PierModHandle mod, int32_t dim, PierStr profile_snbt);
+```
+
+Installs or replaces a data-only native natural-spawn candidate profile for one dimension. The profile selects canonical entity identifiers already present in Bedrock's biome spawn tables; their behavior-pack MobSpawnRules remain native and continue to evaluate brightness, height, fluids, blocks, distance, difficulty, world age and entity-specific conditions. Bedrock then performs placement, space, collision, density, herd, cap and spawn-event processing. The optional rules object adds cheap profile gates for brightness, height and surface/fluid kind. An empty payload removes this mod-owned profile; {entries:\[\]} suppresses natural candidates in the dimension. Server thread only. Released automatically on mod unload.
+
+- Call: `api->spawn_set_native_profile(mod, dim, profile_snbt)`
+- Parameters:
+    - mod : `PierModHandle`
+    - dim : `int32_t`
+    - profile_snbt : `PierStr`
+- Return type: `bool`
+- Section of abi.h: Host information. Thread-safe.
+- Position in the table: slot 272, counting from 0
+- Callers in each binding:
+    - Rust: [`World::set_native_spawn_profile`](../rust/world.md#World.set_native_spawn_profile)
+    - Go: [`Raw.SpawnSetNativeProfile`](../go/raw.md#Raw.SpawnSetNativeProfile)
 
 ## `PierWorldNumProp` {#PierWorldNumProp}
 

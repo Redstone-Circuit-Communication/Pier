@@ -216,7 +216,7 @@ uint64_t (*schedule_on_server_for)(PierModHandle mod, PierTaskCb cb, void* user)
     - user : `void*`
 - 返回值类型：`uint64_t`
 - 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
-- 表内序号：第 254 个槽位（从 0 数起）
+- 表内序号：第 252 个槽位（从 0 数起）
 - 各绑定里的调用方：
     - Rust：[`Host::schedule_on_server`](../rust/host.md#Host.schedule_on_server)
 
@@ -225,7 +225,7 @@ uint64_t (*schedule_on_server_for)(PierModHandle mod, PierTaskCb cb, void* user)
 ### `PIER_ABI_VERSION` {#PIER_ABI_VERSION}
 
 ```c
-#define PIER_ABI_VERSION 2u
+#define PIER_ABI_VERSION 3u
 ```
 
 见文件头的「修改这个文件的规则」。追加槽位不改动它。
@@ -233,7 +233,7 @@ uint64_t (*schedule_on_server_for)(PierModHandle mod, PierTaskCb cb, void* user)
 ### `PIER_ABI_MIN_SUPPORTED` {#PIER_ABI_MIN_SUPPORTED}
 
 ```c
-#define PIER_ABI_MIN_SUPPORTED 2u
+#define PIER_ABI_MIN_SUPPORTED 3u
 ```
 
 宿主接受的最旧的模组 ABI。只在非追加的改动时才变，而且变到和 `PIER_ABI_VERSION` 相同的数。它是「比这更旧的表已经不是我的前缀」的开关。
@@ -241,7 +241,7 @@ uint64_t (*schedule_on_server_for)(PierModHandle mod, PierTaskCb cb, void* user)
 ### `PIER_MAIN_SYMBOL` {#PIER_MAIN_SYMBOL}
 
 ```c
-#define PIER_MAIN_SYMBOL "pier_main"
+#define PIER_MAIN_SYMBOL "pier_main_v3"
 ```
 
 模组唯一必须导出的入口符号。宿主只找这个名字，找不到就拒绝加载，并给出明确的错误；没有退路，也没有历史别名。
@@ -261,16 +261,7 @@ uint64_t (*schedule_on_server_for)(PierModHandle mod, PierTaskCb cb, void* user)
 #endif
 ```
 
-要让 `pier_main` 这个名字真的被导出，定义前面要写的东西。
-
-给符号起名和导出它是两件事。Windows 的 DLL 不要求就什么都不导出，所以直接声明的 `pier_main` 能编译、能链接，加载时却报「does not export pier_main」。ELF 构建默认会导出，所以在一个平台上的测试发现不了另一个平台上的这个错误。
-
-```c
-PIER_MAIN_EXPORT bool pier_main(const PierApi* api, PierModHandle self,
-                                PierModVTable* out_vtable) { ... }
-```
-
-这个宏同时带上了 C 链接方式，所以定义不需要再单独写 extern 块。用自己的宏生成入口点的 SDK 不需要这个宏。
+将 `PIER_MAIN_EXPORT` 放在 `pier_main_v3` 定义前，确保符号不仅被定义而且被导出。Windows DLL 默认不会导出普通函数。
 
 ### `PIER_FLAG_CLIENT` {#PIER_FLAG_CLIENT}
 
@@ -298,6 +289,14 @@ typedef void (*PierTaskCb)(void* user);
 
 通用的「执行这个」回调。
 
+### `PierReleaseFn` {#PierReleaseFn}
+
+```c
+typedef void (*PierReleaseFn)(void* user);
+```
+
+可空的清理函数；所有回调停止后调用一次。
+
 ### `PierModVTable` {#PierModVTable}
 
 ```c
@@ -318,9 +317,7 @@ typedef struct PierModVTable
 } PierModVTable;
 ```
 
-由模组在 `pier_main` 里填写。`instance` 是模组自己的不透明指针；三个回调都可以是 NULL，NULL 视为总是成功。这个结构体和 `PierApi` 遵守同样的追加规则：有了 `struct_size`，新的生命周期回调可以追加在末尾而不提升版本，宿主只调用它够得着的回调。
-
-`out_vtable` 指向至少 512 个清零的字节，所以即使宿主的结构体更短，模组也可以写入它编译时的整个结构体。宿主只读取它认识的前缀，接受任何覆盖到 `on_unload` 的 `struct_size`。
+模组在 `pier_main_v3` 返回前写入的生命周期函数表。宿主根据 `struct_size` 和 ABI 版本读取，而不是假定结构体与当前 SDK 等长。
 
 ### `PierMainFn` {#PierMainFn}
 
@@ -328,13 +325,4 @@ typedef struct PierModVTable
 typedef bool (*PierMainFn)(const PierApi* api, PierModHandle self, PierModVTable* out_vtable);
 ```
 
-每个模组都必须导出的唯一符号：
-
-```c
-bool pier_main(const PierApi* api, PierModHandle self,
-               PierModVTable* out_vtable);
-```
-
-模组加载时，在服务器线程上调用一次。返回 false 会中止加载。
-
-无论是它，还是模组交给宿主的任何回调，都不能把栈展开带回宿主：异常、panic 或其他任何形式的展开，都必须在模组自己的边界上截住。一个回调占住线程超过宿主看门狗的告警时限时，日志里会点名；超过卡死的时限，宿主会结束进程。
+必须导出 `bool pier_main_v3(const PierApi*, PierModHandle, PierModVTable*)`。服务器线程加载时调用一次，返回 false 拒绝加载。入口和回调均不得让异常越过 ABI；耗时过长会触发宿主看门狗。

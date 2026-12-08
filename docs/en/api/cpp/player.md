@@ -549,7 +549,7 @@ The player is the origin of the command: `@s` is the player, relative coordinate
     - sink : `PierCmdOutputSink`
 - Return type: `bool`
 - Section of abi.h: Commands as a player
-- Position in the table: slot 201, counting from 0
+- Position in the table: slot 199, counting from 0
 - Callers in each binding:
     - Rust: [`Player::execute_command`](../rust/player.md#Player.execute_command)
     - Go: [`Player.ExecuteCommand`](../go/player.md#Player.ExecuteCommand)
@@ -569,7 +569,7 @@ Sends one SimTimeScale level event to the selected player. The server timer and 
     - scale : `float`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 233, counting from 0
+- Position in the table: slot 231, counting from 0
 - Callers in each binding:
     - Rust: [`Player::send_time_scale`](../rust/player.md#Player.send_time_scale)
     - Go: [`Raw.PlayerSendTimeScale`](../go/raw.md#Raw.PlayerSendTimeScale)
@@ -588,7 +588,7 @@ Sends a client-only game mode. Pass -1 to restore the authoritative mode and res
     - mode : `int32_t`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 244, counting from 0
+- Position in the table: slot 242, counting from 0
 - Callers in each binding:
     - Rust: [`Player::set_view_mode`](../rust/player.md#Player.set_view_mode)
     - Go: [`Raw.PlayerViewMode`](../go/raw.md#Raw.PlayerViewMode)
@@ -608,7 +608,7 @@ Shows a client-only replica of the source to the viewer with fresh identities, c
     - source : `PierPlayerSel`
 - Return type: `uint64_t`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 245, counting from 0
+- Position in the table: slot 243, counting from 0
 - Callers in each binding:
     - Rust: [`Player::show_replica`](../rust/player.md#Player.show_replica)
     - Go: [`Raw.PlayerCreateReplica`](../go/raw.md#Raw.PlayerCreateReplica)
@@ -627,7 +627,7 @@ Removes a replica created by this mod. A disconnected viewer also releases the h
     - id : `uint64_t`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 246, counting from 0
+- Position in the table: slot 244, counting from 0
 - Callers in each binding:
     - Rust: [`PlayerReplica::remove`](../rust/player.md#PlayerReplica.remove)
     - Go: [`Raw.PlayerRemoveReplica`](../go/raw.md#Raw.PlayerRemoveReplica)

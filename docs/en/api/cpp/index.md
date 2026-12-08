@@ -1,6 +1,6 @@
 # C++ API
 
-A C++ mod compiled with the Pier SDK includes `sdk/abi.h` directly, receives the function table `PierApi` in `pier_main`, and calls `api->slot_name(...)` from then on. The 274 slots of the table are spread over the pages below by subject. Each slot names its section in abi.h and its position in the table, and lists the interfaces of Rust, Go and Zig that call it.
+A C++ mod compiled with the Pier SDK includes `sdk/abi.h` directly, receives the function table `PierApi` in `pier_main_v3`, and calls `api->slot_name(...)` from then on. The 273 slots of the table are spread over the pages below by subject. Each slot names its section in abi.h and its position in the table, and lists the interfaces of Rust, Go and Zig that call it.
 
 Before a slot is called, two things are checked: that `struct_size` reaches the slot, and that the slot is not NULL. The [C++ binding](../../cpp/index.md) page shows how, with a complete mod.
 
@@ -8,11 +8,11 @@ Before a slot is called, two things are checked: that `struct_size` reaches the 
 
 | Page | Slots and macros | Types | Constants |
 |---|---|---|---|
-| [Core](core.md) | 14 | 4 | 0 |
+| [Core](core.md) | 14 | 5 | 0 |
 | [Events](events.md) | 3 | 2 | 0 |
 | [Commands](commands.md) | 6 | 2 | 0 |
 | [Server, ticks and system information](server.md) | 34 | 21 | 28 |
-| [World](world.md) | 52 | 0 | 7 |
+| [World](world.md) | 53 | 0 | 7 |
 | [Bulk world editing](edit.md) | 8 | 0 | 0 |
 | [Players](player.md) | 27 | 0 | 88 |
 | [Actors](entity.md) | 20 | 0 | 105 |
@@ -26,7 +26,7 @@ Before a slot is called, two things are checked: that `struct_size` reaches the 
 | [Simulated players](sim.md) | 4 | 0 | 0 |
 | [Client](client.md) | 18 | 4 | 103 |
 | [Native escape hatch](native.md) | 11 | 0 | 14 |
-| [Custom dimensions](dimensions.md) | 13 | 5 | 30 |
+| [Custom dimensions](dimensions.md) | 11 | 5 | 15 |
 | [Cross-mod](crossmod.md) | 16 | 5 | 8 |
 | [Registries](registry.md) | 1 | 0 | 4 |
 | [Shared types](types.md) | 0 | 10 | 0 |

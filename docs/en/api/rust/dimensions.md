@@ -7,12 +7,10 @@ When it is not built into the host the whole family of slots is NULL,
 does not provide it. That is rule 3 of contract §1 at runtime: the optional package is
 absent, the layout is unchanged, and the slots are empty.
 
-Registration is idempotent: [`add_dimension`](dimensions.md#fn.add_dimension) and [`add_dimension_pack`](dimensions.md#fn.add_dimension_pack) return the
+Registration is idempotent: [`add_dimension`](dimensions.md#fn.add_dimension) and [`add_dimension_generated`](dimensions.md#fn.add_dimension_generated) return the
 same persisted id for the same name on the next startup, so a mod registers at startup
 rather than probing with [`dimension_id`](dimensions.md#fn.dimension_id) first, which misses on the first startup.
-A pack terrain is a directory with a config and a binary built by `tools/pier-pack`;
-[`pack_inspect`](dimensions.md#fn.pack_inspect) tells what it asks for and [`add_dimension_pack`](dimensions.md#fn.add_dimension_pack) mounts it, and the
-host stores the file hash and every bound value with the dimension.
+Terrain files and generation rules belong to the plugin.
 
 ## Functions {#functions}
 
@@ -122,10 +120,7 @@ times on the same current state, while unlinking clears the neighbor before stor
 itself, and a failure in between makes the two views diverge with no way back. A whole
 push pulls both sides back into agreement every time.
 
-The grid comes from the template pack's CONF section at [`add_dimension_pack`](dimensions.md#fn.add_dimension_pack): a push
-to a dimension without one is dropped with a warning. The geometry the mod side must
-match: with `period = cell + gap`, a column `(x, z)` is inside a cell when
-`mod(x, period) < cell && mod(z, period) < cell`.
+Set cell geometry before publishing merges.
 
 - Parameters:
     - dimension : `i32`
@@ -141,56 +136,14 @@ pub fn add_dimension(name: &str, spec_snbt: &str) -> Result<i32>
 
 Adds a custom dimension with a native terrain; see `md_add_dimension` in `abi.h`.
 
-The spec is opaque to this SDK: the shape is owned by the host and the RSW world
-manager (`rsw_world_spec::Generator::to_spec_snbt`) writes it. This function only
-carries the string across. A pack terrain is refused here; see [`add_dimension_pack`](dimensions.md#fn.add_dimension_pack).
+The host interprets the SNBT recipe. For a plugin callback instead of a native-only
+generator, use [`add_dimension_generated`](dimensions.md#fn.add_dimension_generated).
 
 - Parameters:
     - name : `&str`
     - spec_snbt : `&str`
 - Return type: `Result<i32>`
 - Slots: [`md_add_dimension`](../cpp/dimensions.md#md_add_dimension)
-
-### `game::dimensions::add_dimension_pack` {#fn.add_dimension_pack}
-
-```rust
-pub fn add_dimension_pack(
-    name: &str,
-    config_path: &str,
-    spec_snbt: &str,
-) -> std::result::Result<i32, PackError>
-```
-
-Adds a custom dimension whose terrain is a pack; see `md_add_dimension_pack` in
-`abi.h`.
-
-`config_path` names the pack config relative to the server root with forward slashes;
-`spec_snbt` is a spec whose terrain has `kind:"template"` or `"volume"` plus `params`
-and `roles`. The host verifies the pack, binds the values and stores everything with
-the dimension. A negative return is a `PIER_PACK_*` code and becomes a [`PackError`](dimensions.md#PackError)
-with no problem lines; the reasons are in the host log, and [`pack_inspect`](dimensions.md#fn.pack_inspect) on the
-same path returns them as JSON.
-
-- Parameters:
-    - name : `&str`
-    - config_path : `&str`
-    - spec_snbt : `&str`
-- Return type: `std::result::Result<i32, PackError>`
-- Slots: [`md_add_dimension_pack`](../cpp/dimensions.md#md_add_dimension_pack)
-
-### `game::dimensions::pack_inspect` {#fn.pack_inspect}
-
-```rust
-pub fn pack_inspect(config_path: &str) -> std::result::Result<String, PackError>
-```
-
-What a pack asks for, as the JSON document `md_pack_inspect` describes, without
-registering anything. A refusal carries the host's problem lines.
-
-- Parameters:
-    - config_path : `&str`
-- Return type: `std::result::Result<String, PackError>`
-- Slots: [`md_pack_inspect`](../cpp/dimensions.md#md_pack_inspect)
 
 ### `game::dimensions::retire_dimension` {#fn.retire_dimension}
 
@@ -217,6 +170,57 @@ second call.
 - Return type: `Result<bool>`
 - Slots: [`md_retire_dimension`](../cpp/dimensions.md#md_retire_dimension)
 
+### `game::dimensions::add_dimension_with_structures` {#fn.add_dimension_with_structures}
+
+```rust
+pub fn add_dimension_with_structures(
+    name: &str,
+    spec_snbt: &str,
+    terrain: Terrain,
+    structures: Vec<NativeStructure>,
+) -> Result<i32>
+```
+
+Registers supplied terrain and its native structure features together, before chunk generation.
+Bedrock owns the blueprints, and places each tile during structure post-processing. No
+behavior pack is needed for templates. Registration rejects invalid templates and old hosts
+that do not understand explicit `terrain.kind = "supplied"`. Assets are not saved in the dimension recipe.
+
+- Parameters:
+    - name : `&str`
+    - spec_snbt : `&str`
+    - terrain : `Terrain`
+    - structures : `Vec<NativeStructure>`
+- Return type: `Result<i32>`
+- Slots: [`md_add_dimension_generated`](../cpp/dimensions.md#md_add_dimension_generated)
+
+### `game::dimensions::add_dimension_with_seeded_chests` {#fn.add_dimension_with_seeded_chests}
+
+```rust
+pub fn add_dimension_with_seeded_chests(
+    name: &str,
+    spec_snbt: &str,
+    terrain: Terrain,
+    structures: Vec<NativeStructure>,
+    base_seed: i64,
+) -> Result<i32>
+```
+
+Registers structures whose `Chest` block entities reference native loot tables.
+For a chest with `LootTable` and no explicit `LootTableSeed`, Bedrock receives a seed
+derived from `base_seed`, the dimension name, table path and final block position.
+Pass `World::get().seed()?` to reproduce rewards across saves with the same world seed.
+The table must be loaded before registration. A seeded chest cannot contain preset items.
+
+- Parameters:
+    - name : `&str`
+    - spec_snbt : `&str`
+    - terrain : `Terrain`
+    - structures : `Vec<NativeStructure>`
+    - base_seed : `i64`
+- Return type: `Result<i32>`
+- Slots: [`md_add_dimension_generated`](../cpp/dimensions.md#md_add_dimension_generated)
+
 ### `game::dimensions::add_dimension_generated` {#fn.add_dimension_generated}
 
 ```rust
@@ -226,13 +230,12 @@ pub fn add_dimension_generated(name: &str, spec_snbt: &str, terrain: Terrain) ->
 Registers a dimension whose terrain this mod fills; see `md_add_dimension_generated` in
 `abi.h`.
 
-`spec_snbt` carries only seed, height and sky. A terrain section is refused, since the
-host does not read one.
+Omit `terrain` for generation from scratch. To edit an engine-generated Nether,
+use `terrain:{kind:"native",generator:"nether",post_process:1b,structures:0b}`.
+The callback edits only its own chunk, after native decoration. Unlisted cells are
+preserved. In overlay mode use `biomes_3d`; the column buffer is not applied.
 
-`terrain` is leaked into a `'static`: the host uses it on chunk threads for as long as
-the dimension lives, and that lifetime is the host's, so this side has no moment at
-which reclaiming it is safe. A refused registration leaks it too, because a generator
-built during the attempt may still hold it. Register once per dimension.
+Ownership transfers on success. Replacement, retirement and unload drop the source after the last callback.
 
 - Parameters:
     - name : `&str`
@@ -260,6 +263,91 @@ nothing to answer from.
     - gap : `i32`
 - Return type: `Result<()>`
 - Slots: [`md_set_dimension_cells`](../cpp/dimensions.md#md_set_dimension_cells)
+
+## `StructureBuilder` {#StructureBuilder}
+
+```rust
+pub struct StructureBuilder {
+    // private fields
+}
+```
+
+Builds a native structure using offsets from its start chunk and base Y. Unwritten
+cells preserve existing terrain. Write `minecraft:air` explicitly to carve space.
+
+### `StructureBuilder::set_block` {#StructureBuilder.set_block}
+
+```rust
+pub fn set_block(&mut self, pos: PositionI32, block: &str) -> Result<()>
+```
+
+Places a primary block by registry name or block-state SNBT. Use a compound with `name`
+and `states` for blocks that need a particular orientation or variant. Replacing the
+primary block clears its previous block entity and preserves the extra layer.
+
+- Parameters:
+    - pos : `PositionI32`
+    - block : `&str`
+- Return type: `Result<()>`
+
+### `StructureBuilder::set_extra` {#StructureBuilder.set_extra}
+
+```rust
+pub fn set_extra(&mut self, pos: PositionI32, block: &str) -> Result<()>
+```
+
+Places a secondary block, such as water, without changing the primary block or its entity.
+
+- Parameters:
+    - pos : `PositionI32`
+    - block : `&str`
+- Return type: `Result<()>`
+
+### `StructureBuilder::set_block_entity` {#StructureBuilder.set_block_entity}
+
+```rust
+pub fn set_block_entity(
+        &mut self,
+        pos: PositionI32,
+        block: &str,
+        data: NbtValue,
+    ) -> Result<()>
+```
+
+Places a primary block and its block entity together. Supply a compound with a string `id`.
+The builder writes tile-local `x`, `y` and `z` when it encodes the template.
+
+- Parameters:
+    - pos : `PositionI32`
+    - block : `&str`
+    - data : `NbtValue`
+- Return type: `Result<()>`
+
+### `StructureBuilder::set_loot_chest` {#StructureBuilder.set_loot_chest}
+
+```rust
+pub fn set_loot_chest(&mut self, pos: PositionI32, table: &str) -> Result<()>
+```
+
+Places a north-facing chest referencing a native loot table. Set `chest_loot_seed` in
+`GenerationMode::Structures` for coordinate-based rewards.
+Use `Self::set_block_entity` to choose a different facing or an explicit loot seed.
+
+- Parameters:
+    - pos : `PositionI32`
+    - table : `&str`
+- Return type: `Result<()>`
+
+### `StructureBuilder::build` {#StructureBuilder.build}
+
+```rust
+pub fn build(self) -> Result<NativeStructure>
+```
+
+Encodes occupied 16-block sections as cropped Bedrock tiles. An empty structure is an error.
+The host resolves block states and validates the structure ID, spacing and dimension height at registration.
+
+- Return type: `Result<NativeStructure>`
 
 ## `GeneratorType` {#GeneratorType}
 
@@ -334,6 +422,93 @@ parameters and in old saves. Use it when assembling something for the engine, no
 `{:?}`.
 
 - Return type: `&'static str`
+
+## `ChunkBuffer` {#ChunkBuffer}
+
+```rust
+pub struct ChunkBuffer<'a> {
+    /// Dimension id assigned by the engine.
+    pub dimension: i32,
+    /// Chunk position (in chunks, not blocks).
+    pub position: (i32, i32),
+    /// World Y at the bottom of the chunk, inclusive.
+    pub min_y: i32,
+    /// Number of blocks in a column.
+    pub height: usize,
+    /// Primary block palette indices, in X/Z/Y order. Zero is air.
+    pub blocks: &'a mut [u16],
+    /// Secondary block palette indices (e.g. water inside a stair), same layout.
+    pub extra: &'a mut [u16],
+    /// Biome palette index per column, indexed by x * 16 + z.
+    pub biomes: &'a mut [u16],
+    /// Per-cell biome overrides in X/Z/Y order. u16::MAX inherits the column.
+    pub biomes_3d: &'a mut [u16],
+    /// False for an empty chunk, true after native decoration. In overlay mode u16::MAX
+    /// represents an unlisted original value. Leave it untouched to preserve that cell.
+    pub native_overlay: bool,
+    // private fields
+}
+```
+
+Generation-worker buffers. All coordinates in a column use world Y and local X/Z.
+Borrowed only for the duration of one callback; no live level calls are permitted.
+
+### `ChunkBuffer::original` {#ChunkBuffer.original}
+
+```rust
+pub fn original(&self, x: u8, y: i32, z: u8, kind: OriginalCell) -> Option<String>
+```
+
+Copies the original value even if it is not in the registration palettes.
+Returns None outside the current chunk, in a blank generator, or when absent.
+
+- Parameters:
+    - x : `u8`
+    - y : `i32`
+    - z : `u8`
+    - kind : `OriginalCell`
+- Return type: `Option<String>`
+
+### `ChunkBuffer::put_block_entity` {#ChunkBuffer.put_block_entity}
+
+```rust
+pub fn put_block_entity(&mut self, x: u8, y: i32, z: u8, snbt: &str) -> bool
+```
+
+Stages block entity data (for example a chest with Items or LootTable).
+Write the matching block first. The host checks the final block type before
+committing any edits. X/Z are local, Y is absolute. Later calls replace earlier data.
+
+- Parameters:
+    - x : `u8`
+    - y : `i32`
+    - z : `u8`
+    - snbt : `&str`
+- Return type: `bool`
+
+### `ChunkBuffer::index` {#ChunkBuffer.index}
+
+```rust
+pub fn index(&self, x: u8, world_y: i32, z: u8) -> Option<usize>
+```
+
+Returns the index for a block, secondary block or biome override, or None outside the chunk.
+
+- Parameters:
+    - x : `u8`
+    - world_y : `i32`
+    - z : `u8`
+- Return type: `Option<usize>`
+
+### `ChunkBuffer::columns_mut` {#ChunkBuffer.columns_mut}
+
+```rust
+pub fn columns_mut(&mut self) -> impl ExactSizeIterator<Item = ChunkColumn<'_>>
+```
+
+Borrows the host's columns in local X/Z order without allocating or initializing any layer.
+
+- Return type: `impl ExactSizeIterator<Item = ChunkColumn<'_>>`
 
 ## `PlotMerge` {#PlotMerge}
 
@@ -450,59 +625,6 @@ Returns the numeric rule value used by the host.
 
 - Return type: `i32`
 
-## `PackStatus` {#PackStatus}
-
-```rust
-pub enum PackStatus {
-        /// The pack config path is invalid or outside the allowed server-root path.
-        BadPath,
-        /// The pack configuration file could not be read.
-        ConfigUnreadable,
-        /// The pack configuration file is malformed or has invalid fields.
-        ConfigInvalid,
-        /// The pack binary could not be read.
-        BinaryUnreadable,
-        /// The pack binary is corrupt or fails its structural checks.
-        Corrupt,
-        /// The binary kind does not match the terrain kind requested by the spec.
-        KindMismatch,
-        /// The stored pack hash does not match the binary on disk.
-        HashMismatch,
-        /// The pack uses a format or feature this host does not support.
-        Unsupported,
-        /// The spec parameters do not match the pack configuration.
-        Params,
-        /// A value violates a constraint declared by the pack.
-        Constraint,
-        /// The requested dimension height is outside the pack limits.
-        Height,
-        /// The stored dimension metadata does not match the pack.
-        StoredMismatch,
-        /// The dimension spec is invalid for this pack.
-        Spec,
-        /// The host does not provide the required pack operation.
-        Host,
-        /// A code this SDK does not know; the host is newer than the mirror.
-        Other(i32),
-}
-```
-
-Why the host refused a pack; the values are `PIER_PACK_*`.
-
-- Implements: `Debug`, `Clone`, `Copy`, `PartialEq`, `Eq`
-
-### `PackStatus::from_code` {#PackStatus.from_code}
-
-```rust
-pub fn from_code(code: i32) -> PackStatus
-```
-
-Converts a host result code, preserving unknown codes in `PackStatus::Other`.
-
-- Parameters:
-    - code : `i32`
-- Return type: `PackStatus`
-
 ## `ChunkSource` {#ChunkSource}
 
 ```rust
@@ -522,32 +644,189 @@ current state of the world satisfies none.
 ### `ChunkSource::fill` {#ChunkSource.fill}
 
 ```rust
-fn fill(
-        &self,
-        chunk_x: i32,
-        chunk_z: i32,
-        min_y: i32,
-        height: i32,
-        materials: &mut [u16],
-        biomes: &mut [u16],
-    ) -> bool
+fn fill(&self, chunk: &mut ChunkBuffer<'_>) -> bool
 ```
 
-Fills one chunk. `materials` has `256 * height` entries, indexed
-`(x * 16 + z) * height + y` with y counted from `min_y`; `biomes` has 256, one per
-column. Both hold indices into the two palettes given at registration, and material
-0 is air.
-
-Returning false means the chunk could not be filled; the host writes air and logs it.
+Writes a deterministic chunk. Return false to discard the entire output.
 
 - Parameters:
-    - chunk_x : `i32`
-    - chunk_z : `i32`
-    - min_y : `i32`
-    - height : `i32`
-    - materials : `&mut [u16]`
-    - biomes : `&mut [u16]`
+    - chunk : `&mut ChunkBuffer<'_>`
 - Return type: `bool`
+
+## `Terrain` {#Terrain}
+
+```rust
+pub struct Terrain {
+    /// Deterministic, thread-safe chunk generator retained by the host after registration.
+    pub source: Box<dyn ChunkSource>,
+    /// Entry 0 must be `minecraft:air`: the host reads it as "nothing was written here".
+    pub materials: Vec<String>,
+    /// Biome palette; callback indices refer to this vector.
+    pub biomes: Vec<String>,
+}
+```
+
+What is handed to the host at registration, with its two palettes.
+
+- Implements: `Debug`
+
+### `Terrain::new` {#Terrain.new}
+
+```rust
+pub fn new(
+        source: impl ChunkSource,
+        materials: impl IntoIterator<Item = impl AsRef<str>>,
+        biomes: impl IntoIterator<Item = impl AsRef<str>>,
+    ) -> Self
+```
+
+Takes a chunk source or generator function and copies the palettes in iteration order.
+```rust
+use levilamina::game::dimensions::{ChunkBuffer, Terrain};
+fn generate(chunk: &mut ChunkBuffer<'_>) -> bool {
+    for mut column in chunk.columns_mut() {
+        let ground = if column.x == column.z { 50 } else { 48 };
+        for (y, block) in column.blocks_mut() { *block = u16::from(y <= ground); }
+    }
+    true
+}
+let terrain = Terrain::new(generate, ["minecraft:air", "minecraft:stone"], ["minecraft:plains"]);
+assert_eq!(terrain.materials[1], "minecraft:stone");
+```
+
+- Parameters:
+    - source : `impl ChunkSource`
+    - materials : `impl IntoIterator<Item = impl AsRef<str>>`
+    - biomes : `impl IntoIterator<Item = impl AsRef<str>>`
+- Return type: `Self`
+
+## `NativeStructure` {#NativeStructure}
+
+```rust
+pub struct NativeStructure {
+    /// Namespaced structure ID, also used by `/locate structure`.
+    pub id: String,
+    /// Distance between starts, in chunks (1–1024).
+    pub spacing: i32,
+    /// Absolute Y of the structure origin.
+    pub y: i32,
+    /// Templates to place; each must fit horizontally within a single chunk.
+    /// Tile chunk offsets must be within 32 chunks of the start on each axis.
+    pub tiles: Vec<StructureTile>,
+}
+```
+
+A native Bedrock structure feature in a plugin-generated dimension.
+One start lies at chunk `(i * spacing, j * spacing)` for every integer `i`, `j`.
+
+- Implements: `Debug`
+
+### `NativeStructure::builder` {#NativeStructure.builder}
+
+```rust
+pub fn builder(id: impl Into<String>, spacing: i32, y: i32) -> StructureBuilder
+```
+
+Starts a structure with one origin every `spacing` chunks at absolute `y`.
+```rust
+use levilamina::game::dimensions::NativeStructure;
+let mut ruin = NativeStructure::builder("demo:ruin", 8, 56);
+for x in -2..=18 { ruin.set_block((x, 0, 0), "minecraft:stone_bricks")?; }
+ruin.set_loot_chest((18, 1, 0), "loot_tables/demo/reward.json")?;
+let ruin = ruin.build()?;
+assert_eq!(ruin.tiles.len(), 3);
+```
+
+- Parameters:
+    - id : `impl Into<String>`
+    - spacing : `i32`
+    - y : `i32`
+- Return type: `StructureBuilder`
+
+## `ChunkColumn` {#ChunkColumn}
+
+```rust
+pub struct ChunkColumn<'a> {
+    /// World X in blocks.
+    pub x: i32,
+    /// World Z in blocks.
+    pub z: i32,
+    /// World Y of the first block in each slice.
+    pub min_y: i32,
+    /// Primary blocks from bottom to top.
+    pub blocks: &'a mut [u16],
+    /// Secondary blocks from bottom to top.
+    pub extra: &'a mut [u16],
+    /// Column biome for supplied terrain. Native overlays use `biomes_3d`.
+    pub biome: &'a mut u16,
+    /// Per-cell biomes. Leave unlisted native values (`u16::MAX`) untouched to preserve them.
+    pub biomes_3d: &'a mut [u16],
+}
+```
+
+Mutable layers of one terrain column. Slice index zero corresponds to `min_y`.
+
+### `ChunkColumn::blocks_mut` {#ChunkColumn.blocks_mut}
+
+```rust
+pub fn blocks_mut(&mut self) -> impl Iterator<Item = (i32, &mut u16)>
+```
+
+Pairs each primary block with its absolute Y, starting at the bottom of the column.
+
+- Return type: `impl Iterator<Item = (i32, &mut u16)>`
+
+## `GeneratedDimension` {#GeneratedDimension}
+
+```rust
+pub struct GeneratedDimension {
+    /// Seed passed to Bedrock. Capture it in the terrain source if the callback uses it for noise.
+    pub seed: u32,
+    /// Registry name used by the dimension definition. The host uses plains when omitted.
+    pub default_biome: Option<String>,
+    /// Inclusive bottom and exclusive top, in blocks on subchunk boundaries.
+    /// The host applies its world bounds. Native overlays use the engine generator's height.
+    pub height: Option<Range<i32>>,
+    /// Sky shown by the client.
+    pub sky: NativeEnvironment,
+    /// Override the selected sky's default skylight setting.
+    pub skylight: Option<bool>,
+    /// Override the selected sky's default weather setting.
+    pub weather: Option<bool>,
+    /// Fixed time of day in 0..24000. Omit to follow the level clock on an Overworld sky.
+    pub fixed_time: Option<u16>,
+    /// Chunk generation and structure placement for this dimension.
+    pub mode: GenerationMode,
+}
+```
+
+Registration settings for a plugin-generated dimension. Defaults use a blank generator
+and the host's default biome, height and Overworld sky.
+
+- Implements: `Debug`, `Default`
+
+### `GeneratedDimension::register` {#GeneratedDimension.register}
+
+```rust
+pub fn register(self, name: &str, terrain: Terrain) -> Result<i32>
+```
+
+Registers the recipe and transfers the terrain source to the host on success.
+```rust
+use levilamina::game::dimensions::{GeneratedDimension, GenerationMode, NativeEnvironment, Terrain};
+GeneratedDimension {
+    sky: NativeEnvironment::Nether,
+    mode: GenerationMode::NativeOverlay {
+        environment: NativeEnvironment::Nether, vanilla_structures: true,
+    },
+    ..Default::default()
+}.register("demo:deep", terrain)
+```
+
+- Parameters:
+    - name : `&str`
+    - terrain : `Terrain`
+- Return type: `Result<i32>`
 
 ## `ExistingDimension` {#ExistingDimension}
 
@@ -566,35 +845,101 @@ One custom dimension that has been registered.
 
 - Implements: `Debug`, `Clone`, `PartialEq`
 
-## `PackError` {#PackError}
+## `OriginalCell` {#OriginalCell}
 
 ```rust
-pub struct PackError {
-    /// Classified reason for the refusal.
-    pub status: PackStatus,
-    /// Human-readable diagnostic lines returned by the host, when available.
-    pub problems: Vec<String>,
+pub enum OriginalCell {
+        /// Original primary block, including all states.
+        Block,
+        /// Original secondary block, including liquid states.
+        Extra,
+        /// Namespaced biome identifier.
+        Biome,
+        /// Serialized block entity, if present.
+        BlockEntity,
 }
 ```
 
-A refusal of [`add_dimension_pack`](dimensions.md#fn.add_dimension_pack) or [`pack_inspect`](dimensions.md#fn.pack_inspect), with the host's reasons when
-the call produced any.
+Original data available during a native overlay. Block states and entities return SNBT.
 
-- Implements: `Debug`, `Clone`, `PartialEq`, `Eq`, `Display`
+- Implements: `Clone`, `Copy`, `Debug`
 
-## `Terrain` {#Terrain}
+## `StructureTile` {#StructureTile}
 
 ```rust
-pub struct Terrain {
-    /// Deterministic, thread-safe chunk generator retained by the host after registration.
-    pub source: Box<dyn ChunkSource>,
-    /// Entry 0 must be `minecraft:air`: the host reads it as "nothing was written here".
-    pub materials: Vec<String>,
-    /// Biome palette; callback indices refer to this vector.
-    pub biomes: Vec<String>,
+pub struct StructureTile {
+    /// Relative X, Y and Z of the template's minimum corner.
+    pub offset: (i32, i32, i32),
+    /// Bedrock template data, including both block layers and optional block entities.
+    pub template: crate::NbtValue,
 }
 ```
 
-What is handed to the host at registration, with its two palettes.
+One chunk-contained Bedrock template in a native structure. Offsets are in
+blocks from the start chunk's northwest corner and the structure's base Y.
+`template` is the root compound of a `.mcstructure`, not a path or a Java template.
 
 - Implements: `Debug`
+
+## `NativeEnvironment` {#NativeEnvironment}
+
+```rust
+pub enum NativeEnvironment {
+        /// Overworld sky or terrain.
+        #[default]
+        Overworld,
+        /// Nether sky or terrain.
+        Nether,
+        /// End sky or terrain.
+        End,
+}
+```
+
+A client sky or an engine generator that supports post-processing by a plugin.
+
+- Implements: `Clone`, `Copy`, `Debug`, `Default`, `PartialEq`, `Eq`
+
+## `GenerationMode` {#GenerationMode}
+
+```rust
+pub enum GenerationMode {
+        /// The callback fills a blank chunk.
+        #[default]
+        Blank,
+        /// The callback fills a blank chunk, then Bedrock places the registered structures.
+        Structures {
+            /// Native blueprints shared by all starts in this dimension. Supply at least one.
+            structures: Vec<NativeStructure>,
+            /// Base for coordinate-seeded reward chests. Use the level seed for world-specific rewards.
+            chest_loot_seed: Option<i64>,
+        },
+        /// The callback edits a decorated native chunk. Untouched cells retain their original values.
+        NativeOverlay {
+            /// Native terrain generator, independent of the client sky.
+            environment: NativeEnvironment,
+            /// Whether the engine generates its usual structures before the callback.
+            vanilla_structures: bool,
+        },
+}
+```
+
+Selects when Bedrock calls the terrain generator and who places structures.
+
+- Implements: `Debug`, `Default`
+
+## Macros {#macros}
+
+### `terrain_palette!` {#macro.terrain_palette}
+
+```rust
+terrain_palette! ($(#[doc = $doc:literal])* $vis:vis enum $name:ident { $($variant:ident = $id:literal),+ $(,)? })
+```
+
+Declares palette indices and their registry names in the same order. The first
+material must be air. The same macro can declare a biome palette.
+```rust
+use levilamina::terrain_palette;
+terrain_palette! { enum Ground { Air = "minecraft:air", Gold = "minecraft:gold_block" } }
+assert_eq!(Ground::Gold as u16, 1);
+assert_eq!(Ground::NAMES[Ground::Air as usize], "minecraft:air");
+```

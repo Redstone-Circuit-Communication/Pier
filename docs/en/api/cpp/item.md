@@ -337,7 +337,7 @@ Evaluates the tool definition against a concrete block and the supplied stack co
     - speed : `float*`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 247, counting from 0
+- Position in the table: slot 245, counting from 0
 - Callers in each binding:
     - Rust: [`ItemStack::mining_speed`](../rust/item.md#ItemStack.mining_speed)
 

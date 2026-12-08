@@ -15,7 +15,7 @@
 | [生命周期与宿主](runtime.md) | 25 | 7 | 0 |
 | [game::player · 玩家](player.md) | 141 | 5 | 0 |
 | [game::entity · 实体](entity.md) | 119 | 4 | 0 |
-| [game::world · 世界](world.md) | 72 | 29 | 1 |
+| [game::world · 世界](world.md) | 73 | 29 | 1 |
 | [game::block · 方块](block.md) | 73 | 2 | 0 |
 | [game::item · 物品](item.md) | 78 | 2 | 0 |
 | [game::container · 容器](container.md) | 14 | 2 | 0 |
@@ -34,9 +34,9 @@
 | [integrations::money · 经济](money.md) | 19 | 2 | 0 |
 | [integrations::geometry · 绘图](geometry.md) | 2 | 4 | 0 |
 | [integrations::ila · ILA 事件](ila.md) | 3 | 1 | 0 |
-| [data::nbt · NBT](nbt.md) | 48 | 6 | 0 |
+| [data::nbt · NBT](nbt.md) | 49 | 6 | 0 |
 | [game::simulation · 模拟玩家](sim.md) | 28 | 1 | 0 |
-| [game::dimensions · 自定义维度](dimensions.md) | 22 | 8 | 0 |
+| [game::dimensions · 自定义维度](dimensions.md) | 35 | 15 | 0 |
 | [plugin::client · 客户端](client.md) | 130 | 3 | 0 |
 | [integrations::native · 原生逃生口](native.md) | 11 | 2 | 5 |
 | [game::registry · 注册表](registry.md) | 8 | 4 | 7 |

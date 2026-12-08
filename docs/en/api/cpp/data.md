@@ -243,7 +243,7 @@ Opens a database under this mod's data directory for the current world. Returns 
     - create_if_missing : `bool`
 - Return type: `PierKvDbHandle`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 255, counting from 0
+- Position in the table: slot 253, counting from 0
 - Callers in each binding:
     - Rust: [`KvDb::open`](../rust/kvdb.md#KvDb.open), [`KvDb::open_existing`](../rust/kvdb.md#KvDb.open_existing), [`KvDb::open_world`](../rust/kvdb.md#KvDb.open_world)
     - Go: [`Raw.KvdbOpenWorld`](../go/raw.md#Raw.KvdbOpenWorld)
@@ -269,7 +269,7 @@ Formats a live tag for display in chat, with engine colors and indentation. Serv
     - sink : `PierStrSink`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 258, counting from 0
+- Position in the table: slot 256, counting from 0
 - Callers in each binding:
     - Go: [`Raw.NbtDisplay`](../go/raw.md#Raw.NbtDisplay)
 

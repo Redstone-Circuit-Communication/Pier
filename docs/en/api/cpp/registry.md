@@ -31,7 +31,7 @@ What a listing contains is the running game's own content, so a mod that picks "
     - sink : `PierStrSink`
 - Return type: `bool`
 - Section of abi.h: Registries
-- Position in the table: slot 200, counting from 0
+- Position in the table: slot 198, counting from 0
 - Callers in each binding:
     - Rust: [`game::registry::blocks`](../rust/registry.md#fn.blocks), [`game::registry::items`](../rust/registry.md#fn.items), [`game::registry::entities`](../rust/registry.md#fn.entities), [`game::registry::commands`](../rust/registry.md#fn.commands)
     - Go: [`RegistryList`](../go/registry.md#RegistryList), [`Raw.RegistryList`](../go/raw.md#Raw.RegistryList)

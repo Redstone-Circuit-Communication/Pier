@@ -19,7 +19,7 @@ native_detour 是否打开，即其他 native_* 槽位能否响应。不写日�
 - 调用形式：`api->native_enabled()`
 - 返回值类型：`bool`
 - 所在分节：原生逃生口（native_*）；契约是本文件靠前位置它的那一节。（`Native escape hatch (native_*); its section near the top of this file is the`）
-- 表内序号：第 206 个槽位（从 0 数起）
+- 表内序号：第 204 个槽位（从 0 数起）
 - 各绑定里的调用方：
     - Rust：[`integrations::native::enabled`](../rust/native.md#fn.enabled)、[`integrations::native::enabled`](../rust/native.md#fn.enabled)
     - Go：[`Raw.NativeEnabled`](../go/raw.md#Raw.NativeEnabled)
@@ -40,7 +40,7 @@ int32_t (*native_resolve_symbol)(PierModHandle mod, PierStr symbol, void** out);
     - out : `void**`
 - 返回值类型：`int32_t`
 - 所在分节：原生逃生口（native_*）；契约是本文件靠前位置它的那一节。（`Native escape hatch (native_*); its section near the top of this file is the`）
-- 表内序号：第 207 个槽位（从 0 数起）
+- 表内序号：第 205 个槽位（从 0 数起）
 - 各绑定里的调用方：
     - Rust：[`integrations::native::resolve_symbol`](../rust/native.md#fn.resolve_symbol)
     - Go：[`Raw.NativeResolveSymbol`](../go/raw.md#Raw.NativeResolveSymbol)
@@ -61,7 +61,7 @@ int32_t (*native_resolve_signature)(PierModHandle mod, PierStr pattern, void** o
     - out : `void**`
 - 返回值类型：`int32_t`
 - 所在分节：原生逃生口（native_*）；契约是本文件靠前位置它的那一节。（`Native escape hatch (native_*); its section near the top of this file is the`）
-- 表内序号：第 208 个槽位（从 0 数起）
+- 表内序号：第 206 个槽位（从 0 数起）
 - 各绑定里的调用方：
     - Rust：[`integrations::native::resolve_signature`](../rust/native.md#fn.resolve_signature)
     - Go：[`Raw.NativeResolveSignature`](../go/raw.md#Raw.NativeResolveSignature)
@@ -84,7 +84,7 @@ int32_t (*native_module_export)(PierModHandle mod, PierStr module, PierStr name,
     - out : `void**`
 - 返回值类型：`int32_t`
 - 所在分节：原生逃生口（native_*）；契约是本文件靠前位置它的那一节。（`Native escape hatch (native_*); its section near the top of this file is the`）
-- 表内序号：第 209 个槽位（从 0 数起）
+- 表内序号：第 207 个槽位（从 0 数起）
 - 各绑定里的调用方：
     - Rust：[`integrations::native::module_export`](../rust/native.md#fn.module_export)
     - Go：[`Raw.NativeModuleExport`](../go/raw.md#Raw.NativeModuleExport)
@@ -105,7 +105,7 @@ int32_t (*native_object)(PierModHandle mod, int32_t kind, void** out);
     - out : `void**`
 - 返回值类型：`int32_t`
 - 所在分节：原生逃生口（native_*）；契约是本文件靠前位置它的那一节。（`Native escape hatch (native_*); its section near the top of this file is the`）
-- 表内序号：第 210 个槽位（从 0 数起）
+- 表内序号：第 208 个槽位（从 0 数起）
 - 各绑定里的调用方：
     - Rust：[`integrations::native::object`](../rust/native.md#fn.object)
     - Go：[`Raw.NativeObject`](../go/raw.md#Raw.NativeObject)
@@ -126,7 +126,7 @@ int32_t (*native_player)(PierModHandle mod, PierPlayerSel sel, void** out);
     - out : `void**`
 - 返回值类型：`int32_t`
 - 所在分节：原生逃生口（native_*）；契约是本文件靠前位置它的那一节。（`Native escape hatch (native_*); its section near the top of this file is the`）
-- 表内序号：第 211 个槽位（从 0 数起）
+- 表内序号：第 209 个槽位（从 0 数起）
 - 各绑定里的调用方：
     - Rust：[`integrations::native::player`](../rust/native.md#fn.player)
     - Go：[`Raw.NativePlayer`](../go/raw.md#Raw.NativePlayer)
@@ -147,7 +147,7 @@ int32_t (*native_actor)(PierModHandle mod, PierActorId id, void** out);
     - out : `void**`
 - 返回值类型：`int32_t`
 - 所在分节：原生逃生口（native_*）；契约是本文件靠前位置它的那一节。（`Native escape hatch (native_*); its section near the top of this file is the`）
-- 表内序号：第 212 个槽位（从 0 数起）
+- 表内序号：第 210 个槽位（从 0 数起）
 - 各绑定里的调用方：
     - Rust：[`integrations::native::actor`](../rust/native.md#fn.actor)
     - Go：[`Raw.NativeActor`](../go/raw.md#Raw.NativeActor)
@@ -168,7 +168,7 @@ int32_t (*native_dimension)(PierModHandle mod, int32_t dim, void** out);
     - out : `void**`
 - 返回值类型：`int32_t`
 - 所在分节：原生逃生口（native_*）；契约是本文件靠前位置它的那一节。（`Native escape hatch (native_*); its section near the top of this file is the`）
-- 表内序号：第 213 个槽位（从 0 数起）
+- 表内序号：第 211 个槽位（从 0 数起）
 - 各绑定里的调用方：
     - Rust：[`integrations::native::dimension`](../rust/native.md#fn.dimension)
     - Go：[`Raw.NativeDimension`](../go/raw.md#Raw.NativeDimension)
@@ -189,7 +189,7 @@ int32_t (*native_block_source)(PierModHandle mod, int32_t dim, void** out);
     - out : `void**`
 - 返回值类型：`int32_t`
 - 所在分节：原生逃生口（native_*）；契约是本文件靠前位置它的那一节。（`Native escape hatch (native_*); its section near the top of this file is the`）
-- 表内序号：第 214 个槽位（从 0 数起）
+- 表内序号：第 212 个槽位（从 0 数起）
 - 各绑定里的调用方：
     - Rust：[`integrations::native::block_source`](../rust/native.md#fn.block_source)
     - Go：[`Raw.NativeBlockSource`](../go/raw.md#Raw.NativeBlockSource)
@@ -218,7 +218,7 @@ int32_t (*native_hook_install)(PierModHandle mod, void* target, void* detour,
     - out_id : `uint64_t*`
 - 返回值类型：`int32_t`
 - 所在分节：原生逃生口（native_*）；契约是本文件靠前位置它的那一节。（`Native escape hatch (native_*); its section near the top of this file is the`）
-- 表内序号：第 215 个槽位（从 0 数起）
+- 表内序号：第 213 个槽位（从 0 数起）
 - 各绑定里的调用方：
     - Rust：[`integrations::native::hook_install`](../rust/native.md#fn.hook_install)
     - Go：[`Raw.NativeHookInstall`](../go/raw.md#Raw.NativeHookInstall)
@@ -238,7 +238,7 @@ int32_t (*native_hook_remove)(PierModHandle mod, uint64_t id);
     - id : `uint64_t`
 - 返回值类型：`int32_t`
 - 所在分节：原生逃生口（native_*）；契约是本文件靠前位置它的那一节。（`Native escape hatch (native_*); its section near the top of this file is the`）
-- 表内序号：第 216 个槽位（从 0 数起）
+- 表内序号：第 214 个槽位（从 0 数起）
 - 各绑定里的调用方：
     - Rust：[`integrations::native::hook_remove`](../rust/native.md#fn.hook_remove)
     - Go：[`Raw.NativeHookRemove`](../go/raw.md#Raw.NativeHookRemove)

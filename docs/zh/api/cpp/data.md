@@ -243,7 +243,7 @@ PierKvDbHandle (*kvdb_open_world)(PierModHandle mod, PierStr path, bool create_i
     - create_if_missing : `bool`
 - 返回值类型：`PierKvDbHandle`
 - 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
-- 表内序号：第 255 个槽位（从 0 数起）
+- 表内序号：第 253 个槽位（从 0 数起）
 - 各绑定里的调用方：
     - Rust：[`KvDb::open`](../rust/kvdb.md#KvDb.open)、[`KvDb::open_existing`](../rust/kvdb.md#KvDb.open_existing)、[`KvDb::open_world`](../rust/kvdb.md#KvDb.open_world)
     - Go：[`Raw.KvdbOpenWorld`](../go/raw.md#Raw.KvdbOpenWorld)
@@ -269,7 +269,7 @@ bool (*nbt_display)(int32_t source, PierActorId actor, int32_t dim, int32_t x, i
     - sink : `PierStrSink`
 - 返回值类型：`bool`
 - 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
-- 表内序号：第 258 个槽位（从 0 数起）
+- 表内序号：第 256 个槽位（从 0 数起）
 - 各绑定里的调用方：
     - Go：[`Raw.NbtDisplay`](../go/raw.md#Raw.NbtDisplay)
 

@@ -6,7 +6,7 @@ answers whether a block may be broken. Inside Pier a mod reaches them through
 `service_call`.
 
 A native LeviLamina mod cannot. `service_call` takes a `PierModHandle` the Pier loader
-issues, and Pier exports one symbol, `pier_main`, which points the other way. So a mod
+issues, and Pier exports one symbol, `pier_main_v3`, which points the other way. So a mod
 whose whole value is being a backend everyone shares was reachable only by the half of
 the ecosystem that had already adopted Pier.
 

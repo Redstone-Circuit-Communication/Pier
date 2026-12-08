@@ -15,7 +15,7 @@ The `pier-rs` package exports the `levilamina` crate. Its public API is grouped 
 | [runtime](runtime.md) | 25 | 7 | 0 |
 | [game::player](player.md) | 141 | 5 | 0 |
 | [game::entity](entity.md) | 119 | 4 | 0 |
-| [game::world](world.md) | 72 | 29 | 1 |
+| [game::world](world.md) | 73 | 29 | 1 |
 | [game::block](block.md) | 73 | 2 | 0 |
 | [game::item](item.md) | 78 | 2 | 0 |
 | [game::container](container.md) | 14 | 2 | 0 |
@@ -34,9 +34,9 @@ The `pier-rs` package exports the `levilamina` crate. Its public API is grouped 
 | [integrations::money](money.md) | 19 | 2 | 0 |
 | [integrations::geometry](geometry.md) | 2 | 4 | 0 |
 | [integrations::ila](ila.md) | 3 | 1 | 0 |
-| [data::nbt](nbt.md) | 48 | 6 | 0 |
+| [data::nbt](nbt.md) | 49 | 6 | 0 |
 | [game::simulation](sim.md) | 28 | 1 | 0 |
-| [game::dimensions](dimensions.md) | 22 | 8 | 0 |
+| [game::dimensions](dimensions.md) | 35 | 15 | 0 |
 | [plugin::client](client.md) | 130 | 3 | 0 |
 | [integrations::native](native.md) | 11 | 2 | 5 |
 | [game::registry](registry.md) | 8 | 4 | 7 |

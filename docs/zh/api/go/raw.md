@@ -1376,6 +1376,22 @@ func (RawAPI) DecorationWatchAll() (bool, error)
 - 返回值类型：`(bool, error)`
 - 对应槽位：[`decoration_watch_all`](../cpp/world.md#decoration_watch_all)
 
+### `Raw.SpawnSetNativeProfile` {#Raw.SpawnSetNativeProfile}
+
+```go
+func (RawAPI) SpawnSetNativeProfile(dim int32, profileSnbt string) (bool, error)
+```
+
+调用 `spawn_set_native_profile` 槽位。
+
+为一个维度安装或替换纯数据的原生自然刷怪候选配置。只能选择 Bedrock 群系刷怪表中已有的实体标识符；行为包的 `MobSpawnRules` 仍由引擎检查亮度、高度、流体、方块、距离、难度、世界年龄及实体特有条件。随后的放置、空间、碰撞、密度、成群数量、上限和生成事件也由 Bedrock 处理。可选的 `rules` 对亮度、高度及地表或流体类别再加一层筛选。空字符串移除本插件的配置；`{entries:[]}` 禁止此维度的自然候选。仅限服务端线程；插件卸载时自动释放。
+
+- 参数：
+    - dim : `int32`
+    - profileSnbt : `string`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`spawn_set_native_profile`](../cpp/world.md#spawn_set_native_profile)
+
 ## 批量编辑世界 {#raw-edit}
 
 ### `Raw.EditSetBlockNbt` {#Raw.EditSetBlockNbt}
@@ -3472,54 +3488,6 @@ func (RawAPI) MdAddDimension(name string, specSnbt string) (int32, error)
     - specSnbt : `string`
 - 返回值类型：`(int32, error)`
 - 对应槽位：[`md_add_dimension`](../cpp/dimensions.md#md_add_dimension)
-
-### `Raw.MdAddDimensionPack` {#Raw.MdAddDimensionPack}
-
-```go
-func (RawAPI) MdAddDimensionPack(name string, configPath string, specSnbt string) (int32, error)
-```
-
-调用 `md_add_dimension_pack` 槽位。
-
-添加一个地形来自地形包的自定义维度。地形包是一个目录，里面有一个配置文件和一个由 tools/pier-pack 构建的二进制文件。`config_path` 指定配置文件，相对于服务器根目录，用正斜杠，不能有 `..`，也不能是绝对路径；二进制文件的名字写在配置里，相对于配置文件。
-
-- 参数：
-    - name : `string`
-    - configPath : `string`
-    - specSnbt : `string`
-- 返回值类型：`(int32, error)`
-- 对应槽位：[`md_add_dimension_pack`](../cpp/dimensions.md#md_add_dimension_pack)
-
-### `Raw.MdPackInspect` {#Raw.MdPackInspect}
-
-```go
-func (RawAPI) MdPackInspect(configPath string) ([]string, int32, error)
-```
-
-调用 `md_pack_inspect` 槽位。
-
-查看一个包要求什么，不注册任何东西。输出回调收到一个 JSON 文档，形状和 `pier-pack inspect` 打印的一样：
-
-```text
-{"ok":true,"kind":"template","pack":"...","sha256":"...","name":"...",
-"biome":"...","height":{"min":-512,"max":320,"fixed":false},
-"params":[{"name":"plot_size","kind":"free","default":64,"min":4,
-"max":512,"step":1},
-{"name":"wall_style","kind":"choice","default":0,"choices":[0,1]},
-{"name":"plot_depth","kind":"derived"},
-{"name":"size","kind":"fixed","value":256}],
-"roles":[{"name":"floor","default":"minecraft:grass_block"}],
-"zones":["interior","border","road"],
-"constraints":["..."], "shapes":23, "picks":1,
-"voxels":[{"size":[5,4,3],"palette":5}], "confine":true}
-```
-
-模组按 `"params"` 构造表单：`free` 用滑块，`choice` 用列表，`fixed` 是只读的值，`derived` 不显示。被拒绝时，输出回调收到 `{"ok":false,"status":<code>,"problems":["..."]}`，并返回这个代码。返回 0 或某个 `PIER_PACK_*` 代码。只能在服务器线程调用。
-
-- 参数：
-    - configPath : `string`
-- 返回值类型：`([]string, int32, error)`
-- 对应槽位：[`md_pack_inspect`](../cpp/dimensions.md#md_pack_inspect)
 
 ### `Raw.MdRetireDimension` {#Raw.MdRetireDimension}
 

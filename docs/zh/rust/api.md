@@ -109,3 +109,36 @@ cargo doc --open -p pier-rs
 **接住句柄。** `Listener`、`Registration`、`Subscription`、`PacketHook`
 都是 drop 即释放。随手丢掉在代码上和「忘了接住」长得一模一样，
 所以真想那样时请写 `.forget()` 明说。
+
+## 在原版地狱地形上放置奖励箱
+
+在世界就绪后调用一次 `register`。这里仅替换原点区块中的一个方块，放入装有金锭的奖励箱。关闭的是原版结构集，地形和普通装饰仍由原版生成；不需要体积包。
+
+```rust
+use levilamina::game::dimensions::{add_dimension_generated, ChunkBuffer, ChunkSource, Terrain};
+
+struct NetherRuin;
+
+impl ChunkSource for NetherRuin {
+    fn fill(&self, chunk: &mut ChunkBuffer<'_>) -> bool {
+        if chunk.position != (0, 0) { return true; }
+        let Some(i) = chunk.index(8, 64, 8) else { return false };
+        chunk.blocks[i] = 1; // minecraft:chest in this generator's palette
+        chunk.extra[i] = 0;
+        chunk.put_block_entity(8, 64, 8,
+            r#"{id:"Chest",Items:[{Slot:0b,Name:"minecraft:gold_ingot",Count:3b,Damage:0s}]}"#)
+    }
+}
+
+pub fn register() -> levilamina::Result<i32> {
+    add_dimension_generated("ruins_nether",
+        r#"{seed:42,sky:{client:"nether"},terrain:{kind:"native",generator:"nether",post_process:1b,structures:0b}}"#,
+        Terrain {
+            source: Box::new(NetherRuin),
+            materials: vec!["minecraft:air".into(), "minecraft:chest".into()],
+            biomes: vec!["minecraft:plains".into()],
+        })
+}
+```
+
+对于跨区块的遗迹，用种子和世界坐标算出遗迹的占地，每次回调只写它与当前区块相交的部分，不要在回调里加载邻块。若要完全自定义地形，省略 `terrain`，收到的就是由插件从零填充的缓冲区。

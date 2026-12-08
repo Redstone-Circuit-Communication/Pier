@@ -89,13 +89,7 @@ pub fn logf(level: Level, comptime fmt: []const u8, args: anytype) void
 pub fn exportMod(comptime M: type, comptime name: []const u8) void
 ```
 
-为模组类型 `M` 导出 `pier_main`，在日志里以 `name` 命名。在根文件里调用：
-
-```zig
-comptime { levilamina.exportMod(MyMod, "my-mod"); }
-```
-
-`M` 可以声明 `pub fn load`、`enable`、`disable` 和 `unload` 中的任意几个，每个都接收 `*levilamina.Context`，返回 `!void`；返回错误时会记录日志，并拒绝这一步。
+用 `comptime { levilamina.exportMod(MyMod, "my-mod"); }` 导出 `pier_main_v3`。可按需实现 load、enable、disable、unload，各接收 `*levilamina.Context` 并返回 `!void`。出错将记录并拒绝本次操作。
 
 - 参数：
     - M : `comptime type`

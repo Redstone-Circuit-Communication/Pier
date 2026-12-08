@@ -46,16 +46,16 @@ command::builder("plot", "Plot management", CommandPermission::Any)
 
 ## 用派生宏定义类型化命令树（可选 feature）
 
-在 pier-rs 上启用 macros feature，就能用结构体字段声明命令及其类型化参数。普通参数类型会自动识别；枚举字段使用 #[command(choices)]；无法识别的结构体字段会成为嵌套子命令。子命令词默认取字段名，也可以用 rename 修改。
+在 pier-rs 上启用 macros feature，就能用结构体字段声明命令及其类型化参数。对于普通参数，Rust 类型同时决定原生命令的 `ParamType` 和 payload 解码方式：`String` 表示普通文本，`types::Player` 表示玩家选择器参数，客户端会提供玩家及选择器补全。固定枚举使用 `#[command(choices)]`；可变枚举使用 `#[command(soft_enum)]` 和 `SoftEnum` 类型；嵌套结构体表示子命令。子命令词默认取字段名，也可以用 `rename` 修改。
 
 ~~~toml
 [dependencies]
-levilamina = { package = "pier-rs", version = "3", features = ["macros"] }
+levilamina = { package = "pier-rs", version = "4", features = ["macros"] }
 ~~~
 
 ~~~rust
-use levilamina::plugin::command::types;
-use levilamina::{Command, CommandEnum};
+use levilamina::plugin::command::{self, types};
+use levilamina::{Command, CommandEnum, SoftEnum};
 
 #[derive(CommandEnum)]
 enum Action {
@@ -92,6 +92,68 @@ Plot::register(|args, inv| {
 ~~~
 
 Plot::register 会生成 overload，并把参数解码成拥有所有权的结构体。嵌套结构体字段在生成的参数树中是可选分支；只有选择了对应分支才会有它的字段。terminal 选项还会注册父级路径本身。嵌套结构体也可单独使用 `#[command(terminal)]`（无需填写命令名），让该节点本身和它的子节点都可执行。内置的 types::Player 保存选择器匹配到的全部玩家，不是单个玩家。自定义结构体字段可用 #[command(subcommand)] 强制视为子命令；实现了 `plugin::command::CommandValue` 的自定义类型可用 `#[command(argument)]` 指定为参数。相同名称和取值的静态枚举在模组重载时可以安全地重复注册。
+
+玩家选择器不能用 `String` 代替。`String` 的 schema 是普通字符串，客户端不会因此提供玩家候选项；应使用 `types::Player`。下面同时展示一个玩家参数和一个 soft enum：
+
+```rust
+#[derive(Debug, SoftEnum)]
+#[command(name = "membership_groups")]
+enum MembershipGroup {
+    Member,
+    Moderator,
+}
+
+#[derive(Command)]
+#[command(name = "membership", description = "Manage memberships")]
+struct Membership {
+    player: types::Player,
+    #[command(soft_enum)]
+    group: MembershipGroup,
+}
+
+Membership::register(|args, inv| {
+    for player in args.player {
+        inv.success(&format!("{} belongs to {:?}", player.name, args.group));
+    }
+})?;
+
+// 派生的 soft enum 会用初始值自动注册；之后可以动态更新。
+command::update_soft_enum(
+    MembershipGroup::NAME,
+    levilamina::SoftEnumOp::Set,
+    &["member"],
+)?;
+```
+
+`SoftEnum` 派生目前要求 unit variant 枚举。variant 名默认转换为小写下划线值，可以用 `#[command(rename = "...")]` 修改；`#[command(name = "...")]` 设置运行时名称。同名且初始值相同的定义在模组重载时可以安全重复注册；修改定义需要改用新名称或重启服务器。为了类型安全，运行时更新的值应当仍是枚举已声明的 variant。若需要任意动态值，可使用 `String` 与 `#[command(soft_enum = "membership_groups")]`，然后自行通过 `register_soft_enum` 和 `update_soft_enum` 注册及更新名称。
+
+## 用枚举分发互斥子命令
+
+启用 `macros` 后，在 `enum Travel` 上派生 `Command` 会为回调生成 `TravelArgs`。每个变体可以是一个无参数的词，也可以包一个派生了 `Command` 的结构体或枚举。用 `#[command(rename = "...")]` 可以指定客户端显示的词。
+
+```rust
+use levilamina::{Command, plugin::command::types};
+
+#[derive(Command)]
+struct Target { player: types::Player }
+
+#[derive(Command)]
+#[command(name = "travel", permission = Any)]
+enum Travel {
+    Visit(Target),
+    Cave(Target),
+    Help,
+}
+
+Travel::register(|args, out| match args {
+    TravelArgs::Visit(args) | TravelArgs::Cave(args) => {
+        out.success(&format!("Selected {} player(s)", args.player.len()));
+    }
+    TravelArgs::Help => out.success("Use /travel visit <player> or /travel cave <player>"),
+})?;
+```
+
+`visit` 和 `cave` 共用一个原生枚举参数，后接 `Player` 选择器。`help` 注册为独立的字面量重载。分组会比较完整的参数定义，包括参数名、类型、枚举和可选性。嵌套枚举遵循同一规则。已向基岩版注册的命令改变重载形状后，需要重启服务端才能生效。
 
 ## 同一层的词用一个枚举
 

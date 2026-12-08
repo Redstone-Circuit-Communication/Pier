@@ -216,7 +216,7 @@ bool (*replace_block_preserving_entity)(int32_t dim, int32_t x, int32_t y, int32
     - flags : `int32_t`
 - 返回值类型：`bool`
 - 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
-- 表内序号：第 250 个槽位（从 0 数起）
+- 表内序号：第 248 个槽位（从 0 数起）
 - 各绑定里的调用方：
     - Rust：[`Block::replace_preserving_entity`](../rust/block.md#Block.replace_preserving_entity)
     - Go：[`Raw.ReplaceBlockPreservingEntity`](../go/raw.md#Raw.ReplaceBlockPreservingEntity)

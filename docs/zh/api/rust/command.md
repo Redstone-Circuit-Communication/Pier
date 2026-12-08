@@ -110,7 +110,7 @@ pub fn client_register_enum(name: &str, values: &[(&str, u64)]) -> Result<()>
 pub fn register_soft_enum(name: &str, values: &[&str]) -> Result<()>
 ```
 
-注册一个可以在运行时改变的软枚举，供 `ParamType::SoftEnum` 参数引用。
+注册运行时可修改的软枚举，供 `ParamType::SoftEnum` 参数引用。通过 Pier 重复注册相同的初始定义是安全的；初始定义有冲突，或同名枚举由 Pier 以外的代码注册时，会被拒绝。
 
 - 参数：
     - name : `&str`
@@ -124,7 +124,7 @@ pub fn register_soft_enum(name: &str, values: &[&str]) -> Result<()>
 pub fn client_register_soft_enum(name: &str, values: &[&str]) -> Result<()>
 ```
 
-注册本地客户端命令使用的可变枚举。
+为本地客户端命令注册可修改的软枚举。通过 Pier 重复注册相同的初始定义是安全的；初始定义有冲突，或同名枚举由 Pier 以外的代码注册时，会被拒绝。
 
 - 参数：
     - name : `&str`

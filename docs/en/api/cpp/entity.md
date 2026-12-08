@@ -421,7 +421,7 @@ Traces the actor's line of sight against blocks whose material is not liquid. Wh
     - sink : `PierStrSink`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 259, counting from 0
+- Position in the table: slot 257, counting from 0
 - Callers in each binding:
     - Rust: [`Entity::trace_ray_without_liquids`](../rust/entity.md#Entity.trace_ray_without_liquids)
     - Go: [`Raw.ActorTraceWithoutLiquids`](../go/raw.md#Raw.ActorTraceWithoutLiquids)

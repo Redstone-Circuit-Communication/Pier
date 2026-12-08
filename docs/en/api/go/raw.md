@@ -1371,6 +1371,22 @@ Collects every completed decoration pass for this mod until drained or stopped. 
 - Return type: `(bool, error)`
 - Slots: [`decoration_watch_all`](../cpp/world.md#decoration_watch_all)
 
+### `Raw.SpawnSetNativeProfile` {#Raw.SpawnSetNativeProfile}
+
+```go
+func (RawAPI) SpawnSetNativeProfile(dim int32, profileSnbt string) (bool, error)
+```
+
+SpawnSetNativeProfile calls the `spawn_set_native_profile` slot.
+
+Installs or replaces a data-only native natural-spawn candidate profile for one dimension. The profile selects canonical entity identifiers already present in Bedrock's biome spawn tables; their behavior-pack MobSpawnRules remain native and continue to evaluate brightness, height, fluids, blocks, distance, difficulty, world age and entity-specific conditions. Bedrock then performs placement, space, collision, density, herd, cap and spawn-event processing. The optional rules object adds cheap profile gates for brightness, height and surface/fluid kind. An empty payload removes this mod-owned profile; {entries:\[\]} suppresses natural candidates in the dimension. Server thread only. Released automatically on mod unload.
+
+- Parameters:
+    - dim : `int32`
+    - profileSnbt : `string`
+- Return type: `(bool, error)`
+- Slots: [`spawn_set_native_profile`](../cpp/world.md#spawn_set_native_profile)
+
 ## Bulk world editing {#raw-edit}
 
 ### `Raw.EditSetBlockNbt` {#Raw.EditSetBlockNbt}
@@ -3457,38 +3473,6 @@ Add a custom dimension with a native terrain from one declarative spec.
     - specSnbt : `string`
 - Return type: `(int32, error)`
 - Slots: [`md_add_dimension`](../cpp/dimensions.md#md_add_dimension)
-
-### `Raw.MdAddDimensionPack` {#Raw.MdAddDimensionPack}
-
-```go
-func (RawAPI) MdAddDimensionPack(name string, configPath string, specSnbt string) (int32, error)
-```
-
-MdAddDimensionPack calls the `md_add_dimension_pack` slot.
-
-Add a custom dimension whose terrain is a terrain pack: a directory with a config file and a binary built by tools/pier-pack. `config_path` names the config relative to the server root, forward slashes, no ".." and not absolute; the binary is named inside the config relative to it.
-
-- Parameters:
-    - name : `string`
-    - configPath : `string`
-    - specSnbt : `string`
-- Return type: `(int32, error)`
-- Slots: [`md_add_dimension_pack`](../cpp/dimensions.md#md_add_dimension_pack)
-
-### `Raw.MdPackInspect` {#Raw.MdPackInspect}
-
-```go
-func (RawAPI) MdPackInspect(configPath string) ([]string, int32, error)
-```
-
-MdPackInspect calls the `md_pack_inspect` slot.
-
-What a pack asks for, without registering anything: the sink receives one JSON document, the same shape `pier-pack inspect` prints: {"ok":true,"kind":"template","pack":"...","sha256":"...","name":"...", "biome":"...","height":{"min":-512,"max":320,"fixed":false}, "params":\[{"name":"`plot_size`","kind":"free","default":64,"min":4, "max":512,"step":1}, {"name":"`wall_style`","kind":"choice","default":0,"choices":\[0,1\]}, {"name":"`plot_depth`","kind":"derived"}, {"name":"size","kind":"fixed","value":256}\], "roles":\[{"name":"floor","default":"minecraft:`grass_block`"}\], "zones":\["interior","border","road"\], "constraints":\["..."\], "shapes":23, "picks":1, "voxels":\[{"size":\[5,4,3\],"palette":5}\], "confine":true} A mod builds its form from "params": free is a slider, choice a list, fixed a read-only value, derived is not shown. On a refusal the sink receives {"ok":false,"status":&lt;code&gt;,"problems":\["..."\]} and the code is returned. Returns 0 or a PIER\_PACK\_\* code. Server thread only.
-
-- Parameters:
-    - configPath : `string`
-- Return type: `([]string, int32, error)`
-- Slots: [`md_pack_inspect`](../cpp/dimensions.md#md_pack_inspect)
 
 ### `Raw.MdRetireDimension` {#Raw.MdRetireDimension}
 

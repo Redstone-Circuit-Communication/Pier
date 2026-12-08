@@ -27,7 +27,7 @@ have and the reverse. Match the row, do not interpolate between them.
 
 ## The ABI is separate from the release
 
-The ABI has its own version, currently **v2**, and it moves far more slowly than the
+The ABI has its own version, currently **v3**, and it moves far more slowly than the
 release number. Adding a capability appends a slot and does not move it.
 
 That is what makes a mod built against an older Pier keep working:
@@ -41,6 +41,8 @@ That is what makes a mod built against an older Pier keep working:
   against the v2 SDK.
 
 Compatibility is a range, not an equality:
+ABI 3 removes host terrain packs. Rebuild every plugin; the sole entry is `pier_main_v3`, so ABI 2 code never receives the new table. Existing plugin worlds require an explicit offline migration or a separate save, not a same-name re-registration.
+
 `PIER_ABI_MIN_SUPPORTED <= your abi_version <= the host's PIER_ABI_VERSION`.
 
 ## What a mod sees

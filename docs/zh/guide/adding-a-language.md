@@ -20,10 +20,10 @@
 这是四条里违反后果最严重的一条。当年有一份带条件的字段集，让表尾的偏移按目标漂移，
 分岔点之后的每一个槽都打到了错的函数指针上，而两边都编得过。别把它带回来。
 
-### 三、导出 `pier_main`
+### 三、导出 `pier_main_v3`
 
 ```c
-bool pier_main(const PierApi* api, PierModHandle self, PierModVTable* out);
+bool pier_main_v3(const PierApi* api, PierModHandle self, PierModVTable* out);
 ```
 
 往 `out` 里填 `struct_size`、`abi_version`、`mod_flags` 和三个生命周期回调。

@@ -718,3 +718,31 @@ pub struct ParseError {
 A parse failure. `at` is the byte offset of the fault.
 
 - Implements: `Debug`, `Clone`, `PartialEq`, `Eq`, `Display`, `Error`
+
+## Macros {#macros}
+
+### `nbt!` {#macro.nbt}
+
+```rust
+nbt! ([B; $($n:expr),* $(,)?])
+nbt! ([I; $($n:expr),* $(,)?])
+nbt! ([L; $($n:expr),* $(,)?])
+nbt! ([$($v:tt),* $(,)?])
+nbt! ({$($k:tt : $v:tt),* $(,)?})
+nbt! ([$($items:tt)+])
+nbt! ({$($fields:tt)+})
+nbt! ($value:expr)
+```
+
+Builds an [`NbtValue`](nbt.md#NbtValue) from compounds, lists and Rust expressions.
+Wrap computed keys in parentheses. Leaves use `Into<NbtValue>`. Rust `bool`, `i32` and
+`i64` yield byte, int and long tags. `[B; ...]`, `[I; ...]` and `[L; ...]` construct
+packed arrays. Use the same tag type for all elements of a Bedrock list.
+Available with default features.
+```rust
+use levilamina::{nbt, NbtValue};
+let floor = 7;
+let tag = nbt!({"rules": {"surface": true, "y": floor + 1}, "offset": [0, -1, 2]});
+assert_eq!(tag.path("rules.surface"), Some(&NbtValue::Byte(1)));
+assert_eq!(tag.get_i32("rules.y"), Ok(8));
+```

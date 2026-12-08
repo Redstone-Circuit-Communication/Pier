@@ -675,9 +675,9 @@
 
 对应 `ll::io::LogLevel`。取值属于 ABI。
 
-## 10e28036db
+## a46008241d
 
->  Generates the `pier_main` entry point. Written once per mod.
+>  Generates the `pier_main_v3` entry point. Written once per mod.
 >
 >  ```ignore
 >  struct MyMod;
@@ -685,13 +685,7 @@
 >  levilamina::register_mod!(MyMod);
 >  ```
 
-生成 `pier_main` 入口点。每个模组写一次。
-
-```rust
-struct MyMod;
-impl LeviMod for MyMod { /* ... */ }
-levilamina::register_mod!(MyMod);
-```
+生成 `pier_main_v3` 入口。每个插件调用一次，例如 `levilamina::register_mod!(MyMod);`。
 
 ## 43c7d19f9c
 
@@ -2698,6 +2692,24 @@ levilamina::register_mod!(MyMod);
 >  Overrides the global natural spawn budget. `None` restores vanilla. The host releases the override on unload.
 
 覆盖全局自然刷怪限额。传入 `None` 或卸载持有该设置的模组可恢复原版行为。
+
+## 46df4a410a
+
+>  Installs a data-only native natural-spawn candidate profile for one dimension.
+>
+>  The profile selects canonical entity identifiers already present in Bedrock's biome
+>  spawn tables. Their behavior-pack spawn rules stay in the native engine, so brightness,
+>  height, fluids, blocks, distance, difficulty, world age, placement, collision, density,
+>  herd, caps and spawn events do not cross the Rust ABI on each attempt. The optional
+>  `rules` object adds profile gates for brightness, height and surface/fluid kind.
+>
+>  Pass an empty string to remove this mod-owned profile. `{entries:[]}` suppresses natural
+>  candidates in the dimension. The entity must have native spawn rules in the behavior pack;
+>  this API does not construct unavailable Bedrock `MobSpawnRules` objects in Rust.
+
+为指定维度设置原生自然刷怪候选列表。配置只引用 Bedrock 群系刷怪表中已有的实体标识符：行为包里的生成规则仍由引擎执行。亮度、高度、流体、方块、距离、难度、世界年龄、放置、碰撞、密度、群体数量、上限和生成事件都不需要每次跨 Rust ABI。可选的 `rules` 对亮度、高度及地表或流体类别再加一层筛选。
+
+传空字符串移除本插件的配置；传 `{entries:[]}` 会禁止此维度的自然候选。实体必须在行为包中有原生刷怪规则；这个接口不会在 Rust 中构造 `MobSpawnRules`。
 
 ## 3fa4304a5a
 
@@ -5711,18 +5723,20 @@ Pier 可以使用自身的 hook，也可以复用已启用的 iListenAttentively
 
 注册本地客户端命令使用的静态枚举。
 
-## cf518412e2
+## ba8b81bee7
 
 >  Registers a soft enum that can change at runtime, for a [`ParamType::SoftEnum`]
->  parameter to reference.
+>  parameter to reference. Re-registering the same initial definition through Pier is safe;
+>  a conflicting definition or a name registered outside Pier is rejected.
 
-注册一个可以在运行时改变的软枚举，供 [`ParamType::SoftEnum`] 参数引用。
+注册运行时可修改的软枚举，供 [`ParamType::SoftEnum`] 参数引用。通过 Pier 重复注册相同的初始定义是安全的；初始定义有冲突，或同名枚举由 Pier 以外的代码注册时，会被拒绝。
 
-## 8e62c1798e
+## 8ccfc01b14
 
->  Registers a mutable enum for local client commands.
+>  Registers a mutable enum for local client commands. Re-registering the same initial
+>  definition through Pier is safe; a conflicting definition or a name registered outside Pier is rejected.
 
-注册本地客户端命令使用的可变枚举。
+为本地客户端命令注册可修改的软枚举。通过 Pier 重复注册相同的初始定义是安全的；初始定义有冲突，或同名枚举由 Pier 以外的代码注册时，会被拒绝。
 
 ## 7e0b1a0012
 
@@ -5956,23 +5970,6 @@ command::builder("plot", "Plots", CommandPermission::Any)
 
 返回引擎使用的数值权限等级。
 
-## 76f6291e81
-
->  A value type that can be declared as a typed command argument.
->
->  Implement this trait to teach `#[derive(Command)]` how to register and decode a custom
->  parameter representation. The decoded value must be owned because the callback may retain it.
-
-可以用作有类型命令参数的值类型。
-
-实现此 trait，让 `#[derive(Command)]` 能注册并解码自定义参数类型。回调可能会保留解码结果，因此结果必须拥有自己的数据。
-
-## 84b695e409
-
->  Converts the native command payload into this owned value.
-
-将原生命令的参数载荷解码为拥有自身数据的值。
-
 ## 4adcbe26ee
 
 >  The type of one parameter inside one overload.
@@ -5990,6 +5987,23 @@ command::builder("plot", "Plots", CommandPermission::Any)
 >  overload.
 
 ABI 上的写法。宿主按这个字符串分派，拼错会让整个重载被丢弃。
+
+## 76f6291e81
+
+>  A value type that can be declared as a typed command argument.
+>
+>  Implement this trait to teach `#[derive(Command)]` how to register and decode a custom
+>  parameter representation. The decoded value must be owned because the callback may retain it.
+
+可以用作有类型命令参数的值类型。
+
+实现此 trait，让 `#[derive(Command)]` 能注册并解码自定义参数类型。回调可能会保留解码结果，因此结果必须拥有自己的数据。
+
+## 84b695e409
+
+>  Converts the native command payload into this owned value.
+
+将原生命令的参数载荷解码为拥有自身数据的值。
 
 ## cb2f99fe49
 
@@ -8550,6 +8564,31 @@ let v = NbtValue::obj([
 
 解析失败。`at` 是出错处的字节偏移。
 
+## 6b4c29352f
+
+>  Builds an [`NbtValue`](crate::NbtValue) from compounds, lists and Rust expressions.
+>  Wrap computed keys in parentheses. Leaves use `Into<NbtValue>`. Rust `bool`, `i32` and
+>  `i64` yield byte, int and long tags. `[B; ...]`, `[I; ...]` and `[L; ...]` construct
+>  packed arrays. Use the same tag type for all elements of a Bedrock list.
+>  Available with default features.
+>  ```
+>  use levilamina::{nbt, NbtValue};
+>  let floor = 7;
+>  let tag = nbt!({"rules": {"surface": true, "y": floor + 1}, "offset": [0, -1, 2]});
+>  assert_eq!(tag.path("rules.surface"), Some(&NbtValue::Byte(1)));
+>  assert_eq!(tag.get_i32("rules.y"), Ok(8));
+>  ```
+
+用复合标签、列表和 Rust 表达式构造 `NbtValue`。动态键写在圆括号里。叶子值通过 `Into<NbtValue>` 转换，`bool`、`i32` 和 `i64` 分别生成 Byte、Int 和 Long 标签。`[B; ...]`、`[I; ...]`、`[L; ...]` 生成对应的数组标签。基岩版列表中的元素须使用同一种标签类型。默认 features 即可使用。
+
+```
+use levilamina::{nbt, NbtValue};
+let floor = 7;
+let tag = nbt!({"rules": {"surface": true, "y": floor + 1}, "offset": [0, -1, 2]});
+assert_eq!(tag.path("rules.surface"), Some(&NbtValue::Byte(1)));
+assert_eq!(tag.get_i32("rules.y"), Ok(8));
+```
+
 ## 70dd80fce6
 
 >  Simulated players: a real `ServerPlayer` the server builds.
@@ -8779,7 +8818,7 @@ let v = NbtValue::obj([
 
 以模拟玩家的身份发送聊天消息。
 
-## 89c5bff84a
+## decb4684b5
 
 >  Custom dimensions: the facade of the optional `pier-dimensions` capability package.
 >
@@ -8788,18 +8827,12 @@ let v = NbtValue::obj([
 >  does not provide it. That is rule 3 of contract §1 at runtime: the optional package is
 >  absent, the layout is unchanged, and the slots are empty.
 >
->  Registration is idempotent: [`add_dimension`] and [`add_dimension_pack`] return the
+>  Registration is idempotent: [`add_dimension`] and [`add_dimension_generated`] return the
 >  same persisted id for the same name on the next startup, so a mod registers at startup
 >  rather than probing with [`dimension_id`] first, which misses on the first startup.
->  A pack terrain is a directory with a config and a binary built by `tools/pier-pack`;
->  [`pack_inspect`] tells what it asks for and [`add_dimension_pack`] mounts it, and the
->  host stores the file hash and every bound value with the dimension.
+>  Terrain files and generation rules belong to the plugin.
 
-自定义维度：可选能力包 `pier-dimensions` 的门面。
-
-宿主没有编入它时，整组槽位都是 NULL，[`is_available`] 返回 false，其他每个调用都返回一个说明宿主没有提供的 `Err`。这就是契约 §1 第 3 条在运行时的样子：可选的包不在，布局不变，槽位为空。
-
-注册是幂等的：[`add_dimension`] 和 [`add_dimension_pack`] 在下次启动时，对同一个名字返回同一个持久化的 id，所以模组在启动时直接注册就行，不要先用 [`dimension_id`] 探测，那样在第一次启动时会落空。地形包是一个目录，里面有一个配置文件和一个由 `tools/pier-pack` 构建的二进制文件；[`pack_inspect`] 说明它要求什么，[`add_dimension_pack`] 挂载它，宿主把文件哈希和每一个绑定的值都和维度一起保存。
+自定义维度是服务端可选能力，先用 `is_available` 查询。同名同配方可在下次启动时注册并取得持久化 ID。地形文件和生成算法属于插件，不属于 Pier。
 
 ## b1a5a27c1b
 
@@ -8859,7 +8892,7 @@ let v = NbtValue::obj([
 
 清除一个维度的所有规则，用于世界被删除的时候。
 
-## 47a2a93b9f
+## bf1c0e2e28
 
 >  Replaces the merge marks of a dimension as a whole.
 >
@@ -8868,51 +8901,18 @@ let v = NbtValue::obj([
 >  itself, and a failure in between makes the two views diverge with no way back. A whole
 >  push pulls both sides back into agreement every time.
 >
->  The grid comes from the template pack's CONF section at [`add_dimension_pack`]: a push
->  to a dimension without one is dropped with a warning. The geometry the mod side must
->  match: with `period = cell + gap`, a column `(x, z)` is inside a cell when
->  `mod(x, period) < cell && mod(z, period) < cell`.
+>  Set cell geometry before publishing merges.
 
-整体替换一个维度的合并标记。
+整体替换维度的地块合并标记，而非逐条修改，以免两端在局部更新失败后失去同步。先设置网格几何，再提交标记。
 
-整体替换，不做增量：增量要求两边时刻对同一个当前状态达成一致，而解除链接会先清掉邻居再保存自己，两步之间出错，两边的视图就分开了，而且没有办法恢复。整体推送让每一次都把两边拉回一致。
-
-网格来自 [`add_dimension_pack`] 时模板包的 CONF 段：对没有网格的维度推送会被丢弃，并记一条警告。模组一侧必须对上的几何：令 `period = cell + gap`，一列 `(x, z)` 在单元内，当且仅当 `mod(x, period) < cell && mod(z, period) < cell`。
-
-## f1f759f9b3
+## 7ff33bef7f
 
 >  Adds a custom dimension with a native terrain; see `md_add_dimension` in `abi.h`.
 >
->  The spec is opaque to this SDK: the shape is owned by the host and the RSW world
->  manager (`rsw_world_spec::Generator::to_spec_snbt`) writes it. This function only
->  carries the string across. A pack terrain is refused here; see [`add_dimension_pack`].
+>  The host interprets the SNBT recipe. For a plugin callback instead of a native-only
+>  generator, use [`add_dimension_generated`].
 
-添加一个使用原生地形的自定义维度；见 `abi.h` 里的 `md_add_dimension`。
-
-描述对这个 SDK 是不透明的：形状归宿主所有，由 RSW 世界管理器（`rsw_world_spec::Generator::to_spec_snbt`）编写。这个函数只负责把字符串传过去。地形包类的地形在这里会被拒绝；见 [`add_dimension_pack`]。
-
-## eea837858b
-
->  Adds a custom dimension whose terrain is a pack; see `md_add_dimension_pack` in
->  `abi.h`.
->
->  `config_path` names the pack config relative to the server root with forward slashes;
->  `spec_snbt` is a spec whose terrain has `kind:"template"` or `"volume"` plus `params`
->  and `roles`. The host verifies the pack, binds the values and stores everything with
->  the dimension. A negative return is a `PIER_PACK_*` code and becomes a [`PackError`]
->  with no problem lines; the reasons are in the host log, and [`pack_inspect`] on the
->  same path returns them as JSON.
-
-添加一个地形来自地形包的自定义维度；见 `abi.h` 里的 `md_add_dimension_pack`。
-
-`config_path` 指定地形包的配置文件，相对于服务器根目录，用正斜杠；`spec_snbt` 是一份描述，地形部分带有 `kind:"template"` 或 `"volume"`，以及 `params` 和 `roles`。宿主校验地形包、绑定参数值，并把一切和维度一起保存。返回负数时是一个 `PIER_PACK_*` 代码，会变成一个不带问题行的 [`PackError`]；原因写在宿主日志里，对同一个路径调用 [`pack_inspect`] 会以 JSON 返回它们。
-
-## b7db9bb1e8
-
->  What a pack asks for, as the JSON document `md_pack_inspect` describes, without
->  registering anything. A refusal carries the host's problem lines.
-
-一个地形包要求什么，以 `md_pack_inspect` 描述的 JSON 文档给出，不注册任何东西。被拒绝时带有宿主给出的问题行。
+用原版生成器注册自定义维度。SNBT 由宿主解释；需要插件回调时请使用 `add_dimension_generated`。
 
 ## edc5a24f6d
 
@@ -8938,24 +8938,38 @@ let v = NbtValue::obj([
 
 宿主没有这个名字的维度时返回 `Ok(false)`，第二次调用的回答也是这个。
 
-## 684b96e984
+## 2de4d2b7bd
+
+>  Registers supplied terrain and its native structure features together, before chunk generation.
+>  Bedrock owns the blueprints, and places each tile during structure post-processing. No
+>  behavior pack is needed for templates. Registration rejects invalid templates and old hosts
+>  that do not understand explicit `terrain.kind = "supplied"`. Assets are not saved in the dimension recipe.
+
+在生成区块前一起注册插件地形及其原生结构。Bedrock 管理结构起点和蓝图，在结构后处理阶段放置各个模板块。模板不需要行为包，也不会写入维度配方。模板无效，或宿主不认识显式的 `terrain.kind = "supplied"` 时，注册失败。
+
+## 5ff71b4827
+
+>  Registers structures whose `Chest` block entities reference native loot tables.
+>  For a chest with `LootTable` and no explicit `LootTableSeed`, Bedrock receives a seed
+>  derived from `base_seed`, the dimension name, table path and final block position.
+>  Pass `World::get().seed()?` to reproduce rewards across saves with the same world seed.
+>  The table must be loaded before registration. A seeded chest cannot contain preset items.
+
+注册带原生战利品箱的结构。模板箱子写 `LootTable`，不写 `LootTableSeed`；宿主用 `base_seed`、维度名称、表路径和箱子的世界坐标派生种子。传 `World::get().seed()?` 可在同种子的存档中复现奖励。表必须在注册前加载，使用派生种子的箱子不能预填物品。
+
+## 0543784da0
 
 >  Registers a dimension whose terrain this mod fills; see `md_add_dimension_generated` in
 >  `abi.h`.
 >
->  `spec_snbt` carries only seed, height and sky. A terrain section is refused, since the
->  host does not read one.
+>  Omit `terrain` for generation from scratch. To edit an engine-generated Nether,
+>  use `terrain:{kind:"native",generator:"nether",post_process:1b,structures:0b}`.
+>  The callback edits only its own chunk, after native decoration. Unlisted cells are
+>  preserved. In overlay mode use `biomes_3d`; the column buffer is not applied.
 >
->  `terrain` is leaked into a `'static`: the host uses it on chunk threads for as long as
->  the dimension lives, and that lifetime is the host's, so this side has no moment at
->  which reclaiming it is safe. A refused registration leaks it too, because a generator
->  built during the attempt may still hold it. Register once per dimension.
+>  Ownership transfers on success. Replacement, retirement and unload drop the source after the last callback.
 
-注册一个地形由这个模组填充的维度；见 `abi.h` 里的 `md_add_dimension_generated`。
-
-`spec_snbt` 只带种子、高度和天空。带 terrain 段会被拒绝，因为宿主不读它。
-
-`terrain` 会被泄漏成 `'static`：维度存在多久，宿主就在区块线程上用它多久，而这个生命期归宿主管，这一侧找不到一个回收它也安全的时刻。注册被拒绝时也会泄漏，因为尝试期间构造的生成器可能还拿着它。每个维度只注册一次。
+注册插件生成的维度。省略 `terrain` 即从空白生成；设置 `terrain:{kind:"native",generator:"nether",post_process:1b,structures:0b}` 即在原版地狱装饰完成后修改本区块。后处理保留未改动的方块，群系修改写入 `biomes_3d`。只有注册成功才转移生成器所有权；替换、退役或卸载时，最后一次回调结束后才释放。
 
 ## 62e95256ab
 
@@ -8969,6 +8983,49 @@ let v = NbtValue::obj([
 给一个维度设置约束规则所用的单元几何；见 `md_set_dimension_cells`。
 
 `cell` 是单元的边长，`gap` 是单元之间的间隔，单位都是方块。`cell` 为 0 会移除几何，之后两条 `PIER_DIMRULE_*_CROSS_CELL` 规则就没有依据可以回答了。
+
+## 33e6d5b41a
+
+>  Builds a native structure using offsets from its start chunk and base Y. Unwritten
+>  cells preserve existing terrain. Write `minecraft:air` explicitly to carve space.
+
+用相对结构起始区块和基准 Y 的方块坐标构建原生结构。未写入的位置保留原地形，需要挖空时显式放置 `minecraft:air`。
+
+## e2cfa70e00
+
+>  Places a primary block by registry name or block-state SNBT. Use a compound with `name`
+>  and `states` for blocks that need a particular orientation or variant. Replacing the
+>  primary block clears its previous block entity and preserves the extra layer.
+
+用注册名或方块状态 SNBT 放置主层方块。需要指定朝向或变体时，传入带 `name` 和 `states` 的复合标签。替换主层会移除该位置原先设置的方块实体，并保留副层。
+
+## 5c3aefb9e2
+
+>  Places a secondary block, such as water, without changing the primary block or its entity.
+
+写入水等副层方块，保留当前位置的主层方块及其方块实体。
+
+## 6e23f4454c
+
+>  Places a primary block and its block entity together. Supply a compound with a string `id`.
+>  The builder writes tile-local `x`, `y` and `z` when it encodes the template.
+
+同时放置主层方块和它的方块实体。传入带字符串 `id` 的复合标签。构建器在编码模板时填入分片内的 `x`、`y`、`z`。
+
+## f0c1d94879
+
+>  Places a north-facing chest referencing a native loot table. Set `chest_loot_seed` in
+>  [`GenerationMode::Structures`](super::GenerationMode::Structures) for coordinate-based rewards.
+>  Use [`Self::set_block_entity`] to choose a different facing or an explicit loot seed.
+
+放置一个朝北的箱子，并引用原生战利品表。在 `GenerationMode::Structures` 中设置 `chest_loot_seed`，即可按箱子的世界坐标确定奖励种子。可用 `set_block_entity` 指定其他朝向或显式指定奖励种子。
+
+## 2b2ce6ee79
+
+>  Encodes occupied 16-block sections as cropped Bedrock tiles. An empty structure is an error.
+>  The host resolves block states and validates the structure ID, spacing and dimension height at registration.
+
+按边长 16 的区段生成 Bedrock 模板分片，每个分片裁到实际写入的范围。空结构返回错误。注册时宿主解析方块状态，并校验结构标识、生成间距和维度高度。
 
 ## f79fd7c36d
 
@@ -9014,6 +9071,40 @@ let v = NbtValue::obj([
 引擎自己对这个生成器的叫法。
 
 和 [`GeneratorType::spec_name`] 是两个不同的字符串：这个出现在生成参数和旧存档里。给引擎拼装东西时用它，不要用 `{:?}`。
+
+## 8dd99314bb
+
+>  Generation-worker buffers. All coordinates in a column use world Y and local X/Z.
+>  Borrowed only for the duration of one callback; no live level calls are permitted.
+
+仅在生成回调期间借用的区块缓冲区。X、Z 为区块内坐标，Y 为世界坐标；不要在工作线程调用实时世界接口。
+
+## c683627b39
+
+>  Copies the original value even if it is not in the registration palettes.
+>  Returns None outside the current chunk, in a blank generator, or when absent.
+
+复制原版区块中的值，不要求该值出现在调色板中。从空白生成、越界或没有该数据时返回 `None`。
+
+## 79299e4069
+
+>  Stages block entity data (for example a chest with Items or LootTable).
+>  Write the matching block first. The host checks the final block type before
+>  committing any edits. X/Z are local, Y is absolute. Later calls replace earlier data.
+
+暂存本区块内的方块实体 SNBT，例如奖励箱的物品或战利品表。先写对应方块；宿主在提交前检查最终方块类型。X/Z 为局部坐标，Y 为世界高度。同一坐标以最后一次写入为准。
+
+## 1ac216bbe2
+
+>  Returns the index for a block, secondary block or biome override, or None outside the chunk.
+
+取得方块、副层或三维群系的缓冲索引；超出当前区块返回 `None`。
+
+## 3f3379c7fd
+
+>  Borrows the host's columns in local X/Z order without allocating or initializing any layer.
+
+按区块内 X、Z 顺序借用各列。遍历直接使用宿主缓冲区，不分配内存，也不初始化任何层。
 
 ## c01b96c8c4
 
@@ -9064,18 +9155,6 @@ let v = NbtValue::obj([
 
 返回宿主使用的数值规则标记。
 
-## 56f0bc1f23
-
->  Why the host refused a pack; the values are `PIER_PACK_*`.
-
-宿主拒绝一个地形包的原因；取值是 `PIER_PACK_*`。
-
-## 07ea4a0460
-
->  Converts a host result code, preserving unknown codes in [`PackStatus::Other`].
-
-转换宿主结果码，未知值保存在 [`PackStatus::Other`] 中。
-
 ## 8461f9fdf5
 
 >  A dimension whose terrain the mod fills itself.
@@ -9094,18 +9173,127 @@ let v = NbtValue::obj([
 
 只读取自己挂载的数据的生成器，三条都满足；查询世界当前状态的生成器，一条都不满足。
 
-## b7d6ebe29e
+## 44f1d0249f
 
->  Fills one chunk. `materials` has `256 * height` entries, indexed
->  `(x * 16 + z) * height + y` with y counted from `min_y`; `biomes` has 256, one per
->  column. Both hold indices into the two palettes given at registration, and material
->  0 is air.
->
->  Returning false means the chunk could not be filled; the host writes air and logs it.
+>  Writes a deterministic chunk. Return false to discard the entire output.
 
-填充一个区块。`materials` 有 `256 * height` 项，下标是 `(x * 16 + z) * height + y`，y 从 `min_y` 开始数；`biomes` 有 256 项，每列一项。两者存的都是注册时给出的两个调色板里的索引，材料 0 是空气。
+确定性地生成一个区块。返回 false 会丢弃本次插件输出。
 
-返回 false 表示这个区块填不了；宿主会写入空气，并记录日志。
+## 58a5e9d555
+
+>  What is handed to the host at registration, with its two palettes.
+
+注册时交给宿主的东西，连同它的两个调色板。
+
+## 53f0f3552d
+
+>  Takes a chunk source or generator function and copies the palettes in iteration order.
+>  ```
+>  use levilamina::game::dimensions::{ChunkBuffer, Terrain};
+>  fn generate(chunk: &mut ChunkBuffer<'_>) -> bool {
+>      for mut column in chunk.columns_mut() {
+>          let ground = if column.x == column.z { 50 } else { 48 };
+>          for (y, block) in column.blocks_mut() { *block = u16::from(y <= ground); }
+>      }
+>      true
+>  }
+>  let terrain = Terrain::new(generate, ["minecraft:air", "minecraft:stone"], ["minecraft:plains"]);
+>  assert_eq!(terrain.materials[1], "minecraft:stone");
+>  ```
+
+接收区块生成器或生成函数，按迭代顺序复制材质和群系调色板。
+
+```rust
+use levilamina::game::dimensions::{ChunkBuffer, Terrain};
+fn generate(chunk: &mut ChunkBuffer<'_>) -> bool {
+    for mut column in chunk.columns_mut() {
+        let ground = if column.x == column.z { 50 } else { 48 };
+        for (y, block) in column.blocks_mut() { *block = u16::from(y <= ground); }
+    }
+    true
+}
+let terrain = Terrain::new(generate, ["minecraft:air", "minecraft:stone"], ["minecraft:plains"]);
+assert_eq!(terrain.materials[1], "minecraft:stone");
+```
+
+## 0ff6969845
+
+>  A native Bedrock structure feature in a plugin-generated dimension.
+>  One start lies at chunk `(i * spacing, j * spacing)` for every integer `i`, `j`.
+
+插件生成维度里的一个原生 Bedrock 结构。对任意整数 `i`、`j`，区块 `(i * spacing, j * spacing)` 都是一个结构起点。
+
+## 6d5001c836
+
+>  Starts a structure with one origin every `spacing` chunks at absolute `y`.
+>  ```
+>  use levilamina::game::dimensions::NativeStructure;
+>  let mut ruin = NativeStructure::builder("demo:ruin", 8, 56);
+>  for x in -2..=18 { ruin.set_block((x, 0, 0), "minecraft:stone_bricks")?; }
+>  ruin.set_loot_chest((18, 1, 0), "loot_tables/demo/reward.json")?;
+>  let ruin = ruin.build()?;
+>  assert_eq!(ruin.tiles.len(), 3);
+>  # Ok::<(), levilamina::Error>(())
+>  ```
+
+创建原生结构。结构起点在 X、Z 两轴上每隔 `spacing` 个区块出现一次，基准高度为世界坐标 `y`。
+
+```rust
+use levilamina::game::dimensions::NativeStructure;
+let mut ruin = NativeStructure::builder("demo:ruin", 8, 56);
+for x in -2..=18 { ruin.set_block((x, 0, 0), "minecraft:stone_bricks")?; }
+ruin.set_loot_chest((18, 1, 0), "loot_tables/demo/reward.json")?;
+let ruin = ruin.build()?;
+assert_eq!(ruin.tiles.len(), 3);
+```
+
+## 374852cdb1
+
+>  Mutable layers of one terrain column. Slice index zero corresponds to `min_y`.
+
+一列地形中各层的可变视图。切片下标零对应世界高度 `min_y`。
+
+## 79d487724c
+
+>  Pairs each primary block with its absolute Y, starting at the bottom of the column.
+
+从列底向上返回每个主层方块的世界 Y 和可变引用。
+
+## 5e0a4dd912
+
+>  Registration settings for a plugin-generated dimension. Defaults use a blank generator
+>  and the host's default biome, height and Overworld sky.
+
+插件生成维度的注册设置。默认从空白区块开始生成，使用宿主的默认群系、高度和主世界天空。
+
+## 7d8f2299dd
+
+>  Registers the recipe and transfers the terrain source to the host on success.
+>  ```no_run
+>  use levilamina::game::dimensions::{GeneratedDimension, GenerationMode, NativeEnvironment, Terrain};
+>  # fn register(terrain: Terrain) -> levilamina::Result<i32> {
+>  GeneratedDimension {
+>      sky: NativeEnvironment::Nether,
+>      mode: GenerationMode::NativeOverlay {
+>          environment: NativeEnvironment::Nether, vanilla_structures: true,
+>      },
+>      ..Default::default()
+>  }.register("demo:deep", terrain)
+>  # }
+>  ```
+
+注册维度配方，成功后由宿主持有地形生成器。
+
+```rust
+use levilamina::game::dimensions::{GeneratedDimension, GenerationMode, NativeEnvironment, Terrain};
+GeneratedDimension {
+    sky: NativeEnvironment::Nether,
+    mode: GenerationMode::NativeOverlay {
+        environment: NativeEnvironment::Nether, vanilla_structures: true,
+    },
+    ..Default::default()
+}.register("demo:deep", terrain)
+```
 
 ## b03874d565
 
@@ -9113,18 +9301,51 @@ let v = NbtValue::obj([
 
 一个已经注册的自定义维度。
 
-## 77d8d0d81d
+## dcdb463d51
 
->  A refusal of [`add_dimension_pack`] or [`pack_inspect`], with the host's reasons when
->  the call produced any.
+>  Original data available during a native overlay. Block states and entities return SNBT.
 
-[`add_dimension_pack`] 或 [`pack_inspect`] 的一次拒绝；调用产生了原因时，附带宿主给出的原因。
+原版后处理期间可查询的原始数据种类。方块状态和方块实体以 SNBT 返回。
 
-## 58a5e9d555
+## 99f7d7c2e2
 
->  What is handed to the host at registration, with its two palettes.
+>  One chunk-contained Bedrock template in a native structure. Offsets are in
+>  blocks from the start chunk's northwest corner and the structure's base Y.
+>  `template` is the root compound of a `.mcstructure`, not a path or a Java template.
 
-注册时交给宿主的东西，连同它的两个调色板。
+原生结构中完整落在单个区块内的一块 Bedrock 模板。偏移量以方块为单位，水平相对于起点区块西北角，垂直相对于结构基准高度。`template` 是 `.mcstructure` 的根复合标签，不是路径，也不是 Java 版模板。
+
+## 8f4dbf2af0
+
+>  A client sky or an engine generator that supports post-processing by a plugin.
+
+选择客户端显示的天空，或选择允许插件在生成后修改区块的原版地形生成器。
+
+## 6df581e66b
+
+>  Selects when Bedrock calls the terrain generator and who places structures.
+
+选择 Bedrock 调用地形回调的时机，以及结构的放置方式。
+
+## 343b7c9169
+
+>  Declares palette indices and their registry names in the same order. The first
+>  material must be air. The same macro can declare a biome palette.
+>  ```
+>  use levilamina::terrain_palette;
+>  terrain_palette! { enum Ground { Air = "minecraft:air", Gold = "minecraft:gold_block" } }
+>  assert_eq!(Ground::Gold as u16, 1);
+>  assert_eq!(Ground::NAMES[Ground::Air as usize], "minecraft:air");
+>  ```
+
+用同一份声明生成调色板索引及其对应的注册名。材质调色板第一项必须是空气，此宏也可声明群系调色板。
+
+```rust
+use levilamina::terrain_palette;
+terrain_palette! { enum Ground { Air = "minecraft:air", Gold = "minecraft:gold_block" } }
+assert_eq!(Ground::Gold as u16, 1);
+assert_eq!(Ground::NAMES[Ground::Air as usize], "minecraft:air");
+```
 
 ## 94f4616174
 

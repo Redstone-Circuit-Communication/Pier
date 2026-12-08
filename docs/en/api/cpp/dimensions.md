@@ -124,7 +124,7 @@ Resolve a dimension name to its id. Returns -1 if not found.
 
 Only returns an id for names that are ACTUALLY registered: unknown names yield -1, never `VanillaDimensions::Undefined()` (whose numeric value is mutated at runtime and looks like a valid id).
 
-This is rarely the right call. `md_add_dimension` and `md_add_dimension_pack` are idempotent, so re-registering the same name on a later boot returns the same persisted id, and a caller registers unconditionally at startup instead of probing first.
+This is rarely the right call. `md_add_dimension` and `md_add_dimension_generated` are idempotent, so re-registering the same name on a later boot returns the same persisted id, and a caller registers unconditionally at startup instead of probing first.
 
 - Call: `api->md_get_dimension_id(name)`
 - Parameters:
@@ -145,7 +145,7 @@ void (*md_set_plot_merges)(int32_t dimension, int32_t const* entries, int32_t co
 
 Replace a dimension's merge markers wholesale. `entries` is `count` triples `(x, z, mask)`, i.e. `count * 3` int32s; `mask` is a bitset of 1=north, 2=east, 4=south, 8=west matching the plugin's `merged[]` indices. Only plots that actually carry a marker need to be sent.
 
-Wholesale, not incremental: incremental requires both sides to agree forever on what is currently in the table, and `unlink` clears the neighbour before storing itself — a failure in between leaves the two views apart with no way back. Replacing pulls them into agreement on every push. The grid comes from the template pack's CONF section at `md_add_dimension_pack`; a push for a dimension without one is dropped with a warning. Cell geometry, which the mod side must match: with period = cell + gap, a column at world (x, z) is inside a cell when mod(x,period) &lt; cell && mod(z,period) &lt; cell.
+Wholesale, not incremental: incremental requires both sides to agree forever on what is currently in the table, and `unlink` clears the neighbour before storing itself — a failure in between leaves the two views apart with no way back. Replacing pulls them into agreement on every push. The plugin supplies the grid via `md_set_dimension_cells`; a push for a dimension without one is dropped with a warning. Cell geometry, which the mod side must match: with period = cell + gap, a column at world (x, z) is inside a cell when mod(x,period) &lt; cell && mod(z,period) &lt; cell.
 
 - Call: `api->md_set_plot_merges(dimension, entries, count)`
 - Parameters:
@@ -213,7 +213,7 @@ The three vanilla generators carry their structures (villages, fortresses, end c
 
 `sky.client` is what the client is told in DimensionDefinition: nether and end skies have no day/night, which is how those dimensions lock time. It is independent of the server-side generator.
 
-A terrain of kind template or volume is refused here with -1: those go through `md_add_dimension_pack`, which verifies the pack before the spec is stored. A height not on a subchunk boundary or a generator name the host does not know refuses the same way; nothing falls back to a "close enough" generator, because the spec is persisted with the dimension and terrain generated from a wrong spec cannot be regenerated.
+Use `md_add_dimension_generated` for plugin-defined terrain.
 
 Idempotent by name. Returns dim id (&gt;=3) or -1.
 
@@ -228,91 +228,6 @@ Idempotent by name. Returns dim id (&gt;=3) or -1.
     - Rust: [`game::dimensions::add_dimension`](../rust/dimensions.md#fn.add_dimension)
     - Go: [`AddDimension`](../go/dimensions.md#AddDimension), [`Raw.MdAddDimension`](../go/raw.md#Raw.MdAddDimension)
     - Zig: [`dimensions.addDimension`](../zig/dimensions.md#dimensions.addDimension)
-
-### `md_add_dimension_pack` {#md_add_dimension_pack}
-
-```c
-int32_t (*md_add_dimension_pack)(PierStr name, PierStr config_path, PierStr spec_snbt);
-```
-
-Add a custom dimension whose terrain is a terrain pack: a directory with a config file and a binary built by tools/pier-pack. `config_path` names the config relative to the server root, forward slashes, no ".." and not absolute; the binary is named inside the config relative to it.
-
-The host reads four keys of the config and nothing else:
-
-```text
-{"pier_terrain":1, "type":"template"|"volume",
- "binary":"terrain.ptpl", "sha256":"<64 hex digits>"}
-```
-
-Anything else in the file belongs to the mod (a title, a description, a preview) and the host never looks at it.
-
-`spec_snbt` has the shape of `md_add_dimension` with a pack terrain:
-
-```text
-terrain:{kind:"template"|"volume",
-         params:{plot_size:64, road_width:7},   template parameters, ints
-         roles:{floor:"minecraft:stone"}}        template role overrides
-```
-
-A parameter the pack marks fixed cannot be given another value; one it marks derived cannot be given at all; a free one must lie in its range and on its step; a choice one must be one of its choices. A role not in the pack, or a block that is not registered, refuses. The pack's own constraints are checked with the bound values and a failing one refuses with its message in the log.
-
-Three sources are compared before anything is stored: spec terrain.kind, the config's type, and the binary's magic, and the binary must hash to the config's sha256. The stored spec then holds the path, that hash, every bound parameter and the role overrides, so the terrain is regenerable from the save alone.
-
-On a later boot the stored spec wins: the same name returns the same id, the parameters given now are ignored with a warning if they differ, and a config whose sha256 is no longer the stored one refuses with `PIER_PACK_STORED_MISMATCH`, since terrain from a different binary cannot continue a world. Editing a pack means a new world or a new name.
-
-A template pack with a CONF section registers the cell grid for the confinement rules from the same mount that produced the terrain, so the two can never disagree; `md_set_plot_merges` then applies.
-
-Returns dim id (&gt;=3), or one of the PIER\_PACK\_\* codes below, all negative.
-
-- Call: `api->md_add_dimension_pack(name, config_path, spec_snbt)`
-- Parameters:
-    - name : `PierStr`
-    - config_path : `PierStr`
-    - spec_snbt : `PierStr`
-- Return type: `int32_t`
-- Section of abi.h: Appended: bulk block reads and writes
-- Position in the table: slot 194, counting from 0
-- Callers in each binding:
-    - Rust: [`game::dimensions::add_dimension_pack`](../rust/dimensions.md#fn.add_dimension_pack)
-    - Go: [`AddDimensionPack`](../go/dimensions.md#AddDimensionPack), [`Raw.MdAddDimensionPack`](../go/raw.md#Raw.MdAddDimensionPack)
-    - Zig: [`dimensions.addDimensionPack`](../zig/dimensions.md#dimensions.addDimensionPack)
-
-### `md_pack_inspect` {#md_pack_inspect}
-
-```c
-int32_t (*md_pack_inspect)(PierStr config_path, void* ctx, PierStrSink sink);
-```
-
-What a pack asks for, without registering anything: the sink receives one JSON document, the same shape `pier-pack inspect` prints:
-
-```text
-{"ok":true,"kind":"template","pack":"...","sha256":"...","name":"...",
- "biome":"...","height":{"min":-512,"max":320,"fixed":false},
- "params":[{"name":"plot_size","kind":"free","default":64,"min":4,
-            "max":512,"step":1},
-           {"name":"wall_style","kind":"choice","default":0,"choices":[0,1]},
-           {"name":"plot_depth","kind":"derived"},
-           {"name":"size","kind":"fixed","value":256}],
- "roles":[{"name":"floor","default":"minecraft:grass_block"}],
- "zones":["interior","border","road"],
- "constraints":["..."], "shapes":23, "picks":1,
- "voxels":[{"size":[5,4,3],"palette":5}], "confine":true}
-```
-
-A mod builds its form from "params": free is a slider, choice a list, fixed a read-only value, derived is not shown. On a refusal the sink receives {"ok":false,"status":&lt;code&gt;,"problems":\["..."\]} and the code is returned. Returns 0 or a PIER\_PACK\_\* code. Server thread only.
-
-- Call: `api->md_pack_inspect(config_path, ctx, sink)`
-- Parameters:
-    - config_path : `PierStr`
-    - ctx : `void*`
-    - sink : `PierStrSink`
-- Return type: `int32_t`
-- Section of abi.h: Appended: bulk block reads and writes
-- Position in the table: slot 195, counting from 0
-- Callers in each binding:
-    - Rust: [`game::dimensions::pack_inspect`](../rust/dimensions.md#fn.pack_inspect)
-    - Go: [`InspectPack`](../go/dimensions.md#InspectPack), [`Raw.MdPackInspect`](../go/raw.md#Raw.MdPackInspect)
-    - Zig: [`dimensions.packInspect`](../zig/dimensions.md#dimensions.packInspect)
 
 ### `md_retire_dimension` {#md_retire_dimension}
 
@@ -333,7 +248,7 @@ True while the name was known and has been retired, false when the host had no s
     - name : `PierStr`
 - Return type: `bool`
 - Section of abi.h: Appended: bulk block reads and writes
-- Position in the table: slot 196, counting from 0
+- Position in the table: slot 194, counting from 0
 - Callers in each binding:
     - Rust: [`game::dimensions::retire_dimension`](../rust/dimensions.md#fn.retire_dimension)
     - Go: [`RetireDimension`](../go/dimensions.md#RetireDimension), [`Raw.MdRetireDimension`](../go/raw.md#Raw.MdRetireDimension)
@@ -342,9 +257,9 @@ True while the name was known and has been retired, false when the host had no s
 ### `md_add_dimension_generated` {#md_add_dimension_generated}
 
 ```c
-int32_t (*md_add_dimension_generated)(PierStr name, PierStr spec_snbt,
+int32_t (*md_add_dimension_generated)(PierModHandle mod, PierStr name, PierStr spec_snbt,
                                       PierStr material_palette, PierStr biome_palette,
-                                      PierGenerateChunkFn fn, void* user);
+                                      PierGenerateChunkFn fn, void* user, PierReleaseFn release);
 ```
 
 Register a dimension the calling mod fills itself.
@@ -358,29 +273,33 @@ Register a dimension the calling mod fills itself.
       time:<0..23999, optional>}}
 ```
 
-A terrain section here is refused: this host does not read one, and accepting a field it ignores is how a spec comes to describe a world nobody generates.
+For native structure blueprints use terrain:{kind:"supplied",structures:\[{id, spacing,y,tiles:\[{x,y,z,template}\]}\]}. spacing is 1..1024 chunks; start chunks are integer multiples on both axes. Tile offsets are blocks relative to the start chunk's NW corner and base Y. Each Bedrock template compound fits one chunk horizontally and the dimension height; its chunk offset is within 32 chunks on each axis. Blocks and block entities are supported, not actors. An optional long terrain.chest\_loot\_seed seeds each template Chest that has a LootTable string but no LootTableSeed. The table must resolve to native pools at registration and Items must be absent or empty. At placement the host mixes the supplied base seed, dimension name, table path and absolute block position. An explicit int LootTableSeed keeps its native behavior. Saved chests are not reseeded. Templates are compiled at registration, not stored in the dimension config. A live generator cannot change its structures until the next server start.
+
+Alternatively give terrain:{kind:"native",generator:"nether",`post_process`:1b, structures:0b} for a callback after native decoration (overworld, nether, end). structures defaults to true. Unlisted blocks are preserved on an overlay.
 
 `material_palette` and `biome_palette` are newline-separated names. Material index 0 must be air and is what an untouched column holds. Every name is resolved once, here: a name outside the block or biome registry refuses the registration rather than becoming a hole in the terrain later.
 
 `fn` is called on chunk worker threads; the contract is on PierGenerateChunkFn and is not the usual one. `user` is passed back untouched and is never read.
 
-The dimension, its id and its spec are persisted exactly as `md_add_dimension` persists them, so it comes back on the next boot -- but the terrain does not until the same mod registers it again. A dimension whose mod is gone loads as a void, keeps its chunks and says so once.
+The dimension, its id and its spec are persisted exactly as `md_add_dimension` persists them, so it comes back on the next boot -- but the terrain does not until a provider registers again. Generation never requests neighbouring chunks. A material may be a namespaced block or single-line block-state SNBT. On success the host calls optional release(user) once, on replacement, retirement or teardown before unloading the DLL, after all fills finish. On failure the caller retains user. Release must not throw or call host slots.
 
 Idempotent by name. Returns dim id (&gt;=3) or -1.
 
-- Call: `api->md_add_dimension_generated(name, spec_snbt, material_palette, biome_palette, fn, user)`
+- Call: `api->md_add_dimension_generated(mod, name, spec_snbt, material_palette, biome_palette, fn, user, release)`
 - Parameters:
+    - mod : `PierModHandle`
     - name : `PierStr`
     - spec_snbt : `PierStr`
     - material_palette : `PierStr`
     - biome_palette : `PierStr`
     - fn : `PierGenerateChunkFn`
     - user : `void*`
+    - release : `PierReleaseFn`
 - Return type: `int32_t`
 - Section of abi.h: Dimensions whose terrain belongs to the mod
-- Position in the table: slot 198, counting from 0
+- Position in the table: slot 196, counting from 0
 - Callers in each binding:
-    - Rust: [`game::dimensions::add_dimension_generated`](../rust/dimensions.md#fn.add_dimension_generated)
+    - Rust: [`game::dimensions::add_dimension_with_structures`](../rust/dimensions.md#fn.add_dimension_with_structures), [`game::dimensions::add_dimension_with_seeded_chests`](../rust/dimensions.md#fn.add_dimension_with_seeded_chests), [`game::dimensions::add_dimension_generated`](../rust/dimensions.md#fn.add_dimension_generated)
     - Go: [`AddGeneratedDimension`](../go/dimensions.md#AddGeneratedDimension)
     - Zig: [`dimensions.addDimensionGenerated`](../zig/dimensions.md#dimensions.addDimensionGenerated)
 
@@ -403,7 +322,7 @@ Returns false when the id is not a dimension this host registered.
     - gap : `int32_t`
 - Return type: `bool`
 - Section of abi.h: Dimensions whose terrain belongs to the mod
-- Position in the table: slot 199, counting from 0
+- Position in the table: slot 197, counting from 0
 - Callers in each binding:
     - Rust: [`game::dimensions::set_dimension_cells`](../rust/dimensions.md#fn.set_dimension_cells)
     - Go: [`SetDimensionCells`](../go/dimensions.md#SetDimensionCells), [`Raw.MdSetDimensionCells`](../go/raw.md#Raw.MdSetDimensionCells)
@@ -423,6 +342,24 @@ typedef struct PierChunkRequest
     int32_t height;
     uint16_t* out_materials;
     uint16_t* out_biomes;
+    /** Secondary block layer, same layout as out_materials; zero means air. */
+    uint16_t* out_extra;
+    /** Optional biome overrides (UINT16_MAX = use column). Same cell layout. */
+    uint16_t* out_biomes_3d;
+    /** Nonzero during native post-processing. Buffers start with native palette
+     * indices, or UINT16_MAX for unlisted values. Unmodified cells are preserved.
+     * Column biomes are unused in this mode; read/write the 3-D cells instead. */
+    bool native_overlay;
+    /** Stage block-entity SNBT for a local X/Z and absolute Y. The final block
+     * determines the actor type; coordinates are supplied by the host. Calls
+     * are synchronous and valid only inside this callback, on this thread. */
+    void* context;
+    bool (*put_block_entity)(void* context, uint8_t x, int32_t y, uint8_t z, PierStr snbt);
+    /** Reads original native overlay data, never staged writes. Kind 0: primary block
+     * state SNBT; 1: extra block state SNBT; 2: biome registry name; 3: block entity
+     * SNBT. False when absent, out of bounds, or not an overlay. Copy during sink. */
+    bool (*read_original)(void* context, int32_t kind, uint8_t x, int32_t y, uint8_t z,
+                          void* sink_ctx, PierStrSink sink);
 } PierChunkRequest;
 ```
 
@@ -438,7 +375,7 @@ The host resolves the indices to blocks and biomes once, at registration. That i
 typedef int32_t (*PierGenerateChunkFn)(void* user, const PierChunkRequest* request);
 ```
 
-Fills one chunk. Non-zero means filled; zero means the mod could not, and the host writes air and says so once per dimension.
+Fills one chunk. Non-zero means filled; zero means the mod could not, and the host discards all output without marking the chunk generated.
 
 THREADING, and this one is the opposite of the rest of this file: the host calls this on its CHUNK WORKER THREADS, several at once, for different chunks of the same dimension. The host serializes nothing.
 
@@ -512,25 +449,3 @@ These are deliberately NOT a mirror of any engine enum: they name things the loa
 | <span id="PIER_DIMRULE_PISTON_CROSS_PLOT"></span>`PIER_DIMRULE_PISTON_CROSS_PLOT` | `11` | RETIRED since 26.20.3, use `PIER_DIMRULE_PISTON_CROSS_CELL` |
 | <span id="PIER_DIMRULE_ENTITY_CROSS_CELL"></span>`PIER_DIMRULE_ENTITY_CROSS_CELL` | `12` |  |
 | <span id="PIER_DIMRULE_ENTITY_CROSS_PLOT"></span>`PIER_DIMRULE_ENTITY_CROSS_PLOT` | `12` | RETIRED since 26.20.3, use `PIER_DIMRULE_ENTITY_CROSS_CELL` |
-
-## `PierPackStatus` {#PierPackStatus}
-
-Return codes of `md_add_dimension_pack` and `md_pack_inspect`. A dimension id is never negative, so a caller tells the two apart by sign.
-
-| Name | Value | Description |
-|---|---|---|
-| <span id="PIER_PACK_OK"></span>`PIER_PACK_OK` | `0` |  |
-| <span id="PIER_PACK_BAD_PATH"></span>`PIER_PACK_BAD_PATH` | `-1` | absolute, contains "..", or leaves the server root |
-| <span id="PIER_PACK_CONFIG_UNREADABLE"></span>`PIER_PACK_CONFIG_UNREADABLE` | `-2` | the config file cannot be opened |
-| <span id="PIER_PACK_CONFIG_INVALID"></span>`PIER_PACK_CONFIG_INVALID` | `-3` | not JSON, or a required key missing or malformed |
-| <span id="PIER_PACK_BINARY_UNREADABLE"></span>`PIER_PACK_BINARY_UNREADABLE` | `-4` | the binary named by the config cannot be opened |
-| <span id="PIER_PACK_CORRUPT"></span>`PIER_PACK_CORRUPT` | `-5` | a section fails its hash or an index is out of range |
-| <span id="PIER_PACK_KIND_MISMATCH"></span>`PIER_PACK_KIND_MISMATCH` | `-6` | spec kind, config type and binary magic disagree |
-| <span id="PIER_PACK_HASH_MISMATCH"></span>`PIER_PACK_HASH_MISMATCH` | `-7` | the binary does not hash to the config's sha256 |
-| <span id="PIER_PACK_UNSUPPORTED"></span>`PIER_PACK_UNSUPPORTED` | `-8` | a pack kind or format version this host does not serve |
-| <span id="PIER_PACK_PARAMS"></span>`PIER_PACK_PARAMS` | `-9` | a parameter or role outside what the pack allows |
-| <span id="PIER_PACK_CONSTRAINT"></span>`PIER_PACK_CONSTRAINT` | `-10` | a constraint of the pack fails with these values |
-| <span id="PIER_PACK_HEIGHT"></span>`PIER_PACK_HEIGHT` | `-11` | the dimension height does not fit the pack |
-| <span id="PIER_PACK_STORED_MISMATCH"></span>`PIER_PACK_STORED_MISMATCH` | `-12` | the name exists with another binary or terrain kind |
-| <span id="PIER_PACK_SPEC"></span>`PIER_PACK_SPEC` | `-13` | the spec could not be read or has no pack terrain |
-| <span id="PIER_PACK_HOST"></span>`PIER_PACK_HOST` | `-14` | another host refusal; the log has the reason |

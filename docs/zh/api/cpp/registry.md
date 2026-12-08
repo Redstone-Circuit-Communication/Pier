@@ -31,7 +31,7 @@ bool (*registry_list)(int32_t kind, void* ctx, PierStrSink sink);
     - sink : `PierStrSink`
 - 返回值类型：`bool`
 - 所在分节：注册表（`Registries`）
-- 表内序号：第 200 个槽位（从 0 数起）
+- 表内序号：第 198 个槽位（从 0 数起）
 - 各绑定里的调用方：
     - Rust：[`game::registry::blocks`](../rust/registry.md#fn.blocks)、[`game::registry::items`](../rust/registry.md#fn.items)、[`game::registry::entities`](../rust/registry.md#fn.entities)、[`game::registry::commands`](../rust/registry.md#fn.commands)
     - Go：[`RegistryList`](../go/registry.md#RegistryList)、[`Raw.RegistryList`](../go/raw.md#Raw.RegistryList)

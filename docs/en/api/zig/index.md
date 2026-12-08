@@ -1,6 +1,6 @@
 # Zig API
 
-Package `.pier`, exported module `levilamina`. `levilamina.slot("name")` reaches all 274 slots of abi.h, whose parameters and results are on the [C++ pages](../cpp/index.md); the pages below list the functions and methods built on `slot`.
+Package `.pier`, exported module `levilamina`. `levilamina.slot("name")` reaches all 273 slots of abi.h, whose parameters and results are on the [C++ pages](../cpp/index.md); the pages below list the functions and methods built on `slot`.
 
 `props_gen.zig` and `nbt.zig` are public as `levilamina.props` and `levilamina.nbt`; `Player`, `Entity`, `BlockAt`, `Item` and `SelKind` are re-exported at the root under the same names.
 
@@ -23,7 +23,7 @@ Package `.pier`, exported module `levilamina`. `levilamina.slot("name")` reaches
 | [Simulated players](sim.md) | 24 | 1 | 0 |
 | [Client](client.md) | 109 | 3 | 1 |
 | [Native escape hatch](native.md) | 11 | 2 | 6 |
-| [Custom dimensions](dimensions.md) | 19 | 8 | 1 |
+| [Custom dimensions](dimensions.md) | 18 | 5 | 1 |
 | [Cross-mod](crossmod.md) | 22 | 11 | 2 |
 | [Registries](registry.md) | 8 | 4 | 1 |
 | [SNBT](nbt.md) | 26 | 5 | 1 |

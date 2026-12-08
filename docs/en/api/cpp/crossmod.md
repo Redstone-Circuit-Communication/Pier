@@ -352,7 +352,7 @@ Outside a callback, or when the call came without a mod handle, the sink is not 
     - ctx : `void*`
     - sink : `PierStrSink`
 - Section of abi.h: Appended: bulk block reads and writes
-- Position in the table: slot 197, counting from 0
+- Position in the table: slot 195, counting from 0
 - Callers in each binding:
     - Rust: [`integrations::service::caller`](../rust/service.md#fn.caller)
     - Go: [`ServiceCaller`](../go/crossmod.md#ServiceCaller), [`Raw.ServiceCaller`](../go/raw.md#Raw.ServiceCaller)

@@ -8,9 +8,9 @@ do about each.
 
 | The log says | Meaning | What to do |
 |---|---|---|
-| `'x' does not export pier_main` | the DLL is not a Pier mod, or its entry symbol was not exported | build it with your binding's entry macro, or `PIER_MAIN_EXPORT` in C++ |
-| `'x': pier_main returned false` | the mod refused to start; its own log lines say why | read the lines just above |
-| `'x': an exception left pier_main` | the mod let an exception out of its entry point | fix the mod: nothing may unwind into the host |
+| `'x' does not export pier_main_v3` | the DLL is not a Pier mod, or its entry symbol was not exported | build it with your binding's entry macro, or `PIER_MAIN_EXPORT` in C++ |
+| `'x': pier_main_v3 returned false` | the mod refused to start; its own log lines say why | read the lines just above |
+| `'x': an exception left pier_main_v3` | the mod let an exception out of its entry point | fix the mod: nothing may unwind into the host |
 | `'x' was built against Pier ABI vN, below the minimum vM` | the mod predates the current ABI | rebuild the mod against the current SDK |
 | a line about the client or the server target | a client build on a server, or the reverse | install the build made for this side |
 | `'x' filled in a vtable of N bytes` | the mod's SDK does not set `struct_size` | update the SDK the mod was built with |

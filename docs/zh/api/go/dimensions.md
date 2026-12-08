@@ -8,9 +8,7 @@
 func AddGeneratedDimension(name, spec string, materials, biomes []string, fill func(*ChunkRequest) bool) (int32, error)
 ```
 
-注册一个由 `fill` 写入地形的维度，返回它的 id。
-
-`fill` 在宿主的区块工作线程上运行，同时可能有好几个：它必须能并发运行，对同一个区块永远给出同样的结果，并且除了请求本身，不调用这个包里的任何东西。返回 false 时，这个区块留给空气。`materials[0]` 必须是 `"minecraft:air"`。这个函数在维度的整个生命期里都会被保留。
+注册生成维度并返回 ID。回调可在多个区块线程同时执行，必须线程安全、确定性，只能使用当前请求。返回 false 丢弃输出；材料调色板第 0 项必须为 `minecraft:air`。
 
 - 参数：
     - name : `string`
@@ -110,34 +108,6 @@ ExistingDimensions 列出每个已注册的自定义维度。
 - 返回值类型：`([]ExistingDimension, error)`
 - 对应槽位：[`md_list_dimensions`](../cpp/dimensions.md#md_list_dimensions)
 
-### `AddDimensionPack` {#AddDimensionPack}
-
-```go
-func AddDimensionPack(name, configPath, specSNBT string) (int32, error)
-```
-
-AddDimensionPack 添加一个地形来自地形包的自定义维度：地形包是一个目录，里面有一个配置文件和一个由 tools/pier-pack 生成的二进制文件。configPath 相对于服务器根目录，使用正斜杠，不含 ..，也不是绝对路径。被拒绝时错误是 *PackError。
-
-- 参数：
-    - name : `string`
-    - configPath : `string`
-    - specSNBT : `string`
-- 返回值类型：`(int32, error)`
-- 对应槽位：[`md_add_dimension_pack`](../cpp/dimensions.md#md_add_dimension_pack)
-
-### `InspectPack` {#InspectPack}
-
-```go
-func InspectPack(configPath string) (string, error)
-```
-
-InspectPack 以 JSON 文档的形式读取一个地形包提出的要求，不会注册任何东西。被拒绝时错误是 *PackError。
-
-- 参数：
-    - configPath : `string`
-- 返回值类型：`(string, error)`
-- 对应槽位：[`md_pack_inspect`](../cpp/dimensions.md#md_pack_inspect)
-
 ### `RetireDimension` {#RetireDimension}
 
 ```go
@@ -210,25 +180,6 @@ SetPlotMerges 整体替换一个维度的合并标记。只需要列出带标记
 - 返回值类型：`error`
 - 对应槽位：[`md_set_plot_merges`](../cpp/dimensions.md#md_set_plot_merges)
 
-## `PackError` {#PackError}
-
-```go
-type PackError struct {
-    Status   int32
-    Problems string
-}
-```
-
-PackError 是对一个地形包的拒绝：宿主给出的 PIER_PACK_* 状态，以及它写了原因的话，它的原因。
-
-### `PackError.Error` {#PackError.Error}
-
-```go
-func (e *PackError) Error() string
-```
-
-- 返回值类型：`string`
-
 ## `ChunkRequest` {#ChunkRequest}
 
 ```go
@@ -237,6 +188,14 @@ type ChunkRequest struct {
     MinY, Height        int32
     Materials           []uint16
     Biomes              []uint16
+    // Extra is the secondary block layer; Biomes3D overrides column biomes (0xffff inherits).
+    Extra, Biomes3D []uint16
+    // NativeOverlay means unlisted original values are represented by 0xffff.
+    NativeOverlay bool
+    // PutBlockEntity stages SNBT at local X/Z and world Y. Use only inside fill.
+    // Original copies the original block SNBT (0), extra SNBT (1), biome name (2), or actor SNBT (3).
+    Original       func(kind int32, x uint8, y int32, z uint8) (string, bool)
+    PutBlockEntity func(x uint8, y int32, z uint8, snbt string) bool
 }
 ```
 

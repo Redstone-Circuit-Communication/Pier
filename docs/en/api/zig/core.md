@@ -89,7 +89,7 @@ log with std.fmt formatting, into a buffer of 2048 bytes.
 pub fn exportMod(comptime M: type, comptime name: []const u8) void
 ```
 
-Exports `pier_main` for mod type M, named `name` in the log. Call it from the root file:
+Exports `pier_main_v3` for mod type M, named `name` in the log. Call it from the root file:
 
 ```text
 comptime { levilamina.exportMod(MyMod, "my-mod"); }

@@ -183,7 +183,7 @@ doubles as the reference documentation: every slot states what its parameters me
 it returns on failure, and what it requires of threads.
 
 1. Mirror `PierApi`, declaring every field unconditionally, with no target branch.
-2. Export `pier_main` and fill the vtable with `struct_size`, `abi_version`, `mod_flags`
+2. Export `pier_main_v3` and fill the vtable with `struct_size`, `abi_version`, `mod_flags`
    and the three lifecycle callbacks.
 3. Before calling a non-core slot, check that `struct_size` covers it and that the slot is
    not NULL.

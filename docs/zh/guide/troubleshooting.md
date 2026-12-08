@@ -7,9 +7,9 @@ Pier 的每一次拒绝都会把原因写进日志，所以第一步永远是看
 
 | 日志写着 | 含义 | 怎么办 |
 |---|---|---|
-| `'x' does not export pier_main` | 这个 DLL 不是 Pier 模组，或者入口符号没导出 | 用绑定的入口宏构建，C++ 用 `PIER_MAIN_EXPORT` |
-| `'x': pier_main returned false` | 模组自己拒绝启动，原因在它自己的日志里 | 看紧挨着的上面几行 |
-| `'x': an exception left pier_main` | 模组让异常从入口点抛了出来 | 修模组：任何栈展开都不能进入宿主 |
+| `'x' does not export pier_main_v3` | 这个 DLL 不是 Pier 模组，或者入口符号没导出 | 用绑定的入口宏构建，C++ 用 `PIER_MAIN_EXPORT` |
+| `'x': pier_main_v3 returned false` | 模组自己拒绝启动，原因在它自己的日志里 | 看紧挨着的上面几行 |
+| `'x': an exception left pier_main_v3` | 模组让异常从入口点抛了出来 | 修模组：任何栈展开都不能进入宿主 |
 | `'x' was built against Pier ABI vN, below the minimum vM` | 模组早于当前 ABI | 用当前 SDK 重新编译模组 |
 | 一行提到客户端或服务端目标 | 客户端构建装到了服务端，或者反过来 | 装对应这一端的构建 |
 | `'x' filled in a vtable of N bytes` | 模组用的 SDK 没填 `struct_size` | 更新模组构建时用的 SDK |

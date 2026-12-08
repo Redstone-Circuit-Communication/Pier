@@ -5,7 +5,7 @@
 `service_call` 去够它们。
 
 原生 LeviLamina mod 够不着。`service_call` 收的是 Pier 装载器发的 `PierModHandle`，
-而 Pier 只导出一个 `pier_main`，方向是反的。于是一个「整个价值就在于当大家共用的后端」的
+而 Pier 只导出一个 `pier_main_v3`，方向是反的。于是一个「整个价值就在于当大家共用的后端」的
 mod，只有已经用了 Pier 的那一半生态能调它。
 
 `bindings/bridge/pier-bridge.h` 就是那扇门。**纯头文件，零依赖，不需要链任何东西。**

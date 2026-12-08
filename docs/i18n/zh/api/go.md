@@ -1,19 +1,15 @@
-## 4bf9b4f733
+## 1d6e884914
 
 > Package levilamina writes LeviLamina mods in Go, on Pier's C ABI.
 >
 > A mod is a DLL built with `go build -buildmode=c-shared`. It implements Mod, calls
-> Register from an init function, and has an empty main. The host calls pier_main after the
+> Register from an init function, and has an empty main. The host calls pier_main_v3 after the
 > Go runtime has run every init, so the registered mod is there when the handshake asks.
 >
 > Everything that reaches the host goes through the slot gates of contract section 10: a
 > call to a slot the host does not have returns a *NotProvidedError without calling anything.
 
-包 levilamina 用来在 Pier 的 C ABI 上用 Go 写 LeviLamina 模组。
-
-一个模组是一个用 `go build -buildmode=c-shared` 构建的 DLL。它实现 `Mod`，在 init 函数里调用 `Register`，`main` 留空。宿主在 Go 运行时执行完所有 init 之后才调用 `pier_main`，所以握手的时候，注册好的模组已经在了。
-
-所有到达宿主的调用都要经过契约第 10 节的槽位关卡：调用宿主没有的槽位，会返回一个 `*NotProvidedError`，不会调用任何东西。
+Go 绑定通过 Pier 的 C ABI 调用 LeviLamina。用 `go build -buildmode=c-shared` 构建，插件实现 Mod，在 init 中调用 Register，保留空 main。宿主在 Go 初始化后调用 `pier_main_v3`。缺少的槽位返回 `*NotProvidedError`。
 
 ## b5e9a93d39
 
@@ -1940,18 +1936,16 @@ NativeHook 是一个已安装的 detour：RemoveNativeHook 使用的 id，以及
 
 ll::memory::HookPriority 的各个优先级，供 InstallNativeHook 使用。
 
-## e57950d965
+## 81aff826ce
 
 > AddGeneratedDimension registers a dimension whose terrain fill writes, and returns its id.
 >
 > fill runs on the host's chunk worker threads, several at once: it must be safe to run
 > concurrently, give the same answer for the same chunk forever, and call nothing on this
-> package but the request itself. Returning false leaves the chunk to air. materials[0]
+> package but the request itself. Returning false discards the output. materials[0]
 > must be "minecraft:air". The function is kept for the dimension's whole life.
 
-注册一个由 `fill` 写入地形的维度，返回它的 id。
-
-`fill` 在宿主的区块工作线程上运行，同时可能有好几个：它必须能并发运行，对同一个区块永远给出同样的结果，并且除了请求本身，不调用这个包里的任何东西。返回 false 时，这个区块留给空气。`materials[0]` 必须是 `"minecraft:air"`。这个函数在维度的整个生命期里都会被保留。
+注册生成维度并返回 ID。回调可在多个区块线程同时执行，必须线程安全、确定性，只能使用当前请求。返回 false 丢弃输出；材料调色板第 0 项必须为 `minecraft:air`。
 
 ## cbfbe7edee
 
@@ -1996,21 +1990,6 @@ ll::memory::HookPriority 的各个优先级，供 InstallNativeHook 使用。
 
 ExistingDimensions 列出每个已注册的自定义维度。
 
-## a746359961
-
-> AddDimensionPack adds a custom dimension whose terrain is a terrain pack: a directory with a
-> config file and a binary built by tools/pier-pack. configPath is relative to the server
-> root, with forward slashes, no .. and not absolute. A refusal is a *PackError.
-
-AddDimensionPack 添加一个地形来自地形包的自定义维度：地形包是一个目录，里面有一个配置文件和一个由 tools/pier-pack 生成的二进制文件。configPath 相对于服务器根目录，使用正斜杠，不含 ..，也不是绝对路径。被拒绝时错误是 *PackError。
-
-## 905fb87d3f
-
-> InspectPack reads what a terrain pack asks for, as a JSON document, without registering
-> anything. A refusal is a *PackError.
-
-InspectPack 以 JSON 文档的形式读取一个地形包提出的要求，不会注册任何东西。被拒绝时错误是 *PackError。
-
 ## e1e31ca30b
 
 > RetireDimension retires a custom dimension: it is dropped from the host's tables and from
@@ -2045,13 +2024,6 @@ NewPlotMerge 按北、东、南、西的顺序，用四个方向拼出一个掩�
 > marker need to be listed.
 
 SetPlotMerges 整体替换一个维度的合并标记。只需要列出带标记的地块。
-
-## 298befc219
-
-> PackError is the refusal of a terrain pack: the PIER_PACK_* status the host gave and, when
-> it wrote one, its reasons.
-
-PackError 是对一个地形包的拒绝：宿主给出的 PIER_PACK_* 状态，以及它写了原因的话，它的原因。
 
 ## c7c52eb82c
 
@@ -2567,15 +2539,6 @@ LaneInfo 是一条已发布快速通道的登记记录。
 > Add a custom dimension with a native terrain from one declarative spec.
 
 用一份声明式的描述，添加一个使用原生地形的自定义维度。
-
-## 5a11287ba1
-
-> Add a custom dimension whose terrain is a terrain pack: a directory with a
-> config file and a binary built by tools/pier-pack. `config_path` names the
-> config relative to the server root, forward slashes, no ".." and not
-> absolute; the binary is named inside the config relative to it.
-
-添加一个地形来自地形包的自定义维度。地形包是一个目录，里面有一个配置文件和一个由 tools/pier-pack 构建的二进制文件。`config_path` 指定配置文件，相对于服务器根目录，用正斜杠，不能有 `..`，也不能是绝对路径；二进制文件的名字写在配置里，相对于配置文件。
 
 ## e225cfb19e
 

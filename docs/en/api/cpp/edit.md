@@ -216,7 +216,7 @@ Replaces the block at a loaded position and retains its compatible block actor. 
     - flags : `int32_t`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 250, counting from 0
+- Position in the table: slot 248, counting from 0
 - Callers in each binding:
     - Rust: [`Block::replace_preserving_entity`](../rust/block.md#Block.replace_preserving_entity)
     - Go: [`Raw.ReplaceBlockPreservingEntity`](../go/raw.md#Raw.ReplaceBlockPreservingEntity)

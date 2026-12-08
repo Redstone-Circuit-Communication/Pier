@@ -8,7 +8,7 @@
 pub const GenerateFn = fn (user: ?*anyopaque, request: ChunkRequest) bool;
 ```
 
-A generator for `addDimensionGenerated`. Returning false means the chunk could not be filled; the host writes air and logs it. It runs on chunk threads, so it must not touch state another thread writes.
+A generator for `addDimensionGenerated`. Returning false means the chunk could not be filled; the host discards the output. It runs on chunk threads, so it must not touch state another thread writes.
 
 ## Functions {#functions}
 
@@ -120,33 +120,6 @@ Adds a custom dimension with a native terrain from one declarative spec, and ret
 - Return type: `core.Error!i32`
 - Slots: [`md_add_dimension`](../cpp/dimensions.md#md_add_dimension)
 
-### `dimensions.addDimensionPack` {#dimensions.addDimensionPack}
-
-```zig
-pub fn addDimensionPack(name: []const u8, config_path: []const u8, spec_snbt: []const u8) core.Error!PackResult
-```
-
-Adds a custom dimension whose terrain is a terrain pack: a directory with a config file and a binary built by tools/pier-pack. `config_path` is relative to the server root, with forward slashes, no `..` and not absolute.
-
-- Parameters:
-    - name : `[]const u8`
-    - config_path : `[]const u8`
-    - spec_snbt : `[]const u8`
-- Return type: `core.Error!PackResult`
-- Slots: [`md_add_dimension_pack`](../cpp/dimensions.md#md_add_dimension_pack)
-
-### `dimensions.packInspect` {#dimensions.packInspect}
-
-```zig
-pub fn packInspect(allocator: Allocator, config_path: []const u8) core.Error!Inspection
-```
-
-- Parameters:
-    - allocator : `Allocator`
-    - config_path : `[]const u8`
-- Return type: `core.Error!Inspection`
-- Slots: [`md_pack_inspect`](../cpp/dimensions.md#md_pack_inspect)
-
 ### `dimensions.retireDimension` {#dimensions.retireDimension}
 
 ```zig
@@ -163,10 +136,10 @@ Retires a custom dimension: it is dropped from the host's tables and from `dimen
 ### `dimensions.addDimensionGenerated` {#dimensions.addDimensionGenerated}
 
 ```zig
-pub fn addDimensionGenerated(allocator: Allocator, name: []const u8, spec_snbt: []const u8, materials: []const []const u8, biomes: []const []const u8, user: ?*anyopaque, comptime generate: GenerateFn) core.Error!i32
+pub fn addDimensionGenerated(allocator: Allocator, name: []const u8, spec_snbt: []const u8, materials: []const []const u8, biomes: []const []const u8, user: ?*anyopaque, comptime generate: GenerateFn, release: ?*const fn (?*anyopaque) callconv(.c) void) core.Error!i32
 ```
 
-Registers a dimension whose terrain the mod fills itself, and returns its id. `spec_snbt` carries only seed, height and sky. Entry 0 of `materials` must be "minecraft:air", which the host reads as nothing written. `user` must stay valid for as long as the dimension lives, which is the host's lifetime and not the mod's.
+Registers a chunk generator and returns its dimension id. Omit `terrain` for blank chunks, or select native terrain with `post_process:1b` to edit chunks after vanilla decoration. Material index zero must be `minecraft:air`. On success, the host calls `release`, if provided, after the last callback; on failure, the caller retains `user`.
 
 - Parameters:
     - allocator : `Allocator`
@@ -176,6 +149,7 @@ Registers a dimension whose terrain the mod fills itself, and returns its id. `s
     - biomes : `[]const []const u8`
     - user : `?*anyopaque`
     - generate : `comptime GenerateFn`
+    - release : `?*const fn (?*anyopaque) callconv(.c) void`
 - Return type: `core.Error!i32`
 - Slots: [`md_add_dimension_generated`](../cpp/dimensions.md#md_add_dimension_generated)
 
@@ -274,39 +248,59 @@ pub fn isEmpty(self: PlotMerge) bool
 
 - Return type: `bool`
 
-## `dimensions.PackStatus` {#dimensions.PackStatus}
+## `dimensions.ChunkRequest` {#dimensions.ChunkRequest}
 
 ```zig
-pub const PackStatus = enum {
-    bad_path,
-    config_unreadable,
-    config_invalid,
-    binary_unreadable,
-    corrupt,
-    kind_mismatch,
-    hash_mismatch,
-    unsupported,
-    params,
-    constraint,
-    height,
-    stored_mismatch,
-    spec,
-    host,
-    other,
+pub const ChunkRequest = struct {
+    dim_id: i32,
+    chunk_x: i32,
+    chunk_z: i32,
+    min_y: i32,
+    height: i32,
+    materials: []u16,
+    biomes: []u16,
+    /// Secondary block layer in X/Z/Y order.
+    extra: []u16,
+    /// Per-cell biome; 0xffff inherits the column.
+    biomes_3d: []u16,
+    native_overlay: bool,
+    request: *const c.PierChunkRequest,
+    // ...
 };
 ```
 
-Why the host refused a terrain pack; the values are `PIER_PACK_*`.
+What the host asks a generator to fill: one chunk. `materials` has `256 * height` entries, indexed `(x * 16 + z) * height + y` with y counted from `min_y`, and `biomes` has 256, one per column. Both hold indices into the two palettes given at registration, and material 0 is air.
 
-### `dimensions.PackStatus.fromCode` {#dimensions.PackStatus.fromCode}
+### `dimensions.ChunkRequest.original` {#dimensions.ChunkRequest.original}
 
 ```zig
-pub fn fromCode(code: i32) PackStatus
+pub fn original(self: ChunkRequest, allocator: Allocator, kind: i32, x: u8, y: i32, z: u8) core.Error![]u8
 ```
 
+Copies original block or extra SNBT (0/1), biome name (2), or block entity SNBT (3).
+
 - Parameters:
-    - code : `i32`
-- Return type: `PackStatus`
+    - allocator : `Allocator`
+    - kind : `i32`
+    - x : `u8`
+    - y : `i32`
+    - z : `u8`
+- Return type: `core.Error![]u8`
+
+### `dimensions.ChunkRequest.putBlockEntity` {#dimensions.ChunkRequest.putBlockEntity}
+
+```zig
+pub fn putBlockEntity(self: ChunkRequest, x: u8, y: i32, z: u8, snbt: []const u8) bool
+```
+
+Stage block entity SNBT inside the current callback. Y is absolute.
+
+- Parameters:
+    - x : `u8`
+    - y : `i32`
+    - z : `u8`
+    - snbt : `[]const u8`
+- Return type: `bool`
 
 ## `dimensions.Rule` {#dimensions.Rule}
 
@@ -342,44 +336,3 @@ pub const ExistingDimension = struct {
 ```
 
 One custom dimension that has been registered.
-
-## `dimensions.PackResult` {#dimensions.PackResult}
-
-```zig
-pub const PackResult = union(enum) {
-    id: i32,
-    refused: PackStatus,
-    // ...
-};
-```
-
-The outcome of registering a terrain pack: its dimension id, or why it was refused.
-
-## `dimensions.Inspection` {#dimensions.Inspection}
-
-```zig
-pub const Inspection = union(enum) {
-    json: []u8,
-    refused: struct { status: PackStatus, problems: []u8 },
-    // ...
-};
-```
-
-What a pack asks for, as the JSON document `md_pack_inspect` describes, without registering anything. The text is owned by the caller. A refusal gives its status and, when the host wrote one, its reasons in `problems`, owned by the caller as well.
-
-## `dimensions.ChunkRequest` {#dimensions.ChunkRequest}
-
-```zig
-pub const ChunkRequest = struct {
-    dim_id: i32,
-    chunk_x: i32,
-    chunk_z: i32,
-    min_y: i32,
-    height: i32,
-    materials: []u16,
-    biomes: []u16,
-    // ...
-};
-```
-
-What the host asks a generator to fill: one chunk. `materials` has `256 * height` entries, indexed `(x * 16 + z) * height + y` with y counted from `min_y`, and `biomes` has 256, one per column. Both hold indices into the two palettes given at registration, and material 0 is air.

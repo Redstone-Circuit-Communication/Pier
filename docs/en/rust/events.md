@@ -119,9 +119,7 @@ the same event do not erase each other's edits.
 name cells to leave out with `keep`, a list of `[x, y, z]` integer triples:
 
 ```rust
-ev.set("keep", NbtValue::List(vec![
-    NbtValue::List(vec![NbtValue::Int(10), NbtValue::Int(64), NbtValue::Int(-3)]),
-]));
+ev.set("keep", levilamina::nbt!([[10, 64, -3]]));
 ```
 
 The cells of every subscriber are kept together, and `cancel()` wins over them. Above 16384

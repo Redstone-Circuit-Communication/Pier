@@ -10,7 +10,7 @@ func AddGeneratedDimension(name, spec string, materials, biomes []string, fill f
 
 AddGeneratedDimension registers a dimension whose terrain fill writes, and returns its id.
 
-fill runs on the host's chunk worker threads, several at once: it must be safe to run concurrently, give the same answer for the same chunk forever, and call nothing on this package but the request itself. Returning false leaves the chunk to air. materials\[0\] must be "minecraft:air". The function is kept for the dimension's whole life.
+fill runs on the host's chunk worker threads, several at once: it must be safe to run concurrently, give the same answer for the same chunk forever, and call nothing on this package but the request itself. Returning false discards the output. materials\[0\] must be "minecraft:air". The function is kept for the dimension's whole life.
 
 - Parameters:
     - name : `string`
@@ -110,34 +110,6 @@ ExistingDimensions lists every registered custom dimension.
 - Return type: `([]ExistingDimension, error)`
 - Slots: [`md_list_dimensions`](../cpp/dimensions.md#md_list_dimensions)
 
-### `AddDimensionPack` {#AddDimensionPack}
-
-```go
-func AddDimensionPack(name, configPath, specSNBT string) (int32, error)
-```
-
-AddDimensionPack adds a custom dimension whose terrain is a terrain pack: a directory with a config file and a binary built by tools/pier-pack. configPath is relative to the server root, with forward slashes, no .. and not absolute. A refusal is a \*PackError.
-
-- Parameters:
-    - name : `string`
-    - configPath : `string`
-    - specSNBT : `string`
-- Return type: `(int32, error)`
-- Slots: [`md_add_dimension_pack`](../cpp/dimensions.md#md_add_dimension_pack)
-
-### `InspectPack` {#InspectPack}
-
-```go
-func InspectPack(configPath string) (string, error)
-```
-
-InspectPack reads what a terrain pack asks for, as a JSON document, without registering anything. A refusal is a \*PackError.
-
-- Parameters:
-    - configPath : `string`
-- Return type: `(string, error)`
-- Slots: [`md_pack_inspect`](../cpp/dimensions.md#md_pack_inspect)
-
 ### `RetireDimension` {#RetireDimension}
 
 ```go
@@ -210,25 +182,6 @@ SetPlotMerges replaces the merge marks of a dimension as a whole. Only plots tha
 - Return type: `error`
 - Slots: [`md_set_plot_merges`](../cpp/dimensions.md#md_set_plot_merges)
 
-## `PackError` {#PackError}
-
-```go
-type PackError struct {
-    Status   int32
-    Problems string
-}
-```
-
-PackError is the refusal of a terrain pack: the PIER\_PACK\_\* status the host gave and, when it wrote one, its reasons.
-
-### `PackError.Error` {#PackError.Error}
-
-```go
-func (e *PackError) Error() string
-```
-
-- Return type: `string`
-
 ## `ChunkRequest` {#ChunkRequest}
 
 ```go
@@ -237,6 +190,14 @@ type ChunkRequest struct {
     MinY, Height        int32
     Materials           []uint16
     Biomes              []uint16
+    // Extra is the secondary block layer; Biomes3D overrides column biomes (0xffff inherits).
+    Extra, Biomes3D []uint16
+    // NativeOverlay means unlisted original values are represented by 0xffff.
+    NativeOverlay bool
+    // PutBlockEntity stages SNBT at local X/Z and world Y. Use only inside fill.
+    // Original copies the original block SNBT (0), extra SNBT (1), biome name (2), or actor SNBT (3).
+    Original       func(kind int32, x uint8, y int32, z uint8) (string, bool)
+    PutBlockEntity func(x uint8, y int32, z uint8, snbt string) bool
 }
 ```
 

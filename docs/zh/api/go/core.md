@@ -1,10 +1,6 @@
 # Go：核心：入口、日志与任务
 
-包 levilamina 用来在 Pier 的 C ABI 上用 Go 写 LeviLamina 模组。
-
-一个模组是一个用 `go build -buildmode=c-shared` 构建的 DLL。它实现 `Mod`，在 init 函数里调用 `Register`，`main` 留空。宿主在 Go 运行时执行完所有 init 之后才调用 `pier_main`，所以握手的时候，注册好的模组已经在了。
-
-所有到达宿主的调用都要经过契约第 10 节的槽位关卡：调用宿主没有的槽位，会返回一个 `*NotProvidedError`，不会调用任何东西。
+Go 绑定通过 Pier 的 C ABI 调用 LeviLamina。用 `go build -buildmode=c-shared` 构建，插件实现 Mod，在 init 中调用 Register，保留空 main。宿主在 Go 初始化后调用 `pier_main_v3`。缺少的槽位返回 `*NotProvidedError`。
 
 ## 函数 {#functions}
 

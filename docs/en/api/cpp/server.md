@@ -360,7 +360,7 @@ Returns the mods root directory path, such as "C:\\BDS\\mods" on Windows. This i
     - sink : `PierStrSink`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 221, counting from 0
+- Position in the table: slot 219, counting from 0
 - Callers in each binding:
     - Rust: [`Host::mods_root`](../rust/host.md#Host.mods_root)
     - Go: [`ModsRoot`](../go/server.md#ModsRoot), [`Raw.GetModsRoot`](../go/raw.md#Raw.GetModsRoot)
@@ -379,7 +379,7 @@ Enumerates all currently loaded pier mods. For each mod, calls sink with SNBT co
     - sink : `PierStrSink`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 222, counting from 0
+- Position in the table: slot 220, counting from 0
 - Callers in each binding:
     - Rust: [`Host::loaded_mods`](../rust/host.md#Host.loaded_mods)
     - Go: [`LoadedMods`](../go/server.md#LoadedMods), [`Raw.ListLoadedMods`](../go/raw.md#Raw.ListLoadedMods)
@@ -398,7 +398,7 @@ Reads the engine simulation timer scale and remaining stepping ticks on the serv
     - stepping : `float*`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 229, counting from 0
+- Position in the table: slot 227, counting from 0
 - Callers in each binding:
     - Rust: [`Server::simulation_clock`](../rust/server.md#Server.simulation_clock)
 
@@ -415,7 +415,7 @@ Sets the engine simulation multiplier. Zero stops simulation time. The pause swi
     - scale : `float`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 230, counting from 0
+- Position in the table: slot 228, counting from 0
 - Callers in each binding:
     - Rust: [`Server::set_simulation_scale`](../rust/server.md#Server.set_simulation_scale)
     - Go: [`Raw.SimulationSetScale`](../go/raw.md#Raw.SimulationSetScale)
@@ -433,7 +433,7 @@ Sets the engine simulation pause switch.
     - paused : `bool`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 231, counting from 0
+- Position in the table: slot 229, counting from 0
 - Callers in each binding:
     - Rust: [`Server::set_simulation_paused`](../rust/server.md#Server.set_simulation_paused)
     - Go: [`Raw.SimulationSetPaused`](../go/raw.md#Raw.SimulationSetPaused)
@@ -451,7 +451,7 @@ Replaces the simulation timer stepping count with a positive number of ticks.
     - ticks : `int32_t`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 232, counting from 0
+- Position in the table: slot 230, counting from 0
 - Callers in each binding:
     - Rust: [`Server::step_simulation`](../rust/server.md#Server.step_simulation)
     - Go: [`Raw.SimulationStep`](../go/raw.md#Raw.SimulationStep)
@@ -469,7 +469,7 @@ Starts a profile window with per-tick times, chunk and queue attribution, actor 
     - ticks : `uint32_t`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 239, counting from 0
+- Position in the table: slot 237, counting from 0
 - Callers in each binding:
     - Rust: [`Server::begin_detailed_profile`](../rust/server.md#Server.begin_detailed_profile)
     - Go: [`Raw.ProfileBeginDetailed`](../go/raw.md#Raw.ProfileBeginDetailed)
@@ -488,7 +488,7 @@ Overrides the maximum entries drained per block queue call. A nonnegative limit 
     - limit : `int32_t`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 240, counting from 0
+- Position in the table: slot 238, counting from 0
 - Callers in each binding:
     - Rust: [`Server::set_block_tick_limit`](../rust/server.md#Server.set_block_tick_limit)
     - Go: [`Raw.SetBlockTickLimit`](../go/raw.md#Raw.SetBlockTickLimit)
@@ -504,7 +504,7 @@ Last server tick duration recorded by the engine profiler, in nanoseconds.
 - Call: `api->last_server_tick_ns()`
 - Return type: `uint64_t`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 251, counting from 0
+- Position in the table: slot 249, counting from 0
 - Callers in each binding:
     - Rust: [`Server::last_tick_duration`](../rust/server.md#Server.last_tick_duration)
     - Go: [`Raw.LastServerTickNs`](../go/raw.md#Raw.LastServerTickNs)
@@ -524,7 +524,7 @@ Starts detailed sampling for 1 to 12000 server ticks. A busy sampler or an inval
     - omit_first_chunk_spawn : `bool`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 256, counting from 0
+- Position in the table: slot 254, counting from 0
 - Callers in each binding:
     - Rust: [`Server::profile_without_chunk_spawning`](../rust/server.md#Server.profile_without_chunk_spawning)
     - Go: [`Raw.ProfileBeginDetailedWith`](../go/raw.md#Raw.ProfileBeginDetailedWith)
@@ -545,7 +545,7 @@ Claims one engine interception point until unlisten or unload. Zero means unavai
     - user : `void*`
 - Return type: `uint64_t`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 266, counting from 0
+- Position in the table: slot 264, counting from 0
 
 ### `engine_unlisten` {#engine_unlisten}
 
@@ -561,7 +561,7 @@ Releases an owned engine registration. In-flight callbacks may complete. Returns
     - id : `uint64_t`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 267, counting from 0
+- Position in the table: slot 265, counting from 0
 - Callers in each binding:
     - Rust: [`EngineHook::close`](../rust/engine.md#EngineHook.close)
     - Go: [`Raw.EngineUnlisten`](../go/raw.md#Raw.EngineUnlisten)
@@ -580,7 +580,7 @@ Reads both native cache entry limits. Returns false when the host cannot identif
     - existence : `uint32_t*`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 268, counting from 0
+- Position in the table: slot 266, counting from 0
 - Callers in each binding:
     - Rust: [`game::engine::chunk_cache_limits`](../rust/engine.md#fn.chunk_cache_limits)
     - Go: [`Raw.ChunkCacheLimits`](../go/raw.md#Raw.ChunkCacheLimits)
@@ -601,7 +601,7 @@ Overrides both limits together. Restore releases the owner and reinstates the pr
     - restore : `bool`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 269, counting from 0
+- Position in the table: slot 267, counting from 0
 - Callers in each binding:
     - Rust: [`SettingOverride::restore`](../rust/engine.md#SettingOverride.restore), [`game::engine::override_chunk_cache_limits`](../rust/engine.md#fn.override_chunk_cache_limits)
     - Go: [`Raw.ChunkCacheOverride`](../go/raw.md#Raw.ChunkCacheOverride)
@@ -619,7 +619,7 @@ Reads the async worker pool backlog threshold in seconds. Returns false without 
     - seconds : `float*`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 270, counting from 0
+- Position in the table: slot 268, counting from 0
 - Callers in each binding:
     - Rust: [`game::engine::worker_backlog`](../rust/engine.md#fn.worker_backlog)
 
@@ -638,7 +638,7 @@ Sets a finite nonnegative backlog threshold or restores the owned override. Unlo
     - restore : `bool`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 271, counting from 0
+- Position in the table: slot 269, counting from 0
 - Callers in each binding:
     - Rust: [`SettingOverride::restore`](../rust/engine.md#SettingOverride.restore), [`game::engine::override_worker_backlog`](../rust/engine.md#fn.override_worker_backlog)
     - Go: [`Raw.WorkerBacklogOverride`](../go/raw.md#Raw.WorkerBacklogOverride)
@@ -657,7 +657,7 @@ Lists entity tracker keys as JSON pairs of map ID and actor ID. Returns false wi
     - sink : `PierStrSink`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 272, counting from 0
+- Position in the table: slot 270, counting from 0
 - Callers in each binding:
     - Rust: [`game::engine::map_trackers`](../rust/engine.md#fn.map_trackers)
     - Go: [`Raw.MapEntityTrackers`](../go/raw.md#Raw.MapEntityTrackers)
@@ -677,7 +677,7 @@ Removes matching entity tracker keys through the map data manager. With `single_
     - map_id : `int64_t`
 - Return type: `int64_t`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 273, counting from 0
+- Position in the table: slot 271, counting from 0
 - Callers in each binding:
     - Rust: [`game::engine::remove_map_trackers`](../rust/engine.md#fn.remove_map_trackers)
     - Go: [`Raw.MapRemoveEntityTrackers`](../go/raw.md#Raw.MapRemoveEntityTrackers)

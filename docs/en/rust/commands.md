@@ -48,16 +48,16 @@ guessed at.
 
 ## Derive a typed command tree (optional feature)
 
-Enable the macros feature on pier-rs to define a command and its typed arguments as Rust structs. Ordinary argument types are inferred; an enum uses #[command(choices)]; an unrecognized struct field becomes a nested subcommand. The field name is its command word unless rename is provided.
+Enable the macros feature on pier-rs to define a command and its typed arguments as Rust structs. For ordinary arguments, the Rust type determines both the native `ParamType` and how its payload is decoded: `String` means plain text, while `types::Player` means a player-selector parameter with player and selector completion. Use `#[command(choices)]` for a fixed enum, `#[command(soft_enum)]` with a `SoftEnum` type for a mutable enum, and nested structs for subcommands. The field name is a subcommand word unless `rename` is provided.
 
 ~~~toml
 [dependencies]
-levilamina = { package = "pier-rs", version = "3", features = ["macros"] }
+levilamina = { package = "pier-rs", version = "4", features = ["macros"] }
 ~~~
 
 ~~~rust
-use levilamina::plugin::command::types;
-use levilamina::{Command, CommandEnum};
+use levilamina::plugin::command::{self, types};
+use levilamina::{Command, CommandEnum, SoftEnum};
 
 #[derive(CommandEnum)]
 enum Action {
@@ -93,7 +93,70 @@ Plot::register(|args, inv| {
 })?;
 ~~~
 
-Plot::register generates the overloads and decodes them into an owned argument tree. Nested struct fields are optional branches in that tree; their fields are available only when the branch was selected. The terminal option also registers the parent path itself. A nested struct may use `#[command(terminal)]` without a command name to make its own path executable as well as its children. The built-in types::Player value contains all selector matches, not a single player. Add #[command(subcommand)] to force a custom struct field to be treated as a child, or `#[command(argument)]` when a custom type implementing `plugin::command::CommandValue` should be treated as an argument. Static enum definitions with the same name and values can be registered again safely during a mod reload.
+Plot::register generates the overloads and decodes them into an owned argument tree. Nested struct fields are optional branches in that tree; their fields are available only when the branch was selected. The terminal option also registers the parent path itself. A nested struct may use `#[command(terminal)]` without a command name to make its own path executable as well as its children. The built-in `types::Player` value contains all selector matches, not a single player. Add `#[command(subcommand)]` to force a custom struct field to be treated as a child, or `#[command(argument)]` when a custom type implementing `plugin::command::CommandValue` should be treated as an argument. Static enum definitions with the same name and values can be registered again safely during a mod reload.
+
+A selector argument must use a selector-aware Rust type. This example makes the distinction explicit:
+
+```rust
+#[derive(Debug, SoftEnum)]
+#[command(name = "membership_groups")]
+enum MembershipGroup {
+    Member,
+    Moderator,
+}
+
+#[derive(Command)]
+#[command(name = "membership", description = "Manage memberships")]
+struct Membership {
+    player: types::Player,
+    #[command(soft_enum)]
+    group: MembershipGroup,
+}
+
+Membership::register(|args, inv| {
+    for player in args.player {
+        inv.success(&format!("{} belongs to {:?}", player.name, args.group));
+    }
+})?;
+
+// The derived soft enum is registered with its initial values automatically.
+command::update_soft_enum(
+    MembershipGroup::NAME,
+    levilamina::SoftEnumOp::Set,
+    &["member"],
+)?;
+```
+
+A derived `SoftEnum` must be a unit-variant enum. Variant names become lowercase underscore values by default; `#[command(rename = "...")]` customizes one value, and `#[command(name = "...")]` fixes the enum's runtime name. Re-registering the same name and initial values is safe during a mod reload; changing the definition requires a new name or server restart. Keep runtime updates within the declared variants for type-safe decoding. For an open-ended set of values, use `String` with `#[command(soft_enum = "membership_groups")]`, then register and update that name yourself with `register_soft_enum` and `update_soft_enum`.
+
+
+## Dispatch mutually exclusive subcommands
+
+With the `macros` feature, deriving `Command` on `enum Travel` generates `TravelArgs` for the handler. Each variant is a unit word or wraps one derived struct or enum. `#[command(rename = "...")]` changes the word sent to the client.
+
+```rust
+use levilamina::{Command, plugin::command::types};
+
+#[derive(Command)]
+struct Target { player: types::Player }
+
+#[derive(Command)]
+#[command(name = "travel", permission = Any)]
+enum Travel {
+    Visit(Target),
+    Cave(Target),
+    Help,
+}
+
+Travel::register(|args, out| match args {
+    TravelArgs::Visit(args) | TravelArgs::Cave(args) => {
+        out.success(&format!("Selected {} player(s)", args.player.len()));
+    }
+    TravelArgs::Help => out.success("Use /travel visit <player> or /travel cave <player>"),
+})?;
+```
+
+`visit` and `cave` share one native enum followed by a `Player` selector. `help` has its own literal overload. Grouping uses the complete argument schema, including parameter names, types, enum definitions and optionality. The same rules apply inside a nested enum. A server restart applies a changed overload shape to a command already registered with Bedrock.
 
 ## Sibling words are one enum
 

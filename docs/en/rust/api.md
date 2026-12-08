@@ -114,3 +114,36 @@ Reaching for `unwrap_or` puts back exactly the bug this SDK exists to prevent.
 **Hold the handle.** `Listener`, `Registration`, `Subscription` and `PacketHook` all
 release on drop. Dropping one immediately looks the same in code as forgetting to keep
 it, so say `.forget()` when that is what you mean.
+
+## Edit a native Nether chunk
+
+Call `register` once when the level is ready. This example replaces one block in the origin chunk with a reward chest. It disables native structures, not native terrain or decoration. No terrain pack is involved.
+
+```rust
+use levilamina::game::dimensions::{add_dimension_generated, ChunkBuffer, ChunkSource, Terrain};
+
+struct NetherRuin;
+
+impl ChunkSource for NetherRuin {
+    fn fill(&self, chunk: &mut ChunkBuffer<'_>) -> bool {
+        if chunk.position != (0, 0) { return true; }
+        let Some(i) = chunk.index(8, 64, 8) else { return false };
+        chunk.blocks[i] = 1; // minecraft:chest in this generator's palette
+        chunk.extra[i] = 0;
+        chunk.put_block_entity(8, 64, 8,
+            r#"{id:"Chest",Items:[{Slot:0b,Name:"minecraft:gold_ingot",Count:3b,Damage:0s}]}"#)
+    }
+}
+
+pub fn register() -> levilamina::Result<i32> {
+    add_dimension_generated("ruins_nether",
+        r#"{seed:42,sky:{client:"nether"},terrain:{kind:"native",generator:"nether",post_process:1b,structures:0b}}"#,
+        Terrain {
+            source: Box::new(NetherRuin),
+            materials: vec!["minecraft:air".into(), "minecraft:chest".into()],
+            biomes: vec!["minecraft:plains".into()],
+        })
+}
+```
+
+For a ruin spanning several chunks, compute its footprint from the seed and world coordinates and emit only the current chunk’s part. Never load a neighboring chunk from this callback. Omitting `terrain` instead passes blank buffers and makes the plugin responsible for the whole terrain.

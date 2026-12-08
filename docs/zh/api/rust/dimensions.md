@@ -1,10 +1,6 @@
 # levilamina::game::dimensions · 自定义维度
 
-自定义维度：可选能力包 `pier-dimensions` 的门面。
-
-宿主没有编入它时，整组槽位都是 NULL，[`is_available`](client.md#fn.is_available) 返回 false，其他每个调用都返回一个说明宿主没有提供的 `Err`。这就是契约 §1 第 3 条在运行时的样子：可选的包不在，布局不变，槽位为空。
-
-注册是幂等的：[`add_dimension`](dimensions.md#fn.add_dimension) 和 [`add_dimension_pack`](dimensions.md#fn.add_dimension_pack) 在下次启动时，对同一个名字返回同一个持久化的 id，所以模组在启动时直接注册就行，不要先用 [`dimension_id`](dimensions.md#fn.dimension_id) 探测，那样在第一次启动时会落空。地形包是一个目录，里面有一个配置文件和一个由 `tools/pier-pack` 构建的二进制文件；[`pack_inspect`](dimensions.md#fn.pack_inspect) 说明它要求什么，[`add_dimension_pack`](dimensions.md#fn.add_dimension_pack) 挂载它，宿主把文件哈希和每一个绑定的值都和维度一起保存。
+自定义维度是服务端可选能力，先用 `is_available` 查询。同名同配方可在下次启动时注册并取得持久化 ID。地形文件和生成算法属于插件，不属于 Pier。
 
 ## 函数 {#functions}
 
@@ -97,11 +93,7 @@ pub fn clear_rules(dimension: i32) -> Result<()>
 pub fn set_plot_merges(dimension: i32, merges: &[PlotMerge]) -> Result<()>
 ```
 
-整体替换一个维度的合并标记。
-
-整体替换，不做增量：增量要求两边时刻对同一个当前状态达成一致，而解除链接会先清掉邻居再保存自己，两步之间出错，两边的视图就分开了，而且没有办法恢复。整体推送让每一次都把两边拉回一致。
-
-网格来自 [`add_dimension_pack`](dimensions.md#fn.add_dimension_pack) 时模板包的 CONF 段：对没有网格的维度推送会被丢弃，并记一条警告。模组一侧必须对上的几何：令 `period = cell + gap`，一列 `(x, z)` 在单元内，当且仅当 `mod(x, period) < cell && mod(z, period) < cell`。
+整体替换维度的地块合并标记，而非逐条修改，以免两端在局部更新失败后失去同步。先设置网格几何，再提交标记。
 
 - 参数：
     - dimension : `i32`
@@ -115,49 +107,13 @@ pub fn set_plot_merges(dimension: i32, merges: &[PlotMerge]) -> Result<()>
 pub fn add_dimension(name: &str, spec_snbt: &str) -> Result<i32>
 ```
 
-添加一个使用原生地形的自定义维度；见 `abi.h` 里的 `md_add_dimension`。
-
-描述对这个 SDK 是不透明的：形状归宿主所有，由 RSW 世界管理器（`rsw_world_spec::Generator::to_spec_snbt`）编写。这个函数只负责把字符串传过去。地形包类的地形在这里会被拒绝；见 [`add_dimension_pack`](dimensions.md#fn.add_dimension_pack)。
+用原版生成器注册自定义维度。SNBT 由宿主解释；需要插件回调时请使用 `add_dimension_generated`。
 
 - 参数：
     - name : `&str`
     - spec_snbt : `&str`
 - 返回值类型：`Result<i32>`
 - 对应槽位：[`md_add_dimension`](../cpp/dimensions.md#md_add_dimension)
-
-### `game::dimensions::add_dimension_pack` {#fn.add_dimension_pack}
-
-```rust
-pub fn add_dimension_pack(
-    name: &str,
-    config_path: &str,
-    spec_snbt: &str,
-) -> std::result::Result<i32, PackError>
-```
-
-添加一个地形来自地形包的自定义维度；见 `abi.h` 里的 `md_add_dimension_pack`。
-
-`config_path` 指定地形包的配置文件，相对于服务器根目录，用正斜杠；`spec_snbt` 是一份描述，地形部分带有 `kind:"template"` 或 `"volume"`，以及 `params` 和 `roles`。宿主校验地形包、绑定参数值，并把一切和维度一起保存。返回负数时是一个 `PIER_PACK_*` 代码，会变成一个不带问题行的 [`PackError`](dimensions.md#PackError)；原因写在宿主日志里，对同一个路径调用 [`pack_inspect`](dimensions.md#fn.pack_inspect) 会以 JSON 返回它们。
-
-- 参数：
-    - name : `&str`
-    - config_path : `&str`
-    - spec_snbt : `&str`
-- 返回值类型：`std::result::Result<i32, PackError>`
-- 对应槽位：[`md_add_dimension_pack`](../cpp/dimensions.md#md_add_dimension_pack)
-
-### `game::dimensions::pack_inspect` {#fn.pack_inspect}
-
-```rust
-pub fn pack_inspect(config_path: &str) -> std::result::Result<String, PackError>
-```
-
-一个地形包要求什么，以 `md_pack_inspect` 描述的 JSON 文档给出，不注册任何东西。被拒绝时带有宿主给出的问题行。
-
-- 参数：
-    - config_path : `&str`
-- 返回值类型：`std::result::Result<String, PackError>`
-- 对应槽位：[`md_pack_inspect`](../cpp/dimensions.md#md_pack_inspect)
 
 ### `game::dimensions::retire_dimension` {#fn.retire_dimension}
 
@@ -178,17 +134,57 @@ pub fn retire_dimension(name: &str) -> Result<bool>
 - 返回值类型：`Result<bool>`
 - 对应槽位：[`md_retire_dimension`](../cpp/dimensions.md#md_retire_dimension)
 
+### `game::dimensions::add_dimension_with_structures` {#fn.add_dimension_with_structures}
+
+```rust
+pub fn add_dimension_with_structures(
+    name: &str,
+    spec_snbt: &str,
+    terrain: Terrain,
+    structures: Vec<NativeStructure>,
+) -> Result<i32>
+```
+
+在生成区块前一起注册插件地形及其原生结构。Bedrock 管理结构起点和蓝图，在结构后处理阶段放置各个模板块。模板不需要行为包，也不会写入维度配方。模板无效，或宿主不认识显式的 `terrain.kind = "supplied"` 时，注册失败。
+
+- 参数：
+    - name : `&str`
+    - spec_snbt : `&str`
+    - terrain : `Terrain`
+    - structures : `Vec<NativeStructure>`
+- 返回值类型：`Result<i32>`
+- 对应槽位：[`md_add_dimension_generated`](../cpp/dimensions.md#md_add_dimension_generated)
+
+### `game::dimensions::add_dimension_with_seeded_chests` {#fn.add_dimension_with_seeded_chests}
+
+```rust
+pub fn add_dimension_with_seeded_chests(
+    name: &str,
+    spec_snbt: &str,
+    terrain: Terrain,
+    structures: Vec<NativeStructure>,
+    base_seed: i64,
+) -> Result<i32>
+```
+
+注册带原生战利品箱的结构。模板箱子写 `LootTable`，不写 `LootTableSeed`；宿主用 `base_seed`、维度名称、表路径和箱子的世界坐标派生种子。传 `World::get().seed()?` 可在同种子的存档中复现奖励。表必须在注册前加载，使用派生种子的箱子不能预填物品。
+
+- 参数：
+    - name : `&str`
+    - spec_snbt : `&str`
+    - terrain : `Terrain`
+    - structures : `Vec<NativeStructure>`
+    - base_seed : `i64`
+- 返回值类型：`Result<i32>`
+- 对应槽位：[`md_add_dimension_generated`](../cpp/dimensions.md#md_add_dimension_generated)
+
 ### `game::dimensions::add_dimension_generated` {#fn.add_dimension_generated}
 
 ```rust
 pub fn add_dimension_generated(name: &str, spec_snbt: &str, terrain: Terrain) -> Result<i32>
 ```
 
-注册一个地形由这个模组填充的维度；见 `abi.h` 里的 `md_add_dimension_generated`。
-
-`spec_snbt` 只带种子、高度和天空。带 terrain 段会被拒绝，因为宿主不读它。
-
-`terrain` 会被泄漏成 `'static`：维度存在多久，宿主就在区块线程上用它多久，而这个生命期归宿主管，这一侧找不到一个回收它也安全的时刻。注册被拒绝时也会泄漏，因为尝试期间构造的生成器可能还拿着它。每个维度只注册一次。
+注册插件生成的维度。省略 `terrain` 即从空白生成；设置 `terrain:{kind:"native",generator:"nether",post_process:1b,structures:0b}` 即在原版地狱装饰完成后修改本区块。后处理保留未改动的方块，群系修改写入 `biomes_3d`。只有注册成功才转移生成器所有权；替换、退役或卸载时，最后一次回调结束后才释放。
 
 - 参数：
     - name : `&str`
@@ -213,6 +209,84 @@ pub fn set_dimension_cells(dim_id: i32, cell: i32, gap: i32) -> Result<()>
     - gap : `i32`
 - 返回值类型：`Result<()>`
 - 对应槽位：[`md_set_dimension_cells`](../cpp/dimensions.md#md_set_dimension_cells)
+
+## `StructureBuilder` {#StructureBuilder}
+
+```rust
+pub struct StructureBuilder {
+    // private fields
+}
+```
+
+用相对结构起始区块和基准 Y 的方块坐标构建原生结构。未写入的位置保留原地形，需要挖空时显式放置 `minecraft:air`。
+
+### `StructureBuilder::set_block` {#StructureBuilder.set_block}
+
+```rust
+pub fn set_block(&mut self, pos: PositionI32, block: &str) -> Result<()>
+```
+
+用注册名或方块状态 SNBT 放置主层方块。需要指定朝向或变体时，传入带 `name` 和 `states` 的复合标签。替换主层会移除该位置原先设置的方块实体，并保留副层。
+
+- 参数：
+    - pos : `PositionI32`
+    - block : `&str`
+- 返回值类型：`Result<()>`
+
+### `StructureBuilder::set_extra` {#StructureBuilder.set_extra}
+
+```rust
+pub fn set_extra(&mut self, pos: PositionI32, block: &str) -> Result<()>
+```
+
+写入水等副层方块，保留当前位置的主层方块及其方块实体。
+
+- 参数：
+    - pos : `PositionI32`
+    - block : `&str`
+- 返回值类型：`Result<()>`
+
+### `StructureBuilder::set_block_entity` {#StructureBuilder.set_block_entity}
+
+```rust
+pub fn set_block_entity(
+        &mut self,
+        pos: PositionI32,
+        block: &str,
+        data: NbtValue,
+    ) -> Result<()>
+```
+
+同时放置主层方块和它的方块实体。传入带字符串 `id` 的复合标签。构建器在编码模板时填入分片内的 `x`、`y`、`z`。
+
+- 参数：
+    - pos : `PositionI32`
+    - block : `&str`
+    - data : `NbtValue`
+- 返回值类型：`Result<()>`
+
+### `StructureBuilder::set_loot_chest` {#StructureBuilder.set_loot_chest}
+
+```rust
+pub fn set_loot_chest(&mut self, pos: PositionI32, table: &str) -> Result<()>
+```
+
+放置一个朝北的箱子，并引用原生战利品表。在 `GenerationMode::Structures` 中设置 `chest_loot_seed`，即可按箱子的世界坐标确定奖励种子。可用 `set_block_entity` 指定其他朝向或显式指定奖励种子。
+
+- 参数：
+    - pos : `PositionI32`
+    - table : `&str`
+- 返回值类型：`Result<()>`
+
+### `StructureBuilder::build` {#StructureBuilder.build}
+
+```rust
+pub fn build(self) -> Result<NativeStructure>
+```
+
+按边长 16 的区段生成 Bedrock 模板分片，每个分片裁到实际写入的范围。空结构返回错误。注册时宿主解析方块状态，并校验结构标识、生成间距和维度高度。
+
+- 返回值类型：`Result<NativeStructure>`
 
 ## `GeneratorType` {#GeneratorType}
 
@@ -280,6 +354,89 @@ pub fn engine_name(self) -> &'static str
 和 [`GeneratorType::spec_name`](dimensions.md#GeneratorType.spec_name) 是两个不同的字符串：这个出现在生成参数和旧存档里。给引擎拼装东西时用它，不要用 `{:?}`。
 
 - 返回值类型：`&'static str`
+
+## `ChunkBuffer` {#ChunkBuffer}
+
+```rust
+pub struct ChunkBuffer<'a> {
+    /// Dimension id assigned by the engine.
+    pub dimension: i32,
+    /// Chunk position (in chunks, not blocks).
+    pub position: (i32, i32),
+    /// World Y at the bottom of the chunk, inclusive.
+    pub min_y: i32,
+    /// Number of blocks in a column.
+    pub height: usize,
+    /// Primary block palette indices, in X/Z/Y order. Zero is air.
+    pub blocks: &'a mut [u16],
+    /// Secondary block palette indices (e.g. water inside a stair), same layout.
+    pub extra: &'a mut [u16],
+    /// Biome palette index per column, indexed by x * 16 + z.
+    pub biomes: &'a mut [u16],
+    /// Per-cell biome overrides in X/Z/Y order. u16::MAX inherits the column.
+    pub biomes_3d: &'a mut [u16],
+    /// False for an empty chunk, true after native decoration. In overlay mode u16::MAX
+    /// represents an unlisted original value. Leave it untouched to preserve that cell.
+    pub native_overlay: bool,
+    // private fields
+}
+```
+
+仅在生成回调期间借用的区块缓冲区。X、Z 为区块内坐标，Y 为世界坐标；不要在工作线程调用实时世界接口。
+
+### `ChunkBuffer::original` {#ChunkBuffer.original}
+
+```rust
+pub fn original(&self, x: u8, y: i32, z: u8, kind: OriginalCell) -> Option<String>
+```
+
+复制原版区块中的值，不要求该值出现在调色板中。从空白生成、越界或没有该数据时返回 `None`。
+
+- 参数：
+    - x : `u8`
+    - y : `i32`
+    - z : `u8`
+    - kind : `OriginalCell`
+- 返回值类型：`Option<String>`
+
+### `ChunkBuffer::put_block_entity` {#ChunkBuffer.put_block_entity}
+
+```rust
+pub fn put_block_entity(&mut self, x: u8, y: i32, z: u8, snbt: &str) -> bool
+```
+
+暂存本区块内的方块实体 SNBT，例如奖励箱的物品或战利品表。先写对应方块；宿主在提交前检查最终方块类型。X/Z 为局部坐标，Y 为世界高度。同一坐标以最后一次写入为准。
+
+- 参数：
+    - x : `u8`
+    - y : `i32`
+    - z : `u8`
+    - snbt : `&str`
+- 返回值类型：`bool`
+
+### `ChunkBuffer::index` {#ChunkBuffer.index}
+
+```rust
+pub fn index(&self, x: u8, world_y: i32, z: u8) -> Option<usize>
+```
+
+取得方块、副层或三维群系的缓冲索引；超出当前区块返回 `None`。
+
+- 参数：
+    - x : `u8`
+    - world_y : `i32`
+    - z : `u8`
+- 返回值类型：`Option<usize>`
+
+### `ChunkBuffer::columns_mut` {#ChunkBuffer.columns_mut}
+
+```rust
+pub fn columns_mut(&mut self) -> impl ExactSizeIterator<Item = ChunkColumn<'_>>
+```
+
+按区块内 X、Z 顺序借用各列。遍历直接使用宿主缓冲区，不分配内存，也不初始化任何层。
+
+- 返回值类型：`impl ExactSizeIterator<Item = ChunkColumn<'_>>`
 
 ## `PlotMerge` {#PlotMerge}
 
@@ -389,59 +546,6 @@ pub fn as_i32(self) -> i32
 
 - 返回值类型：`i32`
 
-## `PackStatus` {#PackStatus}
-
-```rust
-pub enum PackStatus {
-        /// The pack config path is invalid or outside the allowed server-root path.
-        BadPath,
-        /// The pack configuration file could not be read.
-        ConfigUnreadable,
-        /// The pack configuration file is malformed or has invalid fields.
-        ConfigInvalid,
-        /// The pack binary could not be read.
-        BinaryUnreadable,
-        /// The pack binary is corrupt or fails its structural checks.
-        Corrupt,
-        /// The binary kind does not match the terrain kind requested by the spec.
-        KindMismatch,
-        /// The stored pack hash does not match the binary on disk.
-        HashMismatch,
-        /// The pack uses a format or feature this host does not support.
-        Unsupported,
-        /// The spec parameters do not match the pack configuration.
-        Params,
-        /// A value violates a constraint declared by the pack.
-        Constraint,
-        /// The requested dimension height is outside the pack limits.
-        Height,
-        /// The stored dimension metadata does not match the pack.
-        StoredMismatch,
-        /// The dimension spec is invalid for this pack.
-        Spec,
-        /// The host does not provide the required pack operation.
-        Host,
-        /// A code this SDK does not know; the host is newer than the mirror.
-        Other(i32),
-}
-```
-
-宿主拒绝一个地形包的原因；取值是 `PIER_PACK_*`。
-
-- 实现的 trait：`Debug`、`Clone`、`Copy`、`PartialEq`、`Eq`
-
-### `PackStatus::from_code` {#PackStatus.from_code}
-
-```rust
-pub fn from_code(code: i32) -> PackStatus
-```
-
-转换宿主结果码，未知值保存在 `PackStatus::Other` 中。
-
-- 参数：
-    - code : `i32`
-- 返回值类型：`PackStatus`
-
 ## `ChunkSource` {#ChunkSource}
 
 ```rust
@@ -457,29 +561,190 @@ pub trait ChunkSource: Send + Sync + 'static { /* ... */ }
 ### `ChunkSource::fill` {#ChunkSource.fill}
 
 ```rust
-fn fill(
-        &self,
-        chunk_x: i32,
-        chunk_z: i32,
-        min_y: i32,
-        height: i32,
-        materials: &mut [u16],
-        biomes: &mut [u16],
-    ) -> bool
+fn fill(&self, chunk: &mut ChunkBuffer<'_>) -> bool
 ```
 
-填充一个区块。`materials` 有 `256 * height` 项，下标是 `(x * 16 + z) * height + y`，y 从 `min_y` 开始数；`biomes` 有 256 项，每列一项。两者存的都是注册时给出的两个调色板里的索引，材料 0 是空气。
-
-返回 false 表示这个区块填不了；宿主会写入空气，并记录日志。
+确定性地生成一个区块。返回 false 会丢弃本次插件输出。
 
 - 参数：
-    - chunk_x : `i32`
-    - chunk_z : `i32`
-    - min_y : `i32`
-    - height : `i32`
-    - materials : `&mut [u16]`
-    - biomes : `&mut [u16]`
+    - chunk : `&mut ChunkBuffer<'_>`
 - 返回值类型：`bool`
+
+## `Terrain` {#Terrain}
+
+```rust
+pub struct Terrain {
+    /// Deterministic, thread-safe chunk generator retained by the host after registration.
+    pub source: Box<dyn ChunkSource>,
+    /// Entry 0 must be `minecraft:air`: the host reads it as "nothing was written here".
+    pub materials: Vec<String>,
+    /// Biome palette; callback indices refer to this vector.
+    pub biomes: Vec<String>,
+}
+```
+
+注册时交给宿主的东西，连同它的两个调色板。
+
+- 实现的 trait：`Debug`
+
+### `Terrain::new` {#Terrain.new}
+
+```rust
+pub fn new(
+        source: impl ChunkSource,
+        materials: impl IntoIterator<Item = impl AsRef<str>>,
+        biomes: impl IntoIterator<Item = impl AsRef<str>>,
+    ) -> Self
+```
+
+接收区块生成器或生成函数，按迭代顺序复制材质和群系调色板。
+
+```rust
+use levilamina::game::dimensions::{ChunkBuffer, Terrain};
+fn generate(chunk: &mut ChunkBuffer<'_>) -> bool {
+    for mut column in chunk.columns_mut() {
+        let ground = if column.x == column.z { 50 } else { 48 };
+        for (y, block) in column.blocks_mut() { *block = u16::from(y <= ground); }
+    }
+    true
+}
+let terrain = Terrain::new(generate, ["minecraft:air", "minecraft:stone"], ["minecraft:plains"]);
+assert_eq!(terrain.materials[1], "minecraft:stone");
+```
+
+- 参数：
+    - source : `impl ChunkSource`
+    - materials : `impl IntoIterator<Item = impl AsRef<str>>`
+    - biomes : `impl IntoIterator<Item = impl AsRef<str>>`
+- 返回值类型：`Self`
+
+## `NativeStructure` {#NativeStructure}
+
+```rust
+pub struct NativeStructure {
+    /// Namespaced structure ID, also used by `/locate structure`.
+    pub id: String,
+    /// Distance between starts, in chunks (1–1024).
+    pub spacing: i32,
+    /// Absolute Y of the structure origin.
+    pub y: i32,
+    /// Templates to place; each must fit horizontally within a single chunk.
+    /// Tile chunk offsets must be within 32 chunks of the start on each axis.
+    pub tiles: Vec<StructureTile>,
+}
+```
+
+插件生成维度里的一个原生 Bedrock 结构。对任意整数 `i`、`j`，区块 `(i * spacing, j * spacing)` 都是一个结构起点。
+
+- 实现的 trait：`Debug`
+
+### `NativeStructure::builder` {#NativeStructure.builder}
+
+```rust
+pub fn builder(id: impl Into<String>, spacing: i32, y: i32) -> StructureBuilder
+```
+
+创建原生结构。结构起点在 X、Z 两轴上每隔 `spacing` 个区块出现一次，基准高度为世界坐标 `y`。
+
+```rust
+use levilamina::game::dimensions::NativeStructure;
+let mut ruin = NativeStructure::builder("demo:ruin", 8, 56);
+for x in -2..=18 { ruin.set_block((x, 0, 0), "minecraft:stone_bricks")?; }
+ruin.set_loot_chest((18, 1, 0), "loot_tables/demo/reward.json")?;
+let ruin = ruin.build()?;
+assert_eq!(ruin.tiles.len(), 3);
+```
+
+- 参数：
+    - id : `impl Into<String>`
+    - spacing : `i32`
+    - y : `i32`
+- 返回值类型：`StructureBuilder`
+
+## `ChunkColumn` {#ChunkColumn}
+
+```rust
+pub struct ChunkColumn<'a> {
+    /// World X in blocks.
+    pub x: i32,
+    /// World Z in blocks.
+    pub z: i32,
+    /// World Y of the first block in each slice.
+    pub min_y: i32,
+    /// Primary blocks from bottom to top.
+    pub blocks: &'a mut [u16],
+    /// Secondary blocks from bottom to top.
+    pub extra: &'a mut [u16],
+    /// Column biome for supplied terrain. Native overlays use `biomes_3d`.
+    pub biome: &'a mut u16,
+    /// Per-cell biomes. Leave unlisted native values (`u16::MAX`) untouched to preserve them.
+    pub biomes_3d: &'a mut [u16],
+}
+```
+
+一列地形中各层的可变视图。切片下标零对应世界高度 `min_y`。
+
+### `ChunkColumn::blocks_mut` {#ChunkColumn.blocks_mut}
+
+```rust
+pub fn blocks_mut(&mut self) -> impl Iterator<Item = (i32, &mut u16)>
+```
+
+从列底向上返回每个主层方块的世界 Y 和可变引用。
+
+- 返回值类型：`impl Iterator<Item = (i32, &mut u16)>`
+
+## `GeneratedDimension` {#GeneratedDimension}
+
+```rust
+pub struct GeneratedDimension {
+    /// Seed passed to Bedrock. Capture it in the terrain source if the callback uses it for noise.
+    pub seed: u32,
+    /// Registry name used by the dimension definition. The host uses plains when omitted.
+    pub default_biome: Option<String>,
+    /// Inclusive bottom and exclusive top, in blocks on subchunk boundaries.
+    /// The host applies its world bounds. Native overlays use the engine generator's height.
+    pub height: Option<Range<i32>>,
+    /// Sky shown by the client.
+    pub sky: NativeEnvironment,
+    /// Override the selected sky's default skylight setting.
+    pub skylight: Option<bool>,
+    /// Override the selected sky's default weather setting.
+    pub weather: Option<bool>,
+    /// Fixed time of day in 0..24000. Omit to follow the level clock on an Overworld sky.
+    pub fixed_time: Option<u16>,
+    /// Chunk generation and structure placement for this dimension.
+    pub mode: GenerationMode,
+}
+```
+
+插件生成维度的注册设置。默认从空白区块开始生成，使用宿主的默认群系、高度和主世界天空。
+
+- 实现的 trait：`Debug`、`Default`
+
+### `GeneratedDimension::register` {#GeneratedDimension.register}
+
+```rust
+pub fn register(self, name: &str, terrain: Terrain) -> Result<i32>
+```
+
+注册维度配方，成功后由宿主持有地形生成器。
+
+```rust
+use levilamina::game::dimensions::{GeneratedDimension, GenerationMode, NativeEnvironment, Terrain};
+GeneratedDimension {
+    sky: NativeEnvironment::Nether,
+    mode: GenerationMode::NativeOverlay {
+        environment: NativeEnvironment::Nether, vanilla_structures: true,
+    },
+    ..Default::default()
+}.register("demo:deep", terrain)
+```
+
+- 参数：
+    - name : `&str`
+    - terrain : `Terrain`
+- 返回值类型：`Result<i32>`
 
 ## `ExistingDimension` {#ExistingDimension}
 
@@ -498,34 +763,99 @@ pub struct ExistingDimension {
 
 - 实现的 trait：`Debug`、`Clone`、`PartialEq`
 
-## `PackError` {#PackError}
+## `OriginalCell` {#OriginalCell}
 
 ```rust
-pub struct PackError {
-    /// Classified reason for the refusal.
-    pub status: PackStatus,
-    /// Human-readable diagnostic lines returned by the host, when available.
-    pub problems: Vec<String>,
+pub enum OriginalCell {
+        /// Original primary block, including all states.
+        Block,
+        /// Original secondary block, including liquid states.
+        Extra,
+        /// Namespaced biome identifier.
+        Biome,
+        /// Serialized block entity, if present.
+        BlockEntity,
 }
 ```
 
-[`add_dimension_pack`](dimensions.md#fn.add_dimension_pack) 或 [`pack_inspect`](dimensions.md#fn.pack_inspect) 的一次拒绝；调用产生了原因时，附带宿主给出的原因。
+原版后处理期间可查询的原始数据种类。方块状态和方块实体以 SNBT 返回。
 
-- 实现的 trait：`Debug`、`Clone`、`PartialEq`、`Eq`、`Display`
+- 实现的 trait：`Clone`、`Copy`、`Debug`
 
-## `Terrain` {#Terrain}
+## `StructureTile` {#StructureTile}
 
 ```rust
-pub struct Terrain {
-    /// Deterministic, thread-safe chunk generator retained by the host after registration.
-    pub source: Box<dyn ChunkSource>,
-    /// Entry 0 must be `minecraft:air`: the host reads it as "nothing was written here".
-    pub materials: Vec<String>,
-    /// Biome palette; callback indices refer to this vector.
-    pub biomes: Vec<String>,
+pub struct StructureTile {
+    /// Relative X, Y and Z of the template's minimum corner.
+    pub offset: (i32, i32, i32),
+    /// Bedrock template data, including both block layers and optional block entities.
+    pub template: crate::NbtValue,
 }
 ```
 
-注册时交给宿主的东西，连同它的两个调色板。
+原生结构中完整落在单个区块内的一块 Bedrock 模板。偏移量以方块为单位，水平相对于起点区块西北角，垂直相对于结构基准高度。`template` 是 `.mcstructure` 的根复合标签，不是路径，也不是 Java 版模板。
 
 - 实现的 trait：`Debug`
+
+## `NativeEnvironment` {#NativeEnvironment}
+
+```rust
+pub enum NativeEnvironment {
+        /// Overworld sky or terrain.
+        #[default]
+        Overworld,
+        /// Nether sky or terrain.
+        Nether,
+        /// End sky or terrain.
+        End,
+}
+```
+
+选择客户端显示的天空，或选择允许插件在生成后修改区块的原版地形生成器。
+
+- 实现的 trait：`Clone`、`Copy`、`Debug`、`Default`、`PartialEq`、`Eq`
+
+## `GenerationMode` {#GenerationMode}
+
+```rust
+pub enum GenerationMode {
+        /// The callback fills a blank chunk.
+        #[default]
+        Blank,
+        /// The callback fills a blank chunk, then Bedrock places the registered structures.
+        Structures {
+            /// Native blueprints shared by all starts in this dimension. Supply at least one.
+            structures: Vec<NativeStructure>,
+            /// Base for coordinate-seeded reward chests. Use the level seed for world-specific rewards.
+            chest_loot_seed: Option<i64>,
+        },
+        /// The callback edits a decorated native chunk. Untouched cells retain their original values.
+        NativeOverlay {
+            /// Native terrain generator, independent of the client sky.
+            environment: NativeEnvironment,
+            /// Whether the engine generates its usual structures before the callback.
+            vanilla_structures: bool,
+        },
+}
+```
+
+选择 Bedrock 调用地形回调的时机，以及结构的放置方式。
+
+- 实现的 trait：`Debug`、`Default`
+
+## 宏 {#macros}
+
+### `terrain_palette!` {#macro.terrain_palette}
+
+```rust
+terrain_palette! ($(#[doc = $doc:literal])* $vis:vis enum $name:ident { $($variant:ident = $id:literal),+ $(,)? })
+```
+
+用同一份声明生成调色板索引及其对应的注册名。材质调色板第一项必须是空气，此宏也可声明群系调色板。
+
+```rust
+use levilamina::terrain_palette;
+terrain_palette! { enum Ground { Air = "minecraft:air", Gold = "minecraft:gold_block" } }
+assert_eq!(Ground::Gold as u16, 1);
+assert_eq!(Ground::NAMES[Ground::Air as usize], "minecraft:air");
+```

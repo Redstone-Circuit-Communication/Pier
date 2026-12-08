@@ -93,7 +93,7 @@ DEFINE_RULES = [
 
 TYPE_RULES = [
     (r"Pier(Engine\w+|ChunkPos|ChunkChoice|ChunkSelection|VisibilityQuery|CircuitLink|PlayerIteration|TickLocation|RandomTickAccess|PublishedChunk|Waypoint\w+|SentLocation|LocatorPair|FrameBoundary|PacketRecipient)", "server"),
-    (r"PierApi|PierModVTable|PierMainFn|PierModHandle|PierTaskCb", "core"),
+    (r"PierApi|PierModVTable|PierMainFn|PierModHandle|PierReleaseFn|PierTaskCb", "core"),
     (r"PierEventCb|PierListenerHandle", "events"),
     (r"PierCommandCb|PierCmdOutputSink", "commands"),
     (r"PierPacket\w+|PierConnCb", "packet"),

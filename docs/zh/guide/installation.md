@@ -43,10 +43,10 @@ lip install github.com/Maskviva/Pier
 启动服务器。Pier 准备就绪后，日志里会出现这么一行：
 
 ```
-[host] ready, ABI v2, api table 1600 bytes
+[host] ready, ABI v3, api table … bytes
 ```
 
-看到 `ABI v2` 就对了。后面的字节数会随着 Pier 增加功能而变大，不用去核对。
+看到 `ABI v3` 就对了。后面的字节数会随着 Pier 增加功能而变大，不用去核对。
 
 然后在服务器控制台里输入：
 

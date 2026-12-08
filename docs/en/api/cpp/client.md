@@ -166,7 +166,7 @@ Reads one PIER\_CPROP\_\* value into \*out. Returns false, leaving \*out alone, 
     - out : `double*`
 - Return type: `bool`
 - Section of abi.h: Client capability group, continued. NULL on a server host, like client\_\* above;
-- Position in the table: slot 202, counting from 0
+- Position in the table: slot 200, counting from 0
 - Callers in each binding:
     - Rust: [`plugin::client::property`](../rust/client.md#fn.property), [`plugin::client::local_position`](../rust/client.md#fn.local_position), [`plugin::client::local_rotation`](../rust/client.md#fn.local_rotation), [`plugin::client::local_dimension`](../rust/client.md#fn.local_dimension), [`plugin::client::gui_scale`](../rust/client.md#fn.gui_scale), [`plugin::client::server_ping_ms`](../rust/client.md#fn.server_ping_ms) and more, 80 in all
     - Go: [`ClientPosX`](../go/client.md#ClientPosX), [`ClientPosY`](../go/client.md#ClientPosY), [`ClientPosZ`](../go/client.md#ClientPosZ), [`ClientPitch`](../go/client.md#ClientPitch), [`ClientYaw`](../go/client.md#ClientYaw), [`ClientDimension`](../go/client.md#ClientDimension) and more, 70 in all
@@ -187,7 +187,7 @@ Reads one PIER\_CSTR\_\* value through `sink`, called once. Returns false, sinki
     - sink : `PierStrSink`
 - Return type: `bool`
 - Section of abi.h: Client capability group, continued. NULL on a server host, like client\_\* above;
-- Position in the table: slot 203, counting from 0
+- Position in the table: slot 201, counting from 0
 - Callers in each binding:
     - Rust: [`plugin::client::top_screen_name`](../rust/client.md#fn.top_screen_name), [`Client::screen_name`](../rust/client.md#Client.screen_name), [`Client::top_screen_name`](../rust/client.md#Client.top_screen_name), [`Client::platform_id`](../rust/client.md#Client.platform_id), [`Client::platform_online_id`](../rust/client.md#Client.platform_online_id), [`Client::local_xuid`](../rust/client.md#Client.local_xuid) and more, 9 in all
     - Go: [`ClientScreenName`](../go/client.md#ClientScreenName), [`ClientTopScreenName`](../go/client.md#ClientTopScreenName), [`ClientPlatformId`](../go/client.md#ClientPlatformId), [`ClientPlatformOnlineId`](../go/client.md#ClientPlatformOnlineId), [`ClientLocalXuid`](../go/client.md#ClientLocalXuid), [`ClientLocalUuid`](../go/client.md#ClientLocalUuid) and more, 9 in all
@@ -210,7 +210,7 @@ Performs one PIER\_CACT\_\* verb on this client. Returns false for an unknown ve
     - c : `double`
 - Return type: `bool`
 - Section of abi.h: Client capability group, continued. NULL on a server host, like client\_\* above;
-- Position in the table: slot 204, counting from 0
+- Position in the table: slot 202, counting from 0
 - Callers in each binding:
     - Rust: [`plugin::client::send_command`](../rust/client.md#fn.send_command), [`plugin::client::show_message`](../rust/client.md#fn.show_message), [`plugin::client::set_title`](../rust/client.md#fn.set_title), [`plugin::client::set_subtitle`](../rust/client.md#fn.set_subtitle), [`plugin::client::set_action_bar`](../rust/client.md#fn.set_action_bar), [`plugin::client::show_tip`](../rust/client.md#fn.show_tip) and more, 26 in all
     - Go: [`ClientShowMessage`](../go/client.md#ClientShowMessage), [`ClientSetTitle`](../go/client.md#ClientSetTitle), [`ClientSetSubtitle`](../go/client.md#ClientSetSubtitle), [`ClientSetActionBar`](../go/client.md#ClientSetActionBar), [`ClientShowTip`](../go/client.md#ClientShowTip), [`ClientPlayUiSound`](../go/client.md#ClientPlayUiSound) and more, 27 in all
@@ -230,7 +230,7 @@ Feeds the name of every binding `ll::input::KeyRegistry` holds to `sink`, one ca
     - sink : `PierStrSink`
 - Return type: `bool`
 - Section of abi.h: Client capability group, continued. NULL on a server host, like client\_\* above;
-- Position in the table: slot 205, counting from 0
+- Position in the table: slot 203, counting from 0
 - Callers in each binding:
     - Rust: [`plugin::client::registered_keys`](../rust/client.md#fn.registered_keys), [`plugin::client::has_key`](../rust/client.md#fn.has_key)
     - Go: [`Raw.ClientListKeys`](../go/raw.md#Raw.ClientListKeys)
@@ -250,7 +250,7 @@ Feeds every option to `sink`, one (key, value) pair each, as `Option::save` writ
     - sink : `PierKvSink`
 - Return type: `bool`
 - Section of abi.h: Client capability group, options. NULL on a server host. Client thread only. An
-- Position in the table: slot 217, counting from 0
+- Position in the table: slot 215, counting from 0
 - Callers in each binding:
     - Rust: [`plugin::client::options`](../rust/client.md#fn.options)
     - Go: [`ClientOptions`](../go/client.md#ClientOptions)
@@ -271,7 +271,7 @@ Reads one option by its options.txt key through `sink`, called once. Returns fal
     - sink : `PierStrSink`
 - Return type: `bool`
 - Section of abi.h: Client capability group, options. NULL on a server host. Client thread only. An
-- Position in the table: slot 218, counting from 0
+- Position in the table: slot 216, counting from 0
 - Callers in each binding:
     - Rust: [`plugin::client::option`](../rust/client.md#fn.option)
     - Go: [`Raw.ClientOptionGet`](../go/raw.md#Raw.ClientOptionGet)
@@ -291,7 +291,7 @@ Writes the option that stores `key`, passing `value` to `Option::load`, the pars
     - value : `PierStr`
 - Return type: `bool`
 - Section of abi.h: Client capability group, options. NULL on a server host. Client thread only. An
-- Position in the table: slot 219, counting from 0
+- Position in the table: slot 217, counting from 0
 - Callers in each binding:
     - Rust: [`plugin::client::set_option`](../rust/client.md#fn.set_option)
     - Go: [`Raw.ClientOptionSet`](../go/raw.md#Raw.ClientOptionSet)
@@ -322,7 +322,7 @@ Uses the local client registry with the arguments and return value of `register_
     - user : `void*`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 261, counting from 0
+- Position in the table: slot 259, counting from 0
 - Callers in each binding:
     - Rust: [`plugin::command::register`](../rust/command.md#fn.register), [`plugin::command::client_register`](../rust/command.md#fn.client_register)
 
@@ -353,7 +353,7 @@ Uses the local client registry with the arguments and return value of `register_
     - user : `void*`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 262, counting from 0
+- Position in the table: slot 260, counting from 0
 - Callers in each binding:
     - Rust: [`CommandBuilder::register`](../rust/command.md#CommandBuilder.register)
 
@@ -371,7 +371,7 @@ Uses the local client registry with the arguments and return value of `register_
     - values_snbt : `PierStr`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 263, counting from 0
+- Position in the table: slot 261, counting from 0
 - Callers in each binding:
     - Rust: [`plugin::command::register_enum`](../rust/command.md#fn.register_enum), [`plugin::command::client_register_enum`](../rust/command.md#fn.client_register_enum)
     - Go: [`Raw.ClientRegisterCommandEnum`](../go/raw.md#Raw.ClientRegisterCommandEnum)
@@ -390,7 +390,7 @@ Uses the local client registry with the arguments and return value of `register_
     - values_snbt : `PierStr`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 264, counting from 0
+- Position in the table: slot 262, counting from 0
 - Callers in each binding:
     - Rust: [`plugin::command::register_soft_enum`](../rust/command.md#fn.register_soft_enum), [`plugin::command::client_register_soft_enum`](../rust/command.md#fn.client_register_soft_enum)
     - Go: [`Raw.ClientRegisterCommandSoftEnum`](../go/raw.md#Raw.ClientRegisterCommandSoftEnum)
@@ -410,7 +410,7 @@ Uses the local client registry with the arguments and return value of `update_co
     - values_snbt : `PierStr`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 265, counting from 0
+- Position in the table: slot 263, counting from 0
 - Callers in each binding:
     - Rust: [`plugin::command::update_soft_enum`](../rust/command.md#fn.update_soft_enum), [`plugin::command::client_update_soft_enum`](../rust/command.md#fn.client_update_soft_enum)
     - Go: [`Raw.ClientUpdateCommandSoftEnum`](../go/raw.md#Raw.ClientUpdateCommandSoftEnum)

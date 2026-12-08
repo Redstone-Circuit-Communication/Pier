@@ -192,7 +192,7 @@ levilamina::register_mod!(MyMod);
 每个槽位都写明参数含义、失败时返回什么、对线程有什么要求。
 
 1. 镜像 `PierApi`，**无条件声明每一个字段**，不带任何目标分支。
-2. 导出 `pier_main`，往 vtable 里填 `struct_size`、`abi_version`、`mod_flags`
+2. 导出 `pier_main_v3`，往 vtable 里填 `struct_size`、`abi_version`、`mod_flags`
    和三个生命周期回调。
 3. 调用任何非核心槽之前，先查 `struct_size` 覆盖得到它，再查槽位非空。
 

@@ -8,7 +8,7 @@
 pub const GenerateFn = fn (user: ?*anyopaque, request: ChunkRequest) bool;
 ```
 
-`addDimensionGenerated` 用的生成器。返回 false 表示这个区块没能填充；宿主会写入空气并记一条日志。它运行在区块线程上，所以不能碰别的线程会写的状态。
+`addDimensionGenerated` 的区块回调。它在工作线程执行，不得访问其他线程正在修改的状态；返回 false 丢弃输出。
 
 ## 函数 {#functions}
 
@@ -120,33 +120,6 @@ pub fn addDimension(name: []const u8, spec_snbt: []const u8) core.Error!i32
 - 返回值类型：`core.Error!i32`
 - 对应槽位：[`md_add_dimension`](../cpp/dimensions.md#md_add_dimension)
 
-### `dimensions.addDimensionPack` {#dimensions.addDimensionPack}
-
-```zig
-pub fn addDimensionPack(name: []const u8, config_path: []const u8, spec_snbt: []const u8) core.Error!PackResult
-```
-
-添加一个地形来自地形包的自定义维度：地形包是一个目录，里面有一个配置文件和一个由 tools/pier-pack 生成的二进制文件。`config_path` 相对于服务器根目录，使用正斜杠，不含 `..`，也不是绝对路径。
-
-- 参数：
-    - name : `[]const u8`
-    - config_path : `[]const u8`
-    - spec_snbt : `[]const u8`
-- 返回值类型：`core.Error!PackResult`
-- 对应槽位：[`md_add_dimension_pack`](../cpp/dimensions.md#md_add_dimension_pack)
-
-### `dimensions.packInspect` {#dimensions.packInspect}
-
-```zig
-pub fn packInspect(allocator: Allocator, config_path: []const u8) core.Error!Inspection
-```
-
-- 参数：
-    - allocator : `Allocator`
-    - config_path : `[]const u8`
-- 返回值类型：`core.Error!Inspection`
-- 对应槽位：[`md_pack_inspect`](../cpp/dimensions.md#md_pack_inspect)
-
 ### `dimensions.retireDimension` {#dimensions.retireDimension}
 
 ```zig
@@ -163,10 +136,10 @@ pub fn retireDimension(name: []const u8) core.Error!bool
 ### `dimensions.addDimensionGenerated` {#dimensions.addDimensionGenerated}
 
 ```zig
-pub fn addDimensionGenerated(allocator: Allocator, name: []const u8, spec_snbt: []const u8, materials: []const []const u8, biomes: []const []const u8, user: ?*anyopaque, comptime generate: GenerateFn) core.Error!i32
+pub fn addDimensionGenerated(allocator: Allocator, name: []const u8, spec_snbt: []const u8, materials: []const []const u8, biomes: []const []const u8, user: ?*anyopaque, comptime generate: GenerateFn, release: ?*const fn (?*anyopaque) callconv(.c) void) core.Error!i32
 ```
 
-注册一个地形由 mod 自己填充的维度，并返回它的 id。`spec_snbt` 只带种子、高度和天空。`materials` 的第 0 项必须是 "minecraft:air"，宿主把它读作“没有写入”。`user` 必须在维度存活期间一直有效，这是宿主的生命周期，不是 mod 的。
+注册区块生成器并返回维度 ID。省略 `terrain` 即从空白生成；选择原版地形并设置 `post_process:1b` 则在原版装饰后修改区块。材质索引 0 必须是 `minecraft:air`。注册成功后，宿主在最后一次回调结束后调用可选的 `release`；失败时 `user` 仍归调用方。
 
 - 参数：
     - allocator : `Allocator`
@@ -176,6 +149,7 @@ pub fn addDimensionGenerated(allocator: Allocator, name: []const u8, spec_snbt: 
     - biomes : `[]const []const u8`
     - user : `?*anyopaque`
     - generate : `comptime GenerateFn`
+    - release : `?*const fn (?*anyopaque) callconv(.c) void`
 - 返回值类型：`core.Error!i32`
 - 对应槽位：[`md_add_dimension_generated`](../cpp/dimensions.md#md_add_dimension_generated)
 
@@ -274,39 +248,59 @@ pub fn isEmpty(self: PlotMerge) bool
 
 - 返回值类型：`bool`
 
-## `dimensions.PackStatus` {#dimensions.PackStatus}
+## `dimensions.ChunkRequest` {#dimensions.ChunkRequest}
 
 ```zig
-pub const PackStatus = enum {
-    bad_path,
-    config_unreadable,
-    config_invalid,
-    binary_unreadable,
-    corrupt,
-    kind_mismatch,
-    hash_mismatch,
-    unsupported,
-    params,
-    constraint,
-    height,
-    stored_mismatch,
-    spec,
-    host,
-    other,
+pub const ChunkRequest = struct {
+    dim_id: i32,
+    chunk_x: i32,
+    chunk_z: i32,
+    min_y: i32,
+    height: i32,
+    materials: []u16,
+    biomes: []u16,
+    /// Secondary block layer in X/Z/Y order.
+    extra: []u16,
+    /// Per-cell biome; 0xffff inherits the column.
+    biomes_3d: []u16,
+    native_overlay: bool,
+    request: *const c.PierChunkRequest,
+    // ...
 };
 ```
 
-宿主为什么拒绝一个地形包；取值是 `PIER_PACK_*`。
+宿主要求生成器填充的内容：一个区块。`materials` 有 `256 * height` 项，按 `(x * 16 + z) * height + y` 索引，y 从 `min_y` 起算；`biomes` 有 256 项，每列一项。两者存的都是注册时给出的两张调色板里的索引，材质 0 是空气。
 
-### `dimensions.PackStatus.fromCode` {#dimensions.PackStatus.fromCode}
+### `dimensions.ChunkRequest.original` {#dimensions.ChunkRequest.original}
 
 ```zig
-pub fn fromCode(code: i32) PackStatus
+pub fn original(self: ChunkRequest, allocator: Allocator, kind: i32, x: u8, y: i32, z: u8) core.Error![]u8
 ```
 
+复制原版主方块或副层 SNBT（0/1）、群系名（2）或方块实体 SNBT（3）。
+
 - 参数：
-    - code : `i32`
-- 返回值类型：`PackStatus`
+    - allocator : `Allocator`
+    - kind : `i32`
+    - x : `u8`
+    - y : `i32`
+    - z : `u8`
+- 返回值类型：`core.Error![]u8`
+
+### `dimensions.ChunkRequest.putBlockEntity` {#dimensions.ChunkRequest.putBlockEntity}
+
+```zig
+pub fn putBlockEntity(self: ChunkRequest, x: u8, y: i32, z: u8, snbt: []const u8) bool
+```
+
+在当前区块回调内暂存方块实体 SNBT。Y 为世界高度。
+
+- 参数：
+    - x : `u8`
+    - y : `i32`
+    - z : `u8`
+    - snbt : `[]const u8`
+- 返回值类型：`bool`
 
 ## `dimensions.Rule` {#dimensions.Rule}
 
@@ -342,44 +336,3 @@ pub const ExistingDimension = struct {
 ```
 
 一个已经注册的自定义维度。
-
-## `dimensions.PackResult` {#dimensions.PackResult}
-
-```zig
-pub const PackResult = union(enum) {
-    id: i32,
-    refused: PackStatus,
-    // ...
-};
-```
-
-注册一个地形包的结果：它的维度 id，或者被拒绝的原因。
-
-## `dimensions.Inspection` {#dimensions.Inspection}
-
-```zig
-pub const Inspection = union(enum) {
-    json: []u8,
-    refused: struct { status: PackStatus, problems: []u8 },
-    // ...
-};
-```
-
-一个地形包提出的要求，格式是 `md_pack_inspect` 描述的那份 JSON 文档，不会注册任何东西。文本由调用方持有。被拒绝时给出状态，宿主写了原因的话还给出 `problems`，同样由调用方持有。
-
-## `dimensions.ChunkRequest` {#dimensions.ChunkRequest}
-
-```zig
-pub const ChunkRequest = struct {
-    dim_id: i32,
-    chunk_x: i32,
-    chunk_z: i32,
-    min_y: i32,
-    height: i32,
-    materials: []u16,
-    biomes: []u16,
-    // ...
-};
-```
-
-宿主要求生成器填充的内容：一个区块。`materials` 有 `256 * height` 项，按 `(x * 16 + z) * height + y` 索引，y 从 `min_y` 起算；`biomes` 有 256 项，每列一项。两者存的都是注册时给出的两张调色板里的索引，材质 0 是空气。

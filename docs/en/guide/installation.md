@@ -47,10 +47,10 @@ The archive holds one `Pier` folder, so you end up with `mods/Pier/`, holding
 Start the server. Once Pier is ready, the log has this line:
 
 ```
-[host] ready, ABI v2, api table 1600 bytes
+[host] ready, ABI v3, api table … bytes
 ```
 
-`ABI v2` is what to look for. The byte count grows as Pier gains functions; no need to
+`ABI v3` is what to look for. The byte count grows as Pier gains functions; no need to
 check it.
 
 Then type in the server console:

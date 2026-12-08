@@ -10,10 +10,10 @@
 pub mod prelude {
     pub use crate::integrations::service;
     #[cfg(feature = "macros")]
-    pub use crate::plugin::command::{Command, CommandEnum, CommandValue};
+    pub use crate::plugin::command::{Command, CommandEnum, CommandValue, SoftEnum};
     pub use crate::plugin::event::names;
     pub use crate::{
-        register_mod, Block, ConnectionState, Container, Direction, Directions, Entity, Error,
+        nbt, register_mod, Block, ConnectionState, Container, Direction, Directions, Entity, Error,
         Event, EventRef, GameMode, GamingStatus, Host, ItemStack, LeviMod, Listener, LogLevel,
         Logger, ModContext, NbtValue, Packet, PacketHook, Packets, Player, PlayerIdentity,
         PlayerSel, Priority, Result, Server, TaskId, Verdict, Wiring, World,

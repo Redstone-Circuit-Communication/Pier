@@ -363,7 +363,7 @@ Mirrors `ll::io::LogLevel`. The values are part of the ABI.
 register_mod! ($ty:ty)
 ```
 
-Generates the `pier_main` entry point. Written once per mod.
+Generates the `pier_main_v3` entry point. Written once per mod.
 
 ```rust
 struct MyMod;

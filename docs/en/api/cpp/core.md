@@ -216,7 +216,7 @@ Queues a mod-owned task on the current dedicated or integrated server thread. Ca
     - user : `void*`
 - Return type: `uint64_t`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 254, counting from 0
+- Position in the table: slot 252, counting from 0
 - Callers in each binding:
     - Rust: [`Host::schedule_on_server`](../rust/host.md#Host.schedule_on_server)
 
@@ -225,7 +225,7 @@ Queues a mod-owned task on the current dedicated or integrated server thread. Ca
 ### `PIER_ABI_VERSION` {#PIER_ABI_VERSION}
 
 ```c
-#define PIER_ABI_VERSION 2u
+#define PIER_ABI_VERSION 3u
 ```
 
 See "Rules for changing this file" in the file header. Appending a slot does not touch this.
@@ -233,7 +233,7 @@ See "Rules for changing this file" in the file header. Appending a slot does not
 ### `PIER_ABI_MIN_SUPPORTED` {#PIER_ABI_MIN_SUPPORTED}
 
 ```c
-#define PIER_ABI_MIN_SUPPORTED 2u
+#define PIER_ABI_MIN_SUPPORTED 3u
 ```
 
 Oldest mod ABI the host accepts. Moves only on a non-append change, and then to the same number as `PIER_ABI_VERSION`. It is the switch for "a table older than this is no longer a prefix of mine".
@@ -241,7 +241,7 @@ Oldest mod ABI the host accepts. Moves only on a non-append change, and then to 
 ### `PIER_MAIN_SYMBOL` {#PIER_MAIN_SYMBOL}
 
 ```c
-#define PIER_MAIN_SYMBOL "pier_main"
+#define PIER_MAIN_SYMBOL "pier_main_v3"
 ```
 
 The only entry symbol a mod must export. The host looks for this name alone and refuses to load with an explicit error if it is missing; there is no fallback and no historical alias.
@@ -261,12 +261,12 @@ The only entry symbol a mod must export. The host looks for this name alone and 
 #endif
 ```
 
-What to write in front of a `pier_main` definition so the name is actually exported.
+What to write in front of a `pier_main_v3` definition so the name is actually exported.
 
-Naming the symbol is not the same as exporting it. A Windows DLL exports nothing unless asked, so a plainly declared `pier_main` compiles, links, and then fails to load with "does not export `pier_main`". An ELF build exports it by default, which makes this a mistake a test on one platform cannot catch for the other.
+Naming the symbol is not the same as exporting it. A Windows DLL exports nothing unless asked, so a plainly declared `pier_main_v3` compiles, links, and then fails to load with "does not export `pier_main_v3`". An ELF build exports it by default, which makes this a mistake a test on one platform cannot catch for the other.
 
 ```text
-PIER_MAIN_EXPORT bool pier_main(const PierApi* api, PierModHandle self,
+PIER_MAIN_EXPORT bool pier_main_v3(const PierApi* api, PierModHandle self,
                                 PierModVTable* out_vtable) { ... }
 ```
 
@@ -298,6 +298,14 @@ typedef void (*PierTaskCb)(void* user);
 
 Generic "run this" callback.
 
+### `PierReleaseFn` {#PierReleaseFn}
+
+```c
+typedef void (*PierReleaseFn)(void* user);
+```
+
+Optional ownership release, called once after the last callback.
+
 ### `PierModVTable` {#PierModVTable}
 
 ```c
@@ -318,7 +326,7 @@ typedef struct PierModVTable
 } PierModVTable;
 ```
 
-Filled in by the mod inside `pier_main`. instance is the mod's own opaque pointer; the three callbacks may be NULL, which counts as always succeeding. This struct follows the same append rules as PierApi: with `struct_size`, new lifecycle callbacks can be added at the tail without a version bump, and the host calls one only if it can reach it.
+Filled in by the mod inside `pier_main_v3`. instance is the mod's own opaque pointer; the three callbacks may be NULL, which counts as always succeeding. This struct follows the same append rules as PierApi: with `struct_size`, new lifecycle callbacks can be added at the tail without a version bump, and the host calls one only if it can reach it.
 
 `out_vtable` points at no fewer than 512 zeroed bytes, so a mod writes the whole struct it compiled even when the host's is shorter. The host reads only the prefix it knows and accepts any `struct_size` that covers `on_unload`.
 
@@ -331,7 +339,7 @@ typedef bool (*PierMainFn)(const PierApi* api, PierModHandle self, PierModVTable
 The single symbol every mod must export:
 
 ```text
-bool pier_main(const PierApi* api, PierModHandle self,
+bool pier_main_v3(const PierApi* api, PierModHandle self,
                   PierModVTable* out_vtable);
 ```
 
