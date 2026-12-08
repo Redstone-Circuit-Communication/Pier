@@ -77,8 +77,8 @@ def run():
         glue = f.read()
     for name in sorted(set(re.findall(r"\b(piergo[A-Z]\w*)\b", glue)) - exported):
         r.fail("glue.c hands %s to the host and no Go file exports it" % name)
-    if "pier_main" not in exported:
-        r.fail("no Go file exports pier_main, so no Go mod can be loaded")
+    if "pier_main_v3" not in exported:
+        r.fail("no Go file exports pier_main_v3, so no Go mod can be loaded")
     r.note("%d Go file(s), %d exported function(s), the trampolines current; compiling them "
            "is the go job of build.yml" % (len(gofiles), len(exported)))
     return r

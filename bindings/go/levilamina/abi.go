@@ -13,7 +13,7 @@ import (
 	"unsafe"
 )
 
-// The table and this mod's handle, set once by pier_main and only read after it.
+// The table and this mod's handle, set once by pier_main_v3 and only read after it.
 var (
 	api  *C.PierApi
 	self C.PierModHandle
@@ -92,9 +92,9 @@ func recoverTo(ok *bool, where string) {
 	}
 }
 
-// enter is pier_main: the handshake in the order contract section 10 gives, then Load.
+// enter is pier_main_v3: the handshake in the order contract section 10 gives, then Load.
 func enter(a *C.PierApi, s C.PierModHandle, out *C.PierModVTable) (ok bool) {
-	defer recoverTo(&ok, "pier_main")
+	defer recoverTo(&ok, "pier_main_v3")
 	// Until the table is known to reach log nothing can be said, so this failure is
 	// silent here and reported by the host.
 	if a == nil || out == nil || !bool(C.piergo_has_log(a)) {

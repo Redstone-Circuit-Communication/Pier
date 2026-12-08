@@ -1947,26 +1947,6 @@ static inline int32_t piergo_call_md_add_dimension(const PierApi* api, PierStr a
     return api->md_add_dimension(a0, a1);
 }
 
-static inline bool piergo_has_md_add_dimension_pack(const PierApi* api)
-{
-    return api != NULL && api->struct_size >= offsetof(PierApi, md_add_dimension_pack) + sizeof(api->md_add_dimension_pack)
-        && api->md_add_dimension_pack != NULL;
-}
-static inline int32_t piergo_call_md_add_dimension_pack(const PierApi* api, PierStr a0, PierStr a1, PierStr a2)
-{
-    return api->md_add_dimension_pack(a0, a1, a2);
-}
-
-static inline bool piergo_has_md_pack_inspect(const PierApi* api)
-{
-    return api != NULL && api->struct_size >= offsetof(PierApi, md_pack_inspect) + sizeof(api->md_pack_inspect)
-        && api->md_pack_inspect != NULL;
-}
-static inline int32_t piergo_call_md_pack_inspect(const PierApi* api, PierStr a0, void* a1, PierStrSink a2)
-{
-    return api->md_pack_inspect(a0, a1, a2);
-}
-
 static inline bool piergo_has_md_retire_dimension(const PierApi* api)
 {
     return api != NULL && api->struct_size >= offsetof(PierApi, md_retire_dimension) + sizeof(api->md_retire_dimension)
@@ -1992,9 +1972,9 @@ static inline bool piergo_has_md_add_dimension_generated(const PierApi* api)
     return api != NULL && api->struct_size >= offsetof(PierApi, md_add_dimension_generated) + sizeof(api->md_add_dimension_generated)
         && api->md_add_dimension_generated != NULL;
 }
-static inline int32_t piergo_call_md_add_dimension_generated(const PierApi* api, PierStr a0, PierStr a1, PierStr a2, PierStr a3, PierGenerateChunkFn a4, void* a5)
+static inline int32_t piergo_call_md_add_dimension_generated(const PierApi* api, PierModHandle a0, PierStr a1, PierStr a2, PierStr a3, PierStr a4, PierGenerateChunkFn a5, void* a6, PierReleaseFn a7)
 {
-    return api->md_add_dimension_generated(a0, a1, a2, a3, a4, a5);
+    return api->md_add_dimension_generated(a0, a1, a2, a3, a4, a5, a6, a7);
 }
 
 static inline bool piergo_has_md_set_dimension_cells(const PierApi* api)
@@ -2745,6 +2725,16 @@ static inline bool piergo_has_map_remove_entity_trackers(const PierApi* api)
 static inline int64_t piergo_call_map_remove_entity_trackers(const PierApi* api, PierActorId a0, bool a1, int64_t a2)
 {
     return api->map_remove_entity_trackers(a0, a1, a2);
+}
+
+static inline bool piergo_has_spawn_set_native_profile(const PierApi* api)
+{
+    return api != NULL && api->struct_size >= offsetof(PierApi, spawn_set_native_profile) + sizeof(api->spawn_set_native_profile)
+        && api->spawn_set_native_profile != NULL;
+}
+static inline bool piergo_call_spawn_set_native_profile(const PierApi* api, PierModHandle a0, int32_t a1, PierStr a2)
+{
+    return api->spawn_set_native_profile(a0, a1, a2);
 }
 
 #endif /* PIERGO_SLOTS_GEN_H */

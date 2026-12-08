@@ -34,7 +34,10 @@ PierEntitySink piergo_entity_sink(void);
 PierPaletteSink piergo_palette_sink(void);
 PierCellSink piergo_cell_sink(void);
 PierKeyCb piergo_key_cb(void);
+PierTaskCb piergo_release_generator_fn(void);
 PierGenerateChunkFn piergo_generate_fn(void);
+static inline bool piergo_chunk_read(PierChunkRequest const *req, int32_t kind, uint8_t x, int32_t y, uint8_t z, void *ctx) { return req->read_original(req->context,kind,x,y,z,ctx,piergo_str_sink()); }
+static inline bool piergo_chunk_entity(PierChunkRequest const *req, uint8_t x, int32_t y, uint8_t z, PierStr tag) { return req->put_block_entity(req->context,x,y,z,tag); }
 
 /** Calls a byte sink the host handed over. */
 void piergo_bytes(PierBytesSink sink, void *ctx, const uint8_t *data,

@@ -730,51 +730,6 @@ func ExistingDimensions() ([]ExistingDimension, error) {
 	return found, nil
 }
 
-// PackError is the refusal of a terrain pack: the PIER_PACK_* status the host gave and, when
-// it wrote one, its reasons.
-type PackError struct {
-	Status   int32
-	Problems string
-}
-
-func (e *PackError) Error() string {
-	if e.Problems != "" {
-		return fmt.Sprintf("the host refused the terrain pack with status %d: %s", e.Status, e.Problems)
-	}
-	return fmt.Sprintf("the host refused the terrain pack with status %d", e.Status)
-}
-
-// AddDimensionPack adds a custom dimension whose terrain is a terrain pack: a directory with a
-// config file and a binary built by tools/pier-pack. configPath is relative to the server
-// root, with forward slashes, no .. and not absolute. A refusal is a *PackError.
-func AddDimensionPack(name, configPath, specSNBT string) (int32, error) {
-	id, err := Raw.MdAddDimensionPack(name, configPath, specSNBT)
-	if err != nil {
-		return 0, err
-	}
-	if id < 0 {
-		return 0, &PackError{Status: id}
-	}
-	return id, nil
-}
-
-// InspectPack reads what a terrain pack asks for, as a JSON document, without registering
-// anything. A refusal is a *PackError.
-func InspectPack(configPath string) (string, error) {
-	out, status, err := Raw.MdPackInspect(configPath)
-	if err != nil {
-		return "", err
-	}
-	text := ""
-	if len(out) > 0 {
-		text = out[len(out)-1]
-	}
-	if status != 0 {
-		return "", &PackError{Status: status, Problems: text}
-	}
-	return text, nil
-}
-
 // RetireDimension retires a custom dimension: it is dropped from the host's tables and from
 // dimension_config.json, so nothing registers it on the next boot. The chunks it wrote stay.
 // It reports whether one by that name was registered.

@@ -40,6 +40,7 @@ PierEntitySink piergo_entity_sink(void) { return piergoEntitySink; }
 PierPaletteSink piergo_palette_sink(void) { return piergoPaletteSink; }
 PierCellSink piergo_cell_sink(void) { return piergoCellSink; }
 PierKeyCb piergo_key_cb(void) { return piergoKey; }
+PierTaskCb piergo_release_generator_fn(void) { return piergoReleaseGenerator; }
 PierGenerateChunkFn piergo_generate_fn(void) {
   return (PierGenerateChunkFn)piergoGenerate;
 }

@@ -2105,50 +2105,6 @@ func (RawAPI) MdAddDimension(name string, specSnbt string) (int32, error) {
 	return int32(r), nil
 }
 
-// MdAddDimensionPack calls the md_add_dimension_pack slot.
-//
-// Add a custom dimension whose terrain is a terrain pack: a directory with a
-// config file and a binary built by tools/pier-pack. `config_path` names the
-// config relative to the server root, forward slashes, no ".." and not
-// absolute; the binary is named inside the config relative to it.
-func (RawAPI) MdAddDimensionPack(name string, configPath string, specSnbt string) (int32, error) {
-	if api == nil || !bool(C.piergo_has_md_add_dimension_pack(api)) {
-		return 0, notProvided("md_add_dimension_pack")
-	}
-	r := C.piergo_call_md_add_dimension_pack(api, str(name), str(configPath), str(specSnbt))
-	return int32(r), nil
-}
-
-// MdPackInspect calls the md_pack_inspect slot.
-//
-// What a pack asks for, without registering anything: the sink receives one
-// JSON document, the same shape `pier-pack inspect` prints:
-// {"ok":true,"kind":"template","pack":"...","sha256":"...","name":"...",
-// "biome":"...","height":{"min":-512,"max":320,"fixed":false},
-// "params":[{"name":"plot_size","kind":"free","default":64,"min":4,
-// "max":512,"step":1},
-// {"name":"wall_style","kind":"choice","default":0,"choices":[0,1]},
-// {"name":"plot_depth","kind":"derived"},
-// {"name":"size","kind":"fixed","value":256}],
-// "roles":[{"name":"floor","default":"minecraft:grass_block"}],
-// "zones":["interior","border","road"],
-// "constraints":["..."], "shapes":23, "picks":1,
-// "voxels":[{"size":[5,4,3],"palette":5}], "confine":true}
-// A mod builds its form from "params": free is a slider, choice a list, fixed a
-// read-only value, derived is not shown. On a refusal the sink receives
-// {"ok":false,"status":<code>,"problems":["..."]} and the code is returned.
-// Returns 0 or a PIER_PACK_* code. Server thread only.
-func (RawAPI) MdPackInspect(configPath string) ([]string, int32, error) {
-	if api == nil || !bool(C.piergo_has_md_pack_inspect(api)) {
-		return nil, 0, notProvided("md_pack_inspect")
-	}
-	col := &collector{}
-	h := cgo.NewHandle(col)
-	defer h.Delete()
-	r := C.piergo_call_md_pack_inspect(api, str(configPath), handle(uintptr(h)), C.piergo_str_sink())
-	return col.items, int32(r), nil
-}
-
 // MdRetireDimension calls the md_retire_dimension slot.
 //
 // Retire a custom dimension: drop it from dimension_config.json, from the host's
@@ -2923,4 +2879,23 @@ func (RawAPI) MapRemoveEntityTrackers(actor ActorID, singleMap bool, mapId int64
 	}
 	r := C.piergo_call_map_remove_entity_trackers(api, C.PierActorId(actor), C.bool(singleMap), C.int64_t(mapId))
 	return int64(r), nil
+}
+
+// SpawnSetNativeProfile calls the spawn_set_native_profile slot.
+//
+// Installs or replaces a data-only native natural-spawn candidate profile for one
+// dimension. The profile selects canonical entity identifiers already present in
+// Bedrock's biome spawn tables; their behavior-pack MobSpawnRules remain native and
+// continue to evaluate brightness, height, fluids, blocks, distance, difficulty,
+// world age and entity-specific conditions. Bedrock then performs placement, space,
+// collision, density, herd, cap and spawn-event processing. The optional rules object
+// adds cheap profile gates for brightness, height and surface/fluid kind. An empty
+// payload removes this mod-owned profile; {entries:[]} suppresses natural candidates
+// in the dimension. Server thread only. Released automatically on mod unload.
+func (RawAPI) SpawnSetNativeProfile(dim int32, profileSnbt string) (bool, error) {
+	if api == nil || !bool(C.piergo_has_spawn_set_native_profile(api)) {
+		return false, notProvided("spawn_set_native_profile")
+	}
+	r := C.piergo_call_spawn_set_native_profile(api, self, C.int32_t(dim), str(profileSnbt))
+	return bool(r), nil
 }

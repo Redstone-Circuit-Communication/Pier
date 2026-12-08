@@ -315,13 +315,21 @@ type ChunkRequest struct {
 	MinY, Height        int32
 	Materials           []uint16
 	Biomes              []uint16
+	// Extra is the secondary block layer; Biomes3D overrides column biomes (0xffff inherits).
+	Extra, Biomes3D []uint16
+	// NativeOverlay means unlisted original values are represented by 0xffff.
+	NativeOverlay bool
+	// PutBlockEntity stages SNBT at local X/Z and world Y. Use only inside fill.
+	// Original copies the original block SNBT (0), extra SNBT (1), biome name (2), or actor SNBT (3).
+	Original       func(kind int32, x uint8, y int32, z uint8) (string, bool)
+	PutBlockEntity func(x uint8, y int32, z uint8, snbt string) bool
 }
 
 // AddGeneratedDimension registers a dimension whose terrain fill writes, and returns its id.
 //
 // fill runs on the host's chunk worker threads, several at once: it must be safe to run
 // concurrently, give the same answer for the same chunk forever, and call nothing on this
-// package but the request itself. Returning false leaves the chunk to air. materials[0]
+// package but the request itself. Returning false discards the output. materials[0]
 // must be "minecraft:air". The function is kept for the dimension's whole life.
 func AddGeneratedDimension(name, spec string, materials, biomes []string, fill func(*ChunkRequest) bool) (int32, error) {
 	if len(materials) == 0 || materials[0] != "minecraft:air" {
@@ -332,9 +340,10 @@ func AddGeneratedDimension(name, spec string, materials, biomes []string, fill f
 	}
 	// Kept for the dimension's lifetime; the ABI has no generator-unregister slot.
 	h := registerCallback(fill)
-	id := int32(C.piergo_call_md_add_dimension_generated(api, str(name), str(spec),
-		str(strings.Join(materials, "\n")), str(strings.Join(biomes, "\n")), C.piergo_generate_fn(), handle(h)))
+	id := int32(C.piergo_call_md_add_dimension_generated(api, self, str(name), str(spec),
+		str(strings.Join(materials, "\n")), str(strings.Join(biomes, "\n")), C.piergo_generate_fn(), handle(h), C.piergo_release_generator_fn()))
 	if id < 0 {
+		forgetCallback(h)
 		return 0, refused("dimension " + name)
 	}
 	return id, nil

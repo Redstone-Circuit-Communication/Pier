@@ -14,8 +14,8 @@ import (
 	"unsafe"
 )
 
-//export pier_main
-func pier_main(a *C.PierApi, s C.PierModHandle, out *C.PierModVTable) C.bool {
+//export pier_main_v3
+func pier_main_v3(a *C.PierApi, s C.PierModHandle, out *C.PierModVTable) C.bool {
 	ok := enter(a, s, out)
 	if !ok {
 		retireCallbacks()
@@ -202,6 +202,9 @@ func piergoKey(user unsafe.Pointer, action C.PierKeyAction, impact C.PierFocusIm
 	}
 }
 
+//export piergoReleaseGenerator
+func piergoReleaseGenerator(user unsafe.Pointer) { forgetCallback(uintptr(user)) }
+
 //export piergoGenerate
 func piergoGenerate(user unsafe.Pointer, req *C.PierChunkRequest) C.int32_t {
 	// Runs on chunk worker threads, several at once. A panic leaves the chunk unfilled; the
@@ -221,6 +224,21 @@ func piergoGenerate(user unsafe.Pointer, req *C.PierChunkRequest) C.int32_t {
 	}
 	if req.out_biomes != nil {
 		r.Biomes = unsafe.Slice((*uint16)(unsafe.Pointer(req.out_biomes)), 256)
+	}
+	r.Extra = unsafe.Slice((*uint16)(unsafe.Pointer(req.out_extra)), 256*height)
+	r.Biomes3D = unsafe.Slice((*uint16)(unsafe.Pointer(req.out_biomes_3d)), 256*height)
+	r.NativeOverlay = bool(req.native_overlay)
+	r.Original = func(kind int32, x uint8, y int32, z uint8) (string, bool) {
+		col := &collector{}
+		h := cgo.NewHandle(col)
+		defer h.Delete()
+		if !bool(C.piergo_chunk_read(req, C.int32_t(kind), C.uint8_t(x), C.int32_t(y), C.uint8_t(z), handle(uintptr(h)))) || len(col.items) != 1 {
+			return "", false
+		}
+		return col.items[0], true
+	}
+	r.PutBlockEntity = func(x uint8, y int32, z uint8, snbt string) bool {
+		return bool(C.piergo_chunk_entity(req, C.uint8_t(x), C.int32_t(y), C.uint8_t(z), str(snbt)))
 	}
 	if !fill(r) {
 		return 0
