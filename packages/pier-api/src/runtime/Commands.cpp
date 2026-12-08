@@ -187,6 +187,32 @@ bool registerPierRuntimeEnum(bool client, std::string const &name,
   return true;
 }
 
+/** Reuses a soft enum only when Pier itself registered the exact same initial definition. */
+std::mutex gPierSoftEnumMutex;
+using SoftEnumValues = std::vector<std::string>;
+std::array<std::unordered_map<std::string, SoftEnumValues>, 2> gPierSoftEnums;
+
+bool registerPierSoftEnum(bool client, std::string const &name,
+                          SoftEnumValues values) {
+  std::lock_guard lock(gPierSoftEnumMutex);
+  auto &registrar = ll::command::CommandRegistrar::getInstance(client);
+  auto &registry = gPierSoftEnums[client];
+  if (auto it = registry.find(name); it != registry.end()) {
+    if (it->second != values)
+      return false;
+    if (registrar.hasSoftEnum(name))
+      return true;
+    registry.erase(it);
+  }
+
+  // Do not claim a soft enum registered by another mod. Pier can only safely reuse
+  // definitions whose original values it has retained itself.
+  if (registrar.hasSoftEnum(name) || !registrar.tryRegisterSoftEnum(name, values))
+    return false;
+  registry.emplace(name, std::move(values));
+  return true;
+}
+
 std::shared_ptr<CommandBinding> claimBinding(bool client, std::string const &cmdName,
                                              HostedMod *mod, PierCommandCb cb,
                                              void *user, int32_t permission,
@@ -834,8 +860,7 @@ template <bool Client> bool api_register_command_soft_enum(PierStr name, PierStr
   if (!values)
     return false;
   try {
-    return ll::command::CommandRegistrar::getInstance(Client)
-        .tryRegisterSoftEnum(toString(name), std::move(*values));
+    return registerPierSoftEnum(Client, toString(name), std::move(*values));
   } catch (...) {
     // The caller only sees false; the reason goes to the log.
     ll::error_utils::printCurrentException(hostLogger());
