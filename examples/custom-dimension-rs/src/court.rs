@@ -89,7 +89,9 @@ mod tests {
     fn court_crosses_a_chunk_seam_and_has_one_reward_actor() {
         let court = native_court();
         for (half, tile) in court.tiles.iter().enumerate() {
-            assert_eq!(tile.offset, (half as i32 * 16, 0, 2));
+            assert_eq!(tile.offset.0, half as i32 * 16);
+            assert_eq!(tile.offset.1, 0);
+            assert_eq!(tile.offset.2, 2);
             let layers = tile.template.get_list("structure.block_indices").unwrap();
             let blocks = layers[0].as_list().unwrap();
             assert_eq!(blocks.len(), (16 * HEIGHT * DEPTH) as usize);
