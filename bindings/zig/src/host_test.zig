@@ -7,7 +7,7 @@ const build_options = @import("build_options");
 const lev = @import("levilamina.zig");
 const c = lev.c;
 
-extern fn pier_main(table: ?*const c.PierApi, handle: c.PierModHandle, out: ?*c.PierModVTable) callconv(.c) bool;
+extern fn pier_main_v3(table: ?*const c.PierApi, handle: c.PierModHandle, out: ?*c.PierModVTable) callconv(.c) bool;
 
 var api: c.PierApi = undefined;
 var vtable: c.PierModVTable = undefined;
@@ -225,7 +225,7 @@ fn install() !void {
     api.player_get_network_status = &fakeNetwork;
     api.player_get_cooldown = &fakeCooldown;
     api.packet_hook_register = &fakePacketRegister;
-    if (!pier_main(&api, @ptrFromInt(0x1000), &vtable)) return error.HostRefusedTheTable;
+    if (!pier_main_v3(&api, @ptrFromInt(0x1000), &vtable)) return error.HostRefusedTheTable;
     installed = true;
 }
 

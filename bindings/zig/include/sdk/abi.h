@@ -64,26 +64,26 @@ extern "C" {
 
 /** See "Rules for changing this file" in the file header. Appending a slot does
  *  not touch this. */
-#define PIER_ABI_VERSION 2u
+#define PIER_ABI_VERSION 3u
 
 /** Oldest mod ABI the host accepts. Moves only on a non-append change, and then
  *  to the same number as PIER_ABI_VERSION. It is the switch for "a table older
  *  than this is no longer a prefix of mine". */
-#define PIER_ABI_MIN_SUPPORTED 2u
+#define PIER_ABI_MIN_SUPPORTED 3u
 
 /** The only entry symbol a mod must export. The host looks for this name alone
  *  and refuses to load with an explicit error if it is missing; there is no
  *  fallback and no historical alias. */
-#define PIER_MAIN_SYMBOL "pier_main"
+#define PIER_MAIN_SYMBOL "pier_main_v3"
 
-/** What to write in front of a pier_main definition so the name is actually exported.
+/** What to write in front of a pier_main_v3 definition so the name is actually exported.
  *
  *  Naming the symbol is not the same as exporting it. A Windows DLL exports nothing
- *  unless asked, so a plainly declared pier_main compiles, links, and then fails to
- *  load with "does not export pier_main". An ELF build exports it by default, which
+ *  unless asked, so a plainly declared pier_main_v3 compiles, links, and then fails to
+ *  load with "does not export pier_main_v3". An ELF build exports it by default, which
  *  makes this a mistake a test on one platform cannot catch for the other.
  *
- *      PIER_MAIN_EXPORT bool pier_main(const PierApi* api, PierModHandle self,
+ *      PIER_MAIN_EXPORT bool pier_main_v3(const PierApi* api, PierModHandle self,
  *                                      PierModVTable* out_vtable) { ... }
  *
  *  The macro carries the C linkage as well, so the definition needs no separate
@@ -126,6 +126,8 @@ typedef void* PierListenerHandle;
 
 /** Generic "run this" callback. */
 typedef void (*PierTaskCb)(void* user);
+/** Optional ownership release, called once after the last callback. */
+typedef void (*PierReleaseFn)(void* user);
 
 /** Generic string sink: receives a string within the current call frame. */
 typedef void (*PierStrSink)(void* ctx, PierStr s);
@@ -151,11 +153,29 @@ typedef struct PierChunkRequest
     int32_t height;
     uint16_t* out_materials;
     uint16_t* out_biomes;
+    /** Secondary block layer, same layout as out_materials; zero means air. */
+    uint16_t* out_extra;
+    /** Optional biome overrides (UINT16_MAX = use column). Same cell layout. */
+    uint16_t* out_biomes_3d;
+    /** Nonzero during native post-processing. Buffers start with native palette
+     * indices, or UINT16_MAX for unlisted values. Unmodified cells are preserved.
+     * Column biomes are unused in this mode; read/write the 3-D cells instead. */
+    bool native_overlay;
+    /** Stage block-entity SNBT for a local X/Z and absolute Y. The final block
+     * determines the actor type; coordinates are supplied by the host. Calls
+     * are synchronous and valid only inside this callback, on this thread. */
+    void* context;
+    bool (*put_block_entity)(void* context, uint8_t x, int32_t y, uint8_t z, PierStr snbt);
+    /** Reads original native overlay data, never staged writes. Kind 0: primary block
+     * state SNBT; 1: extra block state SNBT; 2: biome registry name; 3: block entity
+     * SNBT. False when absent, out of bounds, or not an overlay. Copy during sink. */
+    bool (*read_original)(void* context, int32_t kind, uint8_t x, int32_t y, uint8_t z,
+                          void* sink_ctx, PierStrSink sink);
 } PierChunkRequest;
 
 /**
  * Fills one chunk. Non-zero means filled; zero means the mod could not, and the host
- * writes air and says so once per dimension.
+ * discards all output without marking the chunk generated.
  *
  * THREADING, and this one is the opposite of the rest of this file: the host calls this
  * on its CHUNK WORKER THREADS, several at once, for different chunks of the same
@@ -1266,9 +1286,7 @@ enum PierDimRule
     PIER_DIMRULE_LIQUID_FLOW = 8, /* water/lava spreading */
     PIER_DIMRULE_FARMLAND_DECAY = 9, /* farmland trampled back to dirt */
     PIER_DIMRULE_RIDE = 10, /* mounting boats/minecarts/animals */
-    /*  Grid cell boundary confinement, registered by a template pack that carries a
-     *  CONF section (see md_add_dimension_pack). A plot world is one use of the cell
-     *  grid, a showcase or city world another.  */
+    /* Cell boundaries registered by md_set_dimension_cells. */
     /* Pistons moving blocks ACROSS a plot boundary. Distinct from
      * PIER_DIMRULE_PISTON_PUSH, which disables pistons for the whole
      * dimension: this one leaves them working inside a plot and only refuses
@@ -1282,27 +1300,6 @@ enum PierDimRule
      * never confined — see CellConfine.cpp for why. */
     PIER_DIMRULE_ENTITY_CROSS_CELL = 12,
     PIER_DIMRULE_ENTITY_CROSS_PLOT = 12, /* RETIRED since 26.20.3, use PIER_DIMRULE_ENTITY_CROSS_CELL */
-};
-
-/** Return codes of md_add_dimension_pack and md_pack_inspect. A dimension id is
- *  never negative, so a caller tells the two apart by sign. */
-enum PierPackStatus
-{
-    PIER_PACK_OK = 0,
-    PIER_PACK_BAD_PATH = -1, /* absolute, contains "..", or leaves the server root */
-    PIER_PACK_CONFIG_UNREADABLE = -2, /* the config file cannot be opened */
-    PIER_PACK_CONFIG_INVALID = -3, /* not JSON, or a required key missing or malformed */
-    PIER_PACK_BINARY_UNREADABLE = -4, /* the binary named by the config cannot be opened */
-    PIER_PACK_CORRUPT = -5, /* a section fails its hash or an index is out of range */
-    PIER_PACK_KIND_MISMATCH = -6, /* spec kind, config type and binary magic disagree */
-    PIER_PACK_HASH_MISMATCH = -7, /* the binary does not hash to the config's sha256 */
-    PIER_PACK_UNSUPPORTED = -8, /* a pack kind or format version this host does not serve */
-    PIER_PACK_PARAMS = -9, /* a parameter or role outside what the pack allows */
-    PIER_PACK_CONSTRAINT = -10, /* a constraint of the pack fails with these values */
-    PIER_PACK_HEIGHT = -11, /* the dimension height does not fit the pack */
-    PIER_PACK_STORED_MISMATCH = -12, /* the name exists with another binary or terrain kind */
-    PIER_PACK_SPEC = -13, /* the spec could not be read or has no pack terrain */
-    PIER_PACK_HOST = -14, /* another host refusal; the log has the reason */
 };
 
 enum PierSysInfoProp
@@ -2279,7 +2276,7 @@ typedef struct PierApi
      *  value is mutated at runtime and looks like a valid id).
      *
      *  This is rarely the right call. `md_add_dimension` and
-     *  `md_add_dimension_pack` are idempotent, so re-registering the same name
+     *  `md_add_dimension_generated` are idempotent, so re-registering the same name
      *  on a later boot returns the same persisted id, and a caller registers
      *  unconditionally at startup instead of probing first. */
     int32_t (*md_get_dimension_id)(PierStr name);
@@ -2436,8 +2433,8 @@ typedef struct PierApi
      *  forever on what is currently in the table, and `unlink` clears the
      *  neighbour before storing itself — a failure in between leaves the two
      *  views apart with no way back. Replacing pulls them into agreement on
-     *  every push. The grid comes from the template pack's CONF section at
-     *  md_add_dimension_pack; a push for a dimension without one is dropped with
+     *  every push. The plugin supplies the grid via
+     *  md_set_dimension_cells; a push for a dimension without one is dropped with
      *  a warning. Cell geometry, which the mod side must match: with
      *  period = cell + gap, a column at world (x, z) is inside a cell when
      *  mod(x,period) < cell && mod(z,period) < cell. */
@@ -2827,73 +2824,10 @@ typedef struct PierApi
      *  end skies have no day/night, which is how those dimensions lock time. It is
      *  independent of the server-side generator.
      *
-     *  A terrain of kind template or volume is refused here with -1: those go through
-     *  md_add_dimension_pack, which verifies the pack before the spec is stored. A
-     *  height not on a subchunk boundary or a generator name the host does not know
-     *  refuses the same way; nothing falls back to a "close enough" generator, because
-     *  the spec is persisted with the dimension and terrain generated from a wrong
-     *  spec cannot be regenerated.
+     *  Use md_add_dimension_generated for plugin-defined terrain.
      *
      *  Idempotent by name. Returns dim id (>=3) or -1. */
     int32_t (*md_add_dimension)(PierStr name, PierStr spec_snbt);
-
-    /** Add a custom dimension whose terrain is a terrain pack: a directory with a
-     *  config file and a binary built by tools/pier-pack. `config_path` names the
-     *  config relative to the server root, forward slashes, no ".." and not
-     *  absolute; the binary is named inside the config relative to it.
-     *
-     *  The host reads four keys of the config and nothing else:
-     *    {"pier_terrain":1, "type":"template"|"volume",
-     *     "binary":"terrain.ptpl", "sha256":"<64 hex digits>"}
-     *  Anything else in the file belongs to the mod (a title, a description, a
-     *  preview) and the host never looks at it.
-     *
-     *  `spec_snbt` has the shape of md_add_dimension with a pack terrain:
-     *    terrain:{kind:"template"|"volume",
-     *             params:{plot_size:64, road_width:7},   template parameters, ints
-     *             roles:{floor:"minecraft:stone"}}        template role overrides
-     *  A parameter the pack marks fixed cannot be given another value; one it marks
-     *  derived cannot be given at all; a free one must lie in its range and on its
-     *  step; a choice one must be one of its choices. A role not in the pack, or a
-     *  block that is not registered, refuses. The pack's own constraints are checked
-     *  with the bound values and a failing one refuses with its message in the log.
-     *
-     *  Three sources are compared before anything is stored: spec terrain.kind, the
-     *  config's type, and the binary's magic, and the binary must hash to the config's
-     *  sha256. The stored spec then holds the path, that hash, every bound parameter
-     *  and the role overrides, so the terrain is regenerable from the save alone.
-     *
-     *  On a later boot the stored spec wins: the same name returns the same id, the
-     *  parameters given now are ignored with a warning if they differ, and a config
-     *  whose sha256 is no longer the stored one refuses with
-     *  PIER_PACK_STORED_MISMATCH, since terrain from a different binary cannot
-     *  continue a world. Editing a pack means a new world or a new name.
-     *
-     *  A template pack with a CONF section registers the cell grid for the
-     *  confinement rules from the same mount that produced the terrain, so the two
-     *  can never disagree; md_set_plot_merges then applies.
-     *
-     *  Returns dim id (>=3), or one of the PIER_PACK_* codes below, all negative. */
-    int32_t (*md_add_dimension_pack)(PierStr name, PierStr config_path, PierStr spec_snbt);
-
-    /** What a pack asks for, without registering anything: the sink receives one
-     *  JSON document, the same shape `pier-pack inspect` prints:
-     *    {"ok":true,"kind":"template","pack":"...","sha256":"...","name":"...",
-     *     "biome":"...","height":{"min":-512,"max":320,"fixed":false},
-     *     "params":[{"name":"plot_size","kind":"free","default":64,"min":4,
-     *                "max":512,"step":1},
-     *               {"name":"wall_style","kind":"choice","default":0,"choices":[0,1]},
-     *               {"name":"plot_depth","kind":"derived"},
-     *               {"name":"size","kind":"fixed","value":256}],
-     *     "roles":[{"name":"floor","default":"minecraft:grass_block"}],
-     *     "zones":["interior","border","road"],
-     *     "constraints":["..."], "shapes":23, "picks":1,
-     *     "voxels":[{"size":[5,4,3],"palette":5}], "confine":true}
-     *  A mod builds its form from "params": free is a slider, choice a list, fixed a
-     *  read-only value, derived is not shown. On a refusal the sink receives
-     *  {"ok":false,"status":<code>,"problems":["..."]} and the code is returned.
-     *  Returns 0 or a PIER_PACK_* code. Server thread only. */
-    int32_t (*md_pack_inspect)(PierStr config_path, void* ctx, PierStrSink sink);
 
     /** Retire a custom dimension: drop it from dimension_config.json, from the host's
      *  own tables and from the dimension factory, so nothing registers it on the next
@@ -2946,8 +2880,23 @@ typedef struct PierApi
      *       sky:{client:"overworld"|"nether"|"end", skylight:<bool>, weather:<bool>,
      *            time:<0..23999, optional>}}
      *
-     *  A terrain section here is refused: this host does not read one, and accepting a
-     *  field it ignores is how a spec comes to describe a world nobody generates.
+     *  For native structure blueprints use terrain:{kind:"supplied",structures:[{id,
+     *  spacing,y,tiles:[{x,y,z,template}]}]}. spacing is 1..1024 chunks; start chunks
+     *  are integer multiples on both axes. Tile offsets are blocks relative to the
+     *  start chunk's NW corner and base Y. Each Bedrock template compound fits one
+     *  chunk horizontally and the dimension height; its chunk offset is within 32
+     *  chunks on each axis. Blocks and block entities are supported, not actors.
+     *  An optional long terrain.chest_loot_seed seeds each template Chest that has a
+     *  LootTable string but no LootTableSeed. The table must resolve to native pools
+     *  at registration and Items must be absent or empty. At placement the host mixes
+     *  the supplied base seed, dimension name, table path and absolute block position.
+     *  An explicit int LootTableSeed keeps its native behavior. Saved chests are not reseeded.
+     *  Templates are compiled at registration, not stored in the dimension config.
+     *  A live generator cannot change its structures until the next server start.
+     *
+     *  Alternatively give terrain:{kind:"native",generator:"nether",post_process:1b,
+     *  structures:0b} for a callback after native decoration (overworld, nether, end).
+     *  structures defaults to true. Unlisted blocks are preserved on an overlay.
      *
      *  `material_palette` and `biome_palette` are newline-separated names. Material
      *  index 0 must be air and is what an untouched column holds. Every name is resolved
@@ -2959,13 +2908,16 @@ typedef struct PierApi
      *
      *  The dimension, its id and its spec are persisted exactly as md_add_dimension
      *  persists them, so it comes back on the next boot -- but the terrain does not
-     *  until the same mod registers it again. A dimension whose mod is gone loads as a
-     *  void, keeps its chunks and says so once.
+     *  until a provider registers again. Generation never requests neighbouring chunks.
+     *  A material may be a namespaced block or single-line block-state SNBT.
+     *  On success the host calls optional release(user) once, on replacement,
+     *  retirement or teardown before unloading the DLL, after all fills finish.
+     *  On failure the caller retains user. Release must not throw or call host slots.
      *
      *  Idempotent by name. Returns dim id (>=3) or -1. */
-    int32_t (*md_add_dimension_generated)(PierStr name, PierStr spec_snbt,
+    int32_t (*md_add_dimension_generated)(PierModHandle mod, PierStr name, PierStr spec_snbt,
                                           PierStr material_palette, PierStr biome_palette,
-                                          PierGenerateChunkFn fn, void* user);
+                                          PierGenerateChunkFn fn, void* user, PierReleaseFn release);
 
     /** Give a generated dimension the cell geometry its confinement rules use.
      *
@@ -3384,10 +3336,20 @@ typedef struct PierApi
      * set, searches only map_id. Returns the count removed or -1 when the level is
      * unavailable. */
     int64_t (*map_remove_entity_trackers)(PierActorId actor, bool single_map, int64_t map_id);
+    /** Installs or replaces a data-only native natural-spawn candidate profile for one
+     * dimension. The profile selects canonical entity identifiers already present in
+     * Bedrock's biome spawn tables; their behavior-pack MobSpawnRules remain native and
+     * continue to evaluate brightness, height, fluids, blocks, distance, difficulty,
+     * world age and entity-specific conditions. Bedrock then performs placement, space,
+     * collision, density, herd, cap and spawn-event processing. The optional rules object
+     * adds cheap profile gates for brightness, height and surface/fluid kind. An empty
+     * payload removes this mod-owned profile; {entries:[]} suppresses natural candidates
+     * in the dimension. Server thread only. Released automatically on mod unload. */
+    bool (*spawn_set_native_profile)(PierModHandle mod, int32_t dim, PierStr profile_snbt);
 } PierApi;
 
 /**
- * Filled in by the mod inside pier_main. instance is the mod's own opaque
+ * Filled in by the mod inside pier_main_v3. instance is the mod's own opaque
  * pointer; the three callbacks may be NULL, which counts as always succeeding.
  * This struct follows the same append rules as PierApi: with struct_size, new
  * lifecycle callbacks can be added at the tail without a version bump, and the
@@ -3416,7 +3378,7 @@ typedef struct PierModVTable
 /**
  * The single symbol every mod must export:
  *
- *   bool pier_main(const PierApi* api, PierModHandle self,
+ *   bool pier_main_v3(const PierApi* api, PierModHandle self,
  *                     PierModVTable* out_vtable);
  *
  * Called once on the server thread while the mod is being loaded.

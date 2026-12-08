@@ -14,7 +14,7 @@ const build_options = @import("build_options");
 /// The ABI as translate-c read it from abi.h: every type, slot and constant.
 pub const c = @import("abi");
 
-/// The table and this mod's handle, set once by pier_main and only read after.
+/// The table and this mod's handle, set once by pier_main_v3 and only read after.
 var host_api: ?*const c.PierApi = null;
 var mod_handle: c.PierModHandle = null;
 var mod_name: []const u8 = "";
@@ -87,7 +87,7 @@ pub const Context = struct {
     }
 };
 
-/// Exports pier_main for mod type M, named `name` in the log. Call it from the root file:
+/// Exports pier_main_v3 for mod type M, named `name` in the log. Call it from the root file:
 ///
 ///     comptime { levilamina.exportMod(MyMod, "my-mod"); }
 ///
@@ -153,7 +153,7 @@ pub fn exportMod(comptime M: type, comptime name: []const u8) void {
             return stage("unload");
         }
     };
-    @export(&Entry.main, .{ .name = "pier_main" });
+    @export(&Entry.main, .{ .name = "pier_main_v3" });
 }
 
 /// Gathers what a PierStrSink receives during one call, each piece copied with allocator.

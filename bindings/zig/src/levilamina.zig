@@ -130,7 +130,7 @@ fn instantiateGenerics() void {
     if (packet.onConnection(TypeCheck.onConnection)) |_| {} else |_| {}
     if (money.onBefore(TypeCheck.onMoneyBefore)) |_| {} else |_| {}
     if (money.onAfter(TypeCheck.onMoneyAfter)) |_| {} else |_| {}
-    if (dimensions.addDimensionGenerated(std.testing.allocator, "type-check", "{}", &.{"minecraft:air"}, &.{"minecraft:plains"}, null, TypeCheck.generate)) |_| {} else |_| {}
+    if (dimensions.addDimensionGenerated(std.testing.allocator, "type-check", "{}", &.{"minecraft:air"}, &.{"minecraft:plains"}, null, TypeCheck.generate, null)) |_| {} else |_| {}
     var typed = command.Builder.init(std.testing.allocator, "type-check", "", .any);
     if (typed.register(TypeCheck.onTypedCommand)) |_| {} else |_| {}
     if (client.registerKey("type-check", &.{1}, false, null, TypeCheck.onKey)) |_| {} else |_| {}

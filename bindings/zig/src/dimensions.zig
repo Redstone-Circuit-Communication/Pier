@@ -1,6 +1,4 @@
-//! dimensions.zig: custom dimensions: registering one from a spec, a terrain pack or a
-//! generator the mod supplies, the rules that apply to one dimension only, and the cell
-//! geometry of a plot world.
+//! Custom dimensions with native or mod-supplied generation, per-dimension rules and plot cells.
 
 const std = @import("std");
 const core = @import("core.zig");
@@ -168,79 +166,6 @@ pub fn addDimension(name: []const u8, spec_snbt: []const u8) core.Error!i32 {
     return id;
 }
 
-/// Why the host refused a terrain pack; the values are `PIER_PACK_*`.
-pub const PackStatus = enum {
-    bad_path,
-    config_unreadable,
-    config_invalid,
-    binary_unreadable,
-    corrupt,
-    kind_mismatch,
-    hash_mismatch,
-    unsupported,
-    params,
-    constraint,
-    height,
-    stored_mismatch,
-    spec,
-    host,
-    other,
-
-    pub fn fromCode(code: i32) PackStatus {
-        return switch (code) {
-            c.PIER_PACK_BAD_PATH => .bad_path,
-            c.PIER_PACK_CONFIG_UNREADABLE => .config_unreadable,
-            c.PIER_PACK_CONFIG_INVALID => .config_invalid,
-            c.PIER_PACK_BINARY_UNREADABLE => .binary_unreadable,
-            c.PIER_PACK_CORRUPT => .corrupt,
-            c.PIER_PACK_KIND_MISMATCH => .kind_mismatch,
-            c.PIER_PACK_HASH_MISMATCH => .hash_mismatch,
-            c.PIER_PACK_UNSUPPORTED => .unsupported,
-            c.PIER_PACK_PARAMS => .params,
-            c.PIER_PACK_CONSTRAINT => .constraint,
-            c.PIER_PACK_HEIGHT => .height,
-            c.PIER_PACK_STORED_MISMATCH => .stored_mismatch,
-            c.PIER_PACK_SPEC => .spec,
-            c.PIER_PACK_HOST => .host,
-            else => .other,
-        };
-    }
-};
-
-/// The outcome of registering a terrain pack: its dimension id, or why it was refused.
-pub const PackResult = union(enum) {
-    id: i32,
-    refused: PackStatus,
-};
-
-/// Adds a custom dimension whose terrain is a terrain pack: a directory with a config file and
-/// a binary built by tools/pier-pack. `config_path` is relative to the server root, with
-/// forward slashes, no `..` and not absolute.
-pub fn addDimensionPack(name: []const u8, config_path: []const u8, spec_snbt: []const u8) core.Error!PackResult {
-    const f = core.slot("md_add_dimension_pack") orelse return error.NotProvided;
-    const r = f(core.str(name), core.str(config_path), core.str(spec_snbt));
-    if (r < 0) return .{ .refused = PackStatus.fromCode(r) };
-    return .{ .id = r };
-}
-
-/// What a pack asks for, as the JSON document `md_pack_inspect` describes, without registering
-/// anything. The text is owned by the caller. A refusal gives its status and, when the host
-/// wrote one, its reasons in `problems`, owned by the caller as well.
-pub const Inspection = union(enum) {
-    json: []u8,
-    refused: struct { status: PackStatus, problems: []u8 },
-};
-
-pub fn packInspect(allocator: Allocator, config_path: []const u8) core.Error!Inspection {
-    const f = core.slot("md_pack_inspect") orelse return error.NotProvided;
-    var col = core.Collector.init(allocator);
-    defer col.deinit();
-    const r = f(core.str(config_path), &col, &core.Collector.sink);
-    const text = try col.takeOrEmpty();
-    if (r == 0) return .{ .json = text };
-    return .{ .refused = .{ .status = PackStatus.fromCode(r), .problems = text } };
-}
-
 /// Retires a custom dimension: it is dropped from the host's tables and from
 /// dimension_config.json, so nothing registers it on the next boot. The chunks it wrote stay.
 /// Returns whether one by that name was registered.
@@ -261,18 +186,34 @@ pub const ChunkRequest = struct {
     height: i32,
     materials: []u16,
     biomes: []u16,
+    /// Secondary block layer in X/Z/Y order.
+    extra: []u16,
+    /// Per-cell biome; 0xffff inherits the column.
+    biomes_3d: []u16,
+    native_overlay: bool,
+    request: *const c.PierChunkRequest,
+    /// Copies original block or extra SNBT (0/1), biome name (2), or block entity SNBT (3).
+    pub fn original(self: ChunkRequest, allocator: Allocator, kind: i32, x: u8, y: i32, z: u8) core.Error![]u8 {
+        const read = self.request.read_original orelse return error.NotProvided;
+        return core.sinkOne(allocator, read, .{ self.request.context, kind, x, y, z });
+    }
+    /// Stage block entity SNBT inside the current callback. Y is absolute.
+    pub fn putBlockEntity(self: ChunkRequest, x: u8, y: i32, z: u8, snbt: []const u8) bool {
+        const put = self.request.put_block_entity orelse return false;
+        return put(self.request.context, x, y, z, core.str(snbt));
+    }
 };
 
 /// A generator for `addDimensionGenerated`. Returning false means the chunk could not be
-/// filled; the host writes air and logs it. It runs on chunk threads, so it must not touch
+/// filled; the host discards the output. It runs on chunk threads, so it must not touch
 /// state another thread writes.
 pub const GenerateFn = fn (user: ?*anyopaque, request: ChunkRequest) bool;
 
-/// Registers a dimension whose terrain the mod fills itself, and returns its id. `spec_snbt`
-/// carries only seed, height and sky. Entry 0 of `materials` must be "minecraft:air", which
-/// the host reads as nothing written. `user` must stay valid for as long as the dimension
-/// lives, which is the host's lifetime and not the mod's.
-pub fn addDimensionGenerated(allocator: Allocator, name: []const u8, spec_snbt: []const u8, materials: []const []const u8, biomes: []const []const u8, user: ?*anyopaque, comptime generate: GenerateFn) core.Error!i32 {
+/// Registers a chunk generator and returns its dimension id. Omit `terrain` for blank chunks,
+/// or select native terrain with `post_process:1b` to edit chunks after vanilla decoration.
+/// Material index zero must be `minecraft:air`. On success, the host calls `release`, if
+/// provided, after the last callback; on failure, the caller retains `user`.
+pub fn addDimensionGenerated(allocator: Allocator, name: []const u8, spec_snbt: []const u8, materials: []const []const u8, biomes: []const []const u8, user: ?*anyopaque, comptime generate: GenerateFn, release: ?*const fn (?*anyopaque) callconv(.c) void) core.Error!i32 {
     const f = core.slot("md_add_dimension_generated") orelse return error.NotProvided;
     if (materials.len == 0 or !std.mem.eql(u8, materials[0], "minecraft:air")) return error.Refused;
     const joined_materials = try std.mem.join(allocator, "\n", materials);
@@ -292,11 +233,15 @@ pub fn addDimensionGenerated(allocator: Allocator, name: []const u8, spec_snbt: 
                 .height = req.height,
                 .materials = req.out_materials[0..n],
                 .biomes = req.out_biomes[0..256],
+                .extra = req.out_extra[0..n],
+                .native_overlay = req.native_overlay,
+                .request = request,
+                .biomes_3d = req.out_biomes_3d[0..n],
             };
             return if (generate(user_ptr, chunk)) 1 else 0;
         }
     };
-    const id = f(core.str(name), core.str(spec_snbt), core.str(joined_materials), core.str(joined_biomes), &Trampoline.call, user);
+    const id = f(core.handle(), core.str(name), core.str(spec_snbt), core.str(joined_materials), core.str(joined_biomes), &Trampoline.call, user, release);
     if (id < 0) return error.Refused;
     return id;
 }
