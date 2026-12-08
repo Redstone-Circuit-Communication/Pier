@@ -10,6 +10,6 @@ namespace pier {
  *  The table is frozen afterwards. */
 [[nodiscard]] PierApi &mutableApi() noexcept;
 
-/** The frozen table, passed to every pier_main. */
+/** The frozen table, passed to every pier_main_v3. */
 [[nodiscard]] PierApi const *bridgeApi() noexcept;
 } // namespace pier

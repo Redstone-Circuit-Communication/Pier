@@ -56,7 +56,7 @@ public:
     //   4. Register the manager. Only from here can LeviLamina dispatch a pier
     //      mod, and such a mod must receive a fully built table.
     reportStartup(logger);
-    // Before any mod is loaded, so a pier_main that never returns is caught
+    // Before any mod is loaded, so a pier_main_v3 that never returns is caught
     // too.
     watchdog::start(watchdogSettings());
     spi::buildApi(mutableApi(), logger);

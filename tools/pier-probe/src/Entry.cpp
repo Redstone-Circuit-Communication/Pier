@@ -1,5 +1,5 @@
 /**
- * Entry.cpp — pier_main and the three lifecycle callbacks.
+ * Entry.cpp — pier_main_v3 and the three lifecycle callbacks.
  *
  * What this mod is for: pointing it at a host and reading what comes back. It
  * reports, per slot, whether the host has it and what it answered. Nothing here
@@ -58,7 +58,7 @@ bool onUnload(void *) { return true; }
 // PIER_MAIN_EXPORT and not a bare extern "C": on Windows the name has to be
 // exported as well as declared, and a DLL that only declares it loads far
 // enough to be refused.
-PIER_MAIN_EXPORT bool pier_main(PierApi const *api, PierModHandle self,
+PIER_MAIN_EXPORT bool pier_main_v3(PierApi const *api, PierModHandle self,
                                 PierModVTable *out) {
   if (api == nullptr || out == nullptr)
     return false;

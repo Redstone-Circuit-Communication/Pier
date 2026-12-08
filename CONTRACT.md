@@ -150,7 +150,7 @@ the length the mod declared, so the vtable can also gain lifecycle callbacks wit
 version bump. Target matching compares bit 0 of `mod_flags` against `host_flags`, refusing
 explicitly and saying why, rather than hiding a marker in the high bits of a version number.
 
-**2.4 There is one entry symbol, `pier_main`.** Its absence refuses the load explicitly with
+**2.4 There is one entry symbol, `pier_main_v3`.** Its absence refuses the load explicitly with
 no fallback of any kind.
 
 **2.5 A binding removes nothing while the ABI version stays the same.** This holds for every
@@ -375,7 +375,7 @@ the error is, it is whether something else already guards it.**
    takes it directly.
 2. Declare the `PierApi` mirror, declaring every field unconditionally, with no target branch
    anywhere.
-3. Export `pier_main(const PierApi*, PierModHandle, PierModVTable*) -> bool` and fill the
+3. Export `pier_main_v3(const PierApi*, PierModHandle, PierModVTable*) -> bool` and fill the
    vtable with `struct_size`, `abi_version`, `mod_flags` and the three lifecycle callbacks.
 4. Before calling a non-core slot, check that `struct_size` covers it and that the slot is
    not NULL.

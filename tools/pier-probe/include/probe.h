@@ -45,7 +45,7 @@ std::vector<Row> &rows();
 void record(std::string group, std::string slot, Verdict v,
             std::string note = {});
 
-/** The host table and the mod handle, set once by pier_main. */
+/** The host table and the mod handle, set once by pier_main_v3. */
 PierApi const *api();
 PierModHandle self();
 void bind(PierApi const *a, PierModHandle h);

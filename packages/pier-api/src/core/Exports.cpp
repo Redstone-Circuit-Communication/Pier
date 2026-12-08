@@ -1,6 +1,6 @@
 /** core/Exports.cpp: the symbols a mod outside Pier calls in through.
  *
- * Pier exports `pier_main` and nothing else, and it points the wrong way: the
+ * Pier exports `pier_main_v3` and nothing else, and it points the wrong way: the
  * host calls a mod through it. The service registry is reached by a
  * PierModHandle the loader issues, so a native LeviLamina mod cannot ask a Pier
  * mod anything. Beside the registry rather than in a package of its own: a

@@ -11,6 +11,8 @@ option("target_type")
 option_end()
 
 local is_client = (get_config("target_type") or "server") == "client"
+-- The native structure blueprint APIs are exported in the 26.60.12 server SDK.
+local ll_version = is_client and "26.60.7" or "26.60.12"
 
 -- The compile environment every package shares.
 --
@@ -65,11 +67,11 @@ package("bsci-headers")
 package_end()
 
 if is_client then
-    add_requires("levilamina 26.60.7", {configs = {target_type = "client"}})
+    add_requires("levilamina " .. ll_version, {configs = {target_type = "client"}})
     add_requires("legacymoney 0.23.0", {configs = {target_type = "client"}})
     add_requires("bedrockdata v26.60.5-client.14")
 else
-    add_requires("levilamina 26.60.7", {configs = {target_type = "server"}})
+    add_requires("levilamina " .. ll_version, {configs = {target_type = "server"}})
     add_requires("legacymoney 0.23.0", {configs = {target_type = "server"}})
     add_requires("bedrockdata v26.60.6-server.19")
     add_requires("snappy")
@@ -112,7 +114,7 @@ end
 target("Pier")
     pier_common()
     add_rules("@levibuildscript/linkrule")
-    add_rules("@levibuildscript/modpacker", {modPlatform = is_client and "client" or "server"})
+    add_rules("@levibuildscript/modpacker", {modPlatform = is_client and "client" or "server", llVersion = ll_version})
     set_kind("shared")
     add_deps("pier-abi", "pier-support", "pier-host", "pier-api", "pier-lane", "pier-adopt", "pier-hooks")
     if not is_client then

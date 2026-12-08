@@ -1,7 +1,7 @@
 /** Runtime load, unload and reload of Pier mods and the /pier command.
  * LeviLamina's manager operations are private, so ModHost wraps its protected
  * interface. These mods live outside the dependency graph; checks read their
- * manifests. Reload reruns pier_main and config but does not swap DLLs. A
+ * manifests. Reload reruns pier_main_v3 and config but does not swap DLLs. A
  * rebuilt DLL must be unloaded before loading again. Only reload_safe mods may
  * reload; dependent mods require --cascade to unload.
  */

@@ -1,4 +1,4 @@
-/** ModHost.cpp: loading a pier mod through the pier_main handshake, and
+/** ModHost.cpp: loading a pier mod through the pier_main_v3 handshake, and
  * unloading it. */
 #include "pier/host/mod_host.h"
 
@@ -37,7 +37,7 @@ ModHost *gInstance = nullptr;
 constexpr std::size_t kVTableMin =
     offsetof(PierModVTable, on_unload) + sizeof(void *);
 
-/** What pier_main writes into. Any vtable a future SDK fills fits inside it,
+/** What pier_main_v3 writes into. Any vtable a future SDK fills fits inside it,
  * and a write past sizeof(PierModVTable) lands here instead of in HostedMod. */
 constexpr std::size_t kVTableScratch = 512;
 static_assert(sizeof(PierModVTable) <= kVTableScratch);
@@ -104,7 +104,7 @@ ll::Expected<> ModHost::load(Manifest manifest) {
   // change).
   auto main = mod->lib.getAddress<PierMainFn>(PIER_MAIN_SYMBOL);
   if (!main) {
-    // pier_main has not been called, so the mod ran no code and there is
+    // pier_main_v3 has not been called, so the mod ran no code and there is
     // nothing registered to tear down.
     {
       watchdog::Scope watch{mod.get(), "FreeLibrary"};
@@ -118,14 +118,14 @@ ll::Expected<> ModHost::load(Manifest manifest) {
   }
 
   // A mod writes its vtable with the sizeof it compiled. A mod built after the
-  // vtable grows writes past a host-sized struct, so pier_main fills an
+  // vtable grows writes past a host-sized struct, so pier_main_v3 fills an
   // oversized zeroed scratch area and only the prefix this host knows is copied
   // out of it.
   alignas(PierModVTable) unsigned char scratch[kVTableScratch]{};
   auto *out = reinterpret_cast<PierModVTable *>(scratch);
 
   /*  Single exit for every rejection path
-   * Once pier_main has been called the mod may already have subscribed to
+   * Once pier_main_v3 has been called the mod may already have subscribed to
    * events, registered bus, service and packet hooks, and scheduled tasks.
    * Every rejection path from here on must tear all of that down before
    * FreeLibrary, otherwise EventBus and the registries keep callbacks pointing
@@ -194,7 +194,7 @@ ll::Expected<> ModHost::load(Manifest manifest) {
         "'" + mod->getName() + "' declares a vtable of " +
         std::to_string(vt.struct_size) + " bytes, larger than the " +
         std::to_string(kVTableScratch) +
-        " this host lends to pier_main; its SDK sets struct_size wrongly");
+        " this host lends to pier_main_v3; its SDK sets struct_size wrongly");
   }
 
   // Compatibility is a range and not an equality (contract §2.2). Append-only
@@ -359,7 +359,7 @@ ll::Expected<> ModHost::controlLoad(Manifest manifest) {
     return e;
   }
   // The LeviLamina flow is load then enable, and ModManager::load only brings
-  // the dylib up and runs pier_main. Without this step the mod stays loaded but
+  // the dylib up and runs pier_main_v3. Without this step the mod stays loaded but
   // disabled, with its commands muted and on_enable never delivered.
   if (auto e = enable(name); !e) {
     // Roll back instead of leaving a half-live mod behind. One that is

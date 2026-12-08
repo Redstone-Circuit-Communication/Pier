@@ -241,8 +241,6 @@ std::vector<Entry> table(PierApi const *a) {
       ENT("world", edit_set_blocks),
       ENT("container", container_get_items),
       ENT("dimensions", md_add_dimension),
-      ENT("dimensions", md_add_dimension_pack),
-      ENT("dimensions", md_pack_inspect),
       ENT("dimensions", md_retire_dimension),
       ENT("service", service_caller),
       ENT("dimensions", md_add_dimension_generated),
@@ -321,6 +319,7 @@ std::vector<Entry> table(PierApi const *a) {
       ENT("server", worker_backlog_override),
       ENT("server", map_entity_trackers),
       ENT("server", map_remove_entity_trackers),
+      ENT("world", spawn_set_native_profile),
   };
 }
 #undef ENT

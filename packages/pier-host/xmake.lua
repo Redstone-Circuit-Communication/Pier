@@ -1,5 +1,5 @@
 -- pier-host: mod lifecycle, the SPI registration point, and owner of the PierApi
--- table. All it knows about is a cdylib, the pier_main it exports, the PierModVTable
+-- table. All it knows about is a cdylib, the pier_main_v3 it exports, the PierModVTable
 -- it fills back in, and whatever capability packages register through spi.h. It knows
 -- no concrete capability.
 target("pier-host")
