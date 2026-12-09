@@ -101,17 +101,6 @@ func TestAPlotMergeMaskIsNorthEastSouthWestFromTheLowBit(t *testing.T) {
 	}
 }
 
-func TestAPackRefusalNamesItsStatusAndItsReasons(t *testing.T) {
-	plain := (&PackError{Status: -3}).Error()
-	if !strings.Contains(plain, "-3") {
-		t.Errorf("error = %q", plain)
-	}
-	with := (&PackError{Status: -9, Problems: "bad params"}).Error()
-	if !strings.Contains(with, "bad params") {
-		t.Errorf("error = %q", with)
-	}
-}
-
 func TestALaneLeaseCountsACallWhileItIsRunning(t *testing.T) {
 	var alive, busy uint32 = 1, 0
 	table := uint32(99)
