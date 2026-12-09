@@ -88,5 +88,5 @@ that a failure can be explained from either log:
 `bindings/<language>/`, and not in the unconditional include list of the main repository.
 What Pier maintains is the contract.
 
-Section 10 of [`CONTRACT.md`](https://github.com/Maskviva/pier/blob/main/CONTRACT.md) is
+Section 10 of [`CONTRACT.md`](https://github.com/Redstone-Circuit-Communication/pier/blob/main/CONTRACT.md) is
 the authoritative version of this page.

@@ -179,11 +179,11 @@ class Site:
                       "",
                       "`levilamina::sys` mirrors `abi.h` cell for cell (the `pier-sys-rs` package); its slots, constants and structs are on the [C++ pages](../cpp/index.md)."]),
             "go": (["# Go 接口", "",
-                    "模块 `github.com/Maskviva/pier/bindings/go`，包 `levilamina`。页面按主题分，文件名和 C++ 页一一对应：方法在它接收者类型所在的页，函数在它调用的第一个槽位所属的主题页。",
+                    "模块 `github.com/Redstone-Circuit-Communication/pier/bindings/go`，包 `levilamina`。页面按主题分，文件名和 C++ 页一一对应：方法在它接收者类型所在的页，函数在它调用的第一个槽位所属的主题页。",
                     "",
                     "`levilamina.Raw` 给每个不带回调的槽位各提供一个带类型的方法，全部列在 [Raw](raw.md) 页。带回调的槽位由 `Subscribe`、`RegisterCommand`、`BusSubscribe` 这类手写函数提供。"],
                    ["# Go API", "",
-                    "Module `github.com/Maskviva/pier/bindings/go`, package `levilamina`. The pages are by subject and share their file names with the C++ pages: a method is on the page of its receiver type, and a function on the subject page of the first slot it calls.",
+                    "Module `github.com/Redstone-Circuit-Communication/pier/bindings/go`, package `levilamina`. The pages are by subject and share their file names with the C++ pages: a method is on the page of its receiver type, and a function on the subject page of the first slot it calls.",
                     "",
                     "`levilamina.Raw` has one typed method for every slot without a callback, all listed on the [Raw](raw.md) page. The slots with a callback are reached through hand-written functions such as `Subscribe`, `RegisterCommand` and `BusSubscribe`."]),
             "zig": (["# Zig 接口", "",
@@ -238,13 +238,13 @@ class Site:
             out = ["# 接口参考", "",
                    "Pier 的接口按四个绑定分别列出。",
                    "", "| 绑定 | 引用方式 | 函数和方法 | 类型 | 常量 |", "|---|---|---|---|---|"]
-            how = {"rust": "`use levilamina::...`", "go": "`import \"github.com/Maskviva/pier/bindings/go/levilamina\"`",
+            how = {"rust": "`use levilamina::...`", "go": "`import \"github.com/Redstone-Circuit-Communication/pier/bindings/go/levilamina\"`",
                    "zig": "`@import(\"levilamina\")`", "cpp": "`#include \"sdk/abi.h\"`"}
         else:
             out = ["# API reference", "",
                    "Pier's API is listed binding by binding.",
                    "", "| Binding | Brought in with | Functions and methods | Types | Constants |", "|---|---|---|---|---|"]
-            how = {"rust": "`use levilamina::...`", "go": "`import \"github.com/Maskviva/pier/bindings/go/levilamina\"`",
+            how = {"rust": "`use levilamina::...`", "go": "`import \"github.com/Redstone-Circuit-Communication/pier/bindings/go/levilamina\"`",
                    "zig": "`@import(\"levilamina\")`", "cpp": "`#include \"sdk/abi.h\"`"}
         for b in BINDING_ORDER:
             f, t, c = self.counts(b)

@@ -172,7 +172,7 @@ levilamina::register_mod!(MyMod);
 
 - [Your first mod](docs/rust/first-mod.md) walks through building
   and installing one.
-- [pier-mod-template](https://github.com/Maskviva/pier-mod-template) is a Rust mod that runs
+- [pier-mod-template](https://github.com/Redstone-Circuit-Communication/pier-mod-template) is a Rust mod that runs
   as it is: it logs, subscribes to chat, registers a command and schedules a task. Start
   from it with GitHub's *Use this template*, or with `cargo generate`.
 
@@ -197,7 +197,7 @@ details, and section 10 of [`CONTRACT.md`](CONTRACT.md) is the authoritative ver
 With [lip](https://lip.futrime.com):
 
 ```bash
-lip install github.com/Maskviva/Pier
+lip install github.com/Redstone-Circuit-Communication/Pier
 ```
 
 Or unpack the release archive into `mods/Pier/`.

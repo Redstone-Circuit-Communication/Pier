@@ -183,7 +183,7 @@ levilamina::register_mod!(MyMod);
 ```
 
 - [写你的第一个模组](docs/zh/rust/first-mod.md) 从构建到装上服务器走一遍。
-- [pier-mod-template](https://github.com/Maskviva/pier-mod-template) 是一个直接就能跑的 Rust 模组：
+- [pier-mod-template](https://github.com/Redstone-Circuit-Communication/pier-mod-template) 是一个直接就能跑的 Rust 模组：
   它会打日志、订阅聊天、注册命令、排一个延迟任务。在 GitHub 上点 *Use this template*，或者用 `cargo generate`，都能从它开始。
 
 ## 绑定另一门语言
@@ -205,7 +205,7 @@ levilamina::register_mod!(MyMod);
 用 [lip](https://lip.futrime.com)：
 
 ```bash
-lip install github.com/Maskviva/Pier
+lip install github.com/Redstone-Circuit-Communication/Pier
 ```
 
 或者把发布压缩包解压到 `mods/Pier/`。

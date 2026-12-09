@@ -1,7 +1,7 @@
 # ABI
 
 契约就是一份文件：
-[`packages/pier-abi/include/sdk/abi.h`](https://github.com/Maskviva/pier/blob/main/packages/pier-abi/include/sdk/abi.h)。
+[`packages/pier-abi/include/sdk/abi.h`](https://github.com/Redstone-Circuit-Communication/pier/blob/main/packages/pier-abi/include/sdk/abi.h)。
 
 它能被 C11 和 C++20 各解析一遍，CI 每次推送都两种都编。它同时也是参考文档：
 每个槽位都写着参数含义、失败时返回什么、对线程有什么要求。任何语言的绑定作者

@@ -466,7 +466,7 @@ bindings are new in this release.
   Windows DLL. `tools/gen-zig-api.py` writes the property methods and the package's copy of
   `abi.h`, and the `zig-binding` check fails when either is stale or a slot or constant
   the sources name does not exist. Documented in English and Chinese.
-- **The Go binding**, imported as `github.com/Maskviva/pier/bindings/go/levilamina` and
+- **The Go binding**, imported as `github.com/Redstone-Circuit-Communication/pier/bindings/go/levilamina` and
   written `levilamina.…` in code, with the example
   `examples/hello-pier-go`. cgo includes `abi.h` itself, so the table is laid out by the C
   compiler and not mirrored by hand, and every slot is reached through a generated C
@@ -536,7 +536,7 @@ bindings are new in this release.
 
 - **Every binding is written `levilamina` in code**, while its package names Pier: the Rust
   package `pier-rs` exposes the crate `levilamina`, the Go package
-  `github.com/Maskviva/pier/bindings/go/levilamina` is `levilamina`, the Zig package `pier`
+  `github.com/Redstone-Circuit-Communication/pier/bindings/go/levilamina` is `levilamina`, the Zig package `pier`
   exports the module `levilamina`, and `pier-bridge.h` puts its classes in
   `levilamina::bridge`. `pier::bridge` remains as a deprecated alias of the new namespace
   (contract §2.5), so a native plugin written against it still builds, with a warning under
@@ -1777,7 +1777,7 @@ mods written for the loader do not carry over. See **Migrating from the loader**
 - **19 machine checks**, run by `python3 tools/run-checks.py` on every push. Each states
   what it covers and what it cannot see.
 - **Documentation** at `docs/`, and
-  [pier-mod-template](https://github.com/Maskviva/pier-mod-template) as a working starting
+  [pier-mod-template](https://github.com/Redstone-Circuit-Communication/pier-mod-template) as a working starting
   point.
 
 ### Design decisions worth knowing
@@ -1809,7 +1809,7 @@ a server without it starts normally and only the economy calls return failure va
 ### Installing
 
 ```bash
-lip install github.com/Maskviva/Pier
+lip install github.com/Redstone-Circuit-Communication/Pier
 ```
 
 Two archives are attached to this release:
@@ -1854,9 +1854,9 @@ The ABI is not compatible and no attempt is made to load a loader mod.
   could free it lives in a library that may already be unloaded. Cleanup that has to
   happen does not belong in a form callback.
 
-[26.51.3]: https://github.com/Maskviva/pier/releases/tag/26.51.3
-[26.51.2]: https://github.com/Maskviva/pier/releases/tag/26.51.2
-[26.32.1]: https://github.com/Maskviva/pier/releases/tag/26.32.1
-[26.32.0]: https://github.com/Maskviva/pier/releases/tag/26.32.0
-[26.20.2]: https://github.com/Maskviva/pier/releases/tag/26.20.2
-[26.20.1]: https://github.com/Maskviva/pier/releases/tag/26.20.1
+[26.51.3]: https://github.com/Redstone-Circuit-Communication/pier/releases/tag/26.51.3
+[26.51.2]: https://github.com/Redstone-Circuit-Communication/pier/releases/tag/26.51.2
+[26.32.1]: https://github.com/Redstone-Circuit-Communication/pier/releases/tag/26.32.1
+[26.32.0]: https://github.com/Redstone-Circuit-Communication/pier/releases/tag/26.32.0
+[26.20.2]: https://github.com/Redstone-Circuit-Communication/pier/releases/tag/26.20.2
+[26.20.1]: https://github.com/Redstone-Circuit-Communication/pier/releases/tag/26.20.1

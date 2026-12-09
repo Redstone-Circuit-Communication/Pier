@@ -21,12 +21,12 @@
 [lip](https://lip.futrime.com) 是 LeviLamina 的包管理器，一行命令就装好了：
 
 ```bash
-lip install github.com/Maskviva/Pier
+lip install github.com/Redstone-Circuit-Communication/Pier
 ```
 
 ### 手动安装
 
-1. 从 [发布页](https://github.com/Maskviva/Pier/releases) 下载 `pier-server-windows-x64.zip`；
+1. 从 [发布页](https://github.com/Redstone-Circuit-Communication/Pier/releases) 下载 `pier-server-windows-x64.zip`；
 2. 解压到服务器的 `mods/` 文件夹。
 
 压缩包里只有一个 `Pier` 文件夹，解压完你会得到 `mods/Pier/`，里面有 `manifest.json`、`Pier.dll` 和 `lang/`。

@@ -1,7 +1,7 @@
 # Go
 
 Pier's Go binding writes a mod as a Go package built into a DLL. You import
-`github.com/Maskviva/pier/bindings/go/levilamina` and write `levilamina.Subscribe(...)`; the
+`github.com/Redstone-Circuit-Communication/pier/bindings/go/levilamina` and write `levilamina.Subscribe(...)`; the
 smallest working mod is `examples/hello-pier-go`.
 
 The path names Pier, the ABI the package belongs to, and the package name names what you are

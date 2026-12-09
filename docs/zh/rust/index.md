@@ -20,7 +20,7 @@ crate 名贴着你实际在写的东西——LeviLamina 的模组代码。
 crate-type = ["cdylib"]
 
 [dependencies]
-pier-rs = { git = "https://github.com/Maskviva/pier", tag = "26.51.4" }
+pier-rs = { git = "https://github.com/Redstone-Circuit-Communication/pier", tag = "26.51.4" }
 ```
 
 ## 最小的模组
@@ -66,5 +66,5 @@ levilamina::register_mod!(MyMod);
 - [线程](threads.md)：你在哪条线程上，怎么回到服务器线程
 - [API 地图](api.md)：全景，细节在 rustdoc 里
 
-[pier-mod-template](https://github.com/Maskviva/pier-mod-template) 是一个直接就能跑的 Rust 模组：
+[pier-mod-template](https://github.com/Redstone-Circuit-Communication/pier-mod-template) 是一个直接就能跑的 Rust 模组：
 它会打日志、订阅聊天、注册命令、排一个延迟任务。在 GitHub 上点 *Use this template*，或者用 `cargo generate`，都能从它开始。

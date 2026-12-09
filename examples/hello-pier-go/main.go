@@ -12,7 +12,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/Maskviva/pier/bindings/go/levilamina"
+	"github.com/Redstone-Circuit-Communication/pier/bindings/go/levilamina"
 )
 
 type hello struct {

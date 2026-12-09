@@ -73,5 +73,5 @@ ABI 上永远不会返回一个需要对方释放的指针，因为那需要跨�
 
 `bindings/<语言>/`，不进主仓库的必编列表。Pier 维护的是契约。
 
-[`CONTRACT.md`](https://github.com/Maskviva/pier/blob/main/CONTRACT.md) 第十节是本页的
+[`CONTRACT.md`](https://github.com/Redstone-Circuit-Communication/pier/blob/main/CONTRACT.md) 第十节是本页的
 权威版本。

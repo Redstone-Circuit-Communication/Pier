@@ -13,11 +13,11 @@ the server, then it greets players as they join. You need some Rust, not a lot.
 ## Step one: create a project
 
 The quickest way is the template. On its
-[GitHub page](https://github.com/Maskviva/pier-mod-template), click *Use this template* to get
+[GitHub page](https://github.com/Redstone-Circuit-Communication/pier-mod-template), click *Use this template* to get
 a repository of your own, or generate a local copy:
 
 ```bash
-cargo generate --git https://github.com/Maskviva/pier-mod-template
+cargo generate --git https://github.com/Redstone-Circuit-Communication/pier-mod-template
 ```
 
 The template is a mod that runs as it is: it logs, subscribes to chat and stops one message,

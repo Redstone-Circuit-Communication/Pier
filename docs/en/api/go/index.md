@@ -1,6 +1,6 @@
 # Go API
 
-Module `github.com/Maskviva/pier/bindings/go`, package `levilamina`. The pages are by subject and share their file names with the C++ pages: a method is on the page of its receiver type, and a function on the subject page of the first slot it calls.
+Module `github.com/Redstone-Circuit-Communication/pier/bindings/go`, package `levilamina`. The pages are by subject and share their file names with the C++ pages: a method is on the page of its receiver type, and a function on the subject page of the first slot it calls.
 
 `levilamina.Raw` has one typed method for every slot without a callback, all listed on the [Raw](raw.md) page. The slots with a callback are reached through hand-written functions such as `Subscribe`, `RegisterCommand` and `BusSubscribe`.
 

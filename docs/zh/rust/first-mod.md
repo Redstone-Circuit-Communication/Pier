@@ -10,11 +10,11 @@
 
 ## 第一步：建一个项目
 
-最快的办法是用模板。在它的 [GitHub 页面](https://github.com/Maskviva/pier-mod-template) 上点 *Use this template*，
+最快的办法是用模板。在它的 [GitHub 页面](https://github.com/Redstone-Circuit-Communication/pier-mod-template) 上点 *Use this template*，
 就能得到一个属于你自己的仓库；也可以直接在本地生成一份：
 
 ```bash
-cargo generate --git https://github.com/Maskviva/pier-mod-template
+cargo generate --git https://github.com/Redstone-Circuit-Communication/pier-mod-template
 ```
 
 模板生成的是一个能直接跑的模组：它会打日志、订阅聊天并拦下一条消息、注册一条命令、排一个延迟任务。

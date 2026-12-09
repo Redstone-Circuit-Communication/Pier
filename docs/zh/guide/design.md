@@ -4,7 +4,7 @@
 宿主做了什么，以及为什么这么排布。写模组的人不需要它，绑定语言的人需要，
 而正在判断要不要把东西建在 Pier 上的人，应该读。
 
-规矩本身在 [`CONTRACT.md`](https://github.com/Maskviva/pier/blob/main/CONTRACT.md) 里，
+规矩本身在 [`CONTRACT.md`](https://github.com/Redstone-Circuit-Communication/pier/blob/main/CONTRACT.md) 里，
 每一条都写了理由。
 
 ## 一切从头文件开始

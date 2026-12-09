@@ -1,7 +1,7 @@
 # The ABI
 
 The contract is one file:
-[`packages/pier-abi/include/sdk/abi.h`](https://github.com/Maskviva/pier/blob/main/packages/pier-abi/include/sdk/abi.h).
+[`packages/pier-abi/include/sdk/abi.h`](https://github.com/Redstone-Circuit-Communication/pier/blob/main/packages/pier-abi/include/sdk/abi.h).
 
 It parses as C11 and as C++20, and CI compiles it both ways on every push. It is also the
 reference documentation: every slot carries what its parameters mean, what it returns on

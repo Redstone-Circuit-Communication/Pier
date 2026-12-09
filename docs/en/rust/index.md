@@ -23,7 +23,7 @@ code.
 crate-type = ["cdylib"]
 
 [dependencies]
-pier-rs = { git = "https://github.com/Maskviva/pier", tag = "26.51.4" }
+pier-rs = { git = "https://github.com/Redstone-Circuit-Communication/pier", tag = "26.51.4" }
 ```
 
 ## The smallest mod
@@ -72,6 +72,6 @@ failure is an `Err` that says why and never quietly becomes a default.
 - [Threads](threads.md), which thread you are on and how to get back
 - [API map](api.md), the tour, with rustdoc holding the detail
 
-[pier-mod-template](https://github.com/Maskviva/pier-mod-template) is a Rust mod that runs as
+[pier-mod-template](https://github.com/Redstone-Circuit-Communication/pier-mod-template) is a Rust mod that runs as
 it is: it logs, subscribes to chat, registers a command and schedules a task. Start from it
 with GitHub's *Use this template*, or with `cargo generate`.

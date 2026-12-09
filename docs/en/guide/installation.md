@@ -23,13 +23,13 @@ a few minutes.
 [lip](https://lip.futrime.com) is LeviLamina's package manager. One command does it:
 
 ```bash
-lip install github.com/Maskviva/Pier
+lip install github.com/Redstone-Circuit-Communication/Pier
 ```
 
 ### By hand
 
 1. Download `pier-server-windows-x64.zip` from the
-   [releases page](https://github.com/Maskviva/Pier/releases);
+   [releases page](https://github.com/Redstone-Circuit-Communication/Pier/releases);
 2. Unpack it into the server's `mods/` folder.
 
 The archive holds one `Pier` folder, so you end up with `mods/Pier/`, holding

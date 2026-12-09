@@ -1,6 +1,6 @@
 # Go
 
-Pier 的 Go 绑定把模组写成一个编译成 DLL 的 Go 包。导入 `github.com/Maskviva/pier/bindings/go/levilamina`，
+Pier 的 Go 绑定把模组写成一个编译成 DLL 的 Go 包。导入 `github.com/Redstone-Circuit-Communication/pier/bindings/go/levilamina`，
 代码里写 `levilamina.Subscribe(...)`；最小的可用模组是 `examples/hello-pier-go`。
 
 路径里写的是 Pier，表明这个包属于哪套 ABI；包名写的是你在做的东西，一个 LeviLamina 模组。

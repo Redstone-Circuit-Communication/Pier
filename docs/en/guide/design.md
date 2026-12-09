@@ -5,7 +5,7 @@ the C++ side: what the host does and why it is arranged that way. A mod author d
 need it, but a binding author does, and anyone judging whether to build on Pier should
 read it.
 
-The rules are in [`CONTRACT.md`](https://github.com/Maskviva/pier/blob/main/CONTRACT.md),
+The rules are in [`CONTRACT.md`](https://github.com/Redstone-Circuit-Communication/pier/blob/main/CONTRACT.md),
 with the reasoning for each.
 
 ## Everything starts from the header

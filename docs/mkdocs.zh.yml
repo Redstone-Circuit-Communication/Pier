@@ -3,9 +3,9 @@ site_name: Pier
 site_description: 用 Rust、C++、Go、Zig 写 LeviLamina 模组
 # Where the site is published, which is what the canonical links and sitemap.xml name. The
 # Docs workflow sets DOCS_SITE_URL from the repository; the default is this project's site.
-site_url: !ENV [DOCS_SITE_URL, "https://maskviva.github.io/Pier/"]
-repo_url: https://github.com/Maskviva/pier
-repo_name: Maskviva/pier
+site_url: !ENV [DOCS_SITE_URL, "https://redstone-circuit-communication.github.io/Pier/"]
+repo_url: https://github.com/Redstone-Circuit-Communication/pier
+repo_name: Redstone-Circuit-Communication/pier
 edit_uri: edit/main/docs/zh/
 docs_dir: zh
 site_dir: ../site/zh
@@ -100,7 +100,7 @@ extra:
       lang: zh
   social:
     - icon: fontawesome/brands/github
-      link: https://github.com/Maskviva/pier
+      link: https://github.com/Redstone-Circuit-Communication/pier
 
 # Links into a page are checked down to the heading they name, so a renamed interface
 # fails the --strict build instead of leaving a link that lands at the top of the page.

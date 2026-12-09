@@ -8,7 +8,7 @@
 
 只有 ABI 版本变化时才要。保持 `PIER_ABI_VERSION` 不变的版本，能原样加载同一 ABI 版本下编译的所有模组；
 这样的版本里，任何绑定都不会从公开接口删东西，要淘汰的先标为弃用。
-每个版本的 ABI 版本都写在 [CHANGELOG](https://github.com/Maskviva/pier/blob/main/CHANGELOG.md) 里。
+每个版本的 ABI 版本都写在 [CHANGELOG](https://github.com/Redstone-Circuit-Communication/pier/blob/main/CHANGELOG.md) 里。
 
 ## 死亡事件里怎么拿到凶手？
 

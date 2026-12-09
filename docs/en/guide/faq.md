@@ -11,7 +11,7 @@ has to do.
 Only when the ABI version changes. A release that keeps `PIER_ABI_VERSION` loads every mod
 built against the same version unchanged, and no binding removes anything from its public
 surface in such a release; what is retired is deprecated first. The
-[changelog](https://github.com/Maskviva/pier/blob/main/CHANGELOG.md) states the ABI
+[changelog](https://github.com/Redstone-Circuit-Communication/pier/blob/main/CHANGELOG.md) states the ABI
 version of every release.
 
 ## How do I get the killer from a death event?
