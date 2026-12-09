@@ -510,7 +510,7 @@ one direction only: adding the `ledger-covers-tree` check caught 31 of them at o
 | `docs/en/rust/threads.md` | ✔ added: the server thread default and the packet interception exception |
 | `lip.toml` | ✔ added: the lip package manifest, which is how a server owner installs a release |
 
-**Summary**: ✔ 232 | ✂ 21 | ⬜ 43 (296 old files in total)
+**Summary**: ✔ 233 | ✂ 21 | ⬜ 43 (297 old files in total)
 
 ---
 
