@@ -1,0 +1,13 @@
+{
+  "format_version": "1.21.120",
+  "minecraft:client_biome": {
+    "description": {
+      "identifier": "pier_demo:aurum"
+    },
+    "components": {
+      "minecraft:sky_color": {
+        "sky_color": "#D99A32"
+      }
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "pier_demo:aurum_horror",
+      "materials": {"default": "entity"},
+      "textures": {"default": "textures/blocks/gold_block"},
+      "geometry": {"default": "geometry.pier_demo.aurum_sentinel"},
+      "animations": {"hover": "animation.pier_demo.aurum_sentinel.hover"},
+      "scripts": {"animate": ["hover"]},
+      "render_controllers": ["controller.render.default"]
+    }
+  }
+}

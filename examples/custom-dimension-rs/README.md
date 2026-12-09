@@ -19,7 +19,7 @@ The showcase cavern is a carved chamber connected to the surface by a shaft. Pro
 
 The Aurum Horror uses Bedrock natural spawning, not a periodic plugin scan. Rust limits it to the Aurum biome and spawn Y=8–120. On the surface it accepts raw light 0–15, including full daylight; underground it accepts only 0–7. On easy through hard, the behavior pack requests herds of four on the surface and one or two underground. Bedrock still decides when and where to spawn and may place fewer than requested due to space or population caps. `/summon pier_demo:aurum_horror ~ ~ ~` checks the entity and its visuals, **not** natural spawning.
 
-The horror is a ground mob: its native walk navigation and static jump let it follow a player up a one-block ledge with room for its 1.1-wide, 3.5-high collision box. The model hovers at rest, searches while moving, threatens on acquiring a target, and cycles four attack clips on the native delayed melee attack. Damage is applied by the server, never by the visual animation.
+Look for a gold sentinel with a rotating crown. Its stacked sections bob above the ground and use the gold-block texture from the base game. The server entity walks, jumps up one-block ledges with room for its 1.1-wide, 3.5-high collision box, and deals damage with a delayed melee attack.
 
 ## Build the mod
 
@@ -33,15 +33,15 @@ Install `manifest.json` and `target/release/custom_dimension_rs.dll` in a new `m
 
 ## Install the packs
 
-Copy the complete `packs/behavior` directory to the BDS root's `behavior_packs/pier_demo_aurum_behavior` directory. Copy `packs/resource` to `resource_packs/pier_demo_aurum_visuals`.
+Copy `packs/behavior` to `behavior_packs/pier_demo_aurum_behavior` and `packs/resource` to `resource_packs/pier_demo_aurum_visuals` under the BDS root. Both packs are version 1.0.0. If this world used the earlier demo packs, replace their directories and their Aurum entries in the two world pack lists.
 
 Enable both packs for the target world before starting the server. In `worlds/<world name>/world_behavior_packs.json`, add:
 
 ```json
 [
   {
-    "pack_id": "3be7377b-e899-4ca1-875c-1eadbc714317",
-    "version": [1, 0, 5]
+    "pack_id": "01bd614b-a7a5-48c4-8830-ae9396c5d212",
+    "version": [1, 0, 0]
   }
 ]
 ```
@@ -51,10 +51,10 @@ In `worlds/<world name>/world_resource_packs.json`, add:
 ```json
 [
   {
-    "pack_id": "874e3643-1585-418b-8666-f5aaad21ca80",
-    "version": [1, 0, 5]
+    "pack_id": "245ae2da-270a-4b51-94d6-aa0e46f09ade",
+    "version": [1, 0, 0]
   }
 ]
 ```
 
-The behavior pack must be active before the mod registers the dimension: Pier resolves biome palette entries from the server registry and refuses the registration if `pier_demo:aurum` is missing. The resource pack supplies the client-side visuals and is delivered to clients through the world's resource-pack list. Pier applies `default_biome` to the engine dimension definition and the generator biome source. Existing recipes can update this field while preserving their dimension ID, seed, height, and generated chunks. Other recipe changes are rejected. Templates are supplied by the mod on each boot and are not in `dimension_config.json`. A structure change on a live generator is rejected; restart to apply it to new chunks. The C ABI layout is unchanged; this example requires the server Pier build compiled against LeviLamina 26.60.12 that recognizes explicit supplied terrain. An older host rejects the request rather than silently skipping the structures.
+The behavior pack must be active before the mod registers the dimension: Pier resolves biome palette entries from the server registry and refuses the registration if `pier_demo:aurum` is missing. The resource pack supplies the client-side visuals and is delivered to clients through the world's resource-pack list. Pier applies `default_biome` to the engine dimension definition and the generator biome source. Existing recipes can update this field while preserving their dimension ID, seed, height, and generated chunks. Other recipe changes are rejected. Templates are supplied by the mod on each boot and are not in `dimension_config.json`. A structure change on a live generator is rejected; restart to apply it to new chunks. Use the Pier 26.60.2 server build (ABI v3, LeviLamina 26.60.12) for this example.

@@ -1,0 +1,19 @@
+{
+  "format_version": "1.26.50",
+  "minecraft:biome": {
+    "description": {
+      "identifier": "pier_demo:aurum"
+    },
+    "components": {
+      "minecraft:climate": {
+        "temperature": 0.8,
+        "downfall": 0.0
+      },
+      "minecraft:tags": {
+        "tags": [
+          "pier_demo_aurum"
+        ]
+      }
+    }
+  }
+}

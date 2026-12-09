@@ -1,0 +1,17 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "Pier Demo: Aurum Behavior",
+    "description": "Registers the Aurum biome, its sentinel and its natural spawn rules.",
+    "uuid": "01bd614b-a7a5-48c4-8830-ae9396c5d212",
+    "version": [1, 0, 0],
+    "min_engine_version": [1, 26, 50]
+  },
+  "modules": [
+    {
+      "type": "data",
+      "uuid": "bd3fd4f3-d56f-4e18-a52e-c55fdf0a219d",
+      "version": [1, 0, 0]
+    }
+  ]
+}

@@ -2,16 +2,38 @@ use serde_json::Value;
 use std::collections::HashSet;
 
 #[test]
-fn geometry_and_animation_tracks_share_bedrock_safe_bone_names() {
+fn client_entity_resolves_its_geometry_texture_and_animation_tracks() {
+    let entity: Value = serde_json::from_str(include_str!(
+        "../packs/resource/entity/aurum_horror.entity.json"
+    ))
+    .unwrap();
+    let client = &entity["minecraft:client_entity"]["description"];
     let model: Value = serde_json::from_str(include_str!(
-        "../packs/resource/models/entity/entity_vmrznf.geo.json"
+        "../packs/resource/models/entity/aurum_sentinel.geo.json"
     ))
     .unwrap();
     let clips: Value = serde_json::from_str(include_str!(
-        "../packs/resource/animations/entity_vmrznf.animation.json"
+        "../packs/resource/animations/aurum_sentinel.animation.json"
     ))
     .unwrap();
-    let bones = model["minecraft:geometry"][0]["bones"].as_array().unwrap();
+    let geometry = &model["minecraft:geometry"][0];
+    assert_eq!(client["identifier"], "pier_demo:aurum_horror");
+    assert_eq!(client["textures"]["default"], "textures/blocks/gold_block");
+    assert_eq!(client["render_controllers"][0], "controller.render.default");
+    assert_eq!(
+        client["geometry"]["default"].as_str().unwrap(),
+        geometry["description"]["identifier"]
+    );
+    let animations = clips["animations"].as_object().unwrap();
+    let active = client["scripts"]["animate"].as_array().unwrap();
+    assert!(!active.is_empty());
+    for alias in active {
+        let clip = client["animations"][alias.as_str().unwrap()]
+            .as_str()
+            .unwrap();
+        assert!(animations.contains_key(clip), "missing animation: {clip}");
+    }
+    let bones = geometry["bones"].as_array().unwrap();
     let mut names = HashSet::new();
     for bone in bones {
         let name = bone["name"].as_str().unwrap();
@@ -32,7 +54,7 @@ fn geometry_and_animation_tracks_share_bedrock_safe_bone_names() {
             );
         }
     }
-    for (clip, animation) in clips["animations"].as_object().unwrap() {
+    for (clip, animation) in animations {
         for track in animation["bones"].as_object().unwrap().keys() {
             assert!(
                 names.contains(track.as_str()),
@@ -46,6 +68,10 @@ fn geometry_and_animation_tracks_share_bedrock_safe_bone_names() {
 fn horror_can_jump_while_walking() {
     let entity: Value =
         serde_json::from_str(include_str!("../packs/behavior/entities/aurum_horror.json")).unwrap();
+    assert_eq!(
+        entity["minecraft:entity"]["description"]["identifier"],
+        "pier_demo:aurum_horror"
+    );
     let components = &entity["minecraft:entity"]["components"];
     assert!(components["minecraft:jump.static"].is_object());
     let navigation = &components["minecraft:navigation.walk"];
@@ -90,5 +116,24 @@ fn horror_herds_use_separate_native_surface_and_cave_rules() {
         assert_eq!(rule["minecraft:herd"]["max_size"], max);
         assert_eq!(rule["minecraft:difficulty_filter"]["min"], "easy");
         assert_eq!(rule["minecraft:biome_filter"]["value"], "pier_demo_aurum");
+    }
+}
+
+#[test]
+fn public_packs_have_distinct_ids_and_matching_module_versions() {
+    let mut ids = HashSet::new();
+    for (source, kind) in [
+        (include_str!("../packs/behavior/manifest.json"), "data"),
+        (include_str!("../packs/resource/manifest.json"), "resources"),
+    ] {
+        let manifest: Value = serde_json::from_str(source).unwrap();
+        let header = &manifest["header"];
+        let module = &manifest["modules"][0];
+        assert_eq!(header["version"], serde_json::json!([1, 0, 0]));
+        assert_eq!(module["type"], kind);
+        assert_eq!(module["version"], header["version"]);
+        for part in [header, module] {
+            assert!(ids.insert(part["uuid"].as_str().unwrap().to_owned()));
+        }
     }
 }

@@ -1,0 +1,125 @@
+{
+  "format_version": "1.26.0",
+  "minecraft:entity": {
+    "description": {
+      "identifier": "pier_demo:aurum_horror",
+      "is_summonable": true,
+      "is_spawnable": true,
+      "properties": {
+        "pier_demo:engaged": {
+          "type": "bool",
+          "default": false,
+          "client_sync": true
+        }
+      }
+    },
+    "components": {
+      "minecraft:type_family": {
+        "family": [
+          "monster",
+          "undead",
+          "aurum_horror"
+        ]
+      },
+      "minecraft:health": {
+        "value": 40,
+        "max": 40
+      },
+      "minecraft:attack": {
+        "damage": 7
+      },
+      "minecraft:movement": {
+        "value": 0.18
+      },
+      "minecraft:movement.basic": {},
+      "minecraft:jump.static": {},
+      "minecraft:navigation.walk": {
+        "can_path_over_water": true,
+        "avoid_water": true,
+        "can_pass_doors": true,
+        "can_open_doors": true
+      },
+      "minecraft:collision_box": {
+        "width": 1.1,
+        "height": 3.5
+      },
+      "minecraft:physics": {},
+      "minecraft:pushable": {
+        "is_pushable": true,
+        "is_pushable_by_piston": true
+      },
+      "minecraft:breathable": {
+        "total_supply": 15,
+        "suffocate_time": 0,
+        "breathes_air": true,
+        "breathes_water": false
+      },
+      "minecraft:despawn": {
+        "despawn_from_distance": {}
+      },
+      "minecraft:experience_reward": {
+        "on_death": "query.last_hit_by_player ? 8 : 0"
+      },
+      "minecraft:behavior.float": {
+        "priority": 0
+      },
+      "minecraft:behavior.nearest_attackable_target": {
+        "priority": 1,
+        "must_see": true,
+        "reselect_targets": true,
+        "within_radius": 24,
+        "entity_types": [
+          {
+            "filters": {
+              "test": "is_family",
+              "subject": "other",
+              "value": "player"
+            },
+            "max_dist": 24
+          }
+        ]
+      },
+      "minecraft:behavior.hurt_by_target": {
+        "priority": 2
+      },
+      "minecraft:behavior.random_stroll": {
+        "priority": 6,
+        "speed_multiplier": 0.7
+      },
+      "minecraft:behavior.look_at_player": {
+        "priority": 7,
+        "look_distance": 10
+      },
+      "minecraft:behavior.random_look_around": {
+        "priority": 8
+      },
+      "minecraft:behavior.delayed_attack": {
+        "priority": 3,
+        "speed_multiplier": 1.1,
+        "track_target": true,
+        "attack_duration": 2.0,
+        "hit_delay_pct": 0.5
+      },
+      "minecraft:on_target_acquired": {
+        "event": "pier_demo:engage",
+        "target": "self"
+      },
+      "minecraft:on_target_escape": {
+        "event": "pier_demo:disengage",
+        "target": "self"
+      }
+    },
+    "events": {
+      "pier_demo:engage": {
+        "set_property": {
+          "pier_demo:engaged": true
+        }
+      },
+      "pier_demo:disengage": {
+        "set_property": {
+          "pier_demo:engaged": false
+        }
+      }
+    }
+  }
+}
