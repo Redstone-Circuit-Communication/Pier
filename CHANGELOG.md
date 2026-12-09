@@ -4,7 +4,32 @@ All notable changes to this project are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Pier is
 versioned as `<BDS major>.<BDS minor>.<release>`, so `26.20.1` is the first release for
-BDS 1.26.20. The ABI carries its own version, currently v2, which moves far more slowly.
+BDS 1.26.20. The ABI has its own version, currently v3.
+
+## [26.60.2]
+
+Targets BDS 1.26.60. The server builds against LeviLamina 26.60.12 and the client against
+26.60.7. The Rust packages are `pier-rs` and `pier-rs-macros` 4.0.0, and `pier-sys-rs` 26.60.2.
+
+### Changed
+
+- **ABI v3 requires a plugin rebuild.** The host loads `pier_main_v3`. Update the binding
+  or C header before rebuilding an ABI v2 plugin. Rust, Go and Zig expose the new
+  generated-dimension callback.
+- Pier removed its template and volume terrain pack reader, CLI, and the `md_add_dimension_pack`
+  and `md_pack_inspect` slots. Plugins can supply terrain for blank chunks or edit a decorated
+  native chunk. Existing plugin-generated worlds require an offline migration or a separate save.
+
+### Added
+
+- Plugins can register native multi-chunk structures, bind loot tables to chests using the
+  world seed and chest coordinates, and filter Bedrock natural spawn candidates per dimension.
+- Rust adds a structure builder, column access, `terrain_palette!` and `nbt!`. With the
+  `macros` feature, `#[derive(Command)]` accepts an enum of subcommands and registers their
+  argument types for client completion. `#[derive(SoftEnum)]` supplies named completion lists.
+- The Aurum Rust example includes installable 1.0.0 behavior and resource packs. Its gold
+  sentinel uses the game's gold-block texture. The example demonstrates surface and cave
+  spawning, a two-chunk court and seeded chest loot.
 
 ## [26.60.1]
 
