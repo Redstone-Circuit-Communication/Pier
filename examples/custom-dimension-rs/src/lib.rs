@@ -470,7 +470,8 @@ mod tests {
     fn surface_watch_overlooks_a_separate_open_spawn_floor() {
         let (x, y, z) = WATCH_FEET;
         let (tx, floor, tz) = WATCH_FLOOR;
-        assert_eq!((tx - x, tz - z), (32, 0));
+        assert_eq!(tx - x, 32);
+        assert_eq!(tz - z, 0);
         assert!(SPAWN_HEIGHT.contains(&(floor + 1)));
         for (x, ground) in [(x, y - 1), (tx, floor)] {
             for dx in -1..=1 {
