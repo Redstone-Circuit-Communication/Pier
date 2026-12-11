@@ -111,6 +111,25 @@ pub fn call(name: &str, request: &str) -> CallResult<String> {
             crate::rt::ffi::set_string,
         )
     };
+    decode_call(name, code, reply)
+}
+
+/// Calls the exact provider registration recorded by [`list`]. A replacement,
+/// even by the same mod, cannot receive an in-flight caller's request.
+pub fn call_bound(endpoint: &ServiceInfo, request: &str) -> CallResult<String> {
+    if !crate::has_slot!(service_call_bound) || endpoint.registration == 0 {
+        return Err(CallError::Unavailable);
+    }
+    let Some(f) = rt().api.service_call_bound else { return Err(CallError::Unavailable) };
+    let mut reply: Option<String> = None;
+    let code = unsafe {
+        f(rt().handle(), s(&endpoint.name), s(&endpoint.owner), endpoint.registration, s(request),
+            (&mut reply as *mut Option<String>).cast(), crate::rt::ffi::set_string)
+    };
+    decode_call(&endpoint.name, code, reply)
+}
+
+fn decode_call(name: &str, code: i32, reply: Option<String>) -> CallResult<String> {
     let body = reply.unwrap_or_default();
     match code {
         sys::PIER_SERVICE_OK => Ok(body),
@@ -193,6 +212,9 @@ pub struct ServiceInfo {
     #[serde(default)]
     #[serde(rename = "mod")]
     pub owner: String,
+    /// Lifetime identity of this registration; zero on hosts without bound calls.
+    #[serde(default)]
+    pub registration: u64,
 }
 
 /// The raw JSON of the service listing, unparsed.

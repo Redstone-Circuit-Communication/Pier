@@ -129,7 +129,7 @@ LL_TYPE_INSTANCE_HOOK(ItemUseHook, ll::memory::HookPriority::Normal,
 LL_TYPE_INSTANCE_HOOK(TotemHook, ll::memory::HookPriority::Normal, Player,
                       &Player::$consumeTotem, bool) {
   if (totem.live()) {
-    auto action = dispatchHookAction(totem, playerData(*this) + "}");
+    auto action = dispatchHookAction(totem, playerData(*this) + "}", "skip");
     if (action == "consumed" || action == "skip")
       return action == "consumed";
   }
@@ -199,8 +199,7 @@ LL_TYPE_INSTANCE_HOOK(DroppedStackHook, ll::memory::HookPriority::Normal,
   auto dropped = origin(item, randomly);
   if (dropped && saved && droppedStack.live())
     dispatchHookEvent(droppedStack,
-                      playerData(*this) +
-                          ",stack:" + wireSnbt(*saved) +
+                      playerData(*this) + ",stack:" + wireSnbt(*saved) +
                           ",randomly:" + (randomly ? "1b}" : "0b}"));
   return dropped;
 }

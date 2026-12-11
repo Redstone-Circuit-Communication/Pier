@@ -15,6 +15,7 @@
 #include <unordered_set>
 #include <vector>
 
+#include "ll/api/event/player/PlayerEvent.h"
 #include "ll/api/event/player/PlayerInteractBlockEvent.h"
 #include "ll/api/event/player/PlayerUseItemEvent.h"
 #include "ll/api/event/world/SpawnMobEvent.h"
@@ -242,19 +243,22 @@ CompoundTag describeSource(ActorDamageSource const &src) {
 std::string enrichEventData(CompoundTag const &data,
                             ll::event::Event const &event) {
   auto stubs = findStubs(data);
-  if (stubs.empty())
-    return wireSnbt(data);
 
   CompoundTag copy = data;
   bool changed = false;
   bool haveDim = copy.contains("dim");
-  std::string_view id;
-  if (data.contains("eventId", Tag::Type::String))
-    id = std::string_view(data.at("eventId"));
-  bool const interact =
-      id == ll::event::getEventId<ll::event::PlayerInteractBlockEvent>.name;
-  bool const useItem =
-      id == ll::event::getEventId<ll::event::PlayerUseItemEvent>.name;
+  // Use the actual event type rather than the serialized (possibly de-inlined)
+  // id.
+  auto const *hit =
+      dynamic_cast<ll::event::PlayerInteractBlockEvent const *>(&event);
+  auto const *use = dynamic_cast<ll::event::PlayerUseItemEvent const *>(&event);
+  auto const *spawn = dynamic_cast<ll::event::SpawnedMobEvent const *>(&event);
+  auto const *playerEvent =
+      dynamic_cast<ll::event::PlayerEvent const *>(&event);
+  if (stubs.empty() && !playerEvent && !spawn)
+    return wireSnbt(data);
+  bool const interact = hit != nullptr;
+  bool const useItem = use != nullptr;
 
   // The live player table is built only when an Actor stub is actually present.
   // Most events have no player field at all and building it every time is pure
@@ -285,7 +289,9 @@ std::string enrichEventData(CompoundTag const &data,
   // `item` below are read through, and both are worth having only for a player:
   // a permission node names a person.
   Player *subject = nullptr;
-
+  // Connect/join can precede insertion in the live-player table. The typed
+  // event owns a synchronous reference for this callback; never trust an
+  // arbitrary NBT address.
   std::vector<Actor *> actors;
   bool actorsReady = false;
   auto liveActor = [&](uintptr_t addr) -> Actor * {
@@ -306,7 +312,9 @@ std::string enrichEventData(CompoundTag const &data,
       // Only a pointer to a currently online player is dereferenced. Another
       // Actor pointer is touched only on a hit in the runtime entity table,
       // since a mob may be destroyed within this tick.
-      if (!isLivePlayer(stub.addr)) {
+      Player *typedSelf =
+          (stub.key == "self" && playerEvent) ? &playerEvent->self() : nullptr;
+      if (!typedSelf && !isLivePlayer(stub.addr)) {
         if (auto *actor = liveActor(stub.addr)) {
           copy["_" + stub.key] = describeActor(*actor);
           if (stub.key == "self" && !haveDim) {
@@ -320,7 +328,8 @@ std::string enrichEventData(CompoundTag const &data,
         }
         continue;
       }
-      auto *player = reinterpret_cast<Player *>(stub.addr);
+      auto *player =
+          typedSelf ? typedSelf : reinterpret_cast<Player *>(stub.addr);
       if (!player)
         continue;
 
@@ -420,33 +429,37 @@ std::string enrichEventData(CompoundTag const &data,
     }
   }
 
+  // On connect/load the player need not have a reflected self pointer or be in
+  // the live table.
+  if (playerEvent && !subject) {
+    subject = &playerEvent->self();
+    CompoundTag self;
+    self["name"] = subject->getRealName();
+    self["xuid"] = subject->getXuid();
+    self["uuid"] = subject->getUuid().asString();
+    copy["_player"] = std::move(self);
+    copy["dim"] = static_cast<int>(subject->getDimensionId());
+    changed = true;
+  }
   ItemStack const *used = nullptr;
-  if (interact) {
-    if (auto *hit =
-            dynamic_cast<ll::event::PlayerInteractBlockEvent const *>(&event)) {
-      used = &hit->item();
-      CompoundTag target;
-      if (auto block = hit->block()) {
-        target["name"] = block->getTypeName();
-        target["display_name"] = block->buildDescriptionName();
-        target["variant"] = block->getBlockType().getVariant(*block);
-      }
-      copy["_block"] = std::move(target);
-      changed = true;
+  if (hit) {
+    used = &hit->item();
+    CompoundTag target;
+    if (auto block = hit->block()) {
+      target["name"] = block->getTypeName();
+      target["display_name"] = block->buildDescriptionName();
+      target["variant"] = block->getBlockType().getVariant(*block);
     }
-  } else if (useItem) {
-    if (auto *use = dynamic_cast<ll::event::PlayerUseItemEvent const *>(&event))
-      used = &use->item();
-  } else if (id == ll::event::getEventId<ll::event::SpawnedMobEvent>.name) {
-    // LL publishes this event even when the engine returns a null mob.
-    if (auto *spawn =
-            dynamic_cast<ll::event::SpawnedMobEvent const *>(&event)) {
-      if (auto mob = spawn->mob())
-        copy["_spawned"] = describeActor(*mob);
-      else
-        copy["_spawned"] = CompoundTag{};
-      changed = true;
-    }
+    copy["_block"] = std::move(target);
+    changed = true;
+  } else if (use) {
+    used = &use->item();
+  } else if (spawn) {
+    if (auto mob = spawn->mob())
+      copy["_spawned"] = describeActor(*mob);
+    else
+      copy["_spawned"] = CompoundTag{};
+    changed = true;
   }
 
   if (used) {

@@ -1,5 +1,5 @@
-/** Synthetic events backed by native hook sources and the ordinary subscribe ABI.
- * Each translation unit registers its own event; names are mirrored in
+/** Synthetic events backed by native hook sources and the ordinary subscribe
+ * ABI. Each translation unit registers its own event; names are mirrored in
  * names.rs. Sources install lazily and remain active while idle. Callbacks run
  * on the server thread. Client hosts can register them from the client thread.
  * The provider does not cover the engine registry; exact names or unique
@@ -80,20 +80,29 @@ struct HookEventRegistrar {
   explicit HookEventRegistrar(HookEventDef &def);
 };
 
-/** Installs a set of detours once and undoes partial installation before a retry. */
+/** Installs a set of detours once and undoes partial installation before a
+ * retry. */
 template <typename... Hooks> bool installHookSet() {
   static bool installed = false;
-  if (installed) return true;
-  struct Detour { int (*attach)(bool); bool (*detach)(bool); };
+  if (installed)
+    return true;
+  struct Detour {
+    int (*attach)(bool);
+    bool (*detach)(bool);
+  };
   constexpr Detour detours[] = {{Hooks::hook, Hooks::unhook}...};
   size_t count = 0;
-  while (count < sizeof...(Hooks) && detours[count].attach(true) == 0) ++count;
-  if (count == sizeof...(Hooks)) return installed = true;
-  while (count) detours[--count].detach(true);
+  while (count < sizeof...(Hooks) && detours[count].attach(true) == 0)
+    ++count;
+  if (count == sizeof...(Hooks))
+    return installed = true;
+  while (count)
+    detours[--count].detach(true);
   return false;
 }
 
-/** Dimension and integer cell coordinates as named SNBT fields without enclosing braces. */
+/** Dimension and integer cell coordinates as named SNBT fields without
+ * enclosing braces. */
 std::string cellFields(int dim, int x, int y, int z);
 
 /**
@@ -113,8 +122,10 @@ void dispatchHookReplies(
     HookEventDef &def, std::string const &snbt,
     std::function<void(CompoundTag const &)> const &receive);
 
-/** Returns the first nonempty action in priority order. */
-std::string dispatchHookAction(HookEventDef &def, std::string const &snbt);
+/** Returns the first nonempty action in priority order, unless a veto action
+ * was specified and received. */
+std::string dispatchHookAction(HookEventDef &def, std::string const &snbt,
+                               std::string_view veto = {});
 
 /**
  * As dispatchHookEvent, with a live write-back sink: it returns true as soon as

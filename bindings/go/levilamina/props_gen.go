@@ -167,6 +167,9 @@ const PStrSelectedItem int32 = 11
 // PStrDeviceModel is PIER_PSTR_DEVICE_MODEL: ConnectionRequest::getDeviceModel; fails for a player with no connection request
 const PStrDeviceModel int32 = 12
 
+// PStrPersonalSpawn is PIER_PSTR_PERSONAL_SPAWN: raw player spawn point, empty if absent; not the world fallback
+const PStrPersonalSpawn int32 = 13
+
 // PActSetAbility is PIER_PACT_SET_ABILITY: a=AbilitiesIndex, b=0/1 (bool slots) or float (FlySpeed etc.). Restores PlayerPermissionLevel to its pre-write value afterwards: the engine's LayeredAbilities::setAbility is the "switch to custom permissions" path and pushes the player to Custom, and that level ships to the client inside UpdateAbilitiesPacket together with the ability layer. To change the level, use PIER_PACT_SET_PERMISSION_LEVEL. Refused (false) until the player has finished joining (Player::isPlayerInitialized): an ability written while the client is still loading desynchronizes until the player rejoins. Simulated players are exempt.
 const PActSetAbility int32 = 0
 
@@ -265,6 +268,24 @@ const PActSwapInventorySlots int32 = 31
 
 // PActRequestInventorySwap is PIER_PACT_REQUEST_INVENTORY_SWAP: a, b: integral main inventory slots. On a client host, sends a normal inventory transaction for the local player, using these slots as read from the selected player. Returns false without a local player or for a different player.
 const PActRequestInventorySwap int32 = 32
+
+// PActClearSpawnPoint is PIER_PACT_CLEAR_SPAWN_POINT: clears a personal bed/anchor/command spawn
+const PActClearSpawnPoint int32 = 33
+
+// PActCheckpoint is PIER_PACT_CHECKPOINT: sarg=actor tag. Save this online player and confirm the tag in storage. Server thread only.
+const PActCheckpoint int32 = 34
+
+// PActCheckpointReady is PIER_PACT_CHECKPOINT_READY: non-mutating availability check for the paired checkpoint action
+const PActCheckpointReady int32 = 35
+
+// PActSetPersonalSpawn is PIER_PACT_SET_PERSONAL_SPAWN: raw spawn SNBT {dim,x,y,z,bx,by,bz}
+const PActSetPersonalSpawn int32 = 36
+
+// PActInventoryQuiescent is PIER_PACT_INVENTORY_QUIESCENT: no open external container or items in temporary UI slots
+const PActInventoryQuiescent int32 = 37
+
+// PActCheckpointStable is PIER_PACT_CHECKPOINT_STABLE: native player save is not suspended for a transfer
+const PActCheckpointStable int32 = 38
 
 // APropPosX is PIER_APROP_POS_X: (G) Actor::getPosition().x (feet: getFeetPos for players; POS_* uses getPosition)
 const APropPosX int32 = 0
@@ -1964,6 +1985,18 @@ func (p Player) DeviceModel() (string, error) {
 	return out[len(out)-1], nil
 }
 
+// PersonalSpawn reads PIER_PSTR_PERSONAL_SPAWN: raw player spawn point, empty if absent; not the world fallback
+func (p Player) PersonalSpawn() (string, error) {
+	out, ok, err := Raw.PlayerGetStr(p.Sel, PStrPersonalSpawn)
+	if err != nil {
+		return "", err
+	}
+	if !ok || len(out) == 0 {
+		return "", noAnswer("PIER_PSTR_PERSONAL_SPAWN")
+	}
+	return out[len(out)-1], nil
+}
+
 // SetAbility runs PIER_PACT_SET_ABILITY: a=AbilitiesIndex, b=0/1 (bool slots) or float (FlySpeed etc.). Restores PlayerPermissionLevel to its pre-write value afterwards: the engine's LayeredAbilities::setAbility is the "switch to custom permissions" path and pushes the player to Custom, and that level ships to the client inside UpdateAbilitiesPacket together with the ability layer. To change the level, use PIER_PACT_SET_PERMISSION_LEVEL. Refused (false) until the player has finished joining (Player::isPlayerInitialized): an ability written while the client is still loading desynchronizes until the player rejoins. Simulated players are exempt.
 //
 // The output, when the verb has one, is returned; abi.h names each argument.
@@ -2518,6 +2551,108 @@ func (p Player) RequestInventorySwap(sarg string, a, b, c float64) (string, erro
 	}
 	if !ok {
 		return "", refused("PIER_PACT_REQUEST_INVENTORY_SWAP")
+	}
+	if len(out) == 0 {
+		return "", nil
+	}
+	return out[len(out)-1], nil
+}
+
+// ClearSpawnPoint runs PIER_PACT_CLEAR_SPAWN_POINT: clears a personal bed/anchor/command spawn
+//
+// The output, when the verb has one, is returned; abi.h names each argument.
+func (p Player) ClearSpawnPoint(sarg string, a, b, c float64) (string, error) {
+	out, ok, err := Raw.PlayerAction(p.Sel, PActClearSpawnPoint, sarg, a, b, c)
+	if err != nil {
+		return "", err
+	}
+	if !ok {
+		return "", refused("PIER_PACT_CLEAR_SPAWN_POINT")
+	}
+	if len(out) == 0 {
+		return "", nil
+	}
+	return out[len(out)-1], nil
+}
+
+// Checkpoint runs PIER_PACT_CHECKPOINT: sarg=actor tag. Save this online player and confirm the tag in storage. Server thread only.
+//
+// The output, when the verb has one, is returned; abi.h names each argument.
+func (p Player) Checkpoint(sarg string, a, b, c float64) (string, error) {
+	out, ok, err := Raw.PlayerAction(p.Sel, PActCheckpoint, sarg, a, b, c)
+	if err != nil {
+		return "", err
+	}
+	if !ok {
+		return "", refused("PIER_PACT_CHECKPOINT")
+	}
+	if len(out) == 0 {
+		return "", nil
+	}
+	return out[len(out)-1], nil
+}
+
+// CheckpointReady runs PIER_PACT_CHECKPOINT_READY: non-mutating availability check for the paired checkpoint action
+//
+// The output, when the verb has one, is returned; abi.h names each argument.
+func (p Player) CheckpointReady(sarg string, a, b, c float64) (string, error) {
+	out, ok, err := Raw.PlayerAction(p.Sel, PActCheckpointReady, sarg, a, b, c)
+	if err != nil {
+		return "", err
+	}
+	if !ok {
+		return "", refused("PIER_PACT_CHECKPOINT_READY")
+	}
+	if len(out) == 0 {
+		return "", nil
+	}
+	return out[len(out)-1], nil
+}
+
+// SetPersonalSpawn runs PIER_PACT_SET_PERSONAL_SPAWN: raw spawn SNBT {dim,x,y,z,bx,by,bz}
+//
+// The output, when the verb has one, is returned; abi.h names each argument.
+func (p Player) SetPersonalSpawn(sarg string, a, b, c float64) (string, error) {
+	out, ok, err := Raw.PlayerAction(p.Sel, PActSetPersonalSpawn, sarg, a, b, c)
+	if err != nil {
+		return "", err
+	}
+	if !ok {
+		return "", refused("PIER_PACT_SET_PERSONAL_SPAWN")
+	}
+	if len(out) == 0 {
+		return "", nil
+	}
+	return out[len(out)-1], nil
+}
+
+// InventoryQuiescent runs PIER_PACT_INVENTORY_QUIESCENT: no open external container or items in temporary UI slots
+//
+// The output, when the verb has one, is returned; abi.h names each argument.
+func (p Player) InventoryQuiescent(sarg string, a, b, c float64) (string, error) {
+	out, ok, err := Raw.PlayerAction(p.Sel, PActInventoryQuiescent, sarg, a, b, c)
+	if err != nil {
+		return "", err
+	}
+	if !ok {
+		return "", refused("PIER_PACT_INVENTORY_QUIESCENT")
+	}
+	if len(out) == 0 {
+		return "", nil
+	}
+	return out[len(out)-1], nil
+}
+
+// CheckpointStable runs PIER_PACT_CHECKPOINT_STABLE: native player save is not suspended for a transfer
+//
+// The output, when the verb has one, is returned; abi.h names each argument.
+func (p Player) CheckpointStable(sarg string, a, b, c float64) (string, error) {
+	out, ok, err := Raw.PlayerAction(p.Sel, PActCheckpointStable, sarg, a, b, c)
+	if err != nil {
+		return "", err
+	}
+	if !ok {
+		return "", refused("PIER_PACT_CHECKPOINT_STABLE")
 	}
 	if len(out) == 0 {
 		return "", nil

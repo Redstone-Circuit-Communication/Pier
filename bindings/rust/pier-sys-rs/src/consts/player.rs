@@ -125,6 +125,8 @@ pub const PIER_PSTR_PLATFORM_ONLINE_ID: i32 = 9;
 pub const PIER_PSTR_RESPAWN_POS: i32 = 10;
 pub const PIER_PSTR_SELECTED_ITEM: i32 = 11;
 pub const PIER_PSTR_DEVICE_MODEL: i32 = 12;
+/// Raw personal spawn point as SNBT; an empty string means no personal point.
+pub const PIER_PSTR_PERSONAL_SPAWN: i32 = 13;
 
 // ── PierPlayerAction ──────────────────────────────────────────
 
@@ -195,3 +197,15 @@ pub const PIER_PACT_SYNC_ABILITIES: i32 = 30;
 pub const PIER_PACT_SWAP_INVENTORY_SLOTS: i32 = 31;
 /// Sends a normal inventory transaction for the local player from a client host.
 pub const PIER_PACT_REQUEST_INVENTORY_SWAP: i32 = 32;
+/// Clears a personal bed/anchor/command spawn.
+pub const PIER_PACT_CLEAR_SPAWN_POINT: i32 = 33;
+/// Saves this player and confirms an actor tag in the saved record.
+pub const PIER_PACT_CHECKPOINT: i32 = 34;
+/// Checks whether this host supports checkpointing this player without writing data.
+pub const PIER_PACT_CHECKPOINT_READY: i32 = 35;
+/// Restores both the personal respawn position and its bed/anchor block, as SNBT.
+pub const PIER_PACT_SET_PERSONAL_SPAWN: i32 = 36;
+/// Checks that temporary UI slots are empty and no external container is open.
+pub const PIER_PACT_INVENTORY_QUIESCENT: i32 = 37;
+/// Checks that the engine is no longer suspending the player's saves.
+pub const PIER_PACT_CHECKPOINT_STABLE: i32 = 38;

@@ -903,7 +903,8 @@ enum PierPlayerStrProp
                                    PIER_PPROP_HAS_RESPAWN_POSITION. */
     PIER_PSTR_SELECTED_ITEM = 11, /* Player::getSelectedItem as item SNBT */
     PIER_PSTR_DEVICE_MODEL = 12, /* ConnectionRequest::getDeviceModel; fails for a player with no
-                                    connection request */
+                                    connection request */,
+    PIER_PSTR_PERSONAL_SPAWN = 13, /* raw player spawn point, empty if absent; not the world fallback */
 };
 
 /**
@@ -967,6 +968,12 @@ enum PierPlayerAction
     PIER_PACT_REQUEST_INVENTORY_SWAP = 32, /* a, b: integral main inventory slots. On a client host,
         sends a normal inventory transaction for the local player, using these slots as read from
         the selected player. Returns false without a local player or for a different player. */
+    PIER_PACT_CLEAR_SPAWN_POINT = 33, /* clears a personal bed/anchor/command spawn */
+    PIER_PACT_CHECKPOINT = 34, /* sarg=actor tag. Save this online player and confirm the tag in storage. Server thread only. */
+    PIER_PACT_CHECKPOINT_READY = 35, /* non-mutating availability check for the paired checkpoint action */
+    PIER_PACT_SET_PERSONAL_SPAWN = 36, /* raw spawn SNBT {dim,x,y,z,bx,by,bz} */
+    PIER_PACT_INVENTORY_QUIESCENT = 37, /* no open external container or items in temporary UI slots */
+    PIER_PACT_CHECKPOINT_STABLE = 38, /* native player save is not suspended for a transfer */
 };
 
 /** actor_get_num / actor_set_num keys. (S)=settable via actor_set_num. */
@@ -3346,6 +3353,13 @@ typedef struct PierApi
      * payload removes this mod-owned profile; {entries:[]} suppresses natural candidates
      * in the dimension. Server thread only. Released automatically on mod unload. */
     bool (*spawn_set_native_profile)(PierModHandle mod, int32_t dim, PierStr profile_snbt);
+    /** As service_call, but resolves name and checks the provider's manifest name and
+     * registration ID under the same lock. A stale or mismatched endpoint is NOT_FOUND. */
+    int32_t (*service_call_bound)(PierModHandle mod, PierStr name, PierStr owner, uint64_t registration,
+                                 PierStr request, void* ctx, PierStrSink reply);
+    /** Enumerate event IDs on the server thread. False means enumeration did not finish;
+     * discard even IDs already delivered to the sink. An empty successful list is valid. */
+    bool (*list_events_checked)(void* ctx, PierStrSink sink);
 } PierApi;
 
 /**

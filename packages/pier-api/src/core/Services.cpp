@@ -41,6 +41,7 @@ struct Service {
   // service_call may run on any thread, and during an unload that dereference
   // is a use-after-free.
   std::weak_ptr<HostedMod> owner;
+  std::string ownerName;
   std::string name;
   PierServiceCb cb = nullptr;
   void *user = nullptr;
@@ -105,7 +106,7 @@ uint64_t api_service_register(PierModHandle modHandle, PierStr nameRaw,
     // failed sends whoever reads the log looking for a duplicate
     // registration in their own code that does not exist.
     auto const &held = gServices[it->second];
-    char const *holder = held.mod ? held.mod->getName().c_str() : "?";
+    char const *holder = held.ownerName.c_str();
     mod->getLogger().error(
         "[service] service_register('{}') refused, already provided by "
         "'{}'; a service name is exclusive, and two providers would make "
@@ -121,7 +122,7 @@ uint64_t api_service_register(PierModHandle modHandle, PierStr nameRaw,
   } catch (std::bad_weak_ptr const &) {
     return 0;
   }
-  gServices.emplace(id, Service{mod, owner, name, cb, user});
+  gServices.emplace(id, Service{mod, owner, mod->getName(), name, cb, user});
   gByName.emplace(name, id);
   return id;
   PIER_API_GUARD_END
@@ -147,8 +148,9 @@ bool api_service_unregister(PierModHandle modHandle, uint64_t regId) {
   PIER_API_GUARD_END
 }
 
-int32_t api_service_call(PierModHandle modHandle, PierStr nameRaw,
-                         PierStr requestRaw, void *ctx, PierStrSink reply) {
+int32_t callService(PierModHandle modHandle, PierStr nameRaw,
+                    std::string_view owner, uint64_t registration,
+                    PierStr requestRaw, void *ctx, PierStrSink reply) {
   PIER_API_GUARD_BEGIN
   std::string name = toString(nameRaw);
   if (name.empty() || name.size() > kMaxName)
@@ -170,10 +172,12 @@ int32_t api_service_call(PierModHandle modHandle, PierStr nameRaw,
   {
     std::lock_guard lock(gMutex);
     auto byName = gByName.find(name);
-    if (byName == gByName.end())
+    if (byName == gByName.end() ||
+        (registration && byName->second != registration))
       return PIER_SERVICE_NOT_FOUND;
     auto it = gServices.find(byName->second);
-    if (it == gServices.end())
+    if (it == gServices.end() ||
+        (!owner.empty() && it->second.ownerName != owner))
       return PIER_SERVICE_NOT_FOUND;
     svc = it->second;
   }
@@ -229,6 +233,18 @@ int32_t api_service_call(PierModHandle modHandle, PierStr nameRaw,
   PIER_API_GUARD_END_VAL(PIER_SERVICE_ERROR)
 }
 
+int32_t api_service_call(PierModHandle mod, PierStr name, PierStr request,
+                         void *ctx, PierStrSink reply) {
+  return callService(mod, name, {}, 0, request, ctx, reply);
+}
+int32_t api_service_call_bound(PierModHandle mod, PierStr name, PierStr owner,
+                               uint64_t registration, PierStr request,
+                               void *ctx, PierStrSink reply) {
+  if (!registration || sv(owner).empty())
+    return PIER_SERVICE_REFUSED;
+  return callService(mod, name, sv(owner), registration, request, ctx, reply);
+}
+
 void api_service_list(void *ctx, PierStrSink sink) {
   PIER_API_GUARD_BEGIN
   std::string out = "[";
@@ -242,13 +258,12 @@ void api_service_list(void *ctx, PierStrSink sink) {
       if (!first)
         out += ',';
       first = false;
-      char const *owner =
-          it->second.mod ? it->second.mod->getName().c_str() : "?";
+      auto const &owner = it->second.ownerName;
       out += "{\"name\":\"";
       out += snbtEscape(name);
       out += "\",\"mod\":\"";
       out += snbtEscape(owner);
-      out += "\"}";
+      out += "\",\"registration\":" + std::to_string(id) + "}";
     }
   }
   out += ']';
@@ -286,6 +301,7 @@ void fill(PierApi &api) {
   api.service_call = &api_service_call;
   api.service_list = &api_service_list;
   api.service_caller = &api_service_caller;
+  api.service_call_bound = &api_service_call_bound;
 }
 
 spi::SlotPackReg regSlots{{"services", &fill}};

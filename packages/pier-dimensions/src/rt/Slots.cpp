@@ -23,9 +23,9 @@
 #include "pier/dimensions/dim/dimension_rules.h"
 #include "pier/dimensions/gen/cell_confine.h"
 #include "pier/dimensions/gen/supplied_generator.h"
+#include "pier/dimensions/spawn/native_spawning.h"
 #include "pier/dimensions/spec/dimension_spec.h"
 #include "pier/dimensions/spec/spec_dimension.h"
-#include "pier/dimensions/spawn/native_spawning.h"
 
 #include "pier/host/spi.h"
 #include "pier/support/guard.h"
@@ -44,7 +44,8 @@ bool api_spawn_set_native_profile(PierModHandle mod, std::int32_t dim,
   PIER_API_GUARD_BEGIN
   if (!profileSnbt.ptr && profileSnbt.len != 0)
     return false;
-  return setNativeSpawnProfile(mod, dim, profileSnbt.len ? sv(profileSnbt) : std::string_view{});
+  return setNativeSpawnProfile(
+      mod, dim, profileSnbt.len ? sv(profileSnbt) : std::string_view{});
   PIER_API_GUARD_END_VAL(false)
 }
 using pier::hostLogger;
@@ -108,7 +109,8 @@ int32_t api_md_add_dimension(PierStr name, PierStr specSnbt) {
     hostLogger().error("[dim] {}", pier::trf("dim.slots.3", dimName));
     return -1;
   }
-  if (recipe->spec.isSupplied() || std::get<spec::Native>(recipe->spec.terrain).postProcess) {
+  if (recipe->spec.isSupplied() ||
+      std::get<spec::Native>(recipe->spec.terrain).postProcess) {
     // A payload with no terrain section belongs to the other slot. Taking
     // it here would register a dimension nothing fills, and the world
     // would come up void with the registration having reported success.
@@ -128,8 +130,8 @@ int32_t api_md_add_dimension(PierStr name, PierStr specSnbt) {
         dimName, std::move(recipe->tag));
     return id.mValue;
   } catch (std::exception const &e) {
-    hostLogger().error("[dim] {}",
-                       pier::trf("dim.slots.6", dimName, e.what(), sv(specSnbt)));
+    hostLogger().error(
+        "[dim] {}", pier::trf("dim.slots.6", dimName, e.what(), sv(specSnbt)));
     return -1;
   }
   PIER_API_GUARD_END_VAL(-1)
@@ -159,18 +161,18 @@ int32_t api_md_get_dimension_id(PierStr name) {
 
 bool api_md_is_available() {
   PIER_API_GUARD_BEGIN
-  // Not `true`, and not `Level is open` either: the question that decides
-  // whether any dimension can be created is whether the definition group
-  // can be read, because that is where the id comes from. Cached after the
-  // first answer that Level was open for, since the probe walks the group
-  // and this slot is on the path of every dimension call.
+  // Probe the definition group once Level is open. The engine allocator is
+  // necessary but not sufficient: callers must also see this save's ledger
+  // before deciding whether a name is free or a previous ID can be restored.
   static std::optional<bool> cached;
-  if (cached)
-    return *cached;
   if (!native::available())
     return false;
-  cached = native::definitionGroupReadable();
-  return *cached;
+  if (!cached)
+    cached = native::definitionGroupReadable();
+  if (!*cached)
+    return false;
+  (void)CustomDimensionManager::getInstance();
+  return true;
   PIER_API_GUARD_END
 }
 
@@ -205,7 +207,7 @@ void api_md_set_plot_merges(int32_t dimension, int32_t const *entries,
 }
 void api_md_list_dimensions(void *ctx, PierStrSink sink) {
   PIER_API_GUARD_BEGIN
-  if (!sink)
+  if (!sink || !api_md_is_available())
     return;
   for (auto const &[name, info] :
        CustomDimensionConfig::getConfig().dimensionList) {

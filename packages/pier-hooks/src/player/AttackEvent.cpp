@@ -70,9 +70,11 @@ std::string buildAttackSnbt(Player &self, ::Actor &actor, int cause) {
   std::string targetName;
   bool isPlayerTarget = true;
   bool known = false;
+  int64_t targetId = 0;
   try {
     targetName = actor.getTypeName();
     isPlayerTarget = actor.isPlayer();
+    targetId = static_cast<int64_t>(actor.getOrCreateUniqueID().rawID);
     known = true;
   } catch (...) {
     targetName.clear();
@@ -86,6 +88,8 @@ std::string buildAttackSnbt(Player &self, ::Actor &actor, int cause) {
          ",\"z\":" + snbtNum(static_cast<int>(pos.z)) +
          ",\"dim\":" + snbtNum(static_cast<int>(actor.getDimensionId())) +
          ",\"targetIsPlayer\":" + (isPlayerTarget ? "1" : "0") +
+         (known ? std::string{",\"targetId\":"} + snbtNum(targetId) + "L"
+                : "") +
          ",\"targetKnown\":" + (known ? "1" : "0") + ",\"target\":\"" +
          snbtEscape(targetName) + "\",\"cause\":" + snbtNum(cause) + "," +
          playerRefSnbt(self) + "}";

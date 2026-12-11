@@ -519,6 +519,15 @@ pub const Player = struct {
         return col.take();
     }
 
+    /// PIER_PSTR_PERSONAL_SPAWN: raw player spawn point, empty if absent; not the world fallback
+    pub fn personalSpawn(self: Player, allocator: std.mem.Allocator) core.Error![]u8 {
+        const slot_fn = core.slot("player_get_str") orelse return error.NotProvided;
+        var col = core.Collector.init(allocator);
+        defer col.deinit();
+        if (!slot_fn(self.cSel(), core.c.PIER_PSTR_PERSONAL_SPAWN, &col, &core.Collector.sink)) return error.NoAnswer;
+        return col.take();
+    }
+
     /// PIER_PACT_SET_ABILITY: a=AbilitiesIndex, b=0/1 (bool slots) or float (FlySpeed etc.). Restores PlayerPermissionLevel to its pre-write value afterwards: the engine's LayeredAbilities::setAbility is the "switch to custom permissions" path and pushes the player to Custom, and that level ships to the client inside UpdateAbilitiesPacket together with the ability layer. To change the level, use PIER_PACT_SET_PERMISSION_LEVEL. Refused (false) until the player has finished joining (Player::isPlayerInitialized): an ability written while the client is still loading desynchronizes until the player rejoins. Simulated players are exempt.
     ///
     /// The output, when the verb has one, is returned; abi.h names each argument.
@@ -879,6 +888,72 @@ pub const Player = struct {
         var col = core.Collector.init(allocator);
         defer col.deinit();
         if (!slot_fn(self.cSel(), core.c.PIER_PACT_REQUEST_INVENTORY_SWAP, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
+        return col.takeOrEmpty();
+    }
+
+    /// PIER_PACT_CLEAR_SPAWN_POINT: clears a personal bed/anchor/command spawn
+    ///
+    /// The output, when the verb has one, is returned; abi.h names each argument.
+    pub fn clearSpawnPoint(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
+        const slot_fn = core.slot("player_action") orelse return error.NotProvided;
+        var col = core.Collector.init(allocator);
+        defer col.deinit();
+        if (!slot_fn(self.cSel(), core.c.PIER_PACT_CLEAR_SPAWN_POINT, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
+        return col.takeOrEmpty();
+    }
+
+    /// PIER_PACT_CHECKPOINT: sarg=actor tag. Save this online player and confirm the tag in storage. Server thread only.
+    ///
+    /// The output, when the verb has one, is returned; abi.h names each argument.
+    pub fn checkpoint(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
+        const slot_fn = core.slot("player_action") orelse return error.NotProvided;
+        var col = core.Collector.init(allocator);
+        defer col.deinit();
+        if (!slot_fn(self.cSel(), core.c.PIER_PACT_CHECKPOINT, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
+        return col.takeOrEmpty();
+    }
+
+    /// PIER_PACT_CHECKPOINT_READY: non-mutating availability check for the paired checkpoint action
+    ///
+    /// The output, when the verb has one, is returned; abi.h names each argument.
+    pub fn checkpointReady(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
+        const slot_fn = core.slot("player_action") orelse return error.NotProvided;
+        var col = core.Collector.init(allocator);
+        defer col.deinit();
+        if (!slot_fn(self.cSel(), core.c.PIER_PACT_CHECKPOINT_READY, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
+        return col.takeOrEmpty();
+    }
+
+    /// PIER_PACT_SET_PERSONAL_SPAWN: raw spawn SNBT {dim,x,y,z,bx,by,bz}
+    ///
+    /// The output, when the verb has one, is returned; abi.h names each argument.
+    pub fn setPersonalSpawn(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
+        const slot_fn = core.slot("player_action") orelse return error.NotProvided;
+        var col = core.Collector.init(allocator);
+        defer col.deinit();
+        if (!slot_fn(self.cSel(), core.c.PIER_PACT_SET_PERSONAL_SPAWN, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
+        return col.takeOrEmpty();
+    }
+
+    /// PIER_PACT_INVENTORY_QUIESCENT: no open external container or items in temporary UI slots
+    ///
+    /// The output, when the verb has one, is returned; abi.h names each argument.
+    pub fn inventoryQuiescent(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
+        const slot_fn = core.slot("player_action") orelse return error.NotProvided;
+        var col = core.Collector.init(allocator);
+        defer col.deinit();
+        if (!slot_fn(self.cSel(), core.c.PIER_PACT_INVENTORY_QUIESCENT, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
+        return col.takeOrEmpty();
+    }
+
+    /// PIER_PACT_CHECKPOINT_STABLE: native player save is not suspended for a transfer
+    ///
+    /// The output, when the verb has one, is returned; abi.h names each argument.
+    pub fn checkpointStable(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
+        const slot_fn = core.slot("player_action") orelse return error.NotProvided;
+        var col = core.Collector.init(allocator);
+        defer col.deinit();
+        if (!slot_fn(self.cSel(), core.c.PIER_PACT_CHECKPOINT_STABLE, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
         return col.takeOrEmpty();
     }
 

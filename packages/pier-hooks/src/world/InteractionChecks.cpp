@@ -25,11 +25,16 @@ LL_TYPE_INSTANCE_HOOK(PlacementHook, ll::memory::HookPriority::Normal,
                       Actor const *actor, bool ignore, Vec3 click) {
   if (placement.live()) {
     auto action = dispatchHookAction(
-        placement, "{" + location(*this, pos) + ",\"face\":" + snbtNum(face) +
-                       ",\"block\":\"" + snbtEscape(block.getTypeName()) +
-                       "\",\"actor\":" +
-                       snbtNum(actor ? actor->getOrCreateUniqueID().rawID : 0) +
-                       "}");
+        placement,
+        "{" + location(*this, pos) + ",\"face\":" + snbtNum(face) +
+            ",\"block\":\"" + snbtEscape(block.getTypeName()) +
+            "\",\"actor\":" +
+            snbtNum(actor ? actor->getOrCreateUniqueID().rawID : 0) +
+            (actor && actor->isPlayer()
+                 ? "," + playerRefSnbt(static_cast<Player const &>(*actor))
+                 : "") +
+            "}",
+        "deny");
     if (action == "allow" || action == "deny")
       return action == "allow";
     if (action == "ignore_entities")
@@ -62,7 +67,7 @@ LL_TYPE_INSTANCE_HOOK(ChestOpenHook, ll::memory::HookPriority::Normal,
                  ",\"allowed\":" + (allowed ? "1b" : "0b");
   if (interacting)
     payload += "," + playerRefSnbt(*interacting);
-  auto action = dispatchHookAction(chest, payload + "}");
+  auto action = dispatchHookAction(chest, payload + "}", "deny");
   return action == "allow" || (allowed && action != "deny");
 }
 HookEventDef placement{"PlacementCheckEvent",

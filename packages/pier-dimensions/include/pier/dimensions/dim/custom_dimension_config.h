@@ -3,6 +3,7 @@
 #include <filesystem>
 #include <string>
 #include <unordered_map>
+#include <vector>
 
 namespace pier::dimensions::CustomDimensionConfig {
 struct DimensionInfo {
@@ -13,6 +14,9 @@ struct DimensionInfo {
 struct Config {
   int version = 4;
   std::unordered_map<std::string, DimensionInfo> dimensionList{};
+  // Retired dimensions keep their chunks. These IDs stay unavailable even
+  // after the engine's current definition table is discarded at shutdown.
+  std::vector<int> retiredIds{};
 };
 
 Config &getConfig();

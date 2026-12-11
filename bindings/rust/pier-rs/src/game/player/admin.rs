@@ -222,6 +222,41 @@ impl Player {
         )
         .map(|_| ())
     }
+    /// Removes a personal respawn point so normal world spawn selection applies.
+    pub fn clear_spawn_point(&self) -> Result<()> {
+        self.act(sys::PIER_PACT_CLEAR_SPAWN_POINT, "", 0.0, 0.0, 0.0)
+            .map(|_| ())
+    }
+    /// Restores an exact personal bed, anchor, or command spawn from [`Self::personal_spawn_pos`].
+    pub fn set_personal_spawn_pos(&self, spawn_snbt: &str) -> Result<()> {
+        self.act(sys::PIER_PACT_SET_PERSONAL_SPAWN, spawn_snbt, 0.0, 0.0, 0.0)
+            .map(|_| ())
+    }
+    /// Checks that temporary UI slots are empty and no external container is open.
+    /// Does not close a container, discard a cursor item, or modify any slot.
+    pub fn inventory_quiescent(&self) -> Result<()> {
+        self.act(sys::PIER_PACT_INVENTORY_QUIESCENT, "", 0.0, 0.0, 0.0)
+            .map(|_| ())
+    }
+    /// Checks whether this host provides the player-state checkpoint operations.
+    pub fn supports_state_checkpoints() -> bool {
+        Self::by_uuid("").act(sys::PIER_PACT_CHECKPOINT_READY, "probe", 0.0, 0.0, 0.0).is_ok()
+    }
+    /// Checks that the engine is no longer suspending this player's saves for a transfer.
+    pub fn checkpoint_stable(&self) -> Result<()> {
+        self.act(sys::PIER_PACT_CHECKPOINT_STABLE, "", 0.0, 0.0, 0.0).map(|_| ())
+    }
+    /// Checks that the server can checkpoint this authenticated player without mutating the saved record.
+    pub fn checkpoint_ready(&self) -> Result<()> {
+        self.act(sys::PIER_PACT_CHECKPOINT_READY, "", 0.0, 0.0, 0.0)
+            .map(|_| ())
+    }
+    /// Persists this player and verifies an existing actor tag in the saved player record.
+    /// Server thread only. A refusal leaves the caller responsible for any pending write.
+    pub fn checkpoint(&self, marker: &str) -> Result<()> {
+        self.act(sys::PIER_PACT_CHECKPOINT, marker, 0.0, 0.0, 0.0)
+            .map(|_| ())
+    }
     /// Adds the specified amount of experience points.
     pub fn add_experience(&self, xp: i32) -> Result<()> {
         self.act(sys::PIER_PACT_ADD_EXPERIENCE, "", xp as f64, 0.0, 0.0)

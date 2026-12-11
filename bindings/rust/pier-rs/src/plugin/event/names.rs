@@ -205,6 +205,7 @@ pub const PLAYER_REQUEST_ITEM_ACTION: &str = "PlayerRequestItemActionEvent";
 /// Cancellable. A player attacks a target. The payload carries `targetIsPlayer`, which is
 /// how the pvp flag tells attacking a player from attacking a mob, and `targetKnown`: when
 /// the target could not be read it is 0 and `targetIsPlayer` is 1, so a pvp rule refuses.
+/// Updated hosts also supply `targetId` (an SNBT long) for a known target. Never infer it from a cell.
 pub const PLAYER_ATTACK_TARGET: &str = "PlayerAttackTargetEvent";
 
 /// Cancellable. A player changes game mode, including through `/gamemode` and calls from
@@ -216,6 +217,7 @@ pub const PLAYER_CHANGE_GAME_MODE: &str = "PlayerChangeGameModeEvent";
 pub const PLAYER_DROP_ITEM: &str = "PlayerDropItemEvent";
 
 /// Cancellable. Right-clicking an actor: villager trading, feeding an animal, shearing.
+/// Updated hosts supply `targetId` (an SNBT long) for a known target, independent of position.
 pub const PLAYER_INTERACT_ENTITY: &str = "PlayerInteractEntityEvent";
 
 /// Cancellable. A player steps on a pressure plate or a tripwire. Throttled internally at
@@ -252,7 +254,7 @@ pub const PLAYER_START_DESTROY_BLOCK: &str = "PlayerStartDestroyBlockEvent";
 /// Cancellable, and the target can be rewritten. A player changes dimension, from any
 /// cause: a portal, a teleport, `/execute in`, a respawn.
 ///
-/// Payload: `from` `to` `to_x` `to_y` `to_z` `use_portal` `respawn` `_player`.
+/// Payload: `from` `from_x` `from_y` `from_z` `to` `to_x` `to_y` `to_z` `use_portal` `respawn` `_player`.
 /// `use_portal` is what separates walking into a portal from being teleported, and a rule
 /// that treats the two alike will surprise whoever wrote it.
 ///
@@ -260,6 +262,20 @@ pub const PLAYER_START_DESTROY_BLOCK: &str = "PlayerStartDestroyBlockEvent";
 /// the engine then performs it itself. Teleporting from the callback instead re-enters
 /// this event while the player still stands in the portal, and repeats every tick.
 pub const PLAYER_CHANGE_DIMENSION: &str = "PlayerChangeDimensionEvent";
+/// Observation of the engine's completed dimension change. Payload: `from`, `to`, `_player`.
+pub const PLAYER_CHANGED_DIMENSION: &str = "PlayerChangedDimensionEvent";
+/// Cancellable final admission after all redirects, before submitting a transfer to the engine.
+/// Same payload as [`PLAYER_CHANGE_DIMENSION`]; a reply cannot redirect this event.
+pub const PLAYER_DIMENSION_TRANSFER: &str = "PlayerDimensionTransferEvent";
+/// A request reached Bedrock's transfer manager. Read-only; a successful arrival is separate.
+pub const PLAYER_DIMENSION_TRANSFER_ACCEPTED: &str = "PlayerDimensionTransferAcceptedEvent";
+/// Cancellable gameplay packets from an identified player, before vanilla processes them.
+/// Login, loading, respawn and container-close acknowledgements are not covered.
+/// Payload: `dim`, `packet`, `_player`.
+pub const PLAYER_STATE_INPUT: &str = "PlayerStateInputEvent";
+/// Before Bedrock settles a player death. Choose `keep` to apply keep inventory to this death.
+/// Payload: `dim`, `_player`. The save's gamerule is unchanged.
+pub const PLAYER_KEEP_INVENTORY: &str = "PlayerKeepInventoryEvent";
 
 /// Cancellable. A frame is about to become a nether portal.
 ///
@@ -582,6 +598,49 @@ pub const VILLAGE_TICK: &str = "VillageTickEvent";
 /// Frozen frames produce no event. Stepping or running extra ticks produces one event per tick.
 pub const SERVER_LEVEL_TICK_END: &str = "ServerLevelTickEndEvent";
 
+/// The player and the actual block permutation at the gameplay coordinator, before placement.
+/// Payload: `_player`, `block`, `dim`, `x`, `y`, `z`, `face`.
+pub const PLAYER_TRY_PLACE_BLOCK: &str = "PlayerTryPlaceBlockEvent";
+
+/// Canonical registry IDs declared by this SDK, independent of host capability packages.
+pub const ALL_REGISTRY: &[&str] = &[
+    KEY_INPUT,
+    PLAYER_JOIN,
+    PLAYER_CONNECT,
+    PLAYER_DISCONNECT,
+    PLAYER_DIE,
+    PLAYER_RESPAWN,
+    PLAYER_CHAT,
+    PLAYER_DESTROY_BLOCK,
+    PLAYER_PLACING_BLOCK,
+    PLAYER_PLACED_BLOCK,
+    PLAYER_INTERACT_BLOCK,
+    PLAYER_USE_ITEM,
+    PLAYER_PICK_UP_ITEM,
+    PLAYER_ATTACK,
+    PLAYER_SWING,
+    PLAYER_JUMP,
+    PLAYER_SNEAKING,
+    PLAYER_SNEAKED,
+    PLAYER_SPRINTING,
+    PLAYER_SPRINTED,
+    PLAYER_ADD_EXPERIENCE,
+    PLAYER_CHANGE_PERM,
+    PLAYER_LEFT_CLICK,
+    PLAYER_RIGHT_CLICK,
+    ACTOR_HURT,
+    MOB_DIE,
+    SPAWNING_MOB,
+    SPAWNED_MOB,
+    BLOCK_CHANGED,
+    FIRE_SPREAD,
+    SERVER_STARTED,
+    SERVER_STOPPING,
+    SERVER_LEVEL_TICK,
+    EXECUTING_COMMAND,
+    EXECUTED_COMMAND,
+];
+
 /* The cancellability lookup tables */
 
 /// The events known to be cancellable. On the LL side they derive from `Cancellable<>` and
@@ -589,6 +648,9 @@ pub const SERVER_LEVEL_TICK_END: &str = "ServerLevelTickEndEvent";
 /// taken from the source and not from intuition.
 const CANCELLABLE: &[&str] = &[
     "KeyInputEvent",
+    "MouseInputEvent",
+    "BeforeUIRenderEvent",
+    "PlayerTryPlaceBlockEvent",
     "PlayerInputEvent",
     "PlayerPortalCheckEvent",
     "PlayerPickBlockEvent",
@@ -606,7 +668,6 @@ const CANCELLABLE: &[&str] = &[
     "PlayerAddExperienceEvent",
     "PlayerChangePermEvent",
     "PlayerJumpEvent",
-    "PlayerSneakEvent",
     "PlayerSneakingEvent",
     "PlayerSneakedEvent",
     "ActorHurtEvent",
@@ -639,6 +700,8 @@ const CANCELLABLE: &[&str] = &[
     "PlayerOpenContainerEvent",
     "PlayerUseItemOnEvent",
     "PlayerChangeDimensionEvent",
+    "PlayerDimensionTransferEvent",
+    "PlayerStateInputEvent",
     "PortalCreateEvent",
     "PlayerEditSignEvent",
     "PlayerOperatedItemFrameEvent",
@@ -696,7 +759,10 @@ const OBSERVE_ONLY: &[(&str, &str)] = &[
     ("PlayerMineProgressEvent", "use choose_action to bind the target on initial progress"),
     ("PlayerItemUseFinishEvent", "use choose_action to refill an exhausted stack"),
     ("PlayerTotemCheckEvent", "use choose_action to accept a manually supplied totem"),
+    ("PlayerKeepInventoryEvent", "use choose_action(keep) to retain inventory; this is not a death veto"),
+    ("PlayerChangedDimensionEvent", "already transferred; use PlayerDimensionTransferEvent"),
     ("PlayerLoadedEvent", "the player state has already loaded"),
+    ("PlayerDimensionTransferAcceptedEvent", "use PlayerDimensionTransferEvent to veto admission"),
     ("PlayerModeChangedEvent", "the game mode has already changed"),
     ("PlayerHurtResultEvent", "damage processing has completed"),
     // The LeviLamina registry
@@ -710,6 +776,8 @@ const OBSERVE_ONLY: &[(&str, &str)] = &[
     ("PlayerLeftClickEvent", "a base class; subscribe to PlayerAttackEvent or PlayerDestroyBlockEvent"),
     ("PlayerRightClickEvent", "a base class; subscribe to PlayerInteractBlockEvent or PlayerUseItemEvent"),
     ("PlayerClickEvent", "a base class"),
+    ("PlayerSneakEvent", "a base class; subscribe to PlayerSneakingEvent or PlayerSneakedEvent"),
+    ("AfterUIRenderEvent", "the client already rendered this frame; use BeforeUIRenderEvent"),
     ("MobDieEvent", "MobEvent is not Cancellable; block ActorHurtEvent to prevent death"),
     ("SpawnedMobEvent", "already done; use SpawningMobEvent to block it"),
     ("BlockChangedEvent", "block a block change through PlayerPlacingBlockEvent, PlayerDestroyBlockEvent or BlockDestroyEvent"),
@@ -737,12 +805,41 @@ const OBSERVE_ONLY: &[(&str, &str)] = &[
     ("ActorTransformEvent", "the new actor already exists"),
 ];
 
-/// Drops the `ll::event::xxx::` prefix and keeps the class name. The host accepts a unique
-/// suffix for a subscription too, so the tables are looked up by suffix.
+/// The namespaces in the LL headers, not a suffix match on arbitrary provider IDs.
+/// Only remove an inline namespace when the class is actually declared in it.
+pub fn registry_leaf(id: &str) -> Option<&str> {
+    let tail = id.strip_prefix("ll::event::")?;
+    let Some((category, leaf)) = tail.rsplit_once("::") else { return Some(tail) };
+    let real = match leaf {
+        "ClientEvent" | "ClientCancelJoinLevelEvent" | "ClientExitLevelEvent" |
+        "ClientJoinLevelEvent" | "ClientStartJoinLevelEvent" => "client",
+        "ClientCommandRegisterEvent" | "CommandRegisterEvent" | "ServerCommandRegisterEvent" |
+        "ExecuteCommandEvent" | "ExecutedCommandEvent" | "ExecutingCommandEvent" => "command",
+        "ActorEvent" | "ActorHurtEvent" | "MobDieEvent" | "MobEvent" => "entity",
+        "InputEvent" | "KeyInputEvent" | "MouseInputEvent" => "input",
+        "ConsoleOutputtedEvent" | "ConsoleOutputtingEvent" => "io",
+        "PlayerEvent" | "ServerPlayerEvent" | "PlayerAddExperienceEvent" | "PlayerAttackEvent" |
+        "PlayerChangePermEvent" | "PlayerChatEvent" | "PlayerClickEvent" | "PlayerConnectEvent" |
+        "PlayerDestroyBlockEvent" | "PlayerDieEvent" | "PlayerDisconnectEvent" | "PlayerInteractBlockEvent" |
+        "PlayerJoinEvent" | "PlayerJumpEvent" | "PlayerLeftClickEvent" | "PlayerPickUpItemEvent" |
+        "PlayerPlaceBlockEvent" | "PlayerPlacedBlockEvent" | "PlayerPlacingBlockEvent" | "PlayerRespawnEvent" |
+        "PlayerRightClickEvent" | "PlayerSneakEvent" | "PlayerSneakedEvent" | "PlayerSneakingEvent" |
+        "PlayerSprintEvent" | "PlayerSprintedEvent" | "PlayerSprintingEvent" | "PlayerSwingEvent" | "PlayerUseItemEvent" => "player",
+        "AfterUIRenderEvent" | "BeforeUIRenderEvent" | "RenderEvent" | "UIRenderEvent" => "render",
+        "ServerStartedEvent" | "ServerStoppingEvent" | "ServiceEvent" | "ServiceRegisterEvent" | "ServiceUnregisterEvent" => "server",
+        "BlockChangedEvent" | "ClientLevelTickEvent" | "FireSpreadEvent" | "LevelEvent" | "ServerLevelTickEvent" |
+        "SpawnedMobEvent" | "SpawningMobEvent" | "SpawnMobEvent" | "WorldEvent" => "world",
+        _ => return None,
+    };
+    (category == real).then_some(leaf)
+}
+
 fn short(id: &str) -> &str {
-    match id.rfind("::") {
-        Some(i) => &id[i + 2..],
-        None => id,
+    // Pier hook IDs are published without a namespace. A qualified extension must never
+    // inherit a built-in response contract just because its final component matches.
+    match registry_leaf(id) {
+        Some(leaf) if !ALL_SYNTHETIC.contains(&leaf) => leaf,
+        _ => id,
     }
 }
 
@@ -776,6 +873,7 @@ pub fn why_not_cancellable(id: &str) -> Option<&'static str> {
 /// The ids of every synthetic event. Comparing it against [`super::list()`] at startup
 /// shows which capability packages this host was built with.
 pub const ALL_SYNTHETIC: &[&str] = &[
+    PLAYER_TRY_PLACE_BLOCK,
     BLOCK_LOOT,
     MOVING_BLOCK_DROPS,
     PISTON_PART_BREAK,
@@ -799,6 +897,11 @@ pub const ALL_SYNTHETIC: &[&str] = &[
     PLAYER_ITEM_USE_FINISH,
     PLAYER_TOTEM_CHECK,
     PLAYER_LOADED,
+    PLAYER_CHANGED_DIMENSION,
+    PLAYER_DIMENSION_TRANSFER,
+    PLAYER_DIMENSION_TRANSFER_ACCEPTED,
+    PLAYER_STATE_INPUT,
+    PLAYER_KEEP_INVENTORY,
     PLAYER_MODE_CHANGED,
     PLAYER_HURT_RESULT,
     BLOCK_DESTROY,

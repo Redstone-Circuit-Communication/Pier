@@ -40,6 +40,14 @@
 #include "mc/world/level/Level.h"
 #include "mc/world/level/Spawner.h"
 
+#ifndef PIER_BUILD_CLIENT
+#include "mc/server/commands/CurrentCmdVersion.h"
+#include "mc/server/commands/standard/TeleportCommand.h"
+#include "mc/server/commands/standard/TeleportTarget.h"
+#include "mc/util/rotation_command_utils/RotationData.h"
+#include "mc/world/level/ChangeDimensionRequest.h"
+#endif
+
 #include "sdk/abi.h"
 
 #include "pier/api/bridge.h"
@@ -119,7 +127,7 @@ bool api_actor_get_num(PierActorId id, int32_t prop, double *out) {
     return true;
   case PIER_APROP_IS_IN_LAVA:
     *out = ActorMobilityUtils::shouldApplyLava(actor->getDimensionBlockSource(),
-                                            actor->getEntityContext());
+                                               actor->getEntityContext());
     return true;
   case PIER_APROP_IS_ON_FIRE:
     *out = actor->isOnFire() ? 1.0 : 0.0;
@@ -238,7 +246,8 @@ bool api_actor_get_num(PierActorId id, int32_t prop, double *out) {
     *out = actor->isInThunderstorm() ? 1.0 : 0.0;
     return true;
   case PIER_APROP_IS_FROZEN: {
-    auto const freezing = actor->getEntityContext().tryGetComponent<FreezingComponent>();
+    auto const freezing =
+        actor->getEntityContext().tryGetComponent<FreezingComponent>();
     *out = freezing && freezing->mFreezingEffectStrength >= 1.0f;
     return true;
   }
@@ -270,7 +279,7 @@ bool api_actor_get_num(PierActorId id, int32_t prop, double *out) {
     *out = actor->isSimulatedPlayer() ? 1.0 : 0.0;
     return true;
   case PIER_APROP_IS_SURFACE_MOB:
-    *out=actor->isSurfaceMob();
+    *out = actor->isSurfaceMob();
     return true;
   case PIER_APROP_CAN_FLY:
     *out = actor->canFly() ? 1.0 : 0.0;
@@ -303,7 +312,8 @@ optional_ref<std::string const> scoreTag(Actor const &actor) {
 }
 
 bool setMetadataInt(Actor &actor, ActorDataIDs field, double value) {
-  if (!(value >= std::numeric_limits<int>::min() && value <= std::numeric_limits<int>::max()) ||
+  if (!(value >= std::numeric_limits<int>::min() &&
+        value <= std::numeric_limits<int>::max()) ||
       std::trunc(value) != value)
     return false;
   auto *item = metadataItem(actor, field);
@@ -315,7 +325,8 @@ bool setMetadataInt(Actor &actor, ActorDataIDs field, double value) {
   auto next = static_cast<int>(value);
   if (*data != next) {
     *data = next;
-    actor.mEntityData->mData.get()->mData->mDirtyFlags->set(static_cast<ushort>(field));
+    actor.mEntityData->mData.get()->mData->mDirtyFlags->set(
+        static_cast<ushort>(field));
   }
   return true;
 }
@@ -462,10 +473,24 @@ bool api_actor_action(PierActorId id, int32_t action, PierStr sarg, double a,
     // exception and the process fastfails.
     if (!bridge::blockSourceOf(dim))
       return false;
-    // teleport(pos, dim, rotation) keeps the actor's current
-    // orientation.
-    actor->teleport(Vec3{(float)a, (float)b, (float)c}, DimensionType{dim},
-                    actor->getRotation());
+    auto const to = DimensionType{dim};
+    Vec3 const pos{(float)a, (float)b, (float)c};
+#ifndef PIER_BUILD_CLIENT
+    if (actor->getDimensionId() != to && !actor->isPlayer()) {
+      // LeviLamina's Actor::teleport uses command version 1. Use Bedrock's
+      // current cross-dimension teleport semantics for non-player actors.
+      constexpr int version = static_cast<int>(CurrentCmdVersion::Latest);
+      TeleportCommand::applyTarget(
+          *actor,
+          TeleportCommand::computeTarget(*actor, pos, nullptr, to, std::nullopt,
+                                         version),
+          version, false);
+      return true; // Arrival is confirmed by observing the actor on a later
+                   // tick.
+    }
+#endif
+    // Keep the previous player, same-dimension and client paths unchanged.
+    actor->teleport(pos, to, actor->getRotation());
     return true;
   }
   case PIER_AACT_SET_NAME_TAG:
@@ -666,7 +691,8 @@ bool api_actor_action(PierActorId id, int32_t action, PierStr sarg, double a,
       return map->setCurrentValue(*attribute, value);
     if (action == PIER_AACT_ATTRIBUTE_SET_MAX)
       return map->setMaxValue(*attribute, value);
-    return instance->mDefaultValue == value || map->setDefaultValue(*attribute, value);
+    return instance->mDefaultValue == value ||
+           map->setDefaultValue(*attribute, value);
   }
   case PIER_AACT_ATTRIBUTE_LIST: {
     std::string json = "[";

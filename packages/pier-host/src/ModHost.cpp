@@ -263,7 +263,8 @@ ll::Expected<> ModHost::load(Manifest manifest) {
     auto &hosted = static_cast<HostedMod &>(self);
     bool const ok =
         runLifecycle(hosted, hosted.vtable.on_disable, "on_disable");
-    hosted.commandsMuted = true;
+    if (ok)
+      hosted.commandsMuted = true;
     return ok;
   });
 
@@ -359,8 +360,8 @@ ll::Expected<> ModHost::controlLoad(Manifest manifest) {
     return e;
   }
   // The LeviLamina flow is load then enable, and ModManager::load only brings
-  // the dylib up and runs pier_main_v3. Without this step the mod stays loaded but
-  // disabled, with its commands muted and on_enable never delivered.
+  // the dylib up and runs pier_main_v3. Without this step the mod stays loaded
+  // but disabled, with its commands muted and on_enable never delivered.
   if (auto e = enable(name); !e) {
     // Roll back instead of leaving a half-live mod behind. One that is
     // loaded but never enabled still holds its dylib and its listeners.

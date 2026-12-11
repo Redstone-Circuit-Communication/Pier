@@ -37,7 +37,12 @@ pub use game::selector::PlayerSel;
 pub use game::simulation::SimPlayer;
 pub use game::world::{BlockCell, Box3D, IndexedScan, PaletteEntry, Scan, World};
 pub use integrations::kvdb::KvDb;
+// Compatibility re-exports for mods written against Pier v2. The v4 API groups host
+// integrations under their owning modules, while these names remain source-compatible.
+pub use integrations::{lane, service};
 pub use integrations::service::CallError;
+pub use plugin::{command, event, gui};
+pub use data::nbt;
 #[cfg(feature = "macros")]
 pub use plugin::command::{Command, CommandEnum, CommandValue, SoftEnum};
 pub use plugin::command::{CommandOrigin, CommandPermission, Invocation, ParamType, SoftEnumOp};

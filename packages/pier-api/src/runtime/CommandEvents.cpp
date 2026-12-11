@@ -20,6 +20,7 @@
 #include "mc/deps/nbt/CompoundTag.h"
 #include "mc/platform/UUID.h"
 #include "mc/server/commands/CommandOrigin.h"
+#include "mc/server/commands/CommandOriginType.h"
 #include "mc/server/commands/CommandRegistry.h"
 #include "mc/world/actor/Actor.h"
 #include "mc/world/actor/player/Player.h"
@@ -57,12 +58,26 @@ ll::event::EventPriority mapPriority(int32_t priority) {
   }
 }
 
+// Only the LL command family belongs to this typed provider. A different mod
+// may register a class with the same short name; casting that object to an LL
+// event is invalid.
+bool commandId(std::string_view id, std::string_view leaf) {
+  if (id == leaf)
+    return true; // compatibility with the provider's published short ids
+  if (!id.starts_with("ll::event::"))
+    return false;
+  id.remove_prefix(std::string_view{"ll::event::"}.size());
+  if (id.starts_with("command::"))
+    id.remove_prefix(std::string_view{"command::"}.size());
+  return id == leaf;
+}
+
 /** Finds the real id in the registry belonging to the same family as
  *  canonical, meaning the de-inlined full name. */
 std::string resolveRegistryName(std::string_view canonical) {
   for (auto &&[modName, id] : ll::event::EventBus::getInstance().events()) {
     std::string_view name = id.name;
-    if (name == canonical || spi::idMatches(name, canonical)) {
+    if (commandId(name, canonical)) {
       return std::string(name);
     }
   }
@@ -82,10 +97,16 @@ std::string commandVerb(std::string const &line) {
   // The verb is the first word, minus a leading slash the origin may or may
   // not have kept.
   std::string_view rest{line};
-  while (!rest.empty() && (rest.front() == ' ' || rest.front() == '/'))
+  while (!rest.empty() &&
+         (rest.front() == ' ' || rest.front() == '\t' || rest.front() == '/'))
     rest.remove_prefix(1);
   auto const end = rest.find_first_of(" \t");
   std::string word{end == std::string_view::npos ? rest : rest.substr(0, end)};
+  for (auto &ch : word)
+    if (ch >= 'A' && ch <= 'Z')
+      ch += 'a' - 'A';
+  if (word.starts_with("minecraft:"))
+    word.erase(0, 10);
   if (word.empty())
     return {};
 
@@ -108,20 +129,15 @@ std::string commandVerb(std::string const &line) {
  *  blocking nothing, which is the worst failure shape a security check has. */
 bool dispatchCommand(PierEventCb cb, void *user, std::string const &idName,
                      std::string const &playerName, std::string const &xuid,
-                     std::string const &uuid, std::string const &command) {
-  // The console, command blocks and every non-player origin are not reported
-  // at all. That is deliberate and is what a caller gating on commands
-  // depends on: refusing the console too would lock an operator out of their
-  // own server with no way back in.
-  if (playerName.empty())
-    return false;
-
+                     std::string const &uuid, std::string const &command,
+                     bool alreadyCancelled = false) {
   std::string snbt =
       "{\"eventId\":\"" + idName + "\",\"name\":\"" + snbtEscape(playerName) +
       "\",\"command\":\"" + snbtEscape(command) + "\",\"verb\":\"" +
-      snbtEscape(commandVerb(command)) + "\",\"_player\":{\"name\":\"" +
-      snbtEscape(playerName) + "\",\"xuid\":\"" + snbtEscape(xuid) +
-      "\",\"uuid\":\"" + snbtEscape(uuid) + "\"}}";
+      snbtEscape(commandVerb(command)) +
+      "\",\"cancelled\":" + (alreadyCancelled ? "1b" : "0b") +
+      ",\"_player\":{\"name\":\"" + snbtEscape(playerName) + "\",\"xuid\":\"" +
+      snbtEscape(xuid) + "\",\"uuid\":\"" + snbtEscape(uuid) + "\"}}";
 
   struct WriteCtx {
     bool cancelled = false;
@@ -150,6 +166,7 @@ bool dispatchCommand(PierEventCb cb, void *user, std::string const &idName,
 }
 
 struct OriginIdentity {
+  bool player = false;
   std::string name;
   std::string xuid;
   std::string uuid;
@@ -160,26 +177,33 @@ template <typename Ctx> OriginIdentity identityOf(Ctx const &ctx) {
   // The base ExecuteCommandEvent::commandContext() returns a const reference,
   // and mOrigin is a pointer member, so what is const is the pointer and not
   // the pointee, leaving the non-const getEntity() usable.
-  if (ctx.mOrigin && ctx.mOrigin->getEntity()) {
-    auto *entity = ctx.mOrigin->getEntity();
-    if (entity->isPlayer()) {
-      auto *p = static_cast<Player *>(entity);
-      id.name = p->getRealName();
+  if (!ctx.mOrigin)
+    return id;
+  // A player origin can outlive its entity. Preserve the admission point in
+  // that case: the consumer, not an empty display name, decides what to do
+  // with an unavailable identity. Console and command blocks are not players.
+  id.player = ctx.mOrigin->getOriginType() == CommandOriginType::Player;
+  if (auto *entity = ctx.mOrigin->getEntity(); entity && entity->isPlayer()) {
+    id.player = true;
+    auto *p = static_cast<Player *>(entity);
+    try {
       id.xuid = p->getXuid();
+      id.name = p->getRealName();
       id.uuid = p->getUuid().asString();
+    } catch (...) {
+      ll::error_utils::printCurrentException(hostLogger());
     }
   }
   return id;
 }
 
 bool claims(std::string_view wanted) {
-  return spi::idMatches(wanted, kExecuting) ||
-         spi::idMatches(wanted, kExecuted);
+  return commandId(wanted, kExecuting) || commandId(wanted, kExecuted);
 }
 
 PierListenerHandle subscribe(HostedMod *mod, std::string_view wanted,
                              int32_t priority, PierEventCb cb, void *user) {
-  bool const isExecuting = spi::idMatches(wanted, kExecuting);
+  bool const isExecuting = commandId(wanted, kExecuting);
   auto const canonical = isExecuting ? kExecuting : kExecuted;
 
   std::string idName = resolveRegistryName(canonical);
@@ -199,8 +223,11 @@ PierListenerHandle subscribe(HostedMod *mod, std::string_view wanted,
         ll::event::Listener<ll::event::command::ExecutingCommandEvent>::create(
             [cb, user, idName](ll::event::command::ExecutingCommandEvent &ev) {
               auto who = identityOf(ev.commandContext());
+              if (!who.player)
+                return;
               if (dispatchCommand(cb, user, idName, who.name, who.xuid,
-                                  who.uuid, ev.commandContext().mCommand)) {
+                                  who.uuid, ev.commandContext().mCommand,
+                                  ev.isCancelled())) {
                 ev.cancel();
               }
             },
@@ -210,6 +237,8 @@ PierListenerHandle subscribe(HostedMod *mod, std::string_view wanted,
         ll::event::Listener<ll::event::command::ExecutedCommandEvent>::create(
             [cb, user, idName](ll::event::command::ExecutedCommandEvent &ev) {
               auto who = identityOf(ev.commandContext());
+              if (!who.player)
+                return;
               // ExecutedCommandEvent cannot be cancelled, since the command
               // has already run. The veto bit is discarded rather than
               // logged: a subscriber cancelling here wants something the

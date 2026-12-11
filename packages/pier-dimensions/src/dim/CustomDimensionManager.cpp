@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <atomic>
 #include <functional>
+#include <limits>
 #include <mutex>
 #include <stdexcept>
 #include <string>
@@ -22,6 +23,7 @@
 #include "ll/api/memory/Hook.h"
 #include "ll/api/memory/Memory.h"
 #include "ll/api/service/Bedrock.h"
+#include "pier/support/player_save_read.h"
 
 #include "mc/deps/core/math/Vec3.h"
 #include "mc/deps/game_refs/WeakRef.h"
@@ -46,8 +48,8 @@
 #include "pier/dimensions/dim/dimension_height.h"
 #include "pier/dimensions/dim/dimension_rules.h"
 #include "pier/dimensions/gen/supplied_generator.h"
-#include "pier/dimensions/spec/dimension_spec.h"
 #include "pier/dimensions/spawn/native_spawning.h"
+#include "pier/dimensions/spec/dimension_spec.h"
 
 #include "pier/support/i18n.h"
 #include "pier/support/log.h"
@@ -144,6 +146,8 @@ LL_TYPE_INSTANCE_HOOK(LevelStorageLoadServerPlayerDataHook,
                       &LevelStorage::loadServerPlayerData,
                       std::unique_ptr<class CompoundTag>, Player const &client,
                       bool isXboxLive) {
+  if (PlayerSaveRead::active(client))
+    return origin(client, isXboxLive);
   noteClientSession(client.getOrCreateUniqueID().rawID);
 
   auto result = origin(client, isXboxLive);
@@ -519,6 +523,18 @@ struct CustomDimensionManager::Impl {
 
 CustomDimensionManager::CustomDimensionManager()
     : impl(std::make_unique<Impl>()) {
+  CustomDimensionConfig::setDimensionConfigPath();
+  if (!CustomDimensionConfig::loadConfigFile()) {
+    throw std::runtime_error("cannot read the dimension ledger for this save");
+  }
+  auto const &retired = CustomDimensionConfig::getConfig().retiredIds;
+  for (int id : retired) {
+    if (id < native::firstCustomDimensionId ||
+        id == std::numeric_limits<int>::max()) {
+      throw std::runtime_error("invalid retired ID in the dimension ledger");
+    }
+    impl->usedIds.insert(id);
+  }
   // The level must still exist when the last dimension owner is released.
   if (!ll::event::EventBus::getInstance()
            .emplaceListener<ll::event::ServerStoppingEvent>(
@@ -531,8 +547,6 @@ CustomDimensionManager::CustomDimensionManager()
         "cannot attach dimension cleanup to ServerStoppingEvent");
   }
   std::lock_guard lock{impl->mMapMutex};
-  CustomDimensionConfig::setDimensionConfigPath();
-  CustomDimensionConfig::loadConfigFile();
 
   // The config mirror is used only to remember the previous id and data, to
   // deduplicate, and to warn when the engine table has drifted. The id itself
@@ -545,6 +559,12 @@ CustomDimensionManager::CustomDimensionManager()
       hostLogger().warn("[dim] {}",
                         pier::trf("dim.custom_dimension_manager.4", name,
                                   info.dimId, native::firstCustomDimensionId));
+      continue;
+    }
+    if (std::ranges::find(retired, info.dimId) != retired.end()) {
+      impl->unreadable.emplace(name);
+      hostLogger().error("[dim] dimension_config: '{}' claims a retired id {}",
+                         name, info.dimId);
       continue;
     }
     if (!impl->usedIds.insert(info.dimId).second) {
@@ -615,10 +635,9 @@ CustomDimensionManager &CustomDimensionManager::getInstance() {
  * into DimensionRegistry to remove one while chunks of it may still be in
  * flight is not a trade worth making for a bookkeeping operation.
  *
- * usedIds keeps the number. That set is what stops one boot from handing the
- * same id to two names, and dropping the entry here would let the next
- * registration reuse it: the new dimension would then read the terrain the
- * retired one wrote, which is the one outcome from which there is no way back.
+ * The ID is kept both in usedIds and in the save's retiredIds list. A new
+ * dimension must not read chunks written before retirement, even after a
+ * server restart removes the old definition from the engine table.
  */
 std::optional<int>
 CustomDimensionManager::retireDimension(std::string const &dimName) {
@@ -627,19 +646,45 @@ CustomDimensionManager::retireDimension(std::string const &dimName) {
   // Read before anything is dropped: forgetDimension below clears the ledger
   // this goes through, and the caller needs the number to release what hangs
   // off it.
-  int const id = dimensionIdOf(dimName);
-
-  auto &list = CustomDimensionConfig::getConfig().dimensionList;
-  bool const knownHere = impl->customDimensionMap.erase(dimName) != 0;
-  bool const salvaged = impl->unreadable.erase(dimName) != 0;
-  bool const inConfig = list.erase(dimName) != 0;
-  impl->registeredDimension.erase(dimName);
-
+  int liveId = dimensionIdOf(dimName);
+  auto &config = CustomDimensionConfig::getConfig();
+  auto const row = config.dimensionList.find(dimName);
+  bool const inConfig = row != config.dimensionList.end();
+  bool const knownHere = impl->customDimensionMap.contains(dimName);
+  bool const salvaged = impl->unreadable.contains(dimName);
   if (!knownHere && !salvaged && !inConfig) {
     hostLogger().warn("[dim] {}",
                       pier::trf("dim.custom_dimension_manager.7", dimName));
     return std::nullopt;
   }
+
+  int const id = liveId >= 0 ? liveId : (inConfig ? row->second.dimId : -1);
+  if (id < native::firstCustomDimensionId ||
+      id == std::numeric_limits<int>::max() ||
+      (inConfig && row->second.dimId != id)) {
+    hostLogger().error("[dim] cannot retire '{}': dimension ID is unverified",
+                       dimName);
+    return std::nullopt;
+  }
+
+  // Commit the reservation before removing any live state. A failed write
+  // leaves the pre-retirement ledger and factories in place for a retry.
+  auto previous = config;
+  config.dimensionList.erase(dimName);
+  if (std::ranges::find(config.retiredIds, id) == config.retiredIds.end()) {
+    config.retiredIds.push_back(id);
+    std::ranges::sort(config.retiredIds);
+  }
+  if (!CustomDimensionConfig::saveConfigFile()) {
+    config = std::move(previous);
+    hostLogger().error("[dim] {}",
+                       pier::trf("dim.custom_dimension_manager.8", dimName));
+    return std::nullopt;
+  }
+  impl->usedIds.insert(id);
+  impl->customDimensionMap.erase(dimName);
+  impl->unreadable.erase(dimName);
+  impl->registeredDimension.erase(dimName);
 
   // The factory closure goes last of the in-memory drops: while it is in the
   // map the engine can still build the dimension, which is what should happen
@@ -653,12 +698,6 @@ CustomDimensionManager::retireDimension(std::string const &dimName) {
   if (id >= 0)
     native::forgetInstance(id);
   forgetDimension(dimName);
-
-  if (inConfig && !CustomDimensionConfig::saveConfigFile()) {
-    hostLogger().error("[dim] {}",
-                       pier::trf("dim.custom_dimension_manager.8", dimName));
-    return std::nullopt;
-  }
 
   // Retiring is a success and §5.3 keeps info off the success path, but this
   // one is a destructive edit to a file the operator did not open, so it stays
@@ -792,7 +831,8 @@ CustomDimensionManager::addDimension(std::string const &dimName,
     // outcome is at dim.ready; these are for someone reading a bug report.
     hostLogger().debug("[dim] {}",
                        pier::trf("dim.factory.building", dimName, id.mValue));
-    return factory(DimensionFactoryInfo{arguments, shared->nbt, id, structures});
+    return factory(
+        DimensionFactoryInfo{arguments, shared->nbt, id, structures});
   };
   auto const bindFactory = [dimName, closure]() {
     ll::service::getLevel()->getDimensionFactory().mFactoryMap.insert_or_assign(

@@ -195,6 +195,15 @@ pub fn listEvents(allocator: Allocator) core.Error![][]u8 {
     return col.takeAll();
 }
 
+/// Includes provider IDs. Discard a partial list when the host reports failure.
+pub fn listEventsChecked(allocator: Allocator) core.Error![][]u8 {
+    const f = core.slot("list_events_checked") orelse return error.NotProvided;
+    var col = core.Collector.init(allocator);
+    defer col.deinit();
+    if (!f(&col, &core.Collector.sink)) return error.NoAnswer;
+    return col.takeAll();
+}
+
 /// One online player.
 pub const PlayerInfo = struct {
     name: []const u8,

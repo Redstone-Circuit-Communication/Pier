@@ -71,8 +71,8 @@ std::pair<int, int> advertisedRange(int minY, int maxY) {
  * The engine reads both layouts. A conflicting height or generator can crash
  * a chunk worker. The registered id is verified before updating the fields.
  */
-bool alignDefinition(DimensionManager *mgr, std::string const &name,
-                     int id, int minY, int maxY, GeneratorType gen,
+bool alignDefinition(DimensionManager *mgr, std::string const &name, int id,
+                     int minY, int maxY, GeneratorType gen,
                      std::string const &defaultBiome) {
   using Definition = ::DimensionDefinitionGroup::DimensionDefinition;
   auto &group = mgr->mDimensionDefinitionGroup.get();
@@ -116,13 +116,13 @@ bool alignDefinition(DimensionManager *mgr, std::string const &name,
   entry->mDefaultBiome = defaultBiome;
 
   bool agrees = false;
-  group.forEachDimensionDefinition(
-      [&](std::string const &n, Definition const &d) {
-        if (n != name)
-          return;
-        agrees = d.mMinY == minY && d.mMinY + d.mHeightRange == maxY &&
-                 d.mGeneratorType == gen && d.mDefaultBiome.get() == defaultBiome;
-      });
+  group.forEachDimensionDefinition([&](std::string const &n,
+                                       Definition const &d) {
+    if (n != name)
+      return;
+    agrees = d.mMinY == minY && d.mMinY + d.mHeightRange == maxY &&
+             d.mGeneratorType == gen && d.mDefaultBiome.get() == defaultBiome;
+  });
   if (!agrees) {
     hostLogger().error("[dim] {}",
                        pier::trf("dim.native_dimensions.4", name, minY, maxY));
@@ -203,7 +203,8 @@ std::string dimensionCensus(bool *overworldPresent, Dimension const *lookFor,
 struct DimensionOwners {
   std::mutex mutex;
   std::map<int, ::OwnerPtr<::Dimension>> active;
-  // Initialized dimensions can still have engine borrowers after retirement or refusal.
+  // Initialized dimensions can still have engine borrowers after retirement or
+  // refusal.
   std::vector<::OwnerPtr<::Dimension>> retired;
 };
 
@@ -520,12 +521,10 @@ bool isActive(int dimId) {
  *  not settle it. The engine does, and the last step reads it back off the
  *  Dimension and logs loudly when the two differ. An id is never invented for a
  *  name the engine already knows: that case returns before registering. */
-std::optional<int>
-registerCustomDimension(std::string const &rawName, int minY, int maxY,
-                        GeneratorType gen, std::string const &defaultBiome,
-                        std::unordered_set<int> const &taken,
-                        std::function<void()> const &bindFactory,
-                        int preferred) {
+std::optional<int> registerCustomDimension(
+    std::string const &rawName, int minY, int maxY, GeneratorType gen,
+    std::string const &defaultBiome, std::unordered_set<int> const &taken,
+    std::function<void()> const &bindFactory, int preferred) {
   auto const name = engineNameOf(rawName);
   auto *mgr = managerOrNull();
   if (!mgr) {
@@ -546,6 +545,11 @@ registerCustomDimension(std::string const &rawName, int minY, int maxY,
   // the engine's number and register nothing: re-registering a live name is how
   // a second id gets handed to a dimension players have already built in.
   if (auto const existing = engineDimensionId(rawName)) {
+    if (taken.contains(*existing)) {
+      hostLogger().error("[dim] '{}' conflicts with reserved dimension id {}",
+                         name, *existing);
+      return std::nullopt;
+    }
     auto const advertised = advertisedRange(minY, maxY);
     if (!alignDefinition(mgr, name, *existing, advertised.first,
                          advertised.second, gen, defaultBiome))
@@ -611,6 +615,11 @@ registerCustomDimension(std::string const &rawName, int minY, int maxY,
             std::string_view{name}, def)) {
       hostLogger().error("[dim] {}",
                          pier::trf("dim.native_dimensions.12", name));
+      return std::nullopt;
+    }
+    if (auto const registered = engineDimensionId(rawName);
+        !registered || taken.contains(*registered)) {
+      hostLogger().error("[dim] '{}' did not receive an unreserved ID", name);
       return std::nullopt;
     }
     mgr->_registerCustomDimensionWithFactory(std::string_view{name},
@@ -965,7 +974,8 @@ void forgetAllInstances() {
     released.active.swap(state.active);
     released.retired.swap(state.retired);
   }
-  // Dimension destruction may call back into the registry. Release outside the lock.
+  // Dimension destruction may call back into the registry. Release outside the
+  // lock.
 }
 
 Dimension *getOrCreateByName(std::string const &rawName) {

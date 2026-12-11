@@ -603,6 +603,8 @@ pub struct PierApi {
     pub map_entity_trackers: Option<unsafe extern "C" fn(*mut c_void, PierStrSink) -> bool>,
     pub map_remove_entity_trackers: Option<unsafe extern "C" fn(PierActorId, bool, i64) -> i64>,
     pub spawn_set_native_profile: Option<unsafe extern "C" fn(PierModHandle, i32, PierStr) -> bool>,
+    pub service_call_bound: Option<unsafe extern "C" fn(PierModHandle, PierStr, PierStr, u64, PierStr, *mut c_void, PierStrSink) -> i32>,
+    pub list_events_checked: Option<unsafe extern "C" fn(*mut c_void, PierStrSink) -> bool>,
 }
 
 impl PierApi {

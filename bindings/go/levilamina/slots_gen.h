@@ -2737,4 +2737,24 @@ static inline bool piergo_call_spawn_set_native_profile(const PierApi* api, Pier
     return api->spawn_set_native_profile(a0, a1, a2);
 }
 
+static inline bool piergo_has_service_call_bound(const PierApi* api)
+{
+    return api != NULL && api->struct_size >= offsetof(PierApi, service_call_bound) + sizeof(api->service_call_bound)
+        && api->service_call_bound != NULL;
+}
+static inline int32_t piergo_call_service_call_bound(const PierApi* api, PierModHandle a0, PierStr a1, PierStr a2, uint64_t a3, PierStr a4, void* a5, PierStrSink a6)
+{
+    return api->service_call_bound(a0, a1, a2, a3, a4, a5, a6);
+}
+
+static inline bool piergo_has_list_events_checked(const PierApi* api)
+{
+    return api != NULL && api->struct_size >= offsetof(PierApi, list_events_checked) + sizeof(api->list_events_checked)
+        && api->list_events_checked != NULL;
+}
+static inline bool piergo_call_list_events_checked(const PierApi* api, void* a0, PierStrSink a1)
+{
+    return api->list_events_checked(a0, a1);
+}
+
 #endif /* PIERGO_SLOTS_GEN_H */

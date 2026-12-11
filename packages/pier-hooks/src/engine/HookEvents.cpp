@@ -17,8 +17,8 @@
 #include <utility>
 #include <vector>
 
-#include "ll/api/utils/ErrorUtils.h"
 #include "ll/api/service/Bedrock.h"
+#include "ll/api/utils/ErrorUtils.h"
 #include "mc/server/ServerInstance.h"
 
 #include "mc/deps/nbt/ByteTag.h"
@@ -215,7 +215,7 @@ void replyKeep(std::string const &reply, std::string_view eventId,
   auto tag = CompoundTag::fromSnbt(reply);
   if (!tag)
     return; // replyCancelled already reported the parse failure.
-  if (!tag->contains("keep") || !tag->at("keep").is_array())
+  if (!tag->contains("keep", Tag::Type::List))
     return;
   bool skipped = false;
   for (auto const &element : tag->at("keep").get<ListTag>()) {
@@ -253,15 +253,18 @@ std::vector<std::weak_ptr<HookSub>> snapshot(HookEventDef const &def) {
   std::lock_guard lock(subscriptionMutex);
   return {def.subs.begin(), def.subs.end()};
 }
-// Do not retain the registration while calling user code: nested dispatch may unsubscribe it.
+// Do not retain the registration while calling user code: nested dispatch may
+// unsubscribe it.
 std::optional<HookSub> liveSubscription(std::weak_ptr<HookSub> const &entry) {
-  if(auto sub=entry.lock()) return *sub;
+  if (auto sub = entry.lock())
+    return *sub;
   return std::nullopt;
 }
 } // namespace
 
 std::string cellFields(int dim, int x, int y, int z) {
-  return "dim:" + snbtNum(dim) + ",x:" + snbtNum(x) + ",y:" + snbtNum(y) + ",z:" + snbtNum(z);
+  return "dim:" + snbtNum(dim) + ",x:" + snbtNum(x) + ",y:" + snbtNum(y) +
+         ",z:" + snbtNum(z);
 }
 
 std::string playerRefSnbt(::Player const &p) {
@@ -274,7 +277,8 @@ bool HookEventDef::live() const {
   if (!hasSubscribers.load(std::memory_order_acquire))
     return false;
   auto server = ll::service::getServerInstance();
-  return server && std::this_thread::get_id() == server->mServerInstanceThread->get_id();
+  return server &&
+         std::this_thread::get_id() == server->mServerInstanceThread->get_id();
 }
 
 HookEventRegistrar::HookEventRegistrar(HookEventDef &def) {
@@ -288,17 +292,31 @@ void dispatchHookEvent(HookEventDef &def, std::string const &snbt) {
   } w; // Observation only: the write-back is a no-op
   for (auto const &entry : snap) {
     auto sub = liveSubscription(entry);
-    if (!sub) continue;
+    if (!sub)
+      continue;
     auto const &[mod, cb, user, id, priority] = *sub;
     CallbackScope scope{mod.get(), "hook"};
-    if (scope.revoked()) continue;
+    if (scope.revoked())
+      continue;
     callOne(cb, user, def.idText, snbt, &w, [](void *, PierStr) {});
   }
 }
 
-void dispatchHookReplies(
-    HookEventDef &def, std::string const &snbt,
-    std::function<void(CompoundTag const &)> const &receive) {
+namespace {
+std::string const &afterVeto(std::string const &snbt, bool vetoed,
+                             std::string &blocked) {
+  if (!vetoed)
+    return snbt;
+  if (blocked.empty()) {
+    blocked = snbt;
+    blocked.insert(blocked.find_last_of('}'), ",cancelled:1b");
+  }
+  return blocked;
+}
+void visitReplies(HookEventDef &def, std::string const &snbt,
+                  std::function<void(CompoundTag const &)> const &receive,
+                  bool const &vetoed) {
+  std::string blocked;
   for (auto const &entry : snapshot(def)) {
     auto sub = liveSubscription(entry);
     if (!sub)
@@ -307,8 +325,8 @@ void dispatchHookReplies(
     if (scope.revoked())
       continue;
     std::string reply;
-    callOne(sub->cb, sub->user, def.idText, snbt, &reply,
-            [](void *ctx, PierStr value) {
+    callOne(sub->cb, sub->user, def.idText, afterVeto(snbt, vetoed, blocked),
+            &reply, [](void *ctx, PierStr value) {
               *static_cast<std::string *>(ctx) = toString(value);
             });
     if (reply.empty())
@@ -323,12 +341,30 @@ void dispatchHookReplies(
   }
 }
 
-std::string dispatchHookAction(HookEventDef &def, std::string const &snbt) {
+} // namespace
+
+void dispatchHookReplies(
+    HookEventDef &def, std::string const &snbt,
+    std::function<void(CompoundTag const &)> const &receive) {
+  visitReplies(def, snbt, receive, false);
+}
+
+std::string dispatchHookAction(HookEventDef &def, std::string const &snbt,
+                               std::string_view veto) {
   std::string action;
-  dispatchHookReplies(def, snbt, [&](CompoundTag const &reply) {
-    if (action.empty() && reply.contains("action", Tag::Type::String))
-      action = std::string_view(reply.at("action"));
-  });
+  bool vetoed = false;
+  visitReplies(
+      def, snbt,
+      [&](CompoundTag const &reply) {
+        if (reply.contains("action", Tag::Type::String)) {
+          auto next = std::string_view(reply.at("action"));
+          if (!next.empty() && (action.empty() || next == veto)) {
+            action = next;
+            vetoed = next == veto;
+          }
+        }
+      },
+      vetoed);
   return action;
 }
 
@@ -337,18 +373,22 @@ bool dispatchHookEventCancellable(HookEventDef &def, std::string const &snbt) {
   // sink: a subscriber answering with SNBT carrying the cancel flag vetoes the
   // action.
   auto snap = snapshot(def);
+  std::string blocked;
   bool cancelled = false;
   for (auto const &entry : snap) {
     auto sub = liveSubscription(entry);
-    if (!sub) continue;
+    if (!sub)
+      continue;
     auto const &[mod, cb, user, id, priority] = *sub;
     CallbackScope scope{mod.get(), "hook"};
-    if (scope.revoked()) continue;
+    if (scope.revoked())
+      continue;
     std::string reply;
-    callOne(cb, user, def.idText, snbt, &reply, [](void *ctx, PierStr v) {
-      if (ctx)
-        *static_cast<std::string *>(ctx) = toString(v);
-    });
+    callOne(cb, user, def.idText, afterVeto(snbt, cancelled, blocked), &reply,
+            [](void *ctx, PierStr v) {
+              if (ctx)
+                *static_cast<std::string *>(ctx) = toString(v);
+            });
     if (replyCancelled(reply, def.idText)) {
       cancelled = true;
       // Keep going: every subscriber must see the event. Stopping early would
@@ -362,19 +402,23 @@ Decision dispatchHookEventDecided(HookEventDef &def, std::string const &snbt) {
   // The same snapshot discipline as dispatchHookEventCancellable, reading one
   // more thing out of each reply.
   auto snap = snapshot(def);
+  std::string blocked;
   Decision decision;
   bool haveRedirect = false;
   for (auto const &entry : snap) {
     auto sub = liveSubscription(entry);
-    if (!sub) continue;
+    if (!sub)
+      continue;
     auto const &[mod, cb, user, id, priority] = *sub;
     CallbackScope scope{mod.get(), "hook"};
-    if (scope.revoked()) continue;
+    if (scope.revoked())
+      continue;
     std::string reply;
-    callOne(cb, user, def.idText, snbt, &reply, [](void *ctx, PierStr v) {
-      if (ctx)
-        *static_cast<std::string *>(ctx) = toString(v);
-    });
+    callOne(cb, user, def.idText, afterVeto(snbt, decision.cancelled, blocked),
+            &reply, [](void *ctx, PierStr v) {
+              if (ctx)
+                *static_cast<std::string *>(ctx) = toString(v);
+            });
     if (replyCancelled(reply, def.idText)) {
       decision.cancelled = true;
       // Keep going: every subscriber must see the event. Stopping early would
@@ -406,18 +450,22 @@ Keep dispatchHookEventKeeping(HookEventDef &def, std::string const &snbt) {
   // The same snapshot discipline as dispatchHookEventCancellable, reading one
   // more thing out of each reply.
   auto snap = snapshot(def);
+  std::string blocked;
   Keep keep;
   for (auto const &entry : snap) {
     auto sub = liveSubscription(entry);
-    if (!sub) continue;
+    if (!sub)
+      continue;
     auto const &[mod, cb, user, id, priority] = *sub;
     CallbackScope scope{mod.get(), "hook"};
-    if (scope.revoked()) continue;
+    if (scope.revoked())
+      continue;
     std::string reply;
-    callOne(cb, user, def.idText, snbt, &reply, [](void *ctx, PierStr v) {
-      if (ctx)
-        *static_cast<std::string *>(ctx) = toString(v);
-    });
+    callOne(cb, user, def.idText, afterVeto(snbt, keep.cancelled, blocked),
+            &reply, [](void *ctx, PierStr v) {
+              if (ctx)
+                *static_cast<std::string *>(ctx) = toString(v);
+            });
     if (replyCancelled(reply, def.idText)) {
       keep.cancelled = true;
       // Keep going: every subscriber must see the event, whatever order they
@@ -425,8 +473,13 @@ Keep dispatchHookEventKeeping(HookEventDef &def, std::string const &snbt) {
     }
     replyKeep(reply, def.idText, keep.cells);
   }
-  if (keep.cancelled)
+  if (keep.cancelled) {
     keep.cells.clear();
+  } else {
+    std::sort(keep.cells.begin(), keep.cells.end());
+    keep.cells.erase(std::unique(keep.cells.begin(), keep.cells.end()),
+                     keep.cells.end());
+  }
   return keep;
 }
 
@@ -435,10 +488,10 @@ namespace {
 
 HookEventDef *findDef(std::string_view wanted) {
   for (auto *def : table()) {
-    // An exact name or a unique separated suffix, through spi::idMatches.
-    // Never a substring: find(name) != npos would also match
-    // "xxFooEventxx".
-    if (spi::idMatches(wanted, def->name))
+    // The provider publishes unqualified IDs. Do not shadow a qualified
+    // registry extension simply because its last component equals a built-in
+    // hook name.
+    if (wanted == def->name)
       return def;
   }
   return nullptr;
@@ -475,7 +528,8 @@ PierListenerHandle providerSubscribe(HostedMod *mod, std::string_view wanted,
     def->installed = true;
   }
   std::uint64_t id = spi::nextListenerId();
-  auto sub = std::make_shared<HookSub>(HookSub{mod->shared_from_this(), cb, user, id, priority});
+  auto sub = std::make_shared<HookSub>(
+      HookSub{mod->shared_from_this(), cb, user, id, priority});
   // Inserted in order: the lower value dispatches first, and equal priorities
   // keep arrival order, so the sort is stable.
   auto pos =
@@ -495,7 +549,8 @@ bool providerUnsubscribe(HostedMod *mod, PierListenerHandle handle) {
     for (auto it = def->subs.begin(); it != def->subs.end(); ++it) {
       if ((*it)->id == wanted && (*it)->mod.get() == mod) {
         def->subs.erase(it);
-        def->hasSubscribers.store(!def->subs.empty(), std::memory_order_release);
+        def->hasSubscribers.store(!def->subs.empty(),
+                                  std::memory_order_release);
         return true;
       }
     }

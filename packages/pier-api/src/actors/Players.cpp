@@ -22,15 +22,24 @@
 #include "mc/deps/core/string/HashedString.h"
 #include "mc/deps/ecs/gamerefs_entity/EntityContext.h"
 #include "mc/deps/nbt/CompoundTag.h"
-#include "mc/entity/components/AttributesComponent.h"
+#ifndef PIER_BUILD_CLIENT
+#include "mc/deps/nbt/ListTag.h"
+#include "mc/deps/nbt/StringTag.h"
+#include "mc/entity/components/PlayerChangeDimensionRequestComponent.h"
+#include "mc/entity/components/PlayerDimensionTransferSaveSuspensionComponent.h"
+#include "mc/entity/components/UserEntityIdentifierComponent.h"
+#include "mc/world/PlayerUIContainer.h"
+#include "mc/world/level/storage/LevelStorage.h"
+#endif
 #include "mc/deps/shared_types/legacy/LevelEvent.h"
-#include "mc/network/packet/LevelEventPacket.h"
+#include "mc/entity/components/AttributesComponent.h"
 #include "mc/network/MinecraftPacketIds.h"
 #include "mc/network/MinecraftPackets.h"
 #include "mc/network/NetworkPeer.h"
 #include "mc/network/packet/ChangeEntityScore.h"
 #include "mc/network/packet/ChangeFakePlayerScore.h"
 #include "mc/network/packet/ChangePlayerScore.h"
+#include "mc/network/packet/LevelEventPacket.h"
 #include "mc/network/packet/RemoveObjectivePacket.h"
 #include "mc/network/packet/RemoveScore.h"
 #include "mc/network/packet/SetDisplayObjectivePacket.h"
@@ -49,9 +58,9 @@
 #include "mc/world/actor/ActorHurtResult.h"
 #include "mc/world/actor/player/Abilities.h"
 #include "mc/world/actor/player/AbilitiesIndex.h"
+#include "mc/world/actor/player/Inventory.h"
 #include "mc/world/actor/player/LayeredAbilities.h"
 #include "mc/world/actor/player/Player.h"
-#include "mc/world/actor/player/Inventory.h"
 #ifdef PIER_BUILD_CLIENT
 #include "ll/api/service/TargetedBedrock.h"
 #include "mc/client/game/ClientInstance.h"
@@ -91,6 +100,7 @@
 #include "pier/support/guard.h"
 #include "pier/support/i18n.h"
 #include "pier/support/log.h"
+#include "pier/support/player_save_read.h"
 #include "pier/support/snbt.h"
 #include "pier/support/str.h"
 
@@ -441,14 +451,17 @@ bool api_player_get_num(PierPlayerSel sel, int32_t prop, double *out) {
   case PIER_PPROP_IS_IN_RAID: {
     auto const &manager = p->getDimension().mVillageManager.get();
     auto const feet = p->getFeetPos();
-    *out = manager && std::ranges::any_of(manager->mVillages.get(), [&](auto const &entry) {
-      auto const &village = entry.second;
-      if (!village || !village->mRaid || !village->mStaticRaidBounds->contains(feet))
-        return false;
-      auto const &raid = *village->mRaid;
-      return raid.mRaidStatus == Raid::RaidStatus::Ongoing &&
-             raid.mCurrentRaidState <= Raid::RaidState::GroupInPlay;
-    });
+    *out =
+        manager &&
+        std::ranges::any_of(manager->mVillages.get(), [&](auto const &entry) {
+          auto const &village = entry.second;
+          if (!village || !village->mRaid ||
+              !village->mStaticRaidBounds->contains(feet))
+            return false;
+          auto const &raid = *village->mRaid;
+          return raid.mRaidStatus == Raid::RaidStatus::Ongoing &&
+                 raid.mCurrentRaidState <= Raid::RaidState::GroupInPlay;
+        });
     return true;
   }
   case PIER_PPROP_IS_HURT:
@@ -616,6 +629,22 @@ bool api_player_get_str(PierPlayerSel sel, int32_t prop, void *ctx,
     sink(ctx, ps(snbt));
     return true;
   }
+  case PIER_PSTR_PERSONAL_SPAWN: {
+    auto const &r = p->mPlayerRespawnPoint.get();
+    auto const &pos = r.mPlayerPosition.get();
+    auto const &block = r.mSpawnBlockPos.get();
+    if (pos == BlockPos::MIN()) {
+      sink(ctx, ps(std::string_view{}));
+      return true;
+    }
+    std::string snbt = "{dim:" + snbtNum(static_cast<int>(r.mDimension.get())) +
+                       ",x:" + snbtNum(pos.x) + ",y:" + snbtNum(pos.y) +
+                       ",z:" + snbtNum(pos.z) + ",bx:" + snbtNum(block.x) +
+                       ",by:" + snbtNum(block.y) + ",bz:" + snbtNum(block.z) +
+                       "}";
+    sink(ctx, ps(snbt));
+    return true;
+  }
   case PIER_PSTR_LAST_DEATH_DIMENSION: {
     auto dim = p->getLastDeathDimension();
     if (!dim.has_value()) {
@@ -775,7 +804,9 @@ bool setPlayerAbility(Player &p, int idx, double value) {
 bool swapInventorySlots(Player &player, double a, double b, bool request) {
   auto &inv = player.getInventory();
   int size = inv.getContainerSize();
-  auto valid = [size](double i) { return i >= 0 && i < size && i == std::trunc(i); };
+  auto valid = [size](double i) {
+    return i >= 0 && i < size && i == std::trunc(i);
+  };
   if (!valid(a) || !valid(b))
     return false;
   int from = static_cast<int>(a), to = static_cast<int>(b);
@@ -794,25 +825,51 @@ bool swapInventorySlots(Player &player, double a, double b, bool request) {
   auto const &left = inv.getItem(from), &right = inv.getItem(to);
   if (from == to || left == right)
     return true;
-  InventorySource source{InventorySourceType::ContainerInventory, ContainerID::Inventory,
+  InventorySource source{InventorySourceType::ContainerInventory,
+                         ContainerID::Inventory,
                          InventorySource::InventorySourceFlags::NoFlag};
   InventoryTransaction tx;
-  tx.addAction(InventoryAction{source, static_cast<uint32_t>(from), left, right});
+  tx.addAction(
+      InventoryAction{source, static_cast<uint32_t>(from), left, right});
   tx.addAction(InventoryAction{source, static_cast<uint32_t>(to), right, left});
-  auto normal = ComplexInventoryTransaction::fromType(ComplexInventoryTransaction::Type::NormalTransaction, tx);
+  auto normal = ComplexInventoryTransaction::fromType(
+      ComplexInventoryTransaction::Type::NormalTransaction, tx);
   if (!normal)
     return false;
-  InventoryTransactionPacket{InventoryTransactionPacketPayload{std::move(normal), true}}.sendToServer();
+  InventoryTransactionPacket{
+      InventoryTransactionPacketPayload{std::move(normal), true}}
+      .sendToServer();
   return true;
 #else
   return false;
 #endif
 }
 
+#ifndef PIER_BUILD_CLIENT
+bool canCheckpoint(Player &p) {
+  auto const &id = p.getUserEntityIdentifier();
+  return id.mAuthenticationType == PlayerAuthenticationType::Full &&
+         !p.getXuid().empty() && p.getLevel().hasLevelStorage() &&
+         p.getLevel().getLevelStorage().loadedSuccessfully() &&
+         !p.getLevel().getLevelStorage().isShuttingDown();
+}
+
+bool playerSaveStable(Player &p) {
+  auto const &entity = p.getEntityContext();
+  return !p.mIsRegionSuspended &&
+         !entity.hasComponent<PlayerChangeDimensionRequestComponent>() &&
+         !entity.hasComponent<PlayerDimensionTransferSaveSuspensionComponent>();
+}
+#endif
+
 bool api_player_action(PierPlayerSel sel, int32_t action, PierStr sarg,
                        double a, double b, double c, void *ctx,
                        PierStrSink out) {
   PIER_API_GUARD_BEGIN
+#ifndef PIER_BUILD_CLIENT
+  if (action == PIER_PACT_CHECKPOINT_READY && sv(sarg) == "probe")
+    return true;
+#endif
   Player *p = bridge::resolvePlayer(sel);
   if (!p)
     return false;
@@ -841,7 +898,8 @@ bool api_player_action(PierPlayerSel sel, int32_t action, PierStr sarg,
   }
   case PIER_PACT_SWAP_INVENTORY_SLOTS:
   case PIER_PACT_REQUEST_INVENTORY_SWAP:
-    return swapInventorySlots(*p, a, b, action == PIER_PACT_REQUEST_INVENTORY_SWAP);
+    return swapInventorySlots(*p, a, b,
+                              action == PIER_PACT_REQUEST_INVENTORY_SWAP);
   case PIER_PACT_GIVE_ITEM: {
     auto opt = bridge::itemFromSnbt(sv(sarg));
     if (!opt)
@@ -869,6 +927,84 @@ bool api_player_action(PierPlayerSel sel, int32_t action, PierStr sarg,
         BlockPos{static_cast<int>(a), static_cast<int>(b), static_cast<int>(c)},
         static_cast<::DimensionType>(dim));
     return true;
+  }
+  case PIER_PACT_CLEAR_SPAWN_POINT: {
+    p->setRespawnPosition(BlockPos::MIN(), DimensionType{0});
+    auto &spawn = p->mPlayerRespawnPoint.get();
+    spawn.mSpawnBlockPos.get() = BlockPos::MIN();
+    spawn.mPlayerPosition.get() = BlockPos::MIN();
+    return true;
+  }
+  case PIER_PACT_SET_PERSONAL_SPAWN: {
+    auto tag = CompoundTag::fromSnbt(sv(sarg));
+    if (!tag)
+      return false;
+    for (auto key : {"dim", "x", "y", "z", "bx", "by", "bz"})
+      if (!tag->contains(key, Tag::Type::Int))
+        return false;
+    auto read = [&](char const *key) { return static_cast<int>(tag->at(key)); };
+    BlockPos const pos{read("x"), read("y"), read("z")};
+    BlockPos const block{read("bx"), read("by"), read("bz")};
+    DimensionType const dim{read("dim")};
+    if (pos == BlockPos::MIN())
+      return false;
+    p->setRespawnPosition(pos, dim);
+    p->mPlayerRespawnPoint->mSpawnBlockPos.get() = block;
+    return true;
+  }
+  case PIER_PACT_INVENTORY_QUIESCENT: {
+#ifndef PIER_BUILD_CLIENT
+    if (p->mContainerManager.get())
+      return false;
+    auto &ui = p->mPlayerUIContainer.get();
+    for (int i = 0; i < ui.getContainerSize(); ++i)
+      if (!ui.getItem(i).isNull())
+        return false;
+    return true;
+#else
+    return false;
+#endif
+  }
+  case PIER_PACT_CHECKPOINT_STABLE:
+#ifndef PIER_BUILD_CLIENT
+    return playerSaveStable(*p);
+#else
+    return false;
+#endif
+  case PIER_PACT_CHECKPOINT_READY:
+#ifndef PIER_BUILD_CLIENT
+    return canCheckpoint(*p);
+#else
+    return false;
+#endif
+  case PIER_PACT_CHECKPOINT: {
+#ifndef PIER_BUILD_CLIENT
+    auto const marker = toString(sarg);
+    auto &level = p->getLevel();
+    if (marker.empty() || !p->hasTag(marker) || !canCheckpoint(*p) ||
+        !playerSaveStable(*p))
+      return false;
+    auto &storage = level.getLevelStorage();
+    storage.save(*p);
+    storage.flushToPermanentStorage();
+    // Let the native reader select today's authenticated key after the flush.
+    // A missing marker is a failure, not permission to commit a slot change.
+    PlayerSaveRead checkpointRead{*p};
+    auto saved = storage.loadServerPlayerData(*p, true);
+    if (!saved)
+      return false;
+    auto const *tags = saved->get("Tags");
+    if (!tags || tags->getId() != Tag::Type::List)
+      return false;
+    auto const &list = static_cast<ListTag const &>(*tags);
+    for (auto const &entry : list) {
+      if (entry && entry->getId() == Tag::Type::String &&
+          static_cast<std::string const &>(
+              static_cast<StringTag const &>(*entry)) == marker)
+        return true;
+    }
+#endif
+    return false;
   }
   case PIER_PACT_CLEAR_TITLE: {
     // A native packet. The command path would concatenate the player
@@ -1203,7 +1339,8 @@ bool api_player_action(PierPlayerSel sel, int32_t action, PierStr sarg,
     p->causeFoodExhaustion(static_cast<float>(a));
     return true;
   case PIER_PACT_SYNC_ABILITIES:
-    UpdateAbilitiesPacket(p->getOrCreateUniqueID(), p->getAbilities()).sendTo(*p);
+    UpdateAbilitiesPacket(p->getOrCreateUniqueID(), p->getAbilities())
+        .sendTo(*p);
     return true;
   case PIER_PACT_EAT: {
     auto const food = bridge::itemFromSnbt(sv(sarg));
@@ -1235,9 +1372,11 @@ bool api_player_action(PierPlayerSel sel, int32_t action, PierStr sarg,
 bool api_player_send_time_scale(PierPlayerSel player, float scale) {
   PIER_API_GUARD_BEGIN
   auto *p = bridge::resolvePlayer(player);
-  if (!p || !std::isfinite(scale) || scale < 0) return false;
+  if (!p || !std::isfinite(scale) || scale < 0)
+    return false;
   LevelEventPacket packet{};
-  packet.mEventId = static_cast<int>(SharedTypes::Legacy::LevelEvent::SimTimeScale);
+  packet.mEventId =
+      static_cast<int>(SharedTypes::Legacy::LevelEvent::SimTimeScale);
   packet.mPos = Vec3{scale, 0, 0};
   packet.sendTo(*p);
   return true;

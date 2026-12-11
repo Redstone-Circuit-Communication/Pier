@@ -678,16 +678,18 @@ pub fn subscribe_with(
 ///
 /// Reading it beats guessing when an event name is misspelled.
 pub fn list() -> Vec<String> {
-    try_list().unwrap_or_default()
+    // Preserve the best-effort listing on older hosts. New coverage consumers use try_list.
+    if crate::has_slot!(list_events_checked) { return try_list().unwrap_or_default(); }
+    if !crate::has_slot!(list_events) { return Vec::new(); }
+    rt().api.list_events.map(|f| crate::rt::ffi::collect_strs(|ctx, sink| unsafe { f(ctx, sink) })).unwrap_or_default()
 }
 
-/// Lists registered IDs, or returns an error if the host lacks the enumeration slot.
-/// Multiple emitters may register the same ID.
+/// Lists registered IDs only when the host confirms that the registry and all providers
+/// were visited. A missing checked capability or partial callback stream is not an empty list.
 pub fn try_list() -> Result<Vec<String>> {
-    let f = crate::require_slot!(list_events, "listing event IDs");
-    Ok(crate::rt::ffi::collect_strs(|ctx, sink| unsafe {
-        f(ctx, sink)
-    }))
+    let f = crate::require_slot!(list_events_checked, "checked event enumeration");
+    crate::rt::ffi::try_collect_strs(|ctx, sink| unsafe { f(ctx, sink) })
+        .ok_or_else(|| Error("event enumeration did not finish".into()))
 }
 
 /// Whether this host knows a given event id.

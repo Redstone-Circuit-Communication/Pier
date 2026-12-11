@@ -349,10 +349,10 @@ bool api_unsubscribe_event(PierModHandle modHandle, PierListenerHandle handle) {
   PIER_API_GUARD_END
 }
 
-void api_list_events(void *ctx, PierStrSink sink) {
+bool api_list_events_checked(void *ctx, PierStrSink sink) {
   PIER_API_GUARD_BEGIN
   if (!sink)
-    return;
+    return false;
   for (auto &&[modName, id] : ll::event::EventBus::getInstance().events()) {
     sink(ctx, ps(std::string_view{id.name}));
   }
@@ -369,7 +369,12 @@ void api_list_events(void *ctx, PierStrSink sink) {
         return false; // Visit every provider
       },
       &lctx);
-  PIER_API_GUARD_END_VOID
+  return true;
+  PIER_API_GUARD_END_VAL(false)
+}
+
+void api_list_events(void *ctx, PierStrSink sink) {
+  (void)api_list_events_checked(ctx, sink);
 }
 
 /**
@@ -399,6 +404,7 @@ void fill(PierApi &api) {
   api.subscribe_event = &api_subscribe_event;
   api.unsubscribe_event = &api_unsubscribe_event;
   api.list_events = &api_list_events;
+  api.list_events_checked = &api_list_events_checked;
 }
 
 spi::SlotPackReg regSlots{{"events", &fill}};

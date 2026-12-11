@@ -2899,3 +2899,33 @@ func (RawAPI) SpawnSetNativeProfile(dim int32, profileSnbt string) (bool, error)
 	r := C.piergo_call_spawn_set_native_profile(api, self, C.int32_t(dim), str(profileSnbt))
 	return bool(r), nil
 }
+
+// ServiceCallBound calls the service_call_bound slot.
+//
+// As service_call, but resolves name and checks the provider's manifest name and
+// registration ID under the same lock. A stale or mismatched endpoint is NOT_FOUND.
+func (RawAPI) ServiceCallBound(name string, owner string, registration uint64, request string) ([]string, int32, error) {
+	if api == nil || !bool(C.piergo_has_service_call_bound(api)) {
+		return nil, 0, notProvided("service_call_bound")
+	}
+	col := &collector{}
+	h := cgo.NewHandle(col)
+	defer h.Delete()
+	r := C.piergo_call_service_call_bound(api, self, str(name), str(owner), C.uint64_t(registration), str(request), handle(uintptr(h)), C.piergo_str_sink())
+	return col.items, int32(r), nil
+}
+
+// ListEventsChecked calls the list_events_checked slot.
+//
+// Enumerate event IDs on the server thread. False means enumeration did not finish;
+// discard even IDs already delivered to the sink. An empty successful list is valid.
+func (RawAPI) ListEventsChecked() ([]string, bool, error) {
+	if api == nil || !bool(C.piergo_has_list_events_checked(api)) {
+		return nil, false, notProvided("list_events_checked")
+	}
+	col := &collector{}
+	h := cgo.NewHandle(col)
+	defer h.Delete()
+	r := C.piergo_call_list_events_checked(api, handle(uintptr(h)), C.piergo_str_sink())
+	return col.items, bool(r), nil
+}

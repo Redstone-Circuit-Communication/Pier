@@ -87,4 +87,6 @@ accessors! { Player;
     str  selected_item_snbt         = PIER_PSTR_SELECTED_ITEM;
     /// The device model the client reported when it connected.
     str  device_model               = PIER_PSTR_DEVICE_MODEL;
+    /// Exact personal respawn point as SNBT `{dim,x,y,z,bx,by,bz}`. Empty if unset.
+    str  personal_spawn_pos         = PIER_PSTR_PERSONAL_SPAWN;
 }

@@ -49,10 +49,12 @@ LL_TYPE_INSTANCE_HOOK(PlayerInteractEntityHook,
   std::string targetName;
   bool targetIsPlayer = true;
   bool known = false;
+  int64_t targetId = 0;
   std::string itemName;
   try {
     targetName = actor.getTypeName();
     targetIsPlayer = actor.isPlayer();
+    targetId = static_cast<int64_t>(actor.getOrCreateUniqueID().rawID);
     known = true;
     ::ItemStack const &held = this->getSelectedItem();
     if (!held.isNull())
@@ -71,6 +73,7 @@ LL_TYPE_INSTANCE_HOOK(PlayerInteractEntityHook,
       ",\"z\":" + snbtNum(static_cast<int>(pos.z)) +
       ",\"dim\":" + snbtNum(static_cast<int>(actor.getDimensionId())) +
       ",\"targetIsPlayer\":" + (targetIsPlayer ? "1" : "0") +
+      (known ? std::string{",\"targetId\":"} + snbtNum(targetId) + "L" : "") +
       ",\"targetKnown\":" + (known ? "1" : "0") + ",\"target\":\"" +
       snbtEscape(targetName) + "\",\"item\":\"" + snbtEscape(itemName) + "\"," +
       playerRefSnbt(*this) + "}";

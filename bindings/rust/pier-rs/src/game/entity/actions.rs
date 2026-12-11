@@ -90,7 +90,8 @@ impl Entity {
     }
 
     /// Teleports into a given dimension. A custom dimension, with an id of 3 or above, goes
-    /// through here too.
+    /// through here too. A cross-dimension move can be asynchronous; `Ok` acknowledges
+    /// submission. Re-resolve the actor and read its actual dimension and position to confirm arrival.
     pub fn teleport_to(&self, dim: i32, x: f64, y: f64, z: f64) -> Result<()> {
         self.act(sys::PIER_AACT_TELEPORT, &dim.to_string(), x, y, z)
             .map(|_| ())
