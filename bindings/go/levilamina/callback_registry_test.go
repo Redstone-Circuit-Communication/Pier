@@ -85,6 +85,31 @@ func TestScheduledCallbackCompletionAndCancellationReleaseState(t *testing.T) {
 	}
 }
 
+func TestHostReleaseDiscardsOneShotCallbacks(t *testing.T) {
+	form := registerCallback(func(string) { t.Fatal("dropped form callback ran") })
+	piergoRelease(handle(form))
+	if callbackExists(form) {
+		t.Fatal("dropped form retained its callback")
+	}
+	for _, early := range []bool{false, true} {
+		state, token := newScheduledCallback(func() { t.Fatal("dropped task ran") })
+		// The host can drop a task before schedule_for has returned its ID.
+		if early {
+			piergoRelease(handle(token))
+		}
+		trackScheduledCallback(83, state)
+		if !early {
+			piergoRelease(handle(token))
+		}
+		if callbackExists(token) || scheduledTaskExists(83) {
+			t.Fatal("dropped task retained callback state")
+		}
+		piergoRelease(handle(token))
+		cancelScheduledCallback(83)
+		piergoTask(handle(token))
+	}
+}
+
 func callbackExists(token uintptr) bool {
 	callbacks.RLock()
 	defer callbacks.RUnlock()

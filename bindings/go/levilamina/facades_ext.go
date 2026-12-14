@@ -1,6 +1,9 @@
 package levilamina
 
-import "fmt"
+import (
+	"fmt"
+	"math"
+)
 
 // okOr turns a slot's success flag into an error naming what was refused.
 func okOr(ok bool, err error, what string) error {
@@ -423,9 +426,47 @@ func (i Item) Enchants() (string, error) {
 // Matches reports whether two items stack: the same item, data and user data.
 func (i Item) Matches(other Item) (bool, error) { return Raw.ItemMatches(i.SNBT, other.SNBT) }
 
-// Transform applies one of the PIER_IOP_* operations of abi.h and returns the new item.
+// Transform preserves the original operation numbers and returns the new item.
 func (i Item) Transform(op int32, sarg string, narg float64) (Item, error) {
-	out, ok, err := Raw.ItemTransform(i.SNBT, op, sarg, narg)
+	var out []string
+	var ok bool
+	var err error
+	switch op {
+	case 0:
+		out, ok, err = Raw.ItemSetCustomName(i.SNBT, sarg)
+	case 1, 2, 5, 6:
+		if narg < math.MinInt32 || narg > math.MaxInt32 || math.Trunc(narg) != narg {
+			return Item{}, refused("non-integer or out-of-range item argument")
+		}
+		switch op {
+		case 1:
+			out, ok, err = Raw.ItemSetDamage(i.SNBT, int32(narg))
+		case 2:
+			out, ok, err = Raw.ItemSetCount(i.SNBT, int32(narg))
+		case 5:
+			out, ok, err = Raw.ItemHurtAndBreak(i.SNBT, int32(narg))
+		case 6:
+			out, ok, err = Raw.ItemSetRepairCost(i.SNBT, int32(narg))
+		}
+	case 3:
+		out, ok, err = Raw.ItemSetLore(i.SNBT, sarg)
+	case 4:
+		out, ok, err = Raw.ItemSetUnbreakable(i.SNBT, narg != 0)
+	case 7:
+		out, ok, err = Raw.ItemAddEnchant(i.SNBT, sarg)
+	case 8:
+		out, ok, err = Raw.ItemRemoveEnchants(i.SNBT)
+	case 9:
+		out, ok, err = Raw.ItemClearLore(i.SNBT)
+	case 10:
+		out, ok, err = Raw.ItemResetName(i.SNBT)
+	case 11:
+		out, ok, err = Raw.ItemSetCanDestroy(i.SNBT, sarg)
+	case 12:
+		out, ok, err = Raw.ItemSetCanPlaceOn(i.SNBT, sarg)
+	default:
+		return Item{}, refused("unknown item transform")
+	}
 	s, err := lastOr(out, ok, err, "the item transform")
 	return Item{SNBT: s}, err
 }
@@ -634,9 +675,38 @@ func DimensionRule(dim, rule int32) (allow, set bool, err error) {
 
 // Scoreboards
 
-// Scoreboard runs one PIER_SB_* operation and returns its output, when it has one.
+// Scoreboard preserves the original operation numbers and returns the operation's output.
 func Scoreboard(op int32, a, b string, n int64) (string, error) {
-	out, ok, err := Raw.ScoreboardOp(op, a, b, n)
+	var out []string
+	var ok bool
+	var err error
+	switch op {
+	case 0:
+		ok, err = Raw.ScoreboardAddObjective(a, b)
+		if err == nil && ok {
+			return "1", nil
+		}
+	case 1:
+		ok, err = Raw.ScoreboardRemoveObjective(a)
+	case 2:
+		out, ok, err = Raw.ScoreboardListObjectives()
+	case 3:
+		out, ok, err = Raw.ScoreboardGetScore(a, b)
+	case 4:
+		out, ok, err = Raw.ScoreboardSetScore(a, b, n)
+	case 5:
+		out, ok, err = Raw.ScoreboardAddScore(a, b, n)
+	case 6:
+		out, ok, err = Raw.ScoreboardReduceScore(a, b, n)
+	case 7:
+		ok, err = Raw.ScoreboardResetScore(a, b)
+	case 8:
+		ok, err = Raw.ScoreboardSetDisplay(a, b)
+	case 9:
+		ok, err = Raw.ScoreboardClearDisplay(a)
+	default:
+		return "", refused("unknown scoreboard operation")
+	}
 	if err != nil {
 		return "", err
 	}

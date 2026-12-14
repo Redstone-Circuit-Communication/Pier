@@ -14,6 +14,7 @@
 void piergo_fill_vtable(PierModVTable *out, uint32_t mod_flags);
 
 PierTaskCb piergo_task_cb(void);
+PierReleaseFn piergo_release_cb(void);
 PierEventCb piergo_event_cb(void);
 PierCommandCb piergo_command_cb(void);
 PierStrSink piergo_str_sink(void);

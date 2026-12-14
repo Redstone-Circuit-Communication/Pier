@@ -110,8 +110,9 @@ func (state *scheduledCallback) cancel() {
 	}
 	state.cancelled = true
 	state.fn = nil
-	token := state.token
+	id, token := state.id, state.token
 	state.mu.Unlock()
+	forgetScheduledCallback(id, state)
 	forgetCallback(token)
 }
 

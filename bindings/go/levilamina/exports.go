@@ -60,6 +60,17 @@ func piergoTask(user unsafe.Pointer) {
 	}
 }
 
+//export piergoRelease
+func piergoRelease(user unsafe.Pointer) {
+	var ok bool
+	defer recoverTo(&ok, "a one-shot callback release")
+	// The host dropped a task or form instead of delivering its callback.
+	value, _ := takeCallback(user)
+	if state, ok := value.(*scheduledCallback); ok {
+		state.cancel()
+	}
+}
+
 //export piergoEvent
 func piergoEvent(user unsafe.Pointer, id C.PierStr, snbt C.PierStr, writeCtx unsafe.Pointer, writeBack C.PierStrSink) {
 	var ok bool

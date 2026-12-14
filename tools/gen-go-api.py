@@ -344,20 +344,16 @@ PROPS_OUT = os.path.join(ROOT, "bindings", "go", "levilamina", "props_gen.go")
 FAMILIES = [
     ("PIER_PPROP_", "PProp", "Player", "p", "num", "Raw.PlayerGetNum(p.Sel, {c})", "Raw.PlayerSetNum(p.Sel, {c}, v)"),
     ("PIER_PSTR_", "PStr", "Player", "p", "str", "Raw.PlayerGetStr(p.Sel, {c})", None),
-    ("PIER_PACT_", "PAct", "Player", "p", "act", "Raw.PlayerAction(p.Sel, {c}, sarg, a, b, c)", None),
     ("PIER_APROP_", "AProp", "Entity", "e", "num", "Raw.ActorGetNum(e.ID, {c})", None),
     ("PIER_ASTR_", "AStr", "Entity", "e", "str", "Raw.ActorGetStr(e.ID, {c})", None),
-    ("PIER_AACT_", "AAct", "Entity", "e", "act", "Raw.ActorAction(e.ID, {c}, sarg, a, b, c)", None),
     ("PIER_BPROP_", "BProp", "BlockAt", "b", "num", "Raw.BlockGetNum(b.Dim, b.X, b.Y, b.Z, {c})", None),
     ("PIER_BSTR_", "BStr", "BlockAt", "b", "str", "Raw.BlockGetStr(b.Dim, b.X, b.Y, b.Z, {c})", None),
-    ("PIER_BACT_", "BAct", "BlockAt", "b", "bact", "Raw.BlockAction(b.Dim, b.X, b.Y, b.Z, {c}, sarg)", None),
     ("PIER_IPROP_", "IProp", "Item", "i", "num", "Raw.ItemGetNum(i.SNBT, {c})", None),
     ("PIER_ISTR_", "IStr", "Item", "i", "str", "Raw.ItemGetStr(i.SNBT, {c})", None),
     ("PIER_SRV_", "Srv", None, None, "str", "Raw.ServerInfoStr({c})", None),
     ("PIER_SYS_", "Sys", None, None, "str", "Raw.SysInfoStr({c})", None),
     ("PIER_CPROP_", "CProp", None, None, "num", "Raw.ClientGetNum({c})", None),
     ("PIER_CSTR_", "CStr", None, None, "str", "Raw.ClientGetStr({c})", None),
-    ("PIER_CACT_", "CAct", None, None, "cact", "Raw.ClientAction({c}, sarg, a, b, c)", None),
 ]
 
 
@@ -390,6 +386,65 @@ def hand_written_methods():
     return names
 
 
+def typed_verbs(src):
+    """The verb groups of PierApi. Go and Zig share receiver and sink boundaries."""
+    info = docs_and_names(src)
+    slots = {name: (ret, params) for ret, name, params in load_slots()}
+    names = list(slots)
+    for recv, first, last, skip in (
+        ("Player", "player_set_ability", "player_set_permission_level", 1),
+        ("Player", "player_start_cooldown", "player_start_cooldown", 1),
+        ("Entity", "actor_kill", "actor_set_rotation", 1),
+        ("BlockAt", "block_has_tag", "block_as_item", 4),
+        ("BlockAt", "block_get_state", "block_get_state", 4),
+        (None, "client_show_message", "client_set_clipboard", 0),
+    ):
+        for slot in names[names.index(first):names.index(last) + 1]:
+            ret, params = slots[slot]
+            types = [ctype(p) for p in params]
+            sink = types[-2:] == ["void*", "PierStrSink"]
+            if sink:
+                types = types[:-2]
+            if ret != "bool" or any(t not in SCALARS for t in types):
+                raise SystemExit("unsupported verb signature: %s" % slot)
+            param_names = info[slot][1]
+            if len(param_names) != len(params):
+                raise SystemExit("missing parameter names for %s" % slot)
+            # A false predicate is a valid result, not a refused operation.
+            predicate = slot in {"player_inventory_quiescent", "player_checkpoint_stable", "player_checkpoint_ready"}
+            result = "string" if sink else "bool" if predicate else "void"
+            yield recv, slot, list(zip(param_names[skip:len(types)], types[skip:])), result
+
+
+def verb_methods(src, used, taken):
+    receivers = {"Player": ("(p Player) ", ["p.Sel"]), "Entity": ("(e Entity) ", ["e.ID"]),
+                 "BlockAt": ("(b BlockAt) ", ["b.Dim", "b.X", "b.Y", "b.Z"]), None: ("", [])}
+    for recv, slot, params, result in typed_verbs(src):
+        receiver, args = receivers[recv]
+        name = go_name(slot.split("_", 1)[1] if recv else slot)
+        mine = used[recv] | taken.get(recv, set())
+        if name in mine:
+            name += "Action"
+        if name in mine:
+            raise SystemExit("%s.%s would be declared twice" % (recv, name))
+        used[recv].add(name)
+        inputs = [(go_param(n, i), SCALARS[t][0]) for i, (n, t) in enumerate(params)]
+        sig = ", ".join("%s %s" % pair for pair in inputs)
+        call = "Raw.%s(%s)" % (go_name(slot), ", ".join(args + [n for n, _ in inputs]))
+        yield "// %s calls the %s slot." % (name, slot)
+        returns = "error" if result == "void" else "(%s, error)" % result
+        yield "func %s%s(%s) %s {" % (receiver, name, sig, returns)
+        if result == "bool":
+            yield "\treturn " + call
+        elif result == "string":
+            yield "\tout, ok, err := " + call
+            yield '\treturn lastOr(out, ok, err, "%s")' % slot
+        else:
+            yield "\tok, err := " + call
+            yield '\treturn okOr(ok, err, "%s")' % slot
+        yield "}\n"
+
+
 def render_props(src):
     members = enum_members(src)
     taken = hand_written_methods()
@@ -418,13 +473,10 @@ def render_props(src):
             name = base
             if kind == "str" and name in mine:
                 name += "Text"
-            if kind in ("act", "bact") and name in mine:
-                name += "Action"
             if recv is None:
                 # Server and System, not Srv and Sys: the constants already have those names,
                 # and a function spelled like a constant is a redeclaration.
-                name = {"Srv": "Server", "Sys": "System", "CProp": "Client", "CStr": "Client",
-                        "CAct": "Client"}[cprefix] + base
+                name = {"Srv": "Server", "Sys": "System", "CProp": "Client", "CStr": "Client"}[cprefix] + base
             if name in mine:
                 raise SystemExit("%s.%s would be declared twice" % (recv, name))
             used.setdefault(recv, set()).add(name)
@@ -457,24 +509,7 @@ def render_props(src):
                 methods.append("\tif err != nil {\n\t\treturn \"\", err\n\t}")
                 methods.append("\tif !ok || len(out) == 0 {\n\t\treturn \"\", noAnswer(%s)\n\t}" % ('"%s"' % n))
                 methods.append("\treturn out[len(out)-1], nil\n}\n")
-            elif kind == "cact":
-                methods.append("// %s runs %s: %s%s" % (name, n, doc, note))
-                methods.append("//\n// abi.h names each argument; an unused one is ignored.")
-                methods.append("%s(sarg string, a, b, c float64) error {" % head)
-                methods.append("\tok, err := " + c)
-                methods.append("\tif err != nil {\n\t\treturn err\n\t}")
-                methods.append("\tif !ok {\n\t\treturn refused(%s)\n\t}" % ('"%s"' % n))
-                methods.append("\treturn nil\n}\n")
-            else:
-                params = "sarg string" if kind == "bact" else "sarg string, a, b, c float64"
-                methods.append("// %s runs %s: %s%s" % (name, n, doc, note))
-                methods.append("//\n// The output, when the verb has one, is returned; abi.h names each argument.")
-                methods.append("func (%s %s) %s(%s) (string, error) {" % (var, recv, name, params))
-                methods.append("\tout, ok, err := " + c)
-                methods.append("\tif err != nil {\n\t\treturn \"\", err\n\t}")
-                methods.append("\tif !ok {\n\t\treturn \"\", refused(%s)\n\t}" % ('"%s"' % n))
-                methods.append("\tif len(out) == 0 {\n\t\treturn \"\", nil\n\t}")
-                methods.append("\treturn out[len(out)-1], nil\n}\n")
+    methods.extend(verb_methods(src, used, taken))
     head = ("// Code generated by tools/gen-go-api.py from sdk/abi.h. DO NOT EDIT.\n\n"
             "package levilamina\n\n")
     return head + "\n".join(consts) + "\n" + "\n".join(methods)

@@ -315,16 +315,451 @@ func (RawAPI) PlayerSetNum(sel PlayerSel, prop int32, v float64) (bool, error) {
 	return bool(r), nil
 }
 
-// PlayerAction calls the player_action slot.
-func (RawAPI) PlayerAction(sel PlayerSel, action int32, sarg string, a float64, b float64, c float64) ([]string, bool, error) {
-	if api == nil || !bool(C.piergo_has_player_action(api)) {
-		return nil, false, notProvided("player_action")
+// PlayerSetAbility calls the player_set_ability slot.
+//
+// Sets ability `ability` (an AbilitiesIndex) to `value`: 0 or 1 for an on/off ability, the
+// number for FlySpeed and the other values. The engine's LayeredAbilities::setAbility moves
+// the player to the Custom permission level, which ships to the client with the ability layer,
+// so the level is put back to what it was; player_set_permission_level changes the level.
+// While the player is in a loading screen, at join or after a dimension change, the engine
+// sets a server-only LoadingScreen layer that denies build, mine, doors, containers and
+// both attacks; a value written for one of those is stored and applies once the engine
+// removes the layer, and player_can_use_ability answers from the layer until then. A
+// dedicated server writes at any time. The client build refuses a write until the player
+// has finished joining (Player::isPlayerInitialized); simulated players are exempt.
+func (RawAPI) PlayerSetAbility(sel PlayerSel, ability int32, value float64) (bool, error) {
+	if api == nil || !bool(C.piergo_has_player_set_ability(api)) {
+		return false, notProvided("player_set_ability")
+	}
+	r := C.piergo_call_player_set_ability(api, sel.c(), C.int32_t(ability), C.double(value))
+	return bool(r), nil
+}
+
+// PlayerCanUseAbility calls the player_can_use_ability slot.
+//
+// Writes "1" when the player may use ability `ability` (an AbilitiesIndex), else "0".
+// Player::canUseAbility.
+func (RawAPI) PlayerCanUseAbility(sel PlayerSel, ability int32) ([]string, bool, error) {
+	if api == nil || !bool(C.piergo_has_player_can_use_ability(api)) {
+		return nil, false, notProvided("player_can_use_ability")
 	}
 	col := &collector{}
 	h := cgo.NewHandle(col)
 	defer h.Delete()
-	r := C.piergo_call_player_action(api, sel.c(), C.int32_t(action), str(sarg), C.double(a), C.double(b), C.double(c), handle(uintptr(h)), C.piergo_str_sink())
+	r := C.piergo_call_player_can_use_ability(api, sel.c(), C.int32_t(ability), handle(uintptr(h)), C.piergo_str_sink())
 	return col.items, bool(r), nil
+}
+
+// PlayerSetSelectedSlot calls the player_set_selected_slot slot.
+//
+// Selects hotbar slot `slot`. Player::setSelectedSlot.
+func (RawAPI) PlayerSetSelectedSlot(sel PlayerSel, slot int32) (bool, error) {
+	if api == nil || !bool(C.piergo_has_player_set_selected_slot(api)) {
+		return false, notProvided("player_set_selected_slot")
+	}
+	r := C.piergo_call_player_set_selected_slot(api, sel.c(), C.int32_t(slot))
+	return bool(r), nil
+}
+
+// PlayerSwapInventorySlots calls the player_swap_inventory_slots slot.
+//
+// Exchanges main inventory slots `from` and `to` on the server; refresh the inventory to send
+// the contents to its owner.
+func (RawAPI) PlayerSwapInventorySlots(sel PlayerSel, from int32, to int32) (bool, error) {
+	if api == nil || !bool(C.piergo_has_player_swap_inventory_slots(api)) {
+		return false, notProvided("player_swap_inventory_slots")
+	}
+	r := C.piergo_call_player_swap_inventory_slots(api, sel.c(), C.int32_t(from), C.int32_t(to))
+	return bool(r), nil
+}
+
+// PlayerRequestInventorySwap calls the player_request_inventory_swap slot.
+//
+// On a client host, asks the server to exchange main inventory slots `from` and `to` of the
+// local player through a normal inventory transaction. False without a local player, or when
+// `sel` is another player.
+func (RawAPI) PlayerRequestInventorySwap(sel PlayerSel, from int32, to int32) (bool, error) {
+	if api == nil || !bool(C.piergo_has_player_request_inventory_swap(api)) {
+		return false, notProvided("player_request_inventory_swap")
+	}
+	r := C.piergo_call_player_request_inventory_swap(api, sel.c(), C.int32_t(from), C.int32_t(to))
+	return bool(r), nil
+}
+
+// PlayerGiveItem calls the player_give_item slot.
+//
+// Gives the item `item_snbt` to the player. ItemStack::fromTag, then Player::addAndRefresh.
+func (RawAPI) PlayerGiveItem(sel PlayerSel, itemSnbt string) (bool, error) {
+	if api == nil || !bool(C.piergo_has_player_give_item(api)) {
+		return false, notProvided("player_give_item")
+	}
+	r := C.piergo_call_player_give_item(api, sel.c(), str(itemSnbt))
+	return bool(r), nil
+}
+
+// PlayerSetSpawnPoint calls the player_set_spawn_point slot.
+//
+// Sets the player's respawn point to x, y, z in dimension `dim`, any registered dimension.
+// Player::setRespawnPosition.
+func (RawAPI) PlayerSetSpawnPoint(sel PlayerSel, dim int32, x int32, y int32, z int32) (bool, error) {
+	if api == nil || !bool(C.piergo_has_player_set_spawn_point(api)) {
+		return false, notProvided("player_set_spawn_point")
+	}
+	r := C.piergo_call_player_set_spawn_point(api, sel.c(), C.int32_t(dim), C.int32_t(x), C.int32_t(y), C.int32_t(z))
+	return bool(r), nil
+}
+
+// PlayerClearSpawnPoint calls the player_clear_spawn_point slot.
+//
+// Clears the player's own respawn point (bed, anchor or command), so the world's spawn
+// applies.
+func (RawAPI) PlayerClearSpawnPoint(sel PlayerSel) (bool, error) {
+	if api == nil || !bool(C.piergo_has_player_clear_spawn_point(api)) {
+		return false, notProvided("player_clear_spawn_point")
+	}
+	r := C.piergo_call_player_clear_spawn_point(api, sel.c())
+	return bool(r), nil
+}
+
+// PlayerSetPersonalSpawn calls the player_set_personal_spawn slot.
+//
+// Restores an exact personal respawn point from `spawn_snbt`, `{dim,x,y,z,bx,by,bz}` as
+// PIER_PSTR_PERSONAL_SPAWN reads it.
+func (RawAPI) PlayerSetPersonalSpawn(sel PlayerSel, spawnSnbt string) (bool, error) {
+	if api == nil || !bool(C.piergo_has_player_set_personal_spawn(api)) {
+		return false, notProvided("player_set_personal_spawn")
+	}
+	r := C.piergo_call_player_set_personal_spawn(api, sel.c(), str(spawnSnbt))
+	return bool(r), nil
+}
+
+// PlayerInventoryQuiescent calls the player_inventory_quiescent slot.
+//
+// True when the player has no external container open and nothing in a temporary UI slot, such
+// as the cursor. Changes nothing.
+func (RawAPI) PlayerInventoryQuiescent(sel PlayerSel) (bool, error) {
+	if api == nil || !bool(C.piergo_has_player_inventory_quiescent(api)) {
+		return false, notProvided("player_inventory_quiescent")
+	}
+	r := C.piergo_call_player_inventory_quiescent(api, sel.c())
+	return bool(r), nil
+}
+
+// PlayerCheckpointStable calls the player_checkpoint_stable slot.
+//
+// True when the engine is not holding back this player's saves for a dimension transfer.
+func (RawAPI) PlayerCheckpointStable(sel PlayerSel) (bool, error) {
+	if api == nil || !bool(C.piergo_has_player_checkpoint_stable(api)) {
+		return false, notProvided("player_checkpoint_stable")
+	}
+	r := C.piergo_call_player_checkpoint_stable(api, sel.c())
+	return bool(r), nil
+}
+
+// PlayerCheckpointReady calls the player_checkpoint_ready slot.
+//
+// True when player_checkpoint can run for this player now: an authenticated player on a server
+// whose level storage is open. Changes nothing.
+func (RawAPI) PlayerCheckpointReady(sel PlayerSel) (bool, error) {
+	if api == nil || !bool(C.piergo_has_player_checkpoint_ready(api)) {
+		return false, notProvided("player_checkpoint_ready")
+	}
+	r := C.piergo_call_player_checkpoint_ready(api, sel.c())
+	return bool(r), nil
+}
+
+// PlayerCheckpoint calls the player_checkpoint slot.
+//
+// Saves this online player and confirms that the saved record carries the actor tag `tag`.
+// Server thread only.
+func (RawAPI) PlayerCheckpoint(sel PlayerSel, tag string) (bool, error) {
+	if api == nil || !bool(C.piergo_has_player_checkpoint(api)) {
+		return false, notProvided("player_checkpoint")
+	}
+	r := C.piergo_call_player_checkpoint(api, sel.c(), str(tag))
+	return bool(r), nil
+}
+
+// PlayerClearTitle calls the player_clear_title slot.
+//
+// Clears the title on the player's screen with a SetTitlePacket.
+func (RawAPI) PlayerClearTitle(sel PlayerSel) (bool, error) {
+	if api == nil || !bool(C.piergo_has_player_clear_title(api)) {
+		return false, notProvided("player_clear_title")
+	}
+	r := C.piergo_call_player_clear_title(api, sel.c())
+	return bool(r), nil
+}
+
+// PlayerSetTitle calls the player_set_title slot.
+//
+// Shows `text` in title slot `slot`: 0 title, 1 subtitle, 2 action bar. The text goes in a
+// SetTitlePacket as written.
+func (RawAPI) PlayerSetTitle(sel PlayerSel, text string, slot int32) (bool, error) {
+	if api == nil || !bool(C.piergo_has_player_set_title(api)) {
+		return false, notProvided("player_set_title")
+	}
+	r := C.piergo_call_player_set_title(api, sel.c(), str(text), C.int32_t(slot))
+	return bool(r), nil
+}
+
+// PlayerAddExperience calls the player_add_experience slot.
+//
+// Adds `xp` experience points. Player::addExperience.
+func (RawAPI) PlayerAddExperience(sel PlayerSel, xp int32) (bool, error) {
+	if api == nil || !bool(C.piergo_has_player_add_experience(api)) {
+		return false, notProvided("player_add_experience")
+	}
+	r := C.piergo_call_player_add_experience(api, sel.c(), C.int32_t(xp))
+	return bool(r), nil
+}
+
+// PlayerAddLevels calls the player_add_levels slot.
+//
+// Adds `levels` experience levels; a negative value takes them away. Player::addLevels.
+func (RawAPI) PlayerAddLevels(sel PlayerSel, levels int32) (bool, error) {
+	if api == nil || !bool(C.piergo_has_player_add_levels(api)) {
+		return false, notProvided("player_add_levels")
+	}
+	r := C.piergo_call_player_add_levels(api, sel.c(), C.int32_t(levels))
+	return bool(r), nil
+}
+
+// PlayerStartRiding calls the player_start_riding slot.
+//
+// Mounts the player on actor `vehicle`. Player::startRiding.
+func (RawAPI) PlayerStartRiding(sel PlayerSel, vehicle ActorID) (bool, error) {
+	if api == nil || !bool(C.piergo_has_player_start_riding(api)) {
+		return false, notProvided("player_start_riding")
+	}
+	r := C.piergo_call_player_start_riding(api, sel.c(), C.PierActorId(vehicle))
+	return bool(r), nil
+}
+
+// PlayerStopRiding calls the player_stop_riding slot.
+//
+// Dismounts the player. Player::stopRiding.
+func (RawAPI) PlayerStopRiding(sel PlayerSel) (bool, error) {
+	if api == nil || !bool(C.piergo_has_player_stop_riding(api)) {
+		return false, notProvided("player_stop_riding")
+	}
+	r := C.piergo_call_player_stop_riding(api, sel.c())
+	return bool(r), nil
+}
+
+// PlayerAttack calls the player_attack slot.
+//
+// Makes the player attack actor `target`. Player::attack.
+func (RawAPI) PlayerAttack(sel PlayerSel, target ActorID) (bool, error) {
+	if api == nil || !bool(C.piergo_has_player_attack(api)) {
+		return false, notProvided("player_attack")
+	}
+	r := C.piergo_call_player_attack(api, sel.c(), C.PierActorId(target))
+	return bool(r), nil
+}
+
+// PlayerDrop calls the player_drop slot.
+//
+// Drops the item `item_snbt` from the player, thrown in a random direction when `randomly`.
+// Player::drop.
+func (RawAPI) PlayerDrop(sel PlayerSel, itemSnbt string, randomly bool) (bool, error) {
+	if api == nil || !bool(C.piergo_has_player_drop(api)) {
+		return false, notProvided("player_drop")
+	}
+	r := C.piergo_call_player_drop(api, sel.c(), str(itemSnbt), C.bool(randomly))
+	return bool(r), nil
+}
+
+// PlayerInteract calls the player_interact slot.
+//
+// Makes the player interact with actor `target`, as a right click does. Player::interact.
+func (RawAPI) PlayerInteract(sel PlayerSel, target ActorID) (bool, error) {
+	if api == nil || !bool(C.piergo_has_player_interact(api)) {
+		return false, notProvided("player_interact")
+	}
+	r := C.piergo_call_player_interact(api, sel.c(), C.PierActorId(target))
+	return bool(r), nil
+}
+
+// PlayerStartUsingItem calls the player_start_using_item slot.
+//
+// Starts using the item `item_snbt` for `duration` ticks. Player::startUsingItem.
+func (RawAPI) PlayerStartUsingItem(sel PlayerSel, itemSnbt string, duration int32) (bool, error) {
+	if api == nil || !bool(C.piergo_has_player_start_using_item(api)) {
+		return false, notProvided("player_start_using_item")
+	}
+	r := C.piergo_call_player_start_using_item(api, sel.c(), str(itemSnbt), C.int32_t(duration))
+	return bool(r), nil
+}
+
+// PlayerStopUsingItem calls the player_stop_using_item slot.
+//
+// Stops using the item in use. Player::stopUsingItem.
+func (RawAPI) PlayerStopUsingItem(sel PlayerSel) (bool, error) {
+	if api == nil || !bool(C.piergo_has_player_stop_using_item(api)) {
+		return false, notProvided("player_stop_using_item")
+	}
+	r := C.piergo_call_player_stop_using_item(api, sel.c())
+	return bool(r), nil
+}
+
+// PlayerSetChunkRadius calls the player_set_chunk_radius slot.
+//
+// Sets the player's chunk view radius to `radius`. Player::setChunkRadius.
+func (RawAPI) PlayerSetChunkRadius(sel PlayerSel, radius int32) (bool, error) {
+	if api == nil || !bool(C.piergo_has_player_set_chunk_radius(api)) {
+		return false, notProvided("player_set_chunk_radius")
+	}
+	r := C.piergo_call_player_set_chunk_radius(api, sel.c(), C.int32_t(radius))
+	return bool(r), nil
+}
+
+// PlayerSetEnchantmentSeed calls the player_set_enchantment_seed slot.
+//
+// Sets the seed of the player's enchanting table offers. Player::setEnchantmentSeed.
+func (RawAPI) PlayerSetEnchantmentSeed(sel PlayerSel, seed int32) (bool, error) {
+	if api == nil || !bool(C.piergo_has_player_set_enchantment_seed(api)) {
+		return false, notProvided("player_set_enchantment_seed")
+	}
+	r := C.piergo_call_player_set_enchantment_seed(api, sel.c(), C.int32_t(seed))
+	return bool(r), nil
+}
+
+// PlayerRegisterTrackedBoss calls the player_register_tracked_boss slot.
+//
+// Shows the boss bar of actor `boss` to the player. Player::registerTrackedBoss.
+func (RawAPI) PlayerRegisterTrackedBoss(sel PlayerSel, boss ActorID) (bool, error) {
+	if api == nil || !bool(C.piergo_has_player_register_tracked_boss(api)) {
+		return false, notProvided("player_register_tracked_boss")
+	}
+	r := C.piergo_call_player_register_tracked_boss(api, sel.c(), C.PierActorId(boss))
+	return bool(r), nil
+}
+
+// PlayerUnregisterTrackedBoss calls the player_unregister_tracked_boss slot.
+//
+// Hides the boss bar of actor `boss` from the player. Player::unRegisterTrackedBoss.
+func (RawAPI) PlayerUnregisterTrackedBoss(sel PlayerSel, boss ActorID) (bool, error) {
+	if api == nil || !bool(C.piergo_has_player_unregister_tracked_boss(api)) {
+		return false, notProvided("player_unregister_tracked_boss")
+	}
+	r := C.piergo_call_player_unregister_tracked_boss(api, sel.c(), C.PierActorId(boss))
+	return bool(r), nil
+}
+
+// PlayerPlayEmote calls the player_play_emote slot.
+//
+// Plays the emote with piece id `piece_id`. Player::playEmote.
+func (RawAPI) PlayerPlayEmote(sel PlayerSel, pieceId string) (bool, error) {
+	if api == nil || !bool(C.piergo_has_player_play_emote(api)) {
+		return false, notProvided("player_play_emote")
+	}
+	r := C.piergo_call_player_play_emote(api, sel.c(), str(pieceId))
+	return bool(r), nil
+}
+
+// PlayerResendAllChunks calls the player_resend_all_chunks slot.
+//
+// Sends every chunk around the player again. Player::resendAllChunks.
+func (RawAPI) PlayerResendAllChunks(sel PlayerSel) (bool, error) {
+	if api == nil || !bool(C.piergo_has_player_resend_all_chunks(api)) {
+		return false, notProvided("player_resend_all_chunks")
+	}
+	r := C.piergo_call_player_resend_all_chunks(api, sel.c())
+	return bool(r), nil
+}
+
+// PlayerOpenInventory calls the player_open_inventory slot.
+//
+// Opens the player's inventory screen. Player::openInventory.
+func (RawAPI) PlayerOpenInventory(sel PlayerSel) (bool, error) {
+	if api == nil || !bool(C.piergo_has_player_open_inventory(api)) {
+		return false, notProvided("player_open_inventory")
+	}
+	r := C.piergo_call_player_open_inventory(api, sel.c())
+	return bool(r), nil
+}
+
+// PlayerSidebarSet calls the player_sidebar_set slot.
+//
+// Shows a sidebar to this player alone. `spec` is the objective name, the title and then one
+// line per row, separated by line breaks.
+func (RawAPI) PlayerSidebarSet(sel PlayerSel, spec string) (bool, error) {
+	if api == nil || !bool(C.piergo_has_player_sidebar_set(api)) {
+		return false, notProvided("player_sidebar_set")
+	}
+	r := C.piergo_call_player_sidebar_set(api, sel.c(), str(spec))
+	return bool(r), nil
+}
+
+// PlayerSidebarClear calls the player_sidebar_clear slot.
+//
+// Removes the sidebar objective `objective` that player_sidebar_set showed to this player.
+func (RawAPI) PlayerSidebarClear(sel PlayerSel, objective string) (bool, error) {
+	if api == nil || !bool(C.piergo_has_player_sidebar_clear(api)) {
+		return false, notProvided("player_sidebar_clear")
+	}
+	r := C.piergo_call_player_sidebar_clear(api, sel.c(), str(objective))
+	return bool(r), nil
+}
+
+// PlayerStopSleeping calls the player_stop_sleeping slot.
+//
+// Wakes the player, forcefully when `forceful`; false when the player is not asleep.
+// Player::stopSleepInBed.
+func (RawAPI) PlayerStopSleeping(sel PlayerSel, forceful bool) (bool, error) {
+	if api == nil || !bool(C.piergo_has_player_stop_sleeping(api)) {
+		return false, notProvided("player_stop_sleeping")
+	}
+	r := C.piergo_call_player_stop_sleeping(api, sel.c(), C.bool(forceful))
+	return bool(r), nil
+}
+
+// PlayerCauseExhaustion calls the player_cause_exhaustion slot.
+//
+// Adds `amount` food exhaustion; `amount` is positive. Player::causeFoodExhaustion.
+func (RawAPI) PlayerCauseExhaustion(sel PlayerSel, amount float64) (bool, error) {
+	if api == nil || !bool(C.piergo_has_player_cause_exhaustion(api)) {
+		return false, notProvided("player_cause_exhaustion")
+	}
+	r := C.piergo_call_player_cause_exhaustion(api, sel.c(), C.double(amount))
+	return bool(r), nil
+}
+
+// PlayerSyncAbilities calls the player_sync_abilities slot.
+//
+// Sends the current ability layers and permissions to this player.
+func (RawAPI) PlayerSyncAbilities(sel PlayerSel) (bool, error) {
+	if api == nil || !bool(C.piergo_has_player_sync_abilities(api)) {
+		return false, notProvided("player_sync_abilities")
+	}
+	r := C.piergo_call_player_sync_abilities(api, sel.c())
+	return bool(r), nil
+}
+
+// PlayerEat calls the player_eat slot.
+//
+// Feeds the player the food value of the item `item_snbt`. Player::eat.
+func (RawAPI) PlayerEat(sel PlayerSel, itemSnbt string) (bool, error) {
+	if api == nil || !bool(C.piergo_has_player_eat(api)) {
+		return false, notProvided("player_eat")
+	}
+	r := C.piergo_call_player_eat(api, sel.c(), str(itemSnbt))
+	return bool(r), nil
+}
+
+// PlayerSetPermissionLevel calls the player_set_permission_level slot.
+//
+// Sets the permission level: 0 Visitor, 1 Member, 2 Operator, 3 Custom.
+// LayeredAbilities::setPlayerPermissions, then an UpdateAbilitiesPacket;
+// PIER_PPROP_PERMISSION_LEVEL reads it. Refused on the client build until the player has
+// finished joining, like player_set_ability.
+func (RawAPI) PlayerSetPermissionLevel(sel PlayerSel, level int32) (bool, error) {
+	if api == nil || !bool(C.piergo_has_player_set_permission_level(api)) {
+		return false, notProvided("player_set_permission_level")
+	}
+	r := C.piergo_call_player_set_permission_level(api, sel.c(), C.int32_t(level))
+	return bool(r), nil
 }
 
 // ActorSnapshot calls the actor_snapshot slot.
@@ -363,16 +798,465 @@ func (RawAPI) ActorGetStr(id ActorID, prop int32) ([]string, bool, error) {
 	return col.items, bool(r), nil
 }
 
-// ActorAction calls the actor_action slot.
-func (RawAPI) ActorAction(id ActorID, action int32, sarg string, a float64, b float64, c float64) ([]string, bool, error) {
-	if api == nil || !bool(C.piergo_has_actor_action(api)) {
-		return nil, false, notProvided("actor_action")
+// ActorKill calls the actor_kill slot.
+//
+// Kills the actor. Actor::kill.
+func (RawAPI) ActorKill(id ActorID) (bool, error) {
+	if api == nil || !bool(C.piergo_has_actor_kill(api)) {
+		return false, notProvided("actor_kill")
+	}
+	r := C.piergo_call_actor_kill(api, C.PierActorId(id))
+	return bool(r), nil
+}
+
+// ActorDespawn calls the actor_despawn slot.
+//
+// Removes the actor without killing it, so it drops nothing. Actor::despawn.
+func (RawAPI) ActorDespawn(id ActorID) (bool, error) {
+	if api == nil || !bool(C.piergo_has_actor_despawn(api)) {
+		return false, notProvided("actor_despawn")
+	}
+	r := C.piergo_call_actor_despawn(api, C.PierActorId(id))
+	return bool(r), nil
+}
+
+// ActorHeal calls the actor_heal slot.
+//
+// Heals the actor by `amount`. Actor::heal.
+func (RawAPI) ActorHeal(id ActorID, amount int32) (bool, error) {
+	if api == nil || !bool(C.piergo_has_actor_heal(api)) {
+		return false, notProvided("actor_heal")
+	}
+	r := C.piergo_call_actor_heal(api, C.PierActorId(id), C.int32_t(amount))
+	return bool(r), nil
+}
+
+// ActorSetOnFire calls the actor_set_on_fire slot.
+//
+// Sets the actor on fire for `seconds` seconds. Actor::setOnFire.
+func (RawAPI) ActorSetOnFire(id ActorID, seconds int32) (bool, error) {
+	if api == nil || !bool(C.piergo_has_actor_set_on_fire(api)) {
+		return false, notProvided("actor_set_on_fire")
+	}
+	r := C.piergo_call_actor_set_on_fire(api, C.PierActorId(id), C.int32_t(seconds))
+	return bool(r), nil
+}
+
+// ActorTeleport calls the actor_teleport slot.
+//
+// Moves the actor to x, y, z in dimension `dim`, any registered dimension. Actor::teleport.
+func (RawAPI) ActorTeleport(id ActorID, dim int32, x float64, y float64, z float64) (bool, error) {
+	if api == nil || !bool(C.piergo_has_actor_teleport(api)) {
+		return false, notProvided("actor_teleport")
+	}
+	r := C.piergo_call_actor_teleport(api, C.PierActorId(id), C.int32_t(dim), C.double(x), C.double(y), C.double(z))
+	return bool(r), nil
+}
+
+// ActorSetNameTag calls the actor_set_name_tag slot.
+//
+// Sets the actor's name tag to `name`. Actor::setNameTag.
+func (RawAPI) ActorSetNameTag(id ActorID, name string) (bool, error) {
+	if api == nil || !bool(C.piergo_has_actor_set_name_tag(api)) {
+		return false, notProvided("actor_set_name_tag")
+	}
+	r := C.piergo_call_actor_set_name_tag(api, C.PierActorId(id), str(name))
+	return bool(r), nil
+}
+
+// ActorAddTag calls the actor_add_tag slot.
+//
+// Adds tag `tag`; writes "1" when the set of tags changed, else "0". Actor::addTag.
+func (RawAPI) ActorAddTag(id ActorID, tag string) ([]string, bool, error) {
+	if api == nil || !bool(C.piergo_has_actor_add_tag(api)) {
+		return nil, false, notProvided("actor_add_tag")
 	}
 	col := &collector{}
 	h := cgo.NewHandle(col)
 	defer h.Delete()
-	r := C.piergo_call_actor_action(api, C.PierActorId(id), C.int32_t(action), str(sarg), C.double(a), C.double(b), C.double(c), handle(uintptr(h)), C.piergo_str_sink())
+	r := C.piergo_call_actor_add_tag(api, C.PierActorId(id), str(tag), handle(uintptr(h)), C.piergo_str_sink())
 	return col.items, bool(r), nil
+}
+
+// ActorRemoveTag calls the actor_remove_tag slot.
+//
+// Removes tag `tag`; writes "1" when the set of tags changed, else "0". Actor::removeTag.
+func (RawAPI) ActorRemoveTag(id ActorID, tag string) ([]string, bool, error) {
+	if api == nil || !bool(C.piergo_has_actor_remove_tag(api)) {
+		return nil, false, notProvided("actor_remove_tag")
+	}
+	col := &collector{}
+	h := cgo.NewHandle(col)
+	defer h.Delete()
+	r := C.piergo_call_actor_remove_tag(api, C.PierActorId(id), str(tag), handle(uintptr(h)), C.piergo_str_sink())
+	return col.items, bool(r), nil
+}
+
+// ActorHasTag calls the actor_has_tag slot.
+//
+// Writes "1" when the actor has tag `tag`, else "0". Actor::hasTag.
+func (RawAPI) ActorHasTag(id ActorID, tag string) ([]string, bool, error) {
+	if api == nil || !bool(C.piergo_has_actor_has_tag(api)) {
+		return nil, false, notProvided("actor_has_tag")
+	}
+	col := &collector{}
+	h := cgo.NewHandle(col)
+	defer h.Delete()
+	r := C.piergo_call_actor_has_tag(api, C.PierActorId(id), str(tag), handle(uintptr(h)), C.piergo_str_sink())
+	return col.items, bool(r), nil
+}
+
+// ActorAddEffect calls the actor_add_effect slot.
+//
+// Gives the actor the effect named `effect` for `ticks` ticks at `amplifier`, with particles
+// when `visible`. MobEffect::getByName, then Actor::addEffect.
+func (RawAPI) ActorAddEffect(id ActorID, effect string, ticks int32, amplifier int32, visible bool) (bool, error) {
+	if api == nil || !bool(C.piergo_has_actor_add_effect(api)) {
+		return false, notProvided("actor_add_effect")
+	}
+	r := C.piergo_call_actor_add_effect(api, C.PierActorId(id), str(effect), C.int32_t(ticks), C.int32_t(amplifier), C.bool(visible))
+	return bool(r), nil
+}
+
+// ActorRemoveEffect calls the actor_remove_effect slot.
+//
+// Removes the effect named `effect`. Actor::removeEffect.
+func (RawAPI) ActorRemoveEffect(id ActorID, effect string) (bool, error) {
+	if api == nil || !bool(C.piergo_has_actor_remove_effect(api)) {
+		return false, notProvided("actor_remove_effect")
+	}
+	r := C.piergo_call_actor_remove_effect(api, C.PierActorId(id), str(effect))
+	return bool(r), nil
+}
+
+// ActorClearEffects calls the actor_clear_effects slot.
+//
+// Removes every effect. Actor::removeAllEffects.
+func (RawAPI) ActorClearEffects(id ActorID) (bool, error) {
+	if api == nil || !bool(C.piergo_has_actor_clear_effects(api)) {
+		return false, notProvided("actor_clear_effects")
+	}
+	r := C.piergo_call_actor_clear_effects(api, C.PierActorId(id))
+	return bool(r), nil
+}
+
+// ActorHurt calls the actor_hurt slot.
+//
+// Deals `damage` to the actor from a generic damage source. Actor::hurt.
+func (RawAPI) ActorHurt(id ActorID, damage float32) (bool, error) {
+	if api == nil || !bool(C.piergo_has_actor_hurt(api)) {
+		return false, notProvided("actor_hurt")
+	}
+	r := C.piergo_call_actor_hurt(api, C.PierActorId(id), C.float(damage))
+	return bool(r), nil
+}
+
+// ActorAttributeGet calls the actor_attribute_get slot.
+//
+// Writes the current value of the attribute named `name`, such as "minecraft:health".
+func (RawAPI) ActorAttributeGet(id ActorID, name string) ([]string, bool, error) {
+	if api == nil || !bool(C.piergo_has_actor_attribute_get(api)) {
+		return nil, false, notProvided("actor_attribute_get")
+	}
+	col := &collector{}
+	h := cgo.NewHandle(col)
+	defer h.Delete()
+	r := C.piergo_call_actor_attribute_get(api, C.PierActorId(id), str(name), handle(uintptr(h)), C.piergo_str_sink())
+	return col.items, bool(r), nil
+}
+
+// ActorAttributeInfo calls the actor_attribute_info slot.
+//
+// Writes the attribute named `name` as JSON `{current, min, max, default}`.
+func (RawAPI) ActorAttributeInfo(id ActorID, name string) ([]string, bool, error) {
+	if api == nil || !bool(C.piergo_has_actor_attribute_info(api)) {
+		return nil, false, notProvided("actor_attribute_info")
+	}
+	col := &collector{}
+	h := cgo.NewHandle(col)
+	defer h.Delete()
+	r := C.piergo_call_actor_attribute_info(api, C.PierActorId(id), str(name), handle(uintptr(h)), C.piergo_str_sink())
+	return col.items, bool(r), nil
+}
+
+// ActorSetVariant calls the actor_set_variant slot.
+//
+// Sets the actor's variant. Actor::setVariant.
+func (RawAPI) ActorSetVariant(id ActorID, variant float64) (bool, error) {
+	if api == nil || !bool(C.piergo_has_actor_set_variant(api)) {
+		return false, notProvided("actor_set_variant")
+	}
+	r := C.piergo_call_actor_set_variant(api, C.PierActorId(id), C.double(variant))
+	return bool(r), nil
+}
+
+// ActorSetMarkVariant calls the actor_set_mark_variant slot.
+//
+// Sets the actor's mark variant. Actor::setMarkVariant.
+func (RawAPI) ActorSetMarkVariant(id ActorID, variant float64) (bool, error) {
+	if api == nil || !bool(C.piergo_has_actor_set_mark_variant(api)) {
+		return false, notProvided("actor_set_mark_variant")
+	}
+	r := C.piergo_call_actor_set_mark_variant(api, C.PierActorId(id), C.double(variant))
+	return bool(r), nil
+}
+
+// ActorSetPersistent calls the actor_set_persistent slot.
+//
+// Keeps the actor from despawning. Actor::setPersistent.
+func (RawAPI) ActorSetPersistent(id ActorID) (bool, error) {
+	if api == nil || !bool(C.piergo_has_actor_set_persistent(api)) {
+		return false, notProvided("actor_set_persistent")
+	}
+	r := C.piergo_call_actor_set_persistent(api, C.PierActorId(id))
+	return bool(r), nil
+}
+
+// ActorSetLeashHolder calls the actor_set_leash_holder slot.
+//
+// Leashes the actor to actor `holder`. Actor::setLeashHolder.
+func (RawAPI) ActorSetLeashHolder(id ActorID, holder ActorID) (bool, error) {
+	if api == nil || !bool(C.piergo_has_actor_set_leash_holder(api)) {
+		return false, notProvided("actor_set_leash_holder")
+	}
+	r := C.piergo_call_actor_set_leash_holder(api, C.PierActorId(id), C.PierActorId(holder))
+	return bool(r), nil
+}
+
+// ActorSetInvisible calls the actor_set_invisible slot.
+//
+// Makes the actor invisible, or visible again. Actor::setInvisible.
+func (RawAPI) ActorSetInvisible(id ActorID, value bool) (bool, error) {
+	if api == nil || !bool(C.piergo_has_actor_set_invisible(api)) {
+		return false, notProvided("actor_set_invisible")
+	}
+	r := C.piergo_call_actor_set_invisible(api, C.PierActorId(id), C.bool(value))
+	return bool(r), nil
+}
+
+// ActorSetSneaking calls the actor_set_sneaking slot.
+//
+// Makes the actor sneak, or stand. Actor::setSneaking.
+func (RawAPI) ActorSetSneaking(id ActorID, value bool) (bool, error) {
+	if api == nil || !bool(C.piergo_has_actor_set_sneaking(api)) {
+		return false, notProvided("actor_set_sneaking")
+	}
+	r := C.piergo_call_actor_set_sneaking(api, C.PierActorId(id), C.bool(value))
+	return bool(r), nil
+}
+
+// ActorSetNameTagVisible calls the actor_set_name_tag_visible slot.
+//
+// Shows the actor's name tag, or hides it. Actor::setNameTagVisible.
+func (RawAPI) ActorSetNameTagVisible(id ActorID, value bool) (bool, error) {
+	if api == nil || !bool(C.piergo_has_actor_set_name_tag_visible(api)) {
+		return false, notProvided("actor_set_name_tag_visible")
+	}
+	r := C.piergo_call_actor_set_name_tag_visible(api, C.PierActorId(id), C.bool(value))
+	return bool(r), nil
+}
+
+// ActorSetTarget calls the actor_set_target slot.
+//
+// Sets the actor's target to actor `target`. Actor::setTarget.
+func (RawAPI) ActorSetTarget(id ActorID, target ActorID) (bool, error) {
+	if api == nil || !bool(C.piergo_has_actor_set_target(api)) {
+		return false, notProvided("actor_set_target")
+	}
+	r := C.piergo_call_actor_set_target(api, C.PierActorId(id), C.PierActorId(target))
+	return bool(r), nil
+}
+
+// ActorSetOwner calls the actor_set_owner slot.
+//
+// Sets the actor's owner to actor `owner`. Actor::setOwner.
+func (RawAPI) ActorSetOwner(id ActorID, owner ActorID) (bool, error) {
+	if api == nil || !bool(C.piergo_has_actor_set_owner(api)) {
+		return false, notProvided("actor_set_owner")
+	}
+	r := C.piergo_call_actor_set_owner(api, C.PierActorId(id), C.PierActorId(owner))
+	return bool(r), nil
+}
+
+// ActorBurn calls the actor_burn slot.
+//
+// Deals `damage` fire damage. Actor::burn.
+func (RawAPI) ActorBurn(id ActorID, damage int32) (bool, error) {
+	if api == nil || !bool(C.piergo_has_actor_burn(api)) {
+		return false, notProvided("actor_burn")
+	}
+	r := C.piergo_call_actor_burn(api, C.PierActorId(id), C.int32_t(damage))
+	return bool(r), nil
+}
+
+// ActorStopFire calls the actor_stop_fire slot.
+//
+// Puts out the fire on the actor. Actor::extinguishFire.
+func (RawAPI) ActorStopFire(id ActorID) (bool, error) {
+	if api == nil || !bool(C.piergo_has_actor_stop_fire(api)) {
+		return false, notProvided("actor_stop_fire")
+	}
+	r := C.piergo_call_actor_stop_fire(api, C.PierActorId(id))
+	return bool(r), nil
+}
+
+// ActorSetVelocity calls the actor_set_velocity slot.
+//
+// Sets the velocity to x, y, z in blocks per tick. Actor::setVelocity.
+func (RawAPI) ActorSetVelocity(id ActorID, x float32, y float32, z float32) (bool, error) {
+	if api == nil || !bool(C.piergo_has_actor_set_velocity(api)) {
+		return false, notProvided("actor_set_velocity")
+	}
+	r := C.piergo_call_actor_set_velocity(api, C.PierActorId(id), C.float(x), C.float(y), C.float(z))
+	return bool(r), nil
+}
+
+// ActorApplyImpulse calls the actor_apply_impulse slot.
+//
+// Adds the impulse x, y, z to the velocity. Actor::applyImpulse.
+func (RawAPI) ActorApplyImpulse(id ActorID, x float32, y float32, z float32) (bool, error) {
+	if api == nil || !bool(C.piergo_has_actor_apply_impulse(api)) {
+		return false, notProvided("actor_apply_impulse")
+	}
+	r := C.piergo_call_actor_apply_impulse(api, C.PierActorId(id), C.float(x), C.float(y), C.float(z))
+	return bool(r), nil
+}
+
+// ActorSetScoreTag calls the actor_set_score_tag slot.
+//
+// Sets the text shown under the actor's name; false when the actor has no score tag.
+func (RawAPI) ActorSetScoreTag(id ActorID, text string) (bool, error) {
+	if api == nil || !bool(C.piergo_has_actor_set_score_tag(api)) {
+		return false, notProvided("actor_set_score_tag")
+	}
+	r := C.piergo_call_actor_set_score_tag(api, C.PierActorId(id), str(text))
+	return bool(r), nil
+}
+
+// ActorSetSkinId calls the actor_set_skin_id slot.
+//
+// Sets the actor's skin id. Actor::setSkinID.
+func (RawAPI) ActorSetSkinId(id ActorID, skin int32) (bool, error) {
+	if api == nil || !bool(C.piergo_has_actor_set_skin_id(api)) {
+		return false, notProvided("actor_set_skin_id")
+	}
+	r := C.piergo_call_actor_set_skin_id(api, C.PierActorId(id), C.int32_t(skin))
+	return bool(r), nil
+}
+
+// ActorSetStrength calls the actor_set_strength slot.
+//
+// Sets the actor's strength. Actor::setStrength.
+func (RawAPI) ActorSetStrength(id ActorID, strength int32) (bool, error) {
+	if api == nil || !bool(C.piergo_has_actor_set_strength(api)) {
+		return false, notProvided("actor_set_strength")
+	}
+	r := C.piergo_call_actor_set_strength(api, C.PierActorId(id), C.int32_t(strength))
+	return bool(r), nil
+}
+
+// ActorRemoveAllPassengers calls the actor_remove_all_passengers slot.
+//
+// Dismounts everything riding the actor. Actor::removeAllPassengers.
+func (RawAPI) ActorRemoveAllPassengers(id ActorID) (bool, error) {
+	if api == nil || !bool(C.piergo_has_actor_remove_all_passengers(api)) {
+		return false, notProvided("actor_remove_all_passengers")
+	}
+	r := C.piergo_call_actor_remove_all_passengers(api, C.PierActorId(id))
+	return bool(r), nil
+}
+
+// ActorExecuteEvent calls the actor_execute_event slot.
+//
+// Fires the entity event named `event` on the actor. Actor::executeEvent.
+func (RawAPI) ActorExecuteEvent(id ActorID, event string) (bool, error) {
+	if api == nil || !bool(C.piergo_has_actor_execute_event(api)) {
+		return false, notProvided("actor_execute_event")
+	}
+	r := C.piergo_call_actor_execute_event(api, C.PierActorId(id), str(event))
+	return bool(r), nil
+}
+
+// ActorSetSitting calls the actor_set_sitting slot.
+//
+// Makes the actor sit, or stand. Actor::setSitting.
+func (RawAPI) ActorSetSitting(id ActorID, value bool) (bool, error) {
+	if api == nil || !bool(C.piergo_has_actor_set_sitting(api)) {
+		return false, notProvided("actor_set_sitting")
+	}
+	r := C.piergo_call_actor_set_sitting(api, C.PierActorId(id), C.bool(value))
+	return bool(r), nil
+}
+
+// ActorStartRiding calls the actor_start_riding slot.
+//
+// Mounts the actor on actor `vehicle_id`; with `force` it mounts even where the vehicle has no
+// free seat. Actor::startRiding.
+func (RawAPI) ActorStartRiding(id ActorID, vehicleId ActorID, force bool) (bool, error) {
+	if api == nil || !bool(C.piergo_has_actor_start_riding(api)) {
+		return false, notProvided("actor_start_riding")
+	}
+	r := C.piergo_call_actor_start_riding(api, C.PierActorId(id), C.PierActorId(vehicleId), C.bool(force))
+	return bool(r), nil
+}
+
+// ActorAttributeSet calls the actor_attribute_set slot.
+//
+// Sets the current value of the attribute named `name`. BaseAttributeMap::setCurrentValue.
+func (RawAPI) ActorAttributeSet(id ActorID, name string, amount float32) (bool, error) {
+	if api == nil || !bool(C.piergo_has_actor_attribute_set(api)) {
+		return false, notProvided("actor_attribute_set")
+	}
+	r := C.piergo_call_actor_attribute_set(api, C.PierActorId(id), str(name), C.float(amount))
+	return bool(r), nil
+}
+
+// ActorAttributeSetMax calls the actor_attribute_set_max slot.
+//
+// Sets the maximum of the attribute named `name`. BaseAttributeMap::setMaxValue.
+func (RawAPI) ActorAttributeSetMax(id ActorID, name string, amount float32) (bool, error) {
+	if api == nil || !bool(C.piergo_has_actor_attribute_set_max(api)) {
+		return false, notProvided("actor_attribute_set_max")
+	}
+	r := C.piergo_call_actor_attribute_set_max(api, C.PierActorId(id), str(name), C.float(amount))
+	return bool(r), nil
+}
+
+// ActorAttributeSetDefault calls the actor_attribute_set_default slot.
+//
+// Sets the default value of the attribute named `name`. BaseAttributeMap::setDefaultValue.
+func (RawAPI) ActorAttributeSetDefault(id ActorID, name string, amount float32) (bool, error) {
+	if api == nil || !bool(C.piergo_has_actor_attribute_set_default(api)) {
+		return false, notProvided("actor_attribute_set_default")
+	}
+	r := C.piergo_call_actor_attribute_set_default(api, C.PierActorId(id), str(name), C.float(amount))
+	return bool(r), nil
+}
+
+// ActorAttributeList calls the actor_attribute_list slot.
+//
+// Writes a JSON array of the names of the attributes this actor has, among the ones the
+// attribute slots know.
+func (RawAPI) ActorAttributeList(id ActorID) ([]string, bool, error) {
+	if api == nil || !bool(C.piergo_has_actor_attribute_list(api)) {
+		return nil, false, notProvided("actor_attribute_list")
+	}
+	col := &collector{}
+	h := cgo.NewHandle(col)
+	defer h.Delete()
+	r := C.piergo_call_actor_attribute_list(api, C.PierActorId(id), handle(uintptr(h)), C.piergo_str_sink())
+	return col.items, bool(r), nil
+}
+
+// ActorSetRotation calls the actor_set_rotation slot.
+//
+// Sets the actor's rotation to `pitch` and `yaw` in degrees. Actor::setRotationWrapped.
+func (RawAPI) ActorSetRotation(id ActorID, pitch float64, yaw float64) (bool, error) {
+	if api == nil || !bool(C.piergo_has_actor_set_rotation(api)) {
+		return false, notProvided("actor_set_rotation")
+	}
+	r := C.piergo_call_actor_set_rotation(api, C.PierActorId(id), C.double(pitch), C.double(yaw))
+	return bool(r), nil
 }
 
 // SpawnMob calls the spawn_mob slot.
@@ -422,15 +1306,44 @@ func (RawAPI) BlockGetStr(dim int32, x int32, y int32, z int32, prop int32) ([]s
 	return col.items, bool(r), nil
 }
 
-// BlockAction calls the block_action slot.
-func (RawAPI) BlockAction(dim int32, x int32, y int32, z int32, action int32, sarg string) ([]string, bool, error) {
-	if api == nil || !bool(C.piergo_has_block_action(api)) {
-		return nil, false, notProvided("block_action")
+// BlockHasTag calls the block_has_tag slot.
+//
+// Writes "1" when the block at x, y, z in `dim` has tag `tag`, else "0". Block::hasTag.
+func (RawAPI) BlockHasTag(dim int32, x int32, y int32, z int32, tag string) ([]string, bool, error) {
+	if api == nil || !bool(C.piergo_has_block_has_tag(api)) {
+		return nil, false, notProvided("block_has_tag")
 	}
 	col := &collector{}
 	h := cgo.NewHandle(col)
 	defer h.Delete()
-	r := C.piergo_call_block_action(api, C.int32_t(dim), C.int32_t(x), C.int32_t(y), C.int32_t(z), C.int32_t(action), str(sarg), handle(uintptr(h)), C.piergo_str_sink())
+	r := C.piergo_call_block_has_tag(api, C.int32_t(dim), C.int32_t(x), C.int32_t(y), C.int32_t(z), str(tag), handle(uintptr(h)), C.piergo_str_sink())
+	return col.items, bool(r), nil
+}
+
+// BlockBreakWithDrops calls the block_break_with_drops slot.
+//
+// Breaks the block at x, y, z in `dim` with its drops, as /setblock does in destroy mode;
+// false when nothing was broken. Level::destroyBlock.
+func (RawAPI) BlockBreakWithDrops(dim int32, x int32, y int32, z int32) (bool, error) {
+	if api == nil || !bool(C.piergo_has_block_break_with_drops(api)) {
+		return false, notProvided("block_break_with_drops")
+	}
+	r := C.piergo_call_block_break_with_drops(api, C.int32_t(dim), C.int32_t(x), C.int32_t(y), C.int32_t(z))
+	return bool(r), nil
+}
+
+// BlockAsItem calls the block_as_item slot.
+//
+// Writes the block at x, y, z in `dim` as item SNBT. `options` "without_data" leaves out the
+// data of its block actor.
+func (RawAPI) BlockAsItem(dim int32, x int32, y int32, z int32, options string) ([]string, bool, error) {
+	if api == nil || !bool(C.piergo_has_block_as_item(api)) {
+		return nil, false, notProvided("block_as_item")
+	}
+	col := &collector{}
+	h := cgo.NewHandle(col)
+	defer h.Delete()
+	r := C.piergo_call_block_as_item(api, C.int32_t(dim), C.int32_t(x), C.int32_t(y), C.int32_t(z), str(options), handle(uintptr(h)), C.piergo_str_sink())
 	return col.items, bool(r), nil
 }
 
@@ -472,17 +1385,188 @@ func (RawAPI) ItemGetStr(itemSnbt string, prop int32) ([]string, bool, error) {
 	return col.items, bool(r), nil
 }
 
-// ItemTransform calls the item_transform slot.
+// ItemSetCustomName calls the item_set_custom_name slot.
 //
-// Rebuild → mutate → serialize; out receives the NEW item SNBT.
-func (RawAPI) ItemTransform(itemSnbt string, op int32, sarg string, narg float64) ([]string, bool, error) {
-	if api == nil || !bool(C.piergo_has_item_transform(api)) {
-		return nil, false, notProvided("item_transform")
+// Writes `item_snbt` with the custom name `name`. ItemStackBase::setCustomName.
+func (RawAPI) ItemSetCustomName(itemSnbt string, name string) ([]string, bool, error) {
+	if api == nil || !bool(C.piergo_has_item_set_custom_name(api)) {
+		return nil, false, notProvided("item_set_custom_name")
 	}
 	col := &collector{}
 	h := cgo.NewHandle(col)
 	defer h.Delete()
-	r := C.piergo_call_item_transform(api, str(itemSnbt), C.int32_t(op), str(sarg), C.double(narg), handle(uintptr(h)), C.piergo_str_sink())
+	r := C.piergo_call_item_set_custom_name(api, str(itemSnbt), str(name), handle(uintptr(h)), C.piergo_str_sink())
+	return col.items, bool(r), nil
+}
+
+// ItemSetDamage calls the item_set_damage slot.
+//
+// Writes `item_snbt` with damage `damage`. ItemStackBase::setDamageValue.
+func (RawAPI) ItemSetDamage(itemSnbt string, damage int32) ([]string, bool, error) {
+	if api == nil || !bool(C.piergo_has_item_set_damage(api)) {
+		return nil, false, notProvided("item_set_damage")
+	}
+	col := &collector{}
+	h := cgo.NewHandle(col)
+	defer h.Delete()
+	r := C.piergo_call_item_set_damage(api, str(itemSnbt), C.int32_t(damage), handle(uintptr(h)), C.piergo_str_sink())
+	return col.items, bool(r), nil
+}
+
+// ItemSetCount calls the item_set_count slot.
+//
+// Writes `item_snbt` with stack size `count`.
+func (RawAPI) ItemSetCount(itemSnbt string, count int32) ([]string, bool, error) {
+	if api == nil || !bool(C.piergo_has_item_set_count(api)) {
+		return nil, false, notProvided("item_set_count")
+	}
+	col := &collector{}
+	h := cgo.NewHandle(col)
+	defer h.Delete()
+	r := C.piergo_call_item_set_count(api, str(itemSnbt), C.int32_t(count), handle(uintptr(h)), C.piergo_str_sink())
+	return col.items, bool(r), nil
+}
+
+// ItemSetLore calls the item_set_lore slot.
+//
+// Writes `item_snbt` with the lore `lore_snbt`, an SNBT list of lines such as ["l1","l2"].
+// ItemStackBase::setCustomLore.
+func (RawAPI) ItemSetLore(itemSnbt string, loreSnbt string) ([]string, bool, error) {
+	if api == nil || !bool(C.piergo_has_item_set_lore(api)) {
+		return nil, false, notProvided("item_set_lore")
+	}
+	col := &collector{}
+	h := cgo.NewHandle(col)
+	defer h.Delete()
+	r := C.piergo_call_item_set_lore(api, str(itemSnbt), str(loreSnbt), handle(uintptr(h)), C.piergo_str_sink())
+	return col.items, bool(r), nil
+}
+
+// ItemSetUnbreakable calls the item_set_unbreakable slot.
+//
+// Writes `item_snbt` made unbreakable, or breakable again. ItemStackBase::setUnbreakable.
+func (RawAPI) ItemSetUnbreakable(itemSnbt string, unbreakable bool) ([]string, bool, error) {
+	if api == nil || !bool(C.piergo_has_item_set_unbreakable(api)) {
+		return nil, false, notProvided("item_set_unbreakable")
+	}
+	col := &collector{}
+	h := cgo.NewHandle(col)
+	defer h.Delete()
+	r := C.piergo_call_item_set_unbreakable(api, str(itemSnbt), C.bool(unbreakable), handle(uintptr(h)), C.piergo_str_sink())
+	return col.items, bool(r), nil
+}
+
+// ItemHurtAndBreak calls the item_hurt_and_break slot.
+//
+// Writes `item_snbt` after `damage` points of wear. ItemStackBase::hurtAndBreak.
+func (RawAPI) ItemHurtAndBreak(itemSnbt string, damage int32) ([]string, bool, error) {
+	if api == nil || !bool(C.piergo_has_item_hurt_and_break(api)) {
+		return nil, false, notProvided("item_hurt_and_break")
+	}
+	col := &collector{}
+	h := cgo.NewHandle(col)
+	defer h.Delete()
+	r := C.piergo_call_item_hurt_and_break(api, str(itemSnbt), C.int32_t(damage), handle(uintptr(h)), C.piergo_str_sink())
+	return col.items, bool(r), nil
+}
+
+// ItemSetRepairCost calls the item_set_repair_cost slot.
+//
+// Writes `item_snbt` with anvil repair cost `cost`. ItemStackBase::setRepairCost.
+func (RawAPI) ItemSetRepairCost(itemSnbt string, cost int32) ([]string, bool, error) {
+	if api == nil || !bool(C.piergo_has_item_set_repair_cost(api)) {
+		return nil, false, notProvided("item_set_repair_cost")
+	}
+	col := &collector{}
+	h := cgo.NewHandle(col)
+	defer h.Delete()
+	r := C.piergo_call_item_set_repair_cost(api, str(itemSnbt), C.int32_t(cost), handle(uintptr(h)), C.piergo_str_sink())
+	return col.items, bool(r), nil
+}
+
+// ItemAddEnchant calls the item_add_enchant slot.
+//
+// Writes `item_snbt` with the enchantment `enchant`, written "name:level".
+func (RawAPI) ItemAddEnchant(itemSnbt string, enchant string) ([]string, bool, error) {
+	if api == nil || !bool(C.piergo_has_item_add_enchant(api)) {
+		return nil, false, notProvided("item_add_enchant")
+	}
+	col := &collector{}
+	h := cgo.NewHandle(col)
+	defer h.Delete()
+	r := C.piergo_call_item_add_enchant(api, str(itemSnbt), str(enchant), handle(uintptr(h)), C.piergo_str_sink())
+	return col.items, bool(r), nil
+}
+
+// ItemRemoveEnchants calls the item_remove_enchants slot.
+//
+// Writes `item_snbt` without its enchantments. ItemStackBase::removeEnchants.
+func (RawAPI) ItemRemoveEnchants(itemSnbt string) ([]string, bool, error) {
+	if api == nil || !bool(C.piergo_has_item_remove_enchants(api)) {
+		return nil, false, notProvided("item_remove_enchants")
+	}
+	col := &collector{}
+	h := cgo.NewHandle(col)
+	defer h.Delete()
+	r := C.piergo_call_item_remove_enchants(api, str(itemSnbt), handle(uintptr(h)), C.piergo_str_sink())
+	return col.items, bool(r), nil
+}
+
+// ItemClearLore calls the item_clear_lore slot.
+//
+// Writes `item_snbt` without its lore. ItemStackBase::clearCustomLore.
+func (RawAPI) ItemClearLore(itemSnbt string) ([]string, bool, error) {
+	if api == nil || !bool(C.piergo_has_item_clear_lore(api)) {
+		return nil, false, notProvided("item_clear_lore")
+	}
+	col := &collector{}
+	h := cgo.NewHandle(col)
+	defer h.Delete()
+	r := C.piergo_call_item_clear_lore(api, str(itemSnbt), handle(uintptr(h)), C.piergo_str_sink())
+	return col.items, bool(r), nil
+}
+
+// ItemResetName calls the item_reset_name slot.
+//
+// Writes `item_snbt` without its custom name. ItemStackBase::resetHoverName.
+func (RawAPI) ItemResetName(itemSnbt string) ([]string, bool, error) {
+	if api == nil || !bool(C.piergo_has_item_reset_name(api)) {
+		return nil, false, notProvided("item_reset_name")
+	}
+	col := &collector{}
+	h := cgo.NewHandle(col)
+	defer h.Delete()
+	r := C.piergo_call_item_reset_name(api, str(itemSnbt), handle(uintptr(h)), C.piergo_str_sink())
+	return col.items, bool(r), nil
+}
+
+// ItemSetCanDestroy calls the item_set_can_destroy slot.
+//
+// Writes `item_snbt` that may break only the blocks in `blocks_snbt`, an SNBT list of names.
+// ItemStackBase::setCanDestroy.
+func (RawAPI) ItemSetCanDestroy(itemSnbt string, blocksSnbt string) ([]string, bool, error) {
+	if api == nil || !bool(C.piergo_has_item_set_can_destroy(api)) {
+		return nil, false, notProvided("item_set_can_destroy")
+	}
+	col := &collector{}
+	h := cgo.NewHandle(col)
+	defer h.Delete()
+	r := C.piergo_call_item_set_can_destroy(api, str(itemSnbt), str(blocksSnbt), handle(uintptr(h)), C.piergo_str_sink())
+	return col.items, bool(r), nil
+}
+
+// ItemSetCanPlaceOn calls the item_set_can_place_on slot.
+//
+// Writes `item_snbt` that may be placed only on the blocks in `blocks_snbt`, an SNBT list of
+// names. ItemStackBase::setCanPlaceOn.
+func (RawAPI) ItemSetCanPlaceOn(itemSnbt string, blocksSnbt string) ([]string, bool, error) {
+	if api == nil || !bool(C.piergo_has_item_set_can_place_on(api)) {
+		return nil, false, notProvided("item_set_can_place_on")
+	}
+	col := &collector{}
+	h := cgo.NewHandle(col)
+	defer h.Delete()
+	r := C.piergo_call_item_set_can_place_on(api, str(itemSnbt), str(blocksSnbt), handle(uintptr(h)), C.piergo_str_sink())
 	return col.items, bool(r), nil
 }
 
@@ -546,18 +1630,130 @@ func (RawAPI) ContainerClear(ref ContainerRef) (bool, error) {
 	return bool(r), nil
 }
 
-// ScoreboardOp calls the scoreboard_op slot.
+// ScoreboardAddObjective calls the scoreboard_add_objective slot.
 //
-// §F scoreboard
-func (RawAPI) ScoreboardOp(op int32, a string, b string, n int64) ([]string, bool, error) {
-	if api == nil || !bool(C.piergo_has_scoreboard_op(api)) {
-		return nil, false, notProvided("scoreboard_op")
+// Adds a dummy objective `objective` shown as `display`. Scoreboard::addObjective.
+func (RawAPI) ScoreboardAddObjective(objective string, display string) (bool, error) {
+	if api == nil || !bool(C.piergo_has_scoreboard_add_objective(api)) {
+		return false, notProvided("scoreboard_add_objective")
+	}
+	r := C.piergo_call_scoreboard_add_objective(api, str(objective), str(display))
+	return bool(r), nil
+}
+
+// ScoreboardRemoveObjective calls the scoreboard_remove_objective slot.
+//
+// Removes objective `objective`. Scoreboard::removeObjective.
+func (RawAPI) ScoreboardRemoveObjective(objective string) (bool, error) {
+	if api == nil || !bool(C.piergo_has_scoreboard_remove_objective(api)) {
+		return false, notProvided("scoreboard_remove_objective")
+	}
+	r := C.piergo_call_scoreboard_remove_objective(api, str(objective))
+	return bool(r), nil
+}
+
+// ScoreboardListObjectives calls the scoreboard_list_objectives slot.
+//
+// Writes the objectives as SNBT `[{name,display},…]`. Scoreboard::getObjectives.
+func (RawAPI) ScoreboardListObjectives() ([]string, bool, error) {
+	if api == nil || !bool(C.piergo_has_scoreboard_list_objectives(api)) {
+		return nil, false, notProvided("scoreboard_list_objectives")
 	}
 	col := &collector{}
 	h := cgo.NewHandle(col)
 	defer h.Delete()
-	r := C.piergo_call_scoreboard_op(api, C.int32_t(op), str(a), str(b), C.int64_t(n), handle(uintptr(h)), C.piergo_str_sink())
+	r := C.piergo_call_scoreboard_list_objectives(api, handle(uintptr(h)), C.piergo_str_sink())
 	return col.items, bool(r), nil
+}
+
+// ScoreboardGetScore calls the scoreboard_get_score slot.
+//
+// Writes the score of `name`, a player or fake player name, in `objective`.
+// Objective::getPlayerScore.
+func (RawAPI) ScoreboardGetScore(objective string, name string) ([]string, bool, error) {
+	if api == nil || !bool(C.piergo_has_scoreboard_get_score(api)) {
+		return nil, false, notProvided("scoreboard_get_score")
+	}
+	col := &collector{}
+	h := cgo.NewHandle(col)
+	defer h.Delete()
+	r := C.piergo_call_scoreboard_get_score(api, str(objective), str(name), handle(uintptr(h)), C.piergo_str_sink())
+	return col.items, bool(r), nil
+}
+
+// ScoreboardSetScore calls the scoreboard_set_score slot.
+//
+// Sets the score of `name` in `objective` to `value` and writes the new score.
+func (RawAPI) ScoreboardSetScore(objective string, name string, value int64) ([]string, bool, error) {
+	if api == nil || !bool(C.piergo_has_scoreboard_set_score(api)) {
+		return nil, false, notProvided("scoreboard_set_score")
+	}
+	col := &collector{}
+	h := cgo.NewHandle(col)
+	defer h.Delete()
+	r := C.piergo_call_scoreboard_set_score(api, str(objective), str(name), C.int64_t(value), handle(uintptr(h)), C.piergo_str_sink())
+	return col.items, bool(r), nil
+}
+
+// ScoreboardAddScore calls the scoreboard_add_score slot.
+//
+// Adds `value` to the score of `name` in `objective` and writes the new score.
+func (RawAPI) ScoreboardAddScore(objective string, name string, value int64) ([]string, bool, error) {
+	if api == nil || !bool(C.piergo_has_scoreboard_add_score(api)) {
+		return nil, false, notProvided("scoreboard_add_score")
+	}
+	col := &collector{}
+	h := cgo.NewHandle(col)
+	defer h.Delete()
+	r := C.piergo_call_scoreboard_add_score(api, str(objective), str(name), C.int64_t(value), handle(uintptr(h)), C.piergo_str_sink())
+	return col.items, bool(r), nil
+}
+
+// ScoreboardReduceScore calls the scoreboard_reduce_score slot.
+//
+// Takes `value` from the score of `name` in `objective` and writes the new score.
+func (RawAPI) ScoreboardReduceScore(objective string, name string, value int64) ([]string, bool, error) {
+	if api == nil || !bool(C.piergo_has_scoreboard_reduce_score(api)) {
+		return nil, false, notProvided("scoreboard_reduce_score")
+	}
+	col := &collector{}
+	h := cgo.NewHandle(col)
+	defer h.Delete()
+	r := C.piergo_call_scoreboard_reduce_score(api, str(objective), str(name), C.int64_t(value), handle(uintptr(h)), C.piergo_str_sink())
+	return col.items, bool(r), nil
+}
+
+// ScoreboardResetScore calls the scoreboard_reset_score slot.
+//
+// Removes the score of `name` from `objective`. Scoreboard::resetPlayerScore.
+func (RawAPI) ScoreboardResetScore(objective string, name string) (bool, error) {
+	if api == nil || !bool(C.piergo_has_scoreboard_reset_score(api)) {
+		return false, notProvided("scoreboard_reset_score")
+	}
+	r := C.piergo_call_scoreboard_reset_score(api, str(objective), str(name))
+	return bool(r), nil
+}
+
+// ScoreboardSetDisplay calls the scoreboard_set_display slot.
+//
+// Shows `objective` in display slot `slot`: "sidebar", "list" or "belowname".
+func (RawAPI) ScoreboardSetDisplay(slot string, objective string) (bool, error) {
+	if api == nil || !bool(C.piergo_has_scoreboard_set_display(api)) {
+		return false, notProvided("scoreboard_set_display")
+	}
+	r := C.piergo_call_scoreboard_set_display(api, str(slot), str(objective))
+	return bool(r), nil
+}
+
+// ScoreboardClearDisplay calls the scoreboard_clear_display slot.
+//
+// Clears display slot `slot`.
+func (RawAPI) ScoreboardClearDisplay(slot string) (bool, error) {
+	if api == nil || !bool(C.piergo_has_scoreboard_clear_display(api)) {
+		return false, notProvided("scoreboard_clear_display")
+	}
+	r := C.piergo_call_scoreboard_clear_display(api, str(slot))
+	return bool(r), nil
 }
 
 // RegisterCommandEnum calls the register_command_enum slot.
@@ -1648,9 +2844,9 @@ func (RawAPI) MdGetDimensionId(name string) (int32, error) {
 // ScheduleCancel calls the schedule_cancel slot.
 //
 // Drop a task scheduled by this mod if it has not run yet. Returns true
-// if a pending task was actually dropped. Safe to call from any thread
-// and from inside another task. Cancelling leaks `user` for the same
-// reason as above, so prefer letting short tasks run.
+// if a pending task was actually dropped, and its `release` is called
+// before this returns. Safe to call from any thread and from inside
+// another task.
 func (RawAPI) ScheduleCancel(taskId uint64) (bool, error) {
 	if api == nil || !bool(C.piergo_has_schedule_cancel(api)) {
 		return false, notProvided("schedule_cancel")
@@ -1689,7 +2885,7 @@ func (RawAPI) ContainerRefresh(ref ContainerRef) (bool, error) {
 // PlayerSendTitle calls the player_send_title slot.
 //
 // Titles
-// `PACT_SET_TITLE` (player_action opcode 6) reaches the client by running
+// The old title verb of the player reached the client by running
 // the console command `title "<name>" title <text>`. Three things are
 // wrong with that and none of them are theoretical:
 // - the text is pasted into a command line unquoted, so a plot named
@@ -1906,7 +3102,8 @@ func (RawAPI) LaneUnpublish(pubId uint64) (bool, error) {
 //
 // Return a lease. Only a lease held by this mod. Returns false when the
 // provider is already gone, since the loader has called release for it by
-// then and calling again would be a double free.
+// then and calling again would be a double free. Callable from any thread,
+// like lane_acquire.
 func (RawAPI) LaneRelease(lease uint64) (bool, error) {
 	if api == nil || !bool(C.piergo_has_lane_release(api)) {
 		return false, notProvided("lane_release")
@@ -2110,12 +3307,12 @@ func (RawAPI) MdAddDimension(name string, specSnbt string) (int32, error) {
 // Retire a custom dimension: drop it from dimension_config.json, from the host's
 // own tables and from the dimension factory, so nothing registers it on the next
 // boot and it stops appearing in md_list_dimensions.
-func (RawAPI) MdRetireDimension(name string) (bool, error) {
+func (RawAPI) MdRetireDimension(name string) (int32, error) {
 	if api == nil || !bool(C.piergo_has_md_retire_dimension(api)) {
-		return false, notProvided("md_retire_dimension")
+		return 0, notProvided("md_retire_dimension")
 	}
 	r := C.piergo_call_md_retire_dimension(api, str(name))
-	return bool(r), nil
+	return int32(r), nil
 }
 
 // ServiceCaller calls the service_caller slot.
@@ -2161,7 +3358,7 @@ func (RawAPI) RegistryList(kind int32) ([]string, bool, error) {
 // ClientGetNum calls the client_get_num slot.
 //
 // Reads one PIER_CPROP_* value into *out. Returns false, leaving *out alone, for an
-// unknown key, a null `out`, a client that has no instance yet, or a key about the
+// unknown key, a client that has no instance yet, or a key about the
 // local player while the client is not in a world. A flag reads 1 or 0.
 func (RawAPI) ClientGetNum(prop int32) (float64, bool, error) {
 	if api == nil || !bool(C.piergo_has_client_get_num(api)) {
@@ -2175,7 +3372,7 @@ func (RawAPI) ClientGetNum(prop int32) (float64, bool, error) {
 // ClientGetStr calls the client_get_str slot.
 //
 // Reads one PIER_CSTR_* value through `sink`, called once. Returns false, sinking
-// nothing, for an unknown key, a null sink, or a client that has no instance yet.
+// nothing, for an unknown key or a client that has no instance yet.
 func (RawAPI) ClientGetStr(prop int32) ([]string, bool, error) {
 	if api == nil || !bool(C.piergo_has_client_get_str(api)) {
 		return nil, false, notProvided("client_get_str")
@@ -2187,24 +3384,242 @@ func (RawAPI) ClientGetStr(prop int32) ([]string, bool, error) {
 	return col.items, bool(r), nil
 }
 
-// ClientAction calls the client_action slot.
+// ClientShowMessage calls the client_show_message slot.
 //
-// Performs one PIER_CACT_* verb on this client. Returns false for an unknown verb, a
-// text verb given empty text, or a client that has no instance yet. The text verbs
-// need the HUD, which exists once a world is loaded, and return false before that.
-// True means the call reached the engine, which reports nothing back.
-func (RawAPI) ClientAction(action int32, sarg string, a float64, b float64, c float64) (bool, error) {
-	if api == nil || !bool(C.piergo_has_client_action(api)) {
-		return false, notProvided("client_action")
+// Shows `message` in the chat of the local player. GuiData::displayClientMessage.
+func (RawAPI) ClientShowMessage(message string) (bool, error) {
+	if api == nil || !bool(C.piergo_has_client_show_message(api)) {
+		return false, notProvided("client_show_message")
 	}
-	r := C.piergo_call_client_action(api, C.int32_t(action), str(sarg), C.double(a), C.double(b), C.double(c))
+	r := C.piergo_call_client_show_message(api, str(message))
+	return bool(r), nil
+}
+
+// ClientSetActionBar calls the client_set_action_bar slot.
+//
+// Shows `message` above the hotbar. GuiData::setActionBarMessage.
+func (RawAPI) ClientSetActionBar(message string) (bool, error) {
+	if api == nil || !bool(C.piergo_has_client_set_action_bar(api)) {
+		return false, notProvided("client_set_action_bar")
+	}
+	r := C.piergo_call_client_set_action_bar(api, str(message))
+	return bool(r), nil
+}
+
+// ClientSendCommand calls the client_send_command slot.
+//
+// Runs `command` as the local player typed it.
+func (RawAPI) ClientSendCommand(command string) (bool, error) {
+	if api == nil || !bool(C.piergo_has_client_send_command(api)) {
+		return false, notProvided("client_send_command")
+	}
+	r := C.piergo_call_client_send_command(api, str(command))
+	return bool(r), nil
+}
+
+// ClientPlayUiSound calls the client_play_ui_sound slot.
+//
+// Plays the interface sound named `sound` at `volume` and `pitch`. IClientInstance::playUI.
+func (RawAPI) ClientPlayUiSound(sound string, volume float32, pitch float32) (bool, error) {
+	if api == nil || !bool(C.piergo_has_client_play_ui_sound(api)) {
+		return false, notProvided("client_play_ui_sound")
+	}
+	r := C.piergo_call_client_play_ui_sound(api, str(sound), C.float(volume), C.float(pitch))
+	return bool(r), nil
+}
+
+// ClientGrabMouse calls the client_grab_mouse slot.
+//
+// Captures the mouse for the game. IClientInstance::grabMouse.
+func (RawAPI) ClientGrabMouse() (bool, error) {
+	if api == nil || !bool(C.piergo_has_client_grab_mouse(api)) {
+		return false, notProvided("client_grab_mouse")
+	}
+	r := C.piergo_call_client_grab_mouse(api)
+	return bool(r), nil
+}
+
+// ClientReleaseMouse calls the client_release_mouse slot.
+//
+// Releases the mouse to the screen. IClientInstance::releaseMouse.
+func (RawAPI) ClientReleaseMouse() (bool, error) {
+	if api == nil || !bool(C.piergo_has_client_release_mouse(api)) {
+		return false, notProvided("client_release_mouse")
+	}
+	r := C.piergo_call_client_release_mouse(api)
+	return bool(r), nil
+}
+
+// ClientSetInputDisabled calls the client_set_input_disabled slot.
+//
+// Disables game input, or enables it again. IClientInstance::setDisableInput.
+func (RawAPI) ClientSetInputDisabled(value bool) (bool, error) {
+	if api == nil || !bool(C.piergo_has_client_set_input_disabled(api)) {
+		return false, notProvided("client_set_input_disabled")
+	}
+	r := C.piergo_call_client_set_input_disabled(api, C.bool(value))
+	return bool(r), nil
+}
+
+// ClientLeaveLevel calls the client_leave_level slot.
+//
+// Leaves the world for the menus, asynchronously. IClientInstance::requestLeaveGame.
+func (RawAPI) ClientLeaveLevel() (bool, error) {
+	if api == nil || !bool(C.piergo_has_client_leave_level(api)) {
+		return false, notProvided("client_leave_level")
+	}
+	r := C.piergo_call_client_leave_level(api)
+	return bool(r), nil
+}
+
+// ClientSetSuspendInput calls the client_set_suspend_input slot.
+//
+// Suspends input, or resumes it. IClientInstance::setSuspendInput.
+func (RawAPI) ClientSetSuspendInput(value bool) (bool, error) {
+	if api == nil || !bool(C.piergo_has_client_set_suspend_input(api)) {
+		return false, notProvided("client_set_suspend_input")
+	}
+	r := C.piergo_call_client_set_suspend_input(api, C.bool(value))
+	return bool(r), nil
+}
+
+// ClientSetSuspendDirectionalInput calls the client_set_suspend_directional_input slot.
+//
+// Suspends movement input, or resumes it. IClientInstance::setSuspendDirectionalInput.
+func (RawAPI) ClientSetSuspendDirectionalInput(value bool) (bool, error) {
+	if api == nil || !bool(C.piergo_has_client_set_suspend_directional_input(api)) {
+		return false, notProvided("client_set_suspend_directional_input")
+	}
+	r := C.piergo_call_client_set_suspend_directional_input(api, C.bool(value))
+	return bool(r), nil
+}
+
+// ClientSetGameInputEnabled calls the client_set_game_input_enabled slot.
+//
+// Enables in-game input, or disables it. IClientInstance::setInGameInputEnabled.
+func (RawAPI) ClientSetGameInputEnabled(value bool) (bool, error) {
+	if api == nil || !bool(C.piergo_has_client_set_game_input_enabled(api)) {
+		return false, notProvided("client_set_game_input_enabled")
+	}
+	r := C.piergo_call_client_set_game_input_enabled(api, C.bool(value))
+	return bool(r), nil
+}
+
+// ClientRefocusMouse calls the client_refocus_mouse slot.
+//
+// Refocuses the mouse; `value` says whether focus was lost. IClientInstance::refocusMouse.
+func (RawAPI) ClientRefocusMouse(value bool) (bool, error) {
+	if api == nil || !bool(C.piergo_has_client_refocus_mouse(api)) {
+		return false, notProvided("client_refocus_mouse")
+	}
+	r := C.piergo_call_client_refocus_mouse(api, C.bool(value))
+	return bool(r), nil
+}
+
+// ClientMuteAudio calls the client_mute_audio slot.
+//
+// Mutes the game's audio. IClientInstance::muteAudio.
+func (RawAPI) ClientMuteAudio() (bool, error) {
+	if api == nil || !bool(C.piergo_has_client_mute_audio(api)) {
+		return false, notProvided("client_mute_audio")
+	}
+	r := C.piergo_call_client_mute_audio(api)
+	return bool(r), nil
+}
+
+// ClientUnmuteAudio calls the client_unmute_audio slot.
+//
+// Unmutes the game's audio. IClientInstance::unMuteAudio.
+func (RawAPI) ClientUnmuteAudio() (bool, error) {
+	if api == nil || !bool(C.piergo_has_client_unmute_audio(api)) {
+		return false, notProvided("client_unmute_audio")
+	}
+	r := C.piergo_call_client_unmute_audio(api)
+	return bool(r), nil
+}
+
+// ClientFadeOutMusic calls the client_fade_out_music slot.
+//
+// Fades the music out. IClientInstance::fadeOutMusic.
+func (RawAPI) ClientFadeOutMusic() (bool, error) {
+	if api == nil || !bool(C.piergo_has_client_fade_out_music(api)) {
+		return false, notProvided("client_fade_out_music")
+	}
+	r := C.piergo_call_client_fade_out_music(api)
+	return bool(r), nil
+}
+
+// ClientSetGuiScaleOffset calls the client_set_gui_scale_offset slot.
+//
+// Sets the interface scale offset. IClientInstance::setGuiScaleOffset.
+func (RawAPI) ClientSetGuiScaleOffset(offset int32) (bool, error) {
+	if api == nil || !bool(C.piergo_has_client_set_gui_scale_offset(api)) {
+		return false, notProvided("client_set_gui_scale_offset")
+	}
+	r := C.piergo_call_client_set_gui_scale_offset(api, C.int32_t(offset))
+	return bool(r), nil
+}
+
+// ClientResetPlayerMovement calls the client_reset_player_movement slot.
+//
+// Resets the local player's movement input. IClientInstance::resetPlayerMovement.
+func (RawAPI) ClientResetPlayerMovement() (bool, error) {
+	if api == nil || !bool(C.piergo_has_client_reset_player_movement(api)) {
+		return false, notProvided("client_reset_player_movement")
+	}
+	r := C.piergo_call_client_reset_player_movement(api)
+	return bool(r), nil
+}
+
+// ClientPushLeaveGameScreen calls the client_push_leave_game_screen slot.
+//
+// Opens the leave-game screen. IClientInstance::tryPushLeaveGameScreen.
+func (RawAPI) ClientPushLeaveGameScreen() (bool, error) {
+	if api == nil || !bool(C.piergo_has_client_push_leave_game_screen(api)) {
+		return false, notProvided("client_push_leave_game_screen")
+	}
+	r := C.piergo_call_client_push_leave_game_screen(api)
+	return bool(r), nil
+}
+
+// ClientOpenContentLogHistory calls the client_open_content_log_history slot.
+//
+// Opens the content log history. IClientInstance::openContentLogHistory.
+func (RawAPI) ClientOpenContentLogHistory() (bool, error) {
+	if api == nil || !bool(C.piergo_has_client_open_content_log_history(api)) {
+		return false, notProvided("client_open_content_log_history")
+	}
+	r := C.piergo_call_client_open_content_log_history(api)
+	return bool(r), nil
+}
+
+// ClientNavigateHowToPlay calls the client_navigate_how_to_play slot.
+//
+// Opens the How to Play screen at `topic`, or at its start when `topic` is empty.
+// IClientInstance::navigateToHowToPlayScreen.
+func (RawAPI) ClientNavigateHowToPlay(topic string) (bool, error) {
+	if api == nil || !bool(C.piergo_has_client_navigate_how_to_play(api)) {
+		return false, notProvided("client_navigate_how_to_play")
+	}
+	r := C.piergo_call_client_navigate_how_to_play(api, str(topic))
+	return bool(r), nil
+}
+
+// ClientSetClipboard calls the client_set_clipboard slot.
+//
+// Puts `message` on the clipboard; an empty message empties it. AppPlatform::setClipboard.
+func (RawAPI) ClientSetClipboard(message string) (bool, error) {
+	if api == nil || !bool(C.piergo_has_client_set_clipboard(api)) {
+		return false, notProvided("client_set_clipboard")
+	}
+	r := C.piergo_call_client_set_clipboard(api, str(message))
 	return bool(r), nil
 }
 
 // ClientListKeys calls the client_list_keys slot.
 //
 // Feeds the name of every binding ll::input::KeyRegistry holds to `sink`, one call
-// each, whichever mod registered it. Returns false only for a null sink.
+// each, whichever mod registered it.
 func (RawAPI) ClientListKeys() ([]string, bool, error) {
 	if api == nil || !bool(C.piergo_has_client_list_keys(api)) {
 		return nil, false, notProvided("client_list_keys")
@@ -2244,7 +3659,7 @@ func (RawAPI) NativeHookRemove(id uint64) (int32, error) {
 // ClientOptionGet calls the client_option_get slot.
 //
 // Reads one option by its options.txt key through `sink`, called once. Returns false,
-// sinking nothing, for an unknown key, a null sink, or a client that has no instance
+// sinking nothing, for an unknown key or a client that has no instance
 // yet.
 func (RawAPI) ClientOptionGet(key string) ([]string, bool, error) {
 	if api == nil || !bool(C.piergo_has_client_option_get(api)) {
@@ -2275,7 +3690,7 @@ func (RawAPI) ClientOptionSet(key string, value string) (bool, error) {
 // WorldGetNum calls the world_get_num slot.
 //
 // Reads one PIER_WPROP_* value of dimension `dim` into *out. Returns false, leaving *out
-// alone, for an unknown key, a null `out`, a dimension that does not exist, or a level
+// alone, for an unknown key, a dimension that does not exist, or a level
 // that is not ready. A custom dimension not built yet is built by this call, the same as
 // a block read from it would build it.
 func (RawAPI) WorldGetNum(dim int32, prop int32) (float64, bool, error) {
@@ -2291,7 +3706,6 @@ func (RawAPI) WorldGetNum(dim int32, prop int32) (float64, bool, error) {
 //
 // Returns the mods root directory path, such as "C:\BDS\mods" on Windows.
 // This is the directory where LeviLamina loads mods from (ll::mod::getModsRoot()).
-// Returns false for a null sink.
 func (RawAPI) GetModsRoot() ([]string, bool, error) {
 	if api == nil || !bool(C.piergo_has_get_mods_root(api)) {
 		return nil, false, notProvided("get_mods_root")
@@ -2307,7 +3721,6 @@ func (RawAPI) GetModsRoot() ([]string, bool, error) {
 //
 // Enumerates all currently loaded pier mods. For each mod, calls sink with SNBT
 // containing {name:"mod_name",version:"1.0.0",dir:"C:/BDS/mods/mod_name"}.
-// Returns false for a null sink.
 func (RawAPI) ListLoadedMods() ([]string, bool, error) {
 	if api == nil || !bool(C.piergo_has_list_loaded_mods(api)) {
 		return nil, false, notProvided("list_loaded_mods")
@@ -2724,7 +4137,7 @@ func (RawAPI) BlockEntitiesInBox(dim int32, minX float64, minY float64, minZ flo
 // and 3 saves that player's selected item. Only block sources use the coordinates.
 // path is a JSON array of compound keys (strings) and list indices (unsigned integers);
 // [] selects the whole tag. The synchronous sink receives the text once. Returns false for
-// an unavailable source, a missing or invalid path, a failed save or an absent sink.
+// an unavailable source, a missing or invalid path, or a failed save.
 func (RawAPI) NbtDisplay(source int32, actor ActorID, dim int32, x int32, y int32, z int32, path string) ([]string, bool, error) {
 	if api == nil || !bool(C.piergo_has_nbt_display(api)) {
 		return nil, false, notProvided("nbt_display")
@@ -2928,4 +4341,70 @@ func (RawAPI) ListEventsChecked() ([]string, bool, error) {
 	defer h.Delete()
 	r := C.piergo_call_list_events_checked(api, handle(uintptr(h)), C.piergo_str_sink())
 	return col.items, bool(r), nil
+}
+
+// MdSetDimensionSuspended calls the md_set_dimension_suspended slot.
+//
+// Suspends or resumes a custom dimension. A suspended dimension is not ticked:
+// Dimension::tick and Dimension::tickRedstone return before the engine runs them, so
+// nothing in it moves, grows, spawns or computes a circuit, and the chunks nobody
+// holds go to the chunk garbage collector. The dimension object, its saved data and
+// its id stay, and resuming clears the flag. A player inside stands in a frozen
+// world: keeping players out, and resuming before one enters, is the caller's job.
+// A suspension belongs to the mod that set it, another mod cannot lift it, and it is
+// lifted when that mod unloads. Returns false when dim is not a custom dimension of
+// this host, when another mod holds the suspension, or when the hooks cannot be
+// installed. Server thread only.
+func (RawAPI) MdSetDimensionSuspended(dim int32, suspended bool) (bool, error) {
+	if api == nil || !bool(C.piergo_has_md_set_dimension_suspended(api)) {
+		return false, notProvided("md_set_dimension_suspended")
+	}
+	r := C.piergo_call_md_set_dimension_suspended(api, self, C.int32_t(dim), C.bool(suspended))
+	return bool(r), nil
+}
+
+// MdDimensionSuspended calls the md_dimension_suspended slot.
+//
+// 1 when the custom dimension is suspended, 0 when it runs, -1 when dim is not a
+// custom dimension of this host.
+func (RawAPI) MdDimensionSuspended(dim int32) (int32, error) {
+	if api == nil || !bool(C.piergo_has_md_dimension_suspended(api)) {
+		return 0, notProvided("md_dimension_suspended")
+	}
+	r := C.piergo_call_md_dimension_suspended(api, C.int32_t(dim))
+	return int32(r), nil
+}
+
+// ModDir calls the mod_dir slot.
+//
+// Sinks one directory of `mod`, a PIER_DIR_* value, as LeviLamina keeps it for that mod:
+// where its manifest is, and its data, config and lang directories under it. A mod
+// finds its files here and never builds the path from a folder name, which LeviLamina
+// has changed before. The directory may not exist yet; the mod creates it. False for an
+// unknown `which` or a handle that is not a loaded mod.
+func (RawAPI) ModDir(which int32) ([]string, bool, error) {
+	if api == nil || !bool(C.piergo_has_mod_dir(api)) {
+		return nil, false, notProvided("mod_dir")
+	}
+	col := &collector{}
+	h := cgo.NewHandle(col)
+	defer h.Delete()
+	r := C.piergo_call_mod_dir(api, self, C.int32_t(which), handle(uintptr(h)), C.piergo_str_sink())
+	return col.items, bool(r), nil
+}
+
+// PlayerShowBlock calls the player_show_block slot.
+//
+// Shows block `block` (an id such as "minecraft:barrier") at x y z of the player's
+// dimension to this player alone; the world and every other player keep the real block.
+// An empty `block` shows the real block again. The client keeps what it was shown until
+// that block changes or its chunk is sent again, so a caller that moves a shown block
+// restores the old place. False for a player offline, an unknown id, or a packet this
+// version builds differently. Server thread only.
+func (RawAPI) PlayerShowBlock(sel PlayerSel, x int32, y int32, z int32, block string) (bool, error) {
+	if api == nil || !bool(C.piergo_has_player_show_block(api)) {
+		return false, notProvided("player_show_block")
+	}
+	r := C.piergo_call_player_show_block(api, sel.c(), C.int32_t(x), C.int32_t(y), C.int32_t(z), str(block))
+	return bool(r), nil
 }

@@ -162,14 +162,14 @@ func SnbtToBinary(snbt string, format int32) ([]byte, error) {
 	return col.data, nil
 }
 
-// SendForm shows a form to a player. fn runs once, on the server thread, with the result
-// SNBT, including when the player closes the form; abi.h documents the result's shape.
+// SendForm shows a form to a player. fn runs on the server thread with the result SNBT,
+// including when the player closes the form, unless the mod is disabled or unloaded first.
 func SendForm(player PlayerSel, kind int32, formSNBT string, fn func(result string)) error {
 	if api == nil || !bool(C.piergo_has_form_send(api)) {
 		return notProvided("form_send")
 	}
 	h := registerCallback(fn)
-	if !bool(C.piergo_call_form_send(api, self, player.c(), C.int32_t(kind), str(formSNBT), C.piergo_form_cb(), handle(h))) {
+	if !bool(C.piergo_call_form_send(api, self, player.c(), C.int32_t(kind), str(formSNBT), C.piergo_form_cb(), handle(h), C.piergo_release_cb())) {
 		forgetCallback(h)
 		return fmt.Errorf("the form could not be sent to %s", player.Value)
 	}

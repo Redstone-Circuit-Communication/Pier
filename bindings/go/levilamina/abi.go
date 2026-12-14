@@ -95,21 +95,13 @@ func recoverTo(ok *bool, where string) {
 // enter is pier_main_v3: the handshake in the order contract section 10 gives, then Load.
 func enter(a *C.PierApi, s C.PierModHandle, out *C.PierModVTable) (ok bool) {
 	defer recoverTo(&ok, "pier_main_v3")
-	// Until the table is known to reach log nothing can be said, so this failure is
-	// silent here and reported by the host.
-	if a == nil || out == nil || !bool(C.piergo_has_log(a)) {
+	// Do not publish the table or call through it before validating its layout.
+	if a == nil || out == nil || a.struct_size < C.sizeof_PierApi ||
+		a.abi_version != C.PIER_ABI_VERSION || a.layout != C.PIER_ABI_LAYOUT ||
+		uint32(a.host_flags)&clientFlag != modFlags&clientFlag || !bool(C.piergo_has_log(a)) {
 		return false
 	}
 	api, self = a, s
-	if uint32(a.abi_version) < uint32(C.PIER_ABI_VERSION) {
-		logAt(levelError, fmt.Sprintf("this host speaks Pier ABI v%d and this mod was built against v%d; upgrade Pier",
-			uint32(a.abi_version), uint32(C.PIER_ABI_VERSION)))
-		return false
-	}
-	if uint32(a.host_flags)&clientFlag != modFlags&clientFlag {
-		logAt(levelError, "this mod was built for the other target, server or client, than this host")
-		return false
-	}
 	if current == nil {
 		logAt(levelError, "no mod is registered; call levilamina.Register from an init function")
 		return false

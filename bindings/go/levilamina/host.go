@@ -45,7 +45,7 @@ func Schedule(fn func()) (TaskID, error) {
 		return 0, notProvided("schedule_for")
 	}
 	state, token := newScheduledCallback(fn)
-	id := uint64(C.piergo_call_schedule_for(api, self, C.piergo_task_cb(), handle(token)))
+	id := uint64(C.piergo_call_schedule_for(api, self, C.piergo_task_cb(), handle(token), C.piergo_release_cb()))
 	if id == 0 {
 		state.cancel()
 		return 0, errors.New("the host refused the task")
@@ -66,7 +66,7 @@ func ScheduleAfter(d time.Duration, fn func()) (TaskID, error) {
 		ms = 0
 	}
 	state, token := newScheduledCallback(fn)
-	id := uint64(C.piergo_call_schedule_after_for(api, self, C.piergo_task_cb(), handle(token), C.uint64_t(ms)))
+	id := uint64(C.piergo_call_schedule_after_for(api, self, C.piergo_task_cb(), handle(token), C.uint64_t(ms), C.piergo_release_cb()))
 	if id == 0 {
 		state.cancel()
 		return 0, errors.New("the host refused the task")

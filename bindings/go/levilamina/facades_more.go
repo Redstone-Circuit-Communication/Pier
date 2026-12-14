@@ -733,7 +733,26 @@ func ExistingDimensions() ([]ExistingDimension, error) {
 // RetireDimension retires a custom dimension: it is dropped from the host's tables and from
 // dimension_config.json, so nothing registers it on the next boot. The chunks it wrote stay.
 // It reports whether one by that name was registered.
-func RetireDimension(name string) (bool, error) { return Raw.MdRetireDimension(name) }
+func RetireDimension(name string) (bool, error) {
+	status, err := Raw.MdRetireDimension(name)
+	if err != nil {
+		return false, err
+	}
+	switch status {
+	case C.PIER_RETIRE_OK:
+		return true, nil
+	case C.PIER_RETIRE_NOT_FOUND:
+		return false, nil
+	case C.PIER_RETIRE_UNAVAILABLE:
+		return false, notProvided("md_retire_dimension")
+	case C.PIER_RETIRE_UNVERIFIED:
+		return false, fmt.Errorf("could not verify the ID of dimension %q", name)
+	case C.PIER_RETIRE_SAVE_FAILED:
+		return false, fmt.Errorf("could not save dimension_config.json while retiring %q", name)
+	default:
+		return false, fmt.Errorf("unknown status %d while retiring dimension %q", status, name)
+	}
+}
 
 // ClearDimensionRules clears every rule of a dimension, for when its world was deleted.
 func ClearDimensionRules(dim int32) error { return Raw.MdClearDimensionRules(dim) }

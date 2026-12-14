@@ -7,7 +7,7 @@ void piergo_fill_vtable(PierModVTable *out, uint32_t mod_flags) {
   out->struct_size = sizeof(PierModVTable);
   out->abi_version = PIER_ABI_VERSION;
   out->mod_flags = mod_flags;
-  out->_reserved0 = 0;
+  out->layout = PIER_ABI_LAYOUT;
   out->instance = NULL;
   out->on_enable = piergoOnEnable;
   out->on_disable = piergoOnDisable;
@@ -15,6 +15,7 @@ void piergo_fill_vtable(PierModVTable *out, uint32_t mod_flags) {
 }
 
 PierTaskCb piergo_task_cb(void) { return piergoTask; }
+PierReleaseFn piergo_release_cb(void) { return piergoRelease; }
 PierEventCb piergo_event_cb(void) { return piergoEvent; }
 PierCommandCb piergo_command_cb(void) { return piergoCommand; }
 PierStrSink piergo_str_sink(void) { return piergoStrSink; }

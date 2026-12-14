@@ -26,7 +26,7 @@ const PPropXpNeededNextLevel int32 = 6
 // PPropLuck is PIER_PPROP_LUCK: (G) Player::getLuck
 const PPropLuck int32 = 7
 
-// PPropSelectedSlot is PIER_PPROP_SELECTED_SLOT: (G) Player::getSelectedItemSlot; set via PIER_PACT_SET_SELECTED_SLOT
+// PPropSelectedSlot is PIER_PPROP_SELECTED_SLOT: (G) Player::getSelectedItemSlot; set via player_set_selected_slot
 const PPropSelectedSlot int32 = 8
 
 // PPropIsOperator is PIER_PPROP_IS_OPERATOR: (G) Player::isOperator
@@ -62,7 +62,7 @@ const PPropHasRespawnPosition int32 = 18
 // PPropClientSubId is PIER_PPROP_CLIENT_SUB_ID: (G) Player::getClientSubId
 const PPropClientSubId int32 = 19
 
-// PPropCanUseAbility is PIER_PPROP_CAN_USE_ABILITY: (G) Player::canUseAbility; the ability index is passed through the player_action GET path, see PIER_PACT_CAN_USE_ABILITY
+// PPropCanUseAbility is PIER_PPROP_CAN_USE_ABILITY: (G) Player::canUseAbility needs an ability index: use player_can_use_ability
 const PPropCanUseAbility int32 = 20
 
 // PPropDirection is PIER_PPROP_DIRECTION: (G) Player::getDirection (0=S,1=W,2=N,3=E)
@@ -169,123 +169,6 @@ const PStrDeviceModel int32 = 12
 
 // PStrPersonalSpawn is PIER_PSTR_PERSONAL_SPAWN: raw player spawn point, empty if absent; not the world fallback
 const PStrPersonalSpawn int32 = 13
-
-// PActSetAbility is PIER_PACT_SET_ABILITY: a=AbilitiesIndex, b=0/1 (bool slots) or float (FlySpeed etc.). Restores PlayerPermissionLevel to its pre-write value afterwards: the engine's LayeredAbilities::setAbility is the "switch to custom permissions" path and pushes the player to Custom, and that level ships to the client inside UpdateAbilitiesPacket together with the ability layer. To change the level, use PIER_PACT_SET_PERMISSION_LEVEL. Refused (false) until the player has finished joining (Player::isPlayerInitialized): an ability written while the client is still loading desynchronizes until the player rejoins. Simulated players are exempt.
-const PActSetAbility int32 = 0
-
-// PActCanUseAbility is PIER_PACT_CAN_USE_ABILITY: a=AbilitiesIndex → out "0"/"1" Player::canUseAbility
-const PActCanUseAbility int32 = 1
-
-// PActSetSelectedSlot is PIER_PACT_SET_SELECTED_SLOT: a=slot Player::setSelectedSlot
-const PActSetSelectedSlot int32 = 2
-
-// PActGiveItem is PIER_PACT_GIVE_ITEM: sarg=item SNBT ItemStack::fromTag + Player::addAndRefresh
-const PActGiveItem int32 = 3
-
-// PActSetSpawnPoint is PIER_PACT_SET_SPAWN_POINT: a,b,c=pos, sarg=dim id (any registered dim); native Player::setRespawnPosition
-const PActSetSpawnPoint int32 = 4
-
-// PActClearTitle is PIER_PACT_CLEAR_TITLE: native SetTitlePacket(Clear)
-const PActClearTitle int32 = 5
-
-// PActSetTitle is PIER_PACT_SET_TITLE: sarg=text, a=slot(0 title,1 subtitle,2 actionbar); native SetTitlePacket, text sent verbatim
-const PActSetTitle int32 = 6
-
-// PActAddExperience is PIER_PACT_ADD_EXPERIENCE: a=xp Player::addExperience
-const PActAddExperience int32 = 7
-
-// PActAddLevels is PIER_PACT_ADD_LEVELS: a=levels Player::addLevels
-const PActAddLevels int32 = 8
-
-// PActStartCooldown is PIER_PACT_START_COOLDOWN: sarg=item name, a=ticks Player::startItemCooldown
-const PActStartCooldown int32 = 9
-
-// PActStartRiding is PIER_PACT_START_RIDING: a=vehicle ActorUniqueID (lower 64b) Player::startRiding
-const PActStartRiding int32 = 10
-
-// PActStopRiding is PIER_PACT_STOP_RIDING: Player::stopRiding
-const PActStopRiding int32 = 11
-
-// PActAttack is PIER_PACT_ATTACK: a=target ActorUniqueID (lower 64b) Player::attack
-const PActAttack int32 = 12
-
-// PActDrop is PIER_PACT_DROP: sarg=item SNBT, a=random(0/1) Player::drop
-const PActDrop int32 = 13
-
-// PActInteract is PIER_PACT_INTERACT: a=target ActorUniqueID Player::interact
-const PActInteract int32 = 14
-
-// PActStartUsingItem is PIER_PACT_START_USING_ITEM: sarg=item SNBT, a=duration Player::startUsingItem
-const PActStartUsingItem int32 = 15
-
-// PActStopUsingItem is PIER_PACT_STOP_USING_ITEM: Player::stopUsingItem
-const PActStopUsingItem int32 = 16
-
-// PActSetChunkRadius is PIER_PACT_SET_CHUNK_RADIUS: a=radius Player::setChunkRadius
-const PActSetChunkRadius int32 = 17
-
-// PActSetEnchantmentSeed is PIER_PACT_SET_ENCHANTMENT_SEED: a=seed Player::setEnchantmentSeed
-const PActSetEnchantmentSeed int32 = 18
-
-// PActRegisterTrackedBoss is PIER_PACT_REGISTER_TRACKED_BOSS: a=boss ActorUniqueID Player::registerTrackedBoss
-const PActRegisterTrackedBoss int32 = 19
-
-// PActUnregisterTrackedBoss is PIER_PACT_UNREGISTER_TRACKED_BOSS: a=boss ActorUniqueID Player::unRegisterTrackedBoss
-const PActUnregisterTrackedBoss int32 = 20
-
-// PActPlayEmote is PIER_PACT_PLAY_EMOTE: sarg=piece id Player::playEmote
-const PActPlayEmote int32 = 21
-
-// PActResendAllChunks is PIER_PACT_RESEND_ALL_CHUNKS: Player::resendAllChunks
-const PActResendAllChunks int32 = 22
-
-// PActOpenInventory is PIER_PACT_OPEN_INVENTORY: Player::openInventory
-const PActOpenInventory int32 = 23
-
-// PActSidebarSet is PIER_PACT_SIDEBAR_SET: sarg="obj\ntitle\nline…" per-player sidebar
-const PActSidebarSet int32 = 24
-
-// PActSidebarClear is PIER_PACT_SIDEBAR_CLEAR: sarg=objective RemoveObjectivePacket
-const PActSidebarClear int32 = 25
-
-// PActSetPermissionLevel is PIER_PACT_SET_PERMISSION_LEVEL: a=PlayerPermissionLevel (0 Visitor, 1 Member, 2 Operator, 3 Custom). LayeredAbilities::setPlayerPermissions plus UpdateAbilitiesPacket. The read side is PIER_PPROP_PERMISSION_LEVEL. Refused until the player has finished joining, like PIER_PACT_SET_ABILITY.
-const PActSetPermissionLevel int32 = 26
-
-// PActStopSleeping is PIER_PACT_STOP_SLEEPING: a: non-zero wakes forcefully. Player::stopSleepInBed; false when not asleep
-const PActStopSleeping int32 = 27
-
-// PActCauseExhaustion is PIER_PACT_CAUSE_EXHAUSTION: a: amount, positive. Player::causeFoodExhaustion
-const PActCauseExhaustion int32 = 28
-
-// PActEat is PIER_PACT_EAT: sarg: item SNBT. Player::eat, the food value of that item
-const PActEat int32 = 29
-
-// PActSyncAbilities is PIER_PACT_SYNC_ABILITIES: Sends the current ability layers and permissions to this player.
-const PActSyncAbilities int32 = 30
-
-// PActSwapInventorySlots is PIER_PACT_SWAP_INVENTORY_SLOTS: a, b: integral main inventory slots. Applies the native exchange on the server. Refresh the inventory to send the contents to its owner.
-const PActSwapInventorySlots int32 = 31
-
-// PActRequestInventorySwap is PIER_PACT_REQUEST_INVENTORY_SWAP: a, b: integral main inventory slots. On a client host, sends a normal inventory transaction for the local player, using these slots as read from the selected player. Returns false without a local player or for a different player.
-const PActRequestInventorySwap int32 = 32
-
-// PActClearSpawnPoint is PIER_PACT_CLEAR_SPAWN_POINT: clears a personal bed/anchor/command spawn
-const PActClearSpawnPoint int32 = 33
-
-// PActCheckpoint is PIER_PACT_CHECKPOINT: sarg=actor tag. Save this online player and confirm the tag in storage. Server thread only.
-const PActCheckpoint int32 = 34
-
-// PActCheckpointReady is PIER_PACT_CHECKPOINT_READY: non-mutating availability check for the paired checkpoint action
-const PActCheckpointReady int32 = 35
-
-// PActSetPersonalSpawn is PIER_PACT_SET_PERSONAL_SPAWN: raw spawn SNBT {dim,x,y,z,bx,by,bz}
-const PActSetPersonalSpawn int32 = 36
-
-// PActInventoryQuiescent is PIER_PACT_INVENTORY_QUIESCENT: no open external container or items in temporary UI slots
-const PActInventoryQuiescent int32 = 37
-
-// PActCheckpointStable is PIER_PACT_CHECKPOINT_STABLE: native player save is not suspended for a transfer
-const PActCheckpointStable int32 = 38
 
 // APropPosX is PIER_APROP_POS_X: (G) Actor::getPosition().x (feet: getFeetPos for players; POS_* uses getPosition)
 const APropPosX int32 = 0
@@ -482,126 +365,6 @@ const AStrTags int32 = 4
 // AStrOwnerId is PIER_ASTR_OWNER_ID: Actor::getOwnerId as a decimal actor id, -1 when it has none
 const AStrOwnerId int32 = 5
 
-// AActKill is PIER_AACT_KILL: Actor::kill
-const AActKill int32 = 0
-
-// AActDespawn is PIER_AACT_DESPAWN: Actor::despawn
-const AActDespawn int32 = 1
-
-// AActHeal is PIER_AACT_HEAL: a=amount Actor::heal
-const AActHeal int32 = 2
-
-// AActSetOnFire is PIER_AACT_SET_ON_FIRE: a=seconds Actor::setOnFire
-const AActSetOnFire int32 = 3
-
-// AActTeleport is PIER_AACT_TELEPORT: a,b,c=pos, sarg=dim ("0".."2") Actor::teleport
-const AActTeleport int32 = 4
-
-// AActSetNameTag is PIER_AACT_SET_NAME_TAG: sarg=name Actor::setNameTag
-const AActSetNameTag int32 = 5
-
-// AActAddTag is PIER_AACT_ADD_TAG: sarg=tag → out "0"/"1" Actor::addTag
-const AActAddTag int32 = 6
-
-// AActRemoveTag is PIER_AACT_REMOVE_TAG: sarg=tag → out "0"/"1" Actor::removeTag
-const AActRemoveTag int32 = 7
-
-// AActHasTag is PIER_AACT_HAS_TAG: sarg=tag → out "0"/"1" Actor::hasTag
-const AActHasTag int32 = 8
-
-// AActAddEffect is PIER_AACT_ADD_EFFECT: sarg=effect name, a=ticks, b=amplifier, c=visible(0/1) MobEffect::getByName + Actor::addEffect
-const AActAddEffect int32 = 9
-
-// AActRemoveEffect is PIER_AACT_REMOVE_EFFECT: sarg=effect name Actor::removeEffect(id)
-const AActRemoveEffect int32 = 10
-
-// AActClearEffects is PIER_AACT_CLEAR_EFFECTS: Actor::removeAllEffects
-const AActClearEffects int32 = 11
-
-// AActHurt is PIER_AACT_HURT: a=damage (generic damage source) Actor::hurt
-const AActHurt int32 = 12
-
-// AActAttributeGet is PIER_AACT_ATTRIBUTE_GET: sarg=attribute name ("minecraft:health"…) → out value
-const AActAttributeGet int32 = 13
-
-// AActSetVariant is PIER_AACT_SET_VARIANT: a=variant Actor::setVariant
-const AActSetVariant int32 = 14
-
-// AActSetMarkVariant is PIER_AACT_SET_MARK_VARIANT: a=variant Actor::setMarkVariant
-const AActSetMarkVariant int32 = 15
-
-// AActSetPersistent is PIER_AACT_SET_PERSISTENT: Actor::setPersistent
-const AActSetPersistent int32 = 16
-
-// AActSetLeashHolder is PIER_AACT_SET_LEASH_HOLDER: a=holder ActorUniqueID Actor::setLeashHolder
-const AActSetLeashHolder int32 = 17
-
-// AActSetInvisible is PIER_AACT_SET_INVISIBLE: a=0/1 Actor::setInvisible
-const AActSetInvisible int32 = 18
-
-// AActSetSneaking is PIER_AACT_SET_SNEAKING: a=0/1 Actor::setSneaking
-const AActSetSneaking int32 = 19
-
-// AActSetNameTagVisible is PIER_AACT_SET_NAME_TAG_VISIBLE: a=0/1 Actor::setNameTagVisible
-const AActSetNameTagVisible int32 = 20
-
-// AActSetTarget is PIER_AACT_SET_TARGET: a=target ActorUniqueID Actor::setTarget
-const AActSetTarget int32 = 21
-
-// AActSetOwner is PIER_AACT_SET_OWNER: a=owner ActorUniqueID Actor::setOwner
-const AActSetOwner int32 = 22
-
-// AActBurn is PIER_AACT_BURN: a=damage Actor::burn
-const AActBurn int32 = 23
-
-// AActStopFire is PIER_AACT_STOP_FIRE: Actor::extinguishFire
-const AActStopFire int32 = 24
-
-// AActSetVelocity is PIER_AACT_SET_VELOCITY: a,b,c=vel Actor::setVelocity
-const AActSetVelocity int32 = 25
-
-// AActApplyImpulse is PIER_AACT_APPLY_IMPULSE: a,b,c=impulse Actor::applyImpulse
-const AActApplyImpulse int32 = 26
-
-// AActSetScoreTag is PIER_AACT_SET_SCORE_TAG: sarg=text; fails if the actor has no Score field
-const AActSetScoreTag int32 = 27
-
-// AActSetSkinId is PIER_AACT_SET_SKIN_ID: a=skin id Actor::setSkinID
-const AActSetSkinId int32 = 28
-
-// AActSetStrength is PIER_AACT_SET_STRENGTH: a=strength Actor::setStrength
-const AActSetStrength int32 = 29
-
-// AActRemoveAllPassengers is PIER_AACT_REMOVE_ALL_PASSENGERS: Actor::removeAllPassengers
-const AActRemoveAllPassengers int32 = 30
-
-// AActExecuteEvent is PIER_AACT_EXECUTE_EVENT: sarg=event name Actor::executeEvent
-const AActExecuteEvent int32 = 31
-
-// AActSetRotation is PIER_AACT_SET_ROTATION: a=pitch b=yaw Actor::setRotationWrapped
-const AActSetRotation int32 = 32
-
-// AActSetSitting is PIER_AACT_SET_SITTING: a: non-zero sits. Actor::setSitting
-const AActSetSitting int32 = 33
-
-// AActStartRiding is PIER_AACT_START_RIDING: sarg: the vehicle actor id in decimal, a: non-zero forces. Actor::startRiding
-const AActStartRiding int32 = 34
-
-// AActAttributeSet is PIER_AACT_ATTRIBUTE_SET: sarg: attribute name, a: value. BaseAttributeMap::setCurrentValue
-const AActAttributeSet int32 = 35
-
-// AActAttributeSetMax is PIER_AACT_ATTRIBUTE_SET_MAX: sarg: attribute name, a: maximum. BaseAttributeMap::setMaxValue
-const AActAttributeSetMax int32 = 36
-
-// AActAttributeSetDefault is PIER_AACT_ATTRIBUTE_SET_DEFAULT: sarg: attribute name, a: default. BaseAttributeMap::setDefaultValue
-const AActAttributeSetDefault int32 = 37
-
-// AActAttributeList is PIER_AACT_ATTRIBUTE_LIST: out: a JSON array of the attribute names this actor has, of the ones the attribute verbs know
-const AActAttributeList int32 = 38
-
-// AActAttributeInfo is PIER_AACT_ATTRIBUTE_INFO: sarg: attribute name; out: JSON {current, min, max, default}
-const AActAttributeInfo int32 = 39
-
 // BPropIsAir is PIER_BPROP_IS_AIR: Block::isAir
 const BPropIsAir int32 = 0
 
@@ -742,18 +505,6 @@ const BStrOutlineShape int32 = 7
 
 // BStrDisplayName is PIER_BSTR_DISPLAY_NAME: Block::getDisplayName
 const BStrDisplayName int32 = 8
-
-// BActHasTag is PIER_BACT_HAS_TAG: sarg=tag → out "0"/"1" Block::hasTag
-const BActHasTag int32 = 0
-
-// BActGetState is PIER_BACT_GET_STATE: sarg=state name → out value string Block::getState
-const BActGetState int32 = 1
-
-// BActPopResource is PIER_BACT_POP_RESOURCE: sarg=item SNBT → pop resource at pos Block::popResource
-const BActPopResource int32 = 2
-
-// BActAsItem is PIER_BACT_AS_ITEM: Item SNBT. sarg="without_data" omits block actor data.
-const BActAsItem int32 = 3
 
 // IPropCount is PIER_IPROP_COUNT: ItemStackBase::mCount
 const IPropCount int32 = 0
@@ -1187,84 +938,6 @@ const CStrLocalNameTag int32 = 6
 // CStrClipboard is PIER_CSTR_CLIPBOARD: AppPlatform::getClipboardText, the system clipboard
 const CStrClipboard int32 = 7
 
-// CActShowMessage is PIER_CACT_SHOW_MESSAGE: sarg: text. GuiData::displayClientMessage
-const CActShowMessage int32 = 0
-
-// CActSetTitle is PIER_CACT_SET_TITLE: sarg: text. GuiData::setTitle is not exported by the client target.
-const CActSetTitle int32 = 1
-
-// CActSetSubtitle is PIER_CACT_SET_SUBTITLE: sarg: text. GuiData::setSubtitle is not exported by the client target.
-const CActSetSubtitle int32 = 2
-
-// CActSetActionBar is PIER_CACT_SET_ACTION_BAR: sarg: text. GuiData::setActionBarMessage
-const CActSetActionBar int32 = 3
-
-// CActShowTip is PIER_CACT_SHOW_TIP: sarg: text. GuiData::showTipMessage is not exported by the client target.
-const CActShowTip int32 = 4
-
-// CActPlayUiSound is PIER_CACT_PLAY_UI_SOUND: sarg: sound name, a: volume, b: pitch. IClientInstance::playUI
-const CActPlayUiSound int32 = 5
-
-// CActGrabMouse is PIER_CACT_GRAB_MOUSE: IClientInstance::grabMouse
-const CActGrabMouse int32 = 6
-
-// CActReleaseMouse is PIER_CACT_RELEASE_MOUSE: IClientInstance::releaseMouse
-const CActReleaseMouse int32 = 7
-
-// CActSetInputDisabled is PIER_CACT_SET_INPUT_DISABLED: a: non-zero disables game input. IClientInstance::setDisableInput
-const CActSetInputDisabled int32 = 8
-
-// CActLeaveLevel is PIER_CACT_LEAVE_LEVEL: IClientInstance::requestLeaveGame(true, false): leaves the world for the menus, asynchronously
-const CActLeaveLevel int32 = 9
-
-// CActShowPopup is PIER_CACT_SHOW_POPUP: sarg: message, optionally followed by subtitle after a newline. GuiData::showPopupNotice is not exported by the client target.
-const CActShowPopup int32 = 10
-
-// CActShowDevConsoleMessage is PIER_CACT_SHOW_DEV_CONSOLE_MESSAGE: sarg: text. GuiData::displayDevConsoleMessage is not exported by the client target.
-const CActShowDevConsoleMessage int32 = 11
-
-// CActSetSuspendInput is PIER_CACT_SET_SUSPEND_INPUT: a: non-zero suspends input. IClientInstance::setSuspendInput
-const CActSetSuspendInput int32 = 12
-
-// CActSetSuspendDirectionalInput is PIER_CACT_SET_SUSPEND_DIRECTIONAL_INPUT: a: non-zero suspends movement input. IClientInstance::setSuspendDirectionalInput
-const CActSetSuspendDirectionalInput int32 = 13
-
-// CActSetGameInputEnabled is PIER_CACT_SET_GAME_INPUT_ENABLED: a: non-zero enables. IClientInstance::setInGameInputEnabled
-const CActSetGameInputEnabled int32 = 14
-
-// CActRefocusMouse is PIER_CACT_REFOCUS_MOUSE: a: non-zero when the mouse was lost. IClientInstance::refocusMouse
-const CActRefocusMouse int32 = 15
-
-// CActMuteAudio is PIER_CACT_MUTE_AUDIO: IClientInstance::muteAudio
-const CActMuteAudio int32 = 16
-
-// CActUnmuteAudio is PIER_CACT_UNMUTE_AUDIO: IClientInstance::unMuteAudio
-const CActUnmuteAudio int32 = 17
-
-// CActFadeOutMusic is PIER_CACT_FADE_OUT_MUSIC: IClientInstance::fadeOutMusic
-const CActFadeOutMusic int32 = 18
-
-// CActSetGuiScaleOffset is PIER_CACT_SET_GUI_SCALE_OFFSET: a: the offset. IClientInstance::setGuiScaleOffset
-const CActSetGuiScaleOffset int32 = 19
-
-// CActResetPlayerMovement is PIER_CACT_RESET_PLAYER_MOVEMENT: IClientInstance::resetPlayerMovement
-const CActResetPlayerMovement int32 = 20
-
-// CActPushLeaveGameScreen is PIER_CACT_PUSH_LEAVE_GAME_SCREEN: IClientInstance::tryPushLeaveGameScreen
-const CActPushLeaveGameScreen int32 = 21
-
-// CActOpenContentLogHistory is PIER_CACT_OPEN_CONTENT_LOG_HISTORY: IClientInstance::openContentLogHistory
-const CActOpenContentLogHistory int32 = 22
-
-// CActSetClipboard is PIER_CACT_SET_CLIPBOARD: sarg: text, empty allowed. AppPlatform::setClipboard
-const CActSetClipboard int32 = 23
-
-// CActNavigateHowToPlay is PIER_CACT_NAVIGATE_HOW_TO_PLAY: sarg: the topic, empty allowed. IClientInstance::navigateToHowToPlayScreen
-const CActNavigateHowToPlay int32 = 24
-
-// CActSendCommand is PIER_CACT_SEND_COMMAND: sarg: command requested by the local player.
-const CActSendCommand int32 = 25
-
 // GameType reads PIER_PPROP_GAME_TYPE: (G) Player::getPlayerGameType; write via player_set_gamemode
 func (p Player) GameType() (float64, error) {
 	v, ok, err := Raw.PlayerGetNum(p.Sel, PPropGameType)
@@ -1421,7 +1094,7 @@ func (p Player) Luck() (float64, error) {
 	return v, nil
 }
 
-// SelectedSlot reads PIER_PPROP_SELECTED_SLOT: (G) Player::getSelectedItemSlot; set via PIER_PACT_SET_SELECTED_SLOT
+// SelectedSlot reads PIER_PPROP_SELECTED_SLOT: (G) Player::getSelectedItemSlot; set via player_set_selected_slot
 func (p Player) SelectedSlot() (float64, error) {
 	v, ok, err := Raw.PlayerGetNum(p.Sel, PPropSelectedSlot)
 	if err != nil {
@@ -1565,7 +1238,7 @@ func (p Player) ClientSubId() (float64, error) {
 	return v, nil
 }
 
-// CanUseAbility reads PIER_PPROP_CAN_USE_ABILITY: (G) Player::canUseAbility; the ability index is passed through the player_action GET path, see PIER_PACT_CAN_USE_ABILITY
+// CanUseAbility reads PIER_PPROP_CAN_USE_ABILITY: (G) Player::canUseAbility needs an ability index: use player_can_use_ability
 func (p Player) CanUseAbility() (bool, error) {
 	v, ok, err := Raw.PlayerGetNum(p.Sel, PPropCanUseAbility)
 	if err != nil {
@@ -1993,669 +1666,6 @@ func (p Player) PersonalSpawn() (string, error) {
 	}
 	if !ok || len(out) == 0 {
 		return "", noAnswer("PIER_PSTR_PERSONAL_SPAWN")
-	}
-	return out[len(out)-1], nil
-}
-
-// SetAbility runs PIER_PACT_SET_ABILITY: a=AbilitiesIndex, b=0/1 (bool slots) or float (FlySpeed etc.). Restores PlayerPermissionLevel to its pre-write value afterwards: the engine's LayeredAbilities::setAbility is the "switch to custom permissions" path and pushes the player to Custom, and that level ships to the client inside UpdateAbilitiesPacket together with the ability layer. To change the level, use PIER_PACT_SET_PERMISSION_LEVEL. Refused (false) until the player has finished joining (Player::isPlayerInitialized): an ability written while the client is still loading desynchronizes until the player rejoins. Simulated players are exempt.
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (p Player) SetAbility(sarg string, a, b, c float64) (string, error) {
-	out, ok, err := Raw.PlayerAction(p.Sel, PActSetAbility, sarg, a, b, c)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_PACT_SET_ABILITY")
-	}
-	if len(out) == 0 {
-		return "", nil
-	}
-	return out[len(out)-1], nil
-}
-
-// CanUseAbilityAction runs PIER_PACT_CAN_USE_ABILITY: a=AbilitiesIndex → out "0"/"1" Player::canUseAbility
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (p Player) CanUseAbilityAction(sarg string, a, b, c float64) (string, error) {
-	out, ok, err := Raw.PlayerAction(p.Sel, PActCanUseAbility, sarg, a, b, c)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_PACT_CAN_USE_ABILITY")
-	}
-	if len(out) == 0 {
-		return "", nil
-	}
-	return out[len(out)-1], nil
-}
-
-// SetSelectedSlot runs PIER_PACT_SET_SELECTED_SLOT: a=slot Player::setSelectedSlot
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (p Player) SetSelectedSlot(sarg string, a, b, c float64) (string, error) {
-	out, ok, err := Raw.PlayerAction(p.Sel, PActSetSelectedSlot, sarg, a, b, c)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_PACT_SET_SELECTED_SLOT")
-	}
-	if len(out) == 0 {
-		return "", nil
-	}
-	return out[len(out)-1], nil
-}
-
-// GiveItem runs PIER_PACT_GIVE_ITEM: sarg=item SNBT ItemStack::fromTag + Player::addAndRefresh
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (p Player) GiveItem(sarg string, a, b, c float64) (string, error) {
-	out, ok, err := Raw.PlayerAction(p.Sel, PActGiveItem, sarg, a, b, c)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_PACT_GIVE_ITEM")
-	}
-	if len(out) == 0 {
-		return "", nil
-	}
-	return out[len(out)-1], nil
-}
-
-// SetSpawnPoint runs PIER_PACT_SET_SPAWN_POINT: a,b,c=pos, sarg=dim id (any registered dim); native Player::setRespawnPosition
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (p Player) SetSpawnPoint(sarg string, a, b, c float64) (string, error) {
-	out, ok, err := Raw.PlayerAction(p.Sel, PActSetSpawnPoint, sarg, a, b, c)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_PACT_SET_SPAWN_POINT")
-	}
-	if len(out) == 0 {
-		return "", nil
-	}
-	return out[len(out)-1], nil
-}
-
-// ClearTitle runs PIER_PACT_CLEAR_TITLE: native SetTitlePacket(Clear)
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (p Player) ClearTitle(sarg string, a, b, c float64) (string, error) {
-	out, ok, err := Raw.PlayerAction(p.Sel, PActClearTitle, sarg, a, b, c)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_PACT_CLEAR_TITLE")
-	}
-	if len(out) == 0 {
-		return "", nil
-	}
-	return out[len(out)-1], nil
-}
-
-// SetTitle runs PIER_PACT_SET_TITLE: sarg=text, a=slot(0 title,1 subtitle,2 actionbar); native SetTitlePacket, text sent verbatim
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (p Player) SetTitle(sarg string, a, b, c float64) (string, error) {
-	out, ok, err := Raw.PlayerAction(p.Sel, PActSetTitle, sarg, a, b, c)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_PACT_SET_TITLE")
-	}
-	if len(out) == 0 {
-		return "", nil
-	}
-	return out[len(out)-1], nil
-}
-
-// AddExperience runs PIER_PACT_ADD_EXPERIENCE: a=xp Player::addExperience
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (p Player) AddExperience(sarg string, a, b, c float64) (string, error) {
-	out, ok, err := Raw.PlayerAction(p.Sel, PActAddExperience, sarg, a, b, c)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_PACT_ADD_EXPERIENCE")
-	}
-	if len(out) == 0 {
-		return "", nil
-	}
-	return out[len(out)-1], nil
-}
-
-// AddLevels runs PIER_PACT_ADD_LEVELS: a=levels Player::addLevels
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (p Player) AddLevels(sarg string, a, b, c float64) (string, error) {
-	out, ok, err := Raw.PlayerAction(p.Sel, PActAddLevels, sarg, a, b, c)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_PACT_ADD_LEVELS")
-	}
-	if len(out) == 0 {
-		return "", nil
-	}
-	return out[len(out)-1], nil
-}
-
-// StartCooldown runs PIER_PACT_START_COOLDOWN: sarg=item name, a=ticks Player::startItemCooldown
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (p Player) StartCooldown(sarg string, a, b, c float64) (string, error) {
-	out, ok, err := Raw.PlayerAction(p.Sel, PActStartCooldown, sarg, a, b, c)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_PACT_START_COOLDOWN")
-	}
-	if len(out) == 0 {
-		return "", nil
-	}
-	return out[len(out)-1], nil
-}
-
-// StartRiding runs PIER_PACT_START_RIDING: a=vehicle ActorUniqueID (lower 64b) Player::startRiding
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (p Player) StartRiding(sarg string, a, b, c float64) (string, error) {
-	out, ok, err := Raw.PlayerAction(p.Sel, PActStartRiding, sarg, a, b, c)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_PACT_START_RIDING")
-	}
-	if len(out) == 0 {
-		return "", nil
-	}
-	return out[len(out)-1], nil
-}
-
-// StopRiding runs PIER_PACT_STOP_RIDING: Player::stopRiding
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (p Player) StopRiding(sarg string, a, b, c float64) (string, error) {
-	out, ok, err := Raw.PlayerAction(p.Sel, PActStopRiding, sarg, a, b, c)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_PACT_STOP_RIDING")
-	}
-	if len(out) == 0 {
-		return "", nil
-	}
-	return out[len(out)-1], nil
-}
-
-// Attack runs PIER_PACT_ATTACK: a=target ActorUniqueID (lower 64b) Player::attack
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (p Player) Attack(sarg string, a, b, c float64) (string, error) {
-	out, ok, err := Raw.PlayerAction(p.Sel, PActAttack, sarg, a, b, c)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_PACT_ATTACK")
-	}
-	if len(out) == 0 {
-		return "", nil
-	}
-	return out[len(out)-1], nil
-}
-
-// Drop runs PIER_PACT_DROP: sarg=item SNBT, a=random(0/1) Player::drop
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (p Player) Drop(sarg string, a, b, c float64) (string, error) {
-	out, ok, err := Raw.PlayerAction(p.Sel, PActDrop, sarg, a, b, c)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_PACT_DROP")
-	}
-	if len(out) == 0 {
-		return "", nil
-	}
-	return out[len(out)-1], nil
-}
-
-// Interact runs PIER_PACT_INTERACT: a=target ActorUniqueID Player::interact
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (p Player) Interact(sarg string, a, b, c float64) (string, error) {
-	out, ok, err := Raw.PlayerAction(p.Sel, PActInteract, sarg, a, b, c)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_PACT_INTERACT")
-	}
-	if len(out) == 0 {
-		return "", nil
-	}
-	return out[len(out)-1], nil
-}
-
-// StartUsingItem runs PIER_PACT_START_USING_ITEM: sarg=item SNBT, a=duration Player::startUsingItem
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (p Player) StartUsingItem(sarg string, a, b, c float64) (string, error) {
-	out, ok, err := Raw.PlayerAction(p.Sel, PActStartUsingItem, sarg, a, b, c)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_PACT_START_USING_ITEM")
-	}
-	if len(out) == 0 {
-		return "", nil
-	}
-	return out[len(out)-1], nil
-}
-
-// StopUsingItem runs PIER_PACT_STOP_USING_ITEM: Player::stopUsingItem
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (p Player) StopUsingItem(sarg string, a, b, c float64) (string, error) {
-	out, ok, err := Raw.PlayerAction(p.Sel, PActStopUsingItem, sarg, a, b, c)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_PACT_STOP_USING_ITEM")
-	}
-	if len(out) == 0 {
-		return "", nil
-	}
-	return out[len(out)-1], nil
-}
-
-// SetChunkRadius runs PIER_PACT_SET_CHUNK_RADIUS: a=radius Player::setChunkRadius
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (p Player) SetChunkRadius(sarg string, a, b, c float64) (string, error) {
-	out, ok, err := Raw.PlayerAction(p.Sel, PActSetChunkRadius, sarg, a, b, c)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_PACT_SET_CHUNK_RADIUS")
-	}
-	if len(out) == 0 {
-		return "", nil
-	}
-	return out[len(out)-1], nil
-}
-
-// SetEnchantmentSeed runs PIER_PACT_SET_ENCHANTMENT_SEED: a=seed Player::setEnchantmentSeed
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (p Player) SetEnchantmentSeed(sarg string, a, b, c float64) (string, error) {
-	out, ok, err := Raw.PlayerAction(p.Sel, PActSetEnchantmentSeed, sarg, a, b, c)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_PACT_SET_ENCHANTMENT_SEED")
-	}
-	if len(out) == 0 {
-		return "", nil
-	}
-	return out[len(out)-1], nil
-}
-
-// RegisterTrackedBoss runs PIER_PACT_REGISTER_TRACKED_BOSS: a=boss ActorUniqueID Player::registerTrackedBoss
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (p Player) RegisterTrackedBoss(sarg string, a, b, c float64) (string, error) {
-	out, ok, err := Raw.PlayerAction(p.Sel, PActRegisterTrackedBoss, sarg, a, b, c)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_PACT_REGISTER_TRACKED_BOSS")
-	}
-	if len(out) == 0 {
-		return "", nil
-	}
-	return out[len(out)-1], nil
-}
-
-// UnregisterTrackedBoss runs PIER_PACT_UNREGISTER_TRACKED_BOSS: a=boss ActorUniqueID Player::unRegisterTrackedBoss
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (p Player) UnregisterTrackedBoss(sarg string, a, b, c float64) (string, error) {
-	out, ok, err := Raw.PlayerAction(p.Sel, PActUnregisterTrackedBoss, sarg, a, b, c)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_PACT_UNREGISTER_TRACKED_BOSS")
-	}
-	if len(out) == 0 {
-		return "", nil
-	}
-	return out[len(out)-1], nil
-}
-
-// PlayEmote runs PIER_PACT_PLAY_EMOTE: sarg=piece id Player::playEmote
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (p Player) PlayEmote(sarg string, a, b, c float64) (string, error) {
-	out, ok, err := Raw.PlayerAction(p.Sel, PActPlayEmote, sarg, a, b, c)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_PACT_PLAY_EMOTE")
-	}
-	if len(out) == 0 {
-		return "", nil
-	}
-	return out[len(out)-1], nil
-}
-
-// ResendAllChunks runs PIER_PACT_RESEND_ALL_CHUNKS: Player::resendAllChunks
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (p Player) ResendAllChunks(sarg string, a, b, c float64) (string, error) {
-	out, ok, err := Raw.PlayerAction(p.Sel, PActResendAllChunks, sarg, a, b, c)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_PACT_RESEND_ALL_CHUNKS")
-	}
-	if len(out) == 0 {
-		return "", nil
-	}
-	return out[len(out)-1], nil
-}
-
-// OpenInventory runs PIER_PACT_OPEN_INVENTORY: Player::openInventory
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (p Player) OpenInventory(sarg string, a, b, c float64) (string, error) {
-	out, ok, err := Raw.PlayerAction(p.Sel, PActOpenInventory, sarg, a, b, c)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_PACT_OPEN_INVENTORY")
-	}
-	if len(out) == 0 {
-		return "", nil
-	}
-	return out[len(out)-1], nil
-}
-
-// SidebarSet runs PIER_PACT_SIDEBAR_SET: sarg="obj\ntitle\nline…" per-player sidebar
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (p Player) SidebarSet(sarg string, a, b, c float64) (string, error) {
-	out, ok, err := Raw.PlayerAction(p.Sel, PActSidebarSet, sarg, a, b, c)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_PACT_SIDEBAR_SET")
-	}
-	if len(out) == 0 {
-		return "", nil
-	}
-	return out[len(out)-1], nil
-}
-
-// SidebarClear runs PIER_PACT_SIDEBAR_CLEAR: sarg=objective RemoveObjectivePacket
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (p Player) SidebarClear(sarg string, a, b, c float64) (string, error) {
-	out, ok, err := Raw.PlayerAction(p.Sel, PActSidebarClear, sarg, a, b, c)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_PACT_SIDEBAR_CLEAR")
-	}
-	if len(out) == 0 {
-		return "", nil
-	}
-	return out[len(out)-1], nil
-}
-
-// SetPermissionLevel runs PIER_PACT_SET_PERMISSION_LEVEL: a=PlayerPermissionLevel (0 Visitor, 1 Member, 2 Operator, 3 Custom). LayeredAbilities::setPlayerPermissions plus UpdateAbilitiesPacket. The read side is PIER_PPROP_PERMISSION_LEVEL. Refused until the player has finished joining, like PIER_PACT_SET_ABILITY.
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (p Player) SetPermissionLevel(sarg string, a, b, c float64) (string, error) {
-	out, ok, err := Raw.PlayerAction(p.Sel, PActSetPermissionLevel, sarg, a, b, c)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_PACT_SET_PERMISSION_LEVEL")
-	}
-	if len(out) == 0 {
-		return "", nil
-	}
-	return out[len(out)-1], nil
-}
-
-// StopSleeping runs PIER_PACT_STOP_SLEEPING: a: non-zero wakes forcefully. Player::stopSleepInBed; false when not asleep
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (p Player) StopSleeping(sarg string, a, b, c float64) (string, error) {
-	out, ok, err := Raw.PlayerAction(p.Sel, PActStopSleeping, sarg, a, b, c)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_PACT_STOP_SLEEPING")
-	}
-	if len(out) == 0 {
-		return "", nil
-	}
-	return out[len(out)-1], nil
-}
-
-// CauseExhaustion runs PIER_PACT_CAUSE_EXHAUSTION: a: amount, positive. Player::causeFoodExhaustion
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (p Player) CauseExhaustion(sarg string, a, b, c float64) (string, error) {
-	out, ok, err := Raw.PlayerAction(p.Sel, PActCauseExhaustion, sarg, a, b, c)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_PACT_CAUSE_EXHAUSTION")
-	}
-	if len(out) == 0 {
-		return "", nil
-	}
-	return out[len(out)-1], nil
-}
-
-// Eat runs PIER_PACT_EAT: sarg: item SNBT. Player::eat, the food value of that item
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (p Player) Eat(sarg string, a, b, c float64) (string, error) {
-	out, ok, err := Raw.PlayerAction(p.Sel, PActEat, sarg, a, b, c)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_PACT_EAT")
-	}
-	if len(out) == 0 {
-		return "", nil
-	}
-	return out[len(out)-1], nil
-}
-
-// SyncAbilities runs PIER_PACT_SYNC_ABILITIES: Sends the current ability layers and permissions to this player.
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (p Player) SyncAbilities(sarg string, a, b, c float64) (string, error) {
-	out, ok, err := Raw.PlayerAction(p.Sel, PActSyncAbilities, sarg, a, b, c)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_PACT_SYNC_ABILITIES")
-	}
-	if len(out) == 0 {
-		return "", nil
-	}
-	return out[len(out)-1], nil
-}
-
-// SwapInventorySlots runs PIER_PACT_SWAP_INVENTORY_SLOTS: a, b: integral main inventory slots. Applies the native exchange on the server. Refresh the inventory to send the contents to its owner.
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (p Player) SwapInventorySlots(sarg string, a, b, c float64) (string, error) {
-	out, ok, err := Raw.PlayerAction(p.Sel, PActSwapInventorySlots, sarg, a, b, c)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_PACT_SWAP_INVENTORY_SLOTS")
-	}
-	if len(out) == 0 {
-		return "", nil
-	}
-	return out[len(out)-1], nil
-}
-
-// RequestInventorySwap runs PIER_PACT_REQUEST_INVENTORY_SWAP: a, b: integral main inventory slots. On a client host, sends a normal inventory transaction for the local player, using these slots as read from the selected player. Returns false without a local player or for a different player.
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (p Player) RequestInventorySwap(sarg string, a, b, c float64) (string, error) {
-	out, ok, err := Raw.PlayerAction(p.Sel, PActRequestInventorySwap, sarg, a, b, c)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_PACT_REQUEST_INVENTORY_SWAP")
-	}
-	if len(out) == 0 {
-		return "", nil
-	}
-	return out[len(out)-1], nil
-}
-
-// ClearSpawnPoint runs PIER_PACT_CLEAR_SPAWN_POINT: clears a personal bed/anchor/command spawn
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (p Player) ClearSpawnPoint(sarg string, a, b, c float64) (string, error) {
-	out, ok, err := Raw.PlayerAction(p.Sel, PActClearSpawnPoint, sarg, a, b, c)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_PACT_CLEAR_SPAWN_POINT")
-	}
-	if len(out) == 0 {
-		return "", nil
-	}
-	return out[len(out)-1], nil
-}
-
-// Checkpoint runs PIER_PACT_CHECKPOINT: sarg=actor tag. Save this online player and confirm the tag in storage. Server thread only.
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (p Player) Checkpoint(sarg string, a, b, c float64) (string, error) {
-	out, ok, err := Raw.PlayerAction(p.Sel, PActCheckpoint, sarg, a, b, c)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_PACT_CHECKPOINT")
-	}
-	if len(out) == 0 {
-		return "", nil
-	}
-	return out[len(out)-1], nil
-}
-
-// CheckpointReady runs PIER_PACT_CHECKPOINT_READY: non-mutating availability check for the paired checkpoint action
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (p Player) CheckpointReady(sarg string, a, b, c float64) (string, error) {
-	out, ok, err := Raw.PlayerAction(p.Sel, PActCheckpointReady, sarg, a, b, c)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_PACT_CHECKPOINT_READY")
-	}
-	if len(out) == 0 {
-		return "", nil
-	}
-	return out[len(out)-1], nil
-}
-
-// SetPersonalSpawn runs PIER_PACT_SET_PERSONAL_SPAWN: raw spawn SNBT {dim,x,y,z,bx,by,bz}
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (p Player) SetPersonalSpawn(sarg string, a, b, c float64) (string, error) {
-	out, ok, err := Raw.PlayerAction(p.Sel, PActSetPersonalSpawn, sarg, a, b, c)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_PACT_SET_PERSONAL_SPAWN")
-	}
-	if len(out) == 0 {
-		return "", nil
-	}
-	return out[len(out)-1], nil
-}
-
-// InventoryQuiescent runs PIER_PACT_INVENTORY_QUIESCENT: no open external container or items in temporary UI slots
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (p Player) InventoryQuiescent(sarg string, a, b, c float64) (string, error) {
-	out, ok, err := Raw.PlayerAction(p.Sel, PActInventoryQuiescent, sarg, a, b, c)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_PACT_INVENTORY_QUIESCENT")
-	}
-	if len(out) == 0 {
-		return "", nil
-	}
-	return out[len(out)-1], nil
-}
-
-// CheckpointStable runs PIER_PACT_CHECKPOINT_STABLE: native player save is not suspended for a transfer
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (p Player) CheckpointStable(sarg string, a, b, c float64) (string, error) {
-	out, ok, err := Raw.PlayerAction(p.Sel, PActCheckpointStable, sarg, a, b, c)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_PACT_CHECKPOINT_STABLE")
-	}
-	if len(out) == 0 {
-		return "", nil
 	}
 	return out[len(out)-1], nil
 }
@@ -3440,686 +2450,6 @@ func (e Entity) OwnerId() (string, error) {
 	return out[len(out)-1], nil
 }
 
-// Kill runs PIER_AACT_KILL: Actor::kill
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (e Entity) Kill(sarg string, a, b, c float64) (string, error) {
-	out, ok, err := Raw.ActorAction(e.ID, AActKill, sarg, a, b, c)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_AACT_KILL")
-	}
-	if len(out) == 0 {
-		return "", nil
-	}
-	return out[len(out)-1], nil
-}
-
-// Despawn runs PIER_AACT_DESPAWN: Actor::despawn
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (e Entity) Despawn(sarg string, a, b, c float64) (string, error) {
-	out, ok, err := Raw.ActorAction(e.ID, AActDespawn, sarg, a, b, c)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_AACT_DESPAWN")
-	}
-	if len(out) == 0 {
-		return "", nil
-	}
-	return out[len(out)-1], nil
-}
-
-// Heal runs PIER_AACT_HEAL: a=amount Actor::heal
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (e Entity) Heal(sarg string, a, b, c float64) (string, error) {
-	out, ok, err := Raw.ActorAction(e.ID, AActHeal, sarg, a, b, c)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_AACT_HEAL")
-	}
-	if len(out) == 0 {
-		return "", nil
-	}
-	return out[len(out)-1], nil
-}
-
-// SetOnFire runs PIER_AACT_SET_ON_FIRE: a=seconds Actor::setOnFire
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (e Entity) SetOnFire(sarg string, a, b, c float64) (string, error) {
-	out, ok, err := Raw.ActorAction(e.ID, AActSetOnFire, sarg, a, b, c)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_AACT_SET_ON_FIRE")
-	}
-	if len(out) == 0 {
-		return "", nil
-	}
-	return out[len(out)-1], nil
-}
-
-// Teleport runs PIER_AACT_TELEPORT: a,b,c=pos, sarg=dim ("0".."2") Actor::teleport
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (e Entity) Teleport(sarg string, a, b, c float64) (string, error) {
-	out, ok, err := Raw.ActorAction(e.ID, AActTeleport, sarg, a, b, c)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_AACT_TELEPORT")
-	}
-	if len(out) == 0 {
-		return "", nil
-	}
-	return out[len(out)-1], nil
-}
-
-// SetNameTag runs PIER_AACT_SET_NAME_TAG: sarg=name Actor::setNameTag
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (e Entity) SetNameTag(sarg string, a, b, c float64) (string, error) {
-	out, ok, err := Raw.ActorAction(e.ID, AActSetNameTag, sarg, a, b, c)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_AACT_SET_NAME_TAG")
-	}
-	if len(out) == 0 {
-		return "", nil
-	}
-	return out[len(out)-1], nil
-}
-
-// AddTag runs PIER_AACT_ADD_TAG: sarg=tag → out "0"/"1" Actor::addTag
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (e Entity) AddTag(sarg string, a, b, c float64) (string, error) {
-	out, ok, err := Raw.ActorAction(e.ID, AActAddTag, sarg, a, b, c)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_AACT_ADD_TAG")
-	}
-	if len(out) == 0 {
-		return "", nil
-	}
-	return out[len(out)-1], nil
-}
-
-// RemoveTag runs PIER_AACT_REMOVE_TAG: sarg=tag → out "0"/"1" Actor::removeTag
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (e Entity) RemoveTag(sarg string, a, b, c float64) (string, error) {
-	out, ok, err := Raw.ActorAction(e.ID, AActRemoveTag, sarg, a, b, c)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_AACT_REMOVE_TAG")
-	}
-	if len(out) == 0 {
-		return "", nil
-	}
-	return out[len(out)-1], nil
-}
-
-// HasTag runs PIER_AACT_HAS_TAG: sarg=tag → out "0"/"1" Actor::hasTag
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (e Entity) HasTag(sarg string, a, b, c float64) (string, error) {
-	out, ok, err := Raw.ActorAction(e.ID, AActHasTag, sarg, a, b, c)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_AACT_HAS_TAG")
-	}
-	if len(out) == 0 {
-		return "", nil
-	}
-	return out[len(out)-1], nil
-}
-
-// AddEffect runs PIER_AACT_ADD_EFFECT: sarg=effect name, a=ticks, b=amplifier, c=visible(0/1) MobEffect::getByName + Actor::addEffect
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (e Entity) AddEffect(sarg string, a, b, c float64) (string, error) {
-	out, ok, err := Raw.ActorAction(e.ID, AActAddEffect, sarg, a, b, c)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_AACT_ADD_EFFECT")
-	}
-	if len(out) == 0 {
-		return "", nil
-	}
-	return out[len(out)-1], nil
-}
-
-// RemoveEffect runs PIER_AACT_REMOVE_EFFECT: sarg=effect name Actor::removeEffect(id)
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (e Entity) RemoveEffect(sarg string, a, b, c float64) (string, error) {
-	out, ok, err := Raw.ActorAction(e.ID, AActRemoveEffect, sarg, a, b, c)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_AACT_REMOVE_EFFECT")
-	}
-	if len(out) == 0 {
-		return "", nil
-	}
-	return out[len(out)-1], nil
-}
-
-// ClearEffects runs PIER_AACT_CLEAR_EFFECTS: Actor::removeAllEffects
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (e Entity) ClearEffects(sarg string, a, b, c float64) (string, error) {
-	out, ok, err := Raw.ActorAction(e.ID, AActClearEffects, sarg, a, b, c)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_AACT_CLEAR_EFFECTS")
-	}
-	if len(out) == 0 {
-		return "", nil
-	}
-	return out[len(out)-1], nil
-}
-
-// Hurt runs PIER_AACT_HURT: a=damage (generic damage source) Actor::hurt
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (e Entity) Hurt(sarg string, a, b, c float64) (string, error) {
-	out, ok, err := Raw.ActorAction(e.ID, AActHurt, sarg, a, b, c)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_AACT_HURT")
-	}
-	if len(out) == 0 {
-		return "", nil
-	}
-	return out[len(out)-1], nil
-}
-
-// AttributeGet runs PIER_AACT_ATTRIBUTE_GET: sarg=attribute name ("minecraft:health"…) → out value
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (e Entity) AttributeGet(sarg string, a, b, c float64) (string, error) {
-	out, ok, err := Raw.ActorAction(e.ID, AActAttributeGet, sarg, a, b, c)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_AACT_ATTRIBUTE_GET")
-	}
-	if len(out) == 0 {
-		return "", nil
-	}
-	return out[len(out)-1], nil
-}
-
-// SetVariant runs PIER_AACT_SET_VARIANT: a=variant Actor::setVariant
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (e Entity) SetVariant(sarg string, a, b, c float64) (string, error) {
-	out, ok, err := Raw.ActorAction(e.ID, AActSetVariant, sarg, a, b, c)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_AACT_SET_VARIANT")
-	}
-	if len(out) == 0 {
-		return "", nil
-	}
-	return out[len(out)-1], nil
-}
-
-// SetMarkVariant runs PIER_AACT_SET_MARK_VARIANT: a=variant Actor::setMarkVariant
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (e Entity) SetMarkVariant(sarg string, a, b, c float64) (string, error) {
-	out, ok, err := Raw.ActorAction(e.ID, AActSetMarkVariant, sarg, a, b, c)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_AACT_SET_MARK_VARIANT")
-	}
-	if len(out) == 0 {
-		return "", nil
-	}
-	return out[len(out)-1], nil
-}
-
-// SetPersistent runs PIER_AACT_SET_PERSISTENT: Actor::setPersistent
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (e Entity) SetPersistent(sarg string, a, b, c float64) (string, error) {
-	out, ok, err := Raw.ActorAction(e.ID, AActSetPersistent, sarg, a, b, c)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_AACT_SET_PERSISTENT")
-	}
-	if len(out) == 0 {
-		return "", nil
-	}
-	return out[len(out)-1], nil
-}
-
-// SetLeashHolder runs PIER_AACT_SET_LEASH_HOLDER: a=holder ActorUniqueID Actor::setLeashHolder
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (e Entity) SetLeashHolder(sarg string, a, b, c float64) (string, error) {
-	out, ok, err := Raw.ActorAction(e.ID, AActSetLeashHolder, sarg, a, b, c)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_AACT_SET_LEASH_HOLDER")
-	}
-	if len(out) == 0 {
-		return "", nil
-	}
-	return out[len(out)-1], nil
-}
-
-// SetInvisible runs PIER_AACT_SET_INVISIBLE: a=0/1 Actor::setInvisible
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (e Entity) SetInvisible(sarg string, a, b, c float64) (string, error) {
-	out, ok, err := Raw.ActorAction(e.ID, AActSetInvisible, sarg, a, b, c)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_AACT_SET_INVISIBLE")
-	}
-	if len(out) == 0 {
-		return "", nil
-	}
-	return out[len(out)-1], nil
-}
-
-// SetSneaking runs PIER_AACT_SET_SNEAKING: a=0/1 Actor::setSneaking
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (e Entity) SetSneaking(sarg string, a, b, c float64) (string, error) {
-	out, ok, err := Raw.ActorAction(e.ID, AActSetSneaking, sarg, a, b, c)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_AACT_SET_SNEAKING")
-	}
-	if len(out) == 0 {
-		return "", nil
-	}
-	return out[len(out)-1], nil
-}
-
-// SetNameTagVisible runs PIER_AACT_SET_NAME_TAG_VISIBLE: a=0/1 Actor::setNameTagVisible
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (e Entity) SetNameTagVisible(sarg string, a, b, c float64) (string, error) {
-	out, ok, err := Raw.ActorAction(e.ID, AActSetNameTagVisible, sarg, a, b, c)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_AACT_SET_NAME_TAG_VISIBLE")
-	}
-	if len(out) == 0 {
-		return "", nil
-	}
-	return out[len(out)-1], nil
-}
-
-// SetTarget runs PIER_AACT_SET_TARGET: a=target ActorUniqueID Actor::setTarget
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (e Entity) SetTarget(sarg string, a, b, c float64) (string, error) {
-	out, ok, err := Raw.ActorAction(e.ID, AActSetTarget, sarg, a, b, c)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_AACT_SET_TARGET")
-	}
-	if len(out) == 0 {
-		return "", nil
-	}
-	return out[len(out)-1], nil
-}
-
-// SetOwner runs PIER_AACT_SET_OWNER: a=owner ActorUniqueID Actor::setOwner
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (e Entity) SetOwner(sarg string, a, b, c float64) (string, error) {
-	out, ok, err := Raw.ActorAction(e.ID, AActSetOwner, sarg, a, b, c)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_AACT_SET_OWNER")
-	}
-	if len(out) == 0 {
-		return "", nil
-	}
-	return out[len(out)-1], nil
-}
-
-// Burn runs PIER_AACT_BURN: a=damage Actor::burn
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (e Entity) Burn(sarg string, a, b, c float64) (string, error) {
-	out, ok, err := Raw.ActorAction(e.ID, AActBurn, sarg, a, b, c)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_AACT_BURN")
-	}
-	if len(out) == 0 {
-		return "", nil
-	}
-	return out[len(out)-1], nil
-}
-
-// StopFire runs PIER_AACT_STOP_FIRE: Actor::extinguishFire
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (e Entity) StopFire(sarg string, a, b, c float64) (string, error) {
-	out, ok, err := Raw.ActorAction(e.ID, AActStopFire, sarg, a, b, c)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_AACT_STOP_FIRE")
-	}
-	if len(out) == 0 {
-		return "", nil
-	}
-	return out[len(out)-1], nil
-}
-
-// SetVelocity runs PIER_AACT_SET_VELOCITY: a,b,c=vel Actor::setVelocity
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (e Entity) SetVelocity(sarg string, a, b, c float64) (string, error) {
-	out, ok, err := Raw.ActorAction(e.ID, AActSetVelocity, sarg, a, b, c)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_AACT_SET_VELOCITY")
-	}
-	if len(out) == 0 {
-		return "", nil
-	}
-	return out[len(out)-1], nil
-}
-
-// ApplyImpulse runs PIER_AACT_APPLY_IMPULSE: a,b,c=impulse Actor::applyImpulse
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (e Entity) ApplyImpulse(sarg string, a, b, c float64) (string, error) {
-	out, ok, err := Raw.ActorAction(e.ID, AActApplyImpulse, sarg, a, b, c)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_AACT_APPLY_IMPULSE")
-	}
-	if len(out) == 0 {
-		return "", nil
-	}
-	return out[len(out)-1], nil
-}
-
-// SetScoreTag runs PIER_AACT_SET_SCORE_TAG: sarg=text; fails if the actor has no Score field
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (e Entity) SetScoreTag(sarg string, a, b, c float64) (string, error) {
-	out, ok, err := Raw.ActorAction(e.ID, AActSetScoreTag, sarg, a, b, c)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_AACT_SET_SCORE_TAG")
-	}
-	if len(out) == 0 {
-		return "", nil
-	}
-	return out[len(out)-1], nil
-}
-
-// SetSkinId runs PIER_AACT_SET_SKIN_ID: a=skin id Actor::setSkinID
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (e Entity) SetSkinId(sarg string, a, b, c float64) (string, error) {
-	out, ok, err := Raw.ActorAction(e.ID, AActSetSkinId, sarg, a, b, c)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_AACT_SET_SKIN_ID")
-	}
-	if len(out) == 0 {
-		return "", nil
-	}
-	return out[len(out)-1], nil
-}
-
-// SetStrength runs PIER_AACT_SET_STRENGTH: a=strength Actor::setStrength
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (e Entity) SetStrength(sarg string, a, b, c float64) (string, error) {
-	out, ok, err := Raw.ActorAction(e.ID, AActSetStrength, sarg, a, b, c)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_AACT_SET_STRENGTH")
-	}
-	if len(out) == 0 {
-		return "", nil
-	}
-	return out[len(out)-1], nil
-}
-
-// RemoveAllPassengers runs PIER_AACT_REMOVE_ALL_PASSENGERS: Actor::removeAllPassengers
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (e Entity) RemoveAllPassengers(sarg string, a, b, c float64) (string, error) {
-	out, ok, err := Raw.ActorAction(e.ID, AActRemoveAllPassengers, sarg, a, b, c)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_AACT_REMOVE_ALL_PASSENGERS")
-	}
-	if len(out) == 0 {
-		return "", nil
-	}
-	return out[len(out)-1], nil
-}
-
-// ExecuteEvent runs PIER_AACT_EXECUTE_EVENT: sarg=event name Actor::executeEvent
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (e Entity) ExecuteEvent(sarg string, a, b, c float64) (string, error) {
-	out, ok, err := Raw.ActorAction(e.ID, AActExecuteEvent, sarg, a, b, c)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_AACT_EXECUTE_EVENT")
-	}
-	if len(out) == 0 {
-		return "", nil
-	}
-	return out[len(out)-1], nil
-}
-
-// SetRotation runs PIER_AACT_SET_ROTATION: a=pitch b=yaw Actor::setRotationWrapped
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (e Entity) SetRotation(sarg string, a, b, c float64) (string, error) {
-	out, ok, err := Raw.ActorAction(e.ID, AActSetRotation, sarg, a, b, c)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_AACT_SET_ROTATION")
-	}
-	if len(out) == 0 {
-		return "", nil
-	}
-	return out[len(out)-1], nil
-}
-
-// SetSitting runs PIER_AACT_SET_SITTING: a: non-zero sits. Actor::setSitting
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (e Entity) SetSitting(sarg string, a, b, c float64) (string, error) {
-	out, ok, err := Raw.ActorAction(e.ID, AActSetSitting, sarg, a, b, c)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_AACT_SET_SITTING")
-	}
-	if len(out) == 0 {
-		return "", nil
-	}
-	return out[len(out)-1], nil
-}
-
-// StartRiding runs PIER_AACT_START_RIDING: sarg: the vehicle actor id in decimal, a: non-zero forces. Actor::startRiding
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (e Entity) StartRiding(sarg string, a, b, c float64) (string, error) {
-	out, ok, err := Raw.ActorAction(e.ID, AActStartRiding, sarg, a, b, c)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_AACT_START_RIDING")
-	}
-	if len(out) == 0 {
-		return "", nil
-	}
-	return out[len(out)-1], nil
-}
-
-// AttributeSet runs PIER_AACT_ATTRIBUTE_SET: sarg: attribute name, a: value. BaseAttributeMap::setCurrentValue
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (e Entity) AttributeSet(sarg string, a, b, c float64) (string, error) {
-	out, ok, err := Raw.ActorAction(e.ID, AActAttributeSet, sarg, a, b, c)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_AACT_ATTRIBUTE_SET")
-	}
-	if len(out) == 0 {
-		return "", nil
-	}
-	return out[len(out)-1], nil
-}
-
-// AttributeSetMax runs PIER_AACT_ATTRIBUTE_SET_MAX: sarg: attribute name, a: maximum. BaseAttributeMap::setMaxValue
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (e Entity) AttributeSetMax(sarg string, a, b, c float64) (string, error) {
-	out, ok, err := Raw.ActorAction(e.ID, AActAttributeSetMax, sarg, a, b, c)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_AACT_ATTRIBUTE_SET_MAX")
-	}
-	if len(out) == 0 {
-		return "", nil
-	}
-	return out[len(out)-1], nil
-}
-
-// AttributeSetDefault runs PIER_AACT_ATTRIBUTE_SET_DEFAULT: sarg: attribute name, a: default. BaseAttributeMap::setDefaultValue
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (e Entity) AttributeSetDefault(sarg string, a, b, c float64) (string, error) {
-	out, ok, err := Raw.ActorAction(e.ID, AActAttributeSetDefault, sarg, a, b, c)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_AACT_ATTRIBUTE_SET_DEFAULT")
-	}
-	if len(out) == 0 {
-		return "", nil
-	}
-	return out[len(out)-1], nil
-}
-
-// AttributeList runs PIER_AACT_ATTRIBUTE_LIST: out: a JSON array of the attribute names this actor has, of the ones the attribute verbs know
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (e Entity) AttributeList(sarg string, a, b, c float64) (string, error) {
-	out, ok, err := Raw.ActorAction(e.ID, AActAttributeList, sarg, a, b, c)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_AACT_ATTRIBUTE_LIST")
-	}
-	if len(out) == 0 {
-		return "", nil
-	}
-	return out[len(out)-1], nil
-}
-
-// AttributeInfo runs PIER_AACT_ATTRIBUTE_INFO: sarg: attribute name; out: JSON {current, min, max, default}
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (e Entity) AttributeInfo(sarg string, a, b, c float64) (string, error) {
-	out, ok, err := Raw.ActorAction(e.ID, AActAttributeInfo, sarg, a, b, c)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_AACT_ATTRIBUTE_INFO")
-	}
-	if len(out) == 0 {
-		return "", nil
-	}
-	return out[len(out)-1], nil
-}
-
 // IsAir reads PIER_BPROP_IS_AIR: Block::isAir
 func (b BlockAt) IsAir() (bool, error) {
 	v, ok, err := Raw.BlockGetNum(b.Dim, b.X, b.Y, b.Z, BPropIsAir)
@@ -4680,74 +3010,6 @@ func (b BlockAt) DisplayName() (string, error) {
 	}
 	if !ok || len(out) == 0 {
 		return "", noAnswer("PIER_BSTR_DISPLAY_NAME")
-	}
-	return out[len(out)-1], nil
-}
-
-// HasTag runs PIER_BACT_HAS_TAG: sarg=tag → out "0"/"1" Block::hasTag
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (b BlockAt) HasTag(sarg string) (string, error) {
-	out, ok, err := Raw.BlockAction(b.Dim, b.X, b.Y, b.Z, BActHasTag, sarg)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_BACT_HAS_TAG")
-	}
-	if len(out) == 0 {
-		return "", nil
-	}
-	return out[len(out)-1], nil
-}
-
-// GetState runs PIER_BACT_GET_STATE: sarg=state name → out value string Block::getState
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (b BlockAt) GetState(sarg string) (string, error) {
-	out, ok, err := Raw.BlockAction(b.Dim, b.X, b.Y, b.Z, BActGetState, sarg)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_BACT_GET_STATE")
-	}
-	if len(out) == 0 {
-		return "", nil
-	}
-	return out[len(out)-1], nil
-}
-
-// PopResource runs PIER_BACT_POP_RESOURCE: sarg=item SNBT → pop resource at pos Block::popResource
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (b BlockAt) PopResource(sarg string) (string, error) {
-	out, ok, err := Raw.BlockAction(b.Dim, b.X, b.Y, b.Z, BActPopResource, sarg)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_BACT_POP_RESOURCE")
-	}
-	if len(out) == 0 {
-		return "", nil
-	}
-	return out[len(out)-1], nil
-}
-
-// AsItem runs PIER_BACT_AS_ITEM: Item SNBT. sarg="without_data" omits block actor data.
-//
-// The output, when the verb has one, is returned; abi.h names each argument.
-func (b BlockAt) AsItem(sarg string) (string, error) {
-	out, ok, err := Raw.BlockAction(b.Dim, b.X, b.Y, b.Z, BActAsItem, sarg)
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", refused("PIER_BACT_AS_ITEM")
-	}
-	if len(out) == 0 {
-		return "", nil
 	}
 	return out[len(out)-1], nil
 }
@@ -6480,366 +4742,623 @@ func ClientClipboard() (string, error) {
 	return out[len(out)-1], nil
 }
 
-// ClientShowMessage runs PIER_CACT_SHOW_MESSAGE: sarg: text. GuiData::displayClientMessage
-//
-// abi.h names each argument; an unused one is ignored.
-func ClientShowMessage(sarg string, a, b, c float64) error {
-	ok, err := Raw.ClientAction(CActShowMessage, sarg, a, b, c)
-	if err != nil {
-		return err
-	}
-	if !ok {
-		return refused("PIER_CACT_SHOW_MESSAGE")
-	}
-	return nil
+// SetAbility calls the player_set_ability slot.
+func (p Player) SetAbility(ability int32, value float64) error {
+	ok, err := Raw.PlayerSetAbility(p.Sel, ability, value)
+	return okOr(ok, err, "player_set_ability")
 }
 
-// ClientSetTitle runs PIER_CACT_SET_TITLE: sarg: text. GuiData::setTitle is not exported by the client target.
-//
-// abi.h names each argument; an unused one is ignored.
-func ClientSetTitle(sarg string, a, b, c float64) error {
-	ok, err := Raw.ClientAction(CActSetTitle, sarg, a, b, c)
-	if err != nil {
-		return err
-	}
-	if !ok {
-		return refused("PIER_CACT_SET_TITLE")
-	}
-	return nil
+// CanUseAbilityAction calls the player_can_use_ability slot.
+func (p Player) CanUseAbilityAction(ability int32) (string, error) {
+	out, ok, err := Raw.PlayerCanUseAbility(p.Sel, ability)
+	return lastOr(out, ok, err, "player_can_use_ability")
 }
 
-// ClientSetSubtitle runs PIER_CACT_SET_SUBTITLE: sarg: text. GuiData::setSubtitle is not exported by the client target.
-//
-// abi.h names each argument; an unused one is ignored.
-func ClientSetSubtitle(sarg string, a, b, c float64) error {
-	ok, err := Raw.ClientAction(CActSetSubtitle, sarg, a, b, c)
-	if err != nil {
-		return err
-	}
-	if !ok {
-		return refused("PIER_CACT_SET_SUBTITLE")
-	}
-	return nil
+// SetSelectedSlot calls the player_set_selected_slot slot.
+func (p Player) SetSelectedSlot(slot int32) error {
+	ok, err := Raw.PlayerSetSelectedSlot(p.Sel, slot)
+	return okOr(ok, err, "player_set_selected_slot")
 }
 
-// ClientSetActionBar runs PIER_CACT_SET_ACTION_BAR: sarg: text. GuiData::setActionBarMessage
-//
-// abi.h names each argument; an unused one is ignored.
-func ClientSetActionBar(sarg string, a, b, c float64) error {
-	ok, err := Raw.ClientAction(CActSetActionBar, sarg, a, b, c)
-	if err != nil {
-		return err
-	}
-	if !ok {
-		return refused("PIER_CACT_SET_ACTION_BAR")
-	}
-	return nil
+// SwapInventorySlots calls the player_swap_inventory_slots slot.
+func (p Player) SwapInventorySlots(from int32, to int32) error {
+	ok, err := Raw.PlayerSwapInventorySlots(p.Sel, from, to)
+	return okOr(ok, err, "player_swap_inventory_slots")
 }
 
-// ClientShowTip runs PIER_CACT_SHOW_TIP: sarg: text. GuiData::showTipMessage is not exported by the client target.
-//
-// abi.h names each argument; an unused one is ignored.
-func ClientShowTip(sarg string, a, b, c float64) error {
-	ok, err := Raw.ClientAction(CActShowTip, sarg, a, b, c)
-	if err != nil {
-		return err
-	}
-	if !ok {
-		return refused("PIER_CACT_SHOW_TIP")
-	}
-	return nil
+// RequestInventorySwap calls the player_request_inventory_swap slot.
+func (p Player) RequestInventorySwap(from int32, to int32) error {
+	ok, err := Raw.PlayerRequestInventorySwap(p.Sel, from, to)
+	return okOr(ok, err, "player_request_inventory_swap")
 }
 
-// ClientPlayUiSound runs PIER_CACT_PLAY_UI_SOUND: sarg: sound name, a: volume, b: pitch. IClientInstance::playUI
-//
-// abi.h names each argument; an unused one is ignored.
-func ClientPlayUiSound(sarg string, a, b, c float64) error {
-	ok, err := Raw.ClientAction(CActPlayUiSound, sarg, a, b, c)
-	if err != nil {
-		return err
-	}
-	if !ok {
-		return refused("PIER_CACT_PLAY_UI_SOUND")
-	}
-	return nil
+// GiveItem calls the player_give_item slot.
+func (p Player) GiveItem(itemSnbt string) error {
+	ok, err := Raw.PlayerGiveItem(p.Sel, itemSnbt)
+	return okOr(ok, err, "player_give_item")
 }
 
-// ClientGrabMouse runs PIER_CACT_GRAB_MOUSE: IClientInstance::grabMouse
-//
-// abi.h names each argument; an unused one is ignored.
-func ClientGrabMouse(sarg string, a, b, c float64) error {
-	ok, err := Raw.ClientAction(CActGrabMouse, sarg, a, b, c)
-	if err != nil {
-		return err
-	}
-	if !ok {
-		return refused("PIER_CACT_GRAB_MOUSE")
-	}
-	return nil
+// SetSpawnPoint calls the player_set_spawn_point slot.
+func (p Player) SetSpawnPoint(dim int32, x int32, y int32, z int32) error {
+	ok, err := Raw.PlayerSetSpawnPoint(p.Sel, dim, x, y, z)
+	return okOr(ok, err, "player_set_spawn_point")
 }
 
-// ClientReleaseMouse runs PIER_CACT_RELEASE_MOUSE: IClientInstance::releaseMouse
-//
-// abi.h names each argument; an unused one is ignored.
-func ClientReleaseMouse(sarg string, a, b, c float64) error {
-	ok, err := Raw.ClientAction(CActReleaseMouse, sarg, a, b, c)
-	if err != nil {
-		return err
-	}
-	if !ok {
-		return refused("PIER_CACT_RELEASE_MOUSE")
-	}
-	return nil
+// ClearSpawnPoint calls the player_clear_spawn_point slot.
+func (p Player) ClearSpawnPoint() error {
+	ok, err := Raw.PlayerClearSpawnPoint(p.Sel)
+	return okOr(ok, err, "player_clear_spawn_point")
 }
 
-// ClientSetInputDisabled runs PIER_CACT_SET_INPUT_DISABLED: a: non-zero disables game input. IClientInstance::setDisableInput
-//
-// abi.h names each argument; an unused one is ignored.
-func ClientSetInputDisabled(sarg string, a, b, c float64) error {
-	ok, err := Raw.ClientAction(CActSetInputDisabled, sarg, a, b, c)
-	if err != nil {
-		return err
-	}
-	if !ok {
-		return refused("PIER_CACT_SET_INPUT_DISABLED")
-	}
-	return nil
+// SetPersonalSpawn calls the player_set_personal_spawn slot.
+func (p Player) SetPersonalSpawn(spawnSnbt string) error {
+	ok, err := Raw.PlayerSetPersonalSpawn(p.Sel, spawnSnbt)
+	return okOr(ok, err, "player_set_personal_spawn")
 }
 
-// ClientLeaveLevel runs PIER_CACT_LEAVE_LEVEL: IClientInstance::requestLeaveGame(true, false): leaves the world for the menus, asynchronously
-//
-// abi.h names each argument; an unused one is ignored.
-func ClientLeaveLevel(sarg string, a, b, c float64) error {
-	ok, err := Raw.ClientAction(CActLeaveLevel, sarg, a, b, c)
-	if err != nil {
-		return err
-	}
-	if !ok {
-		return refused("PIER_CACT_LEAVE_LEVEL")
-	}
-	return nil
+// InventoryQuiescent calls the player_inventory_quiescent slot.
+func (p Player) InventoryQuiescent() (bool, error) {
+	return Raw.PlayerInventoryQuiescent(p.Sel)
 }
 
-// ClientShowPopup runs PIER_CACT_SHOW_POPUP: sarg: message, optionally followed by subtitle after a newline. GuiData::showPopupNotice is not exported by the client target.
-//
-// abi.h names each argument; an unused one is ignored.
-func ClientShowPopup(sarg string, a, b, c float64) error {
-	ok, err := Raw.ClientAction(CActShowPopup, sarg, a, b, c)
-	if err != nil {
-		return err
-	}
-	if !ok {
-		return refused("PIER_CACT_SHOW_POPUP")
-	}
-	return nil
+// CheckpointStable calls the player_checkpoint_stable slot.
+func (p Player) CheckpointStable() (bool, error) {
+	return Raw.PlayerCheckpointStable(p.Sel)
 }
 
-// ClientShowDevConsoleMessage runs PIER_CACT_SHOW_DEV_CONSOLE_MESSAGE: sarg: text. GuiData::displayDevConsoleMessage is not exported by the client target.
-//
-// abi.h names each argument; an unused one is ignored.
-func ClientShowDevConsoleMessage(sarg string, a, b, c float64) error {
-	ok, err := Raw.ClientAction(CActShowDevConsoleMessage, sarg, a, b, c)
-	if err != nil {
-		return err
-	}
-	if !ok {
-		return refused("PIER_CACT_SHOW_DEV_CONSOLE_MESSAGE")
-	}
-	return nil
+// CheckpointReady calls the player_checkpoint_ready slot.
+func (p Player) CheckpointReady() (bool, error) {
+	return Raw.PlayerCheckpointReady(p.Sel)
 }
 
-// ClientSetSuspendInput runs PIER_CACT_SET_SUSPEND_INPUT: a: non-zero suspends input. IClientInstance::setSuspendInput
-//
-// abi.h names each argument; an unused one is ignored.
-func ClientSetSuspendInput(sarg string, a, b, c float64) error {
-	ok, err := Raw.ClientAction(CActSetSuspendInput, sarg, a, b, c)
-	if err != nil {
-		return err
-	}
-	if !ok {
-		return refused("PIER_CACT_SET_SUSPEND_INPUT")
-	}
-	return nil
+// Checkpoint calls the player_checkpoint slot.
+func (p Player) Checkpoint(tag string) error {
+	ok, err := Raw.PlayerCheckpoint(p.Sel, tag)
+	return okOr(ok, err, "player_checkpoint")
 }
 
-// ClientSetSuspendDirectionalInput runs PIER_CACT_SET_SUSPEND_DIRECTIONAL_INPUT: a: non-zero suspends movement input. IClientInstance::setSuspendDirectionalInput
-//
-// abi.h names each argument; an unused one is ignored.
-func ClientSetSuspendDirectionalInput(sarg string, a, b, c float64) error {
-	ok, err := Raw.ClientAction(CActSetSuspendDirectionalInput, sarg, a, b, c)
-	if err != nil {
-		return err
-	}
-	if !ok {
-		return refused("PIER_CACT_SET_SUSPEND_DIRECTIONAL_INPUT")
-	}
-	return nil
+// ClearTitle calls the player_clear_title slot.
+func (p Player) ClearTitle() error {
+	ok, err := Raw.PlayerClearTitle(p.Sel)
+	return okOr(ok, err, "player_clear_title")
 }
 
-// ClientSetGameInputEnabled runs PIER_CACT_SET_GAME_INPUT_ENABLED: a: non-zero enables. IClientInstance::setInGameInputEnabled
-//
-// abi.h names each argument; an unused one is ignored.
-func ClientSetGameInputEnabled(sarg string, a, b, c float64) error {
-	ok, err := Raw.ClientAction(CActSetGameInputEnabled, sarg, a, b, c)
-	if err != nil {
-		return err
-	}
-	if !ok {
-		return refused("PIER_CACT_SET_GAME_INPUT_ENABLED")
-	}
-	return nil
+// SetTitle calls the player_set_title slot.
+func (p Player) SetTitle(text string, slot int32) error {
+	ok, err := Raw.PlayerSetTitle(p.Sel, text, slot)
+	return okOr(ok, err, "player_set_title")
 }
 
-// ClientRefocusMouse runs PIER_CACT_REFOCUS_MOUSE: a: non-zero when the mouse was lost. IClientInstance::refocusMouse
-//
-// abi.h names each argument; an unused one is ignored.
-func ClientRefocusMouse(sarg string, a, b, c float64) error {
-	ok, err := Raw.ClientAction(CActRefocusMouse, sarg, a, b, c)
-	if err != nil {
-		return err
-	}
-	if !ok {
-		return refused("PIER_CACT_REFOCUS_MOUSE")
-	}
-	return nil
+// AddExperience calls the player_add_experience slot.
+func (p Player) AddExperience(xp int32) error {
+	ok, err := Raw.PlayerAddExperience(p.Sel, xp)
+	return okOr(ok, err, "player_add_experience")
 }
 
-// ClientMuteAudio runs PIER_CACT_MUTE_AUDIO: IClientInstance::muteAudio
-//
-// abi.h names each argument; an unused one is ignored.
-func ClientMuteAudio(sarg string, a, b, c float64) error {
-	ok, err := Raw.ClientAction(CActMuteAudio, sarg, a, b, c)
-	if err != nil {
-		return err
-	}
-	if !ok {
-		return refused("PIER_CACT_MUTE_AUDIO")
-	}
-	return nil
+// AddLevels calls the player_add_levels slot.
+func (p Player) AddLevels(levels int32) error {
+	ok, err := Raw.PlayerAddLevels(p.Sel, levels)
+	return okOr(ok, err, "player_add_levels")
 }
 
-// ClientUnmuteAudio runs PIER_CACT_UNMUTE_AUDIO: IClientInstance::unMuteAudio
-//
-// abi.h names each argument; an unused one is ignored.
-func ClientUnmuteAudio(sarg string, a, b, c float64) error {
-	ok, err := Raw.ClientAction(CActUnmuteAudio, sarg, a, b, c)
-	if err != nil {
-		return err
-	}
-	if !ok {
-		return refused("PIER_CACT_UNMUTE_AUDIO")
-	}
-	return nil
+// StartRiding calls the player_start_riding slot.
+func (p Player) StartRiding(vehicle ActorID) error {
+	ok, err := Raw.PlayerStartRiding(p.Sel, vehicle)
+	return okOr(ok, err, "player_start_riding")
 }
 
-// ClientFadeOutMusic runs PIER_CACT_FADE_OUT_MUSIC: IClientInstance::fadeOutMusic
-//
-// abi.h names each argument; an unused one is ignored.
-func ClientFadeOutMusic(sarg string, a, b, c float64) error {
-	ok, err := Raw.ClientAction(CActFadeOutMusic, sarg, a, b, c)
-	if err != nil {
-		return err
-	}
-	if !ok {
-		return refused("PIER_CACT_FADE_OUT_MUSIC")
-	}
-	return nil
+// StopRiding calls the player_stop_riding slot.
+func (p Player) StopRiding() error {
+	ok, err := Raw.PlayerStopRiding(p.Sel)
+	return okOr(ok, err, "player_stop_riding")
 }
 
-// ClientSetGuiScaleOffset runs PIER_CACT_SET_GUI_SCALE_OFFSET: a: the offset. IClientInstance::setGuiScaleOffset
-//
-// abi.h names each argument; an unused one is ignored.
-func ClientSetGuiScaleOffset(sarg string, a, b, c float64) error {
-	ok, err := Raw.ClientAction(CActSetGuiScaleOffset, sarg, a, b, c)
-	if err != nil {
-		return err
-	}
-	if !ok {
-		return refused("PIER_CACT_SET_GUI_SCALE_OFFSET")
-	}
-	return nil
+// Attack calls the player_attack slot.
+func (p Player) Attack(target ActorID) error {
+	ok, err := Raw.PlayerAttack(p.Sel, target)
+	return okOr(ok, err, "player_attack")
 }
 
-// ClientResetPlayerMovement runs PIER_CACT_RESET_PLAYER_MOVEMENT: IClientInstance::resetPlayerMovement
-//
-// abi.h names each argument; an unused one is ignored.
-func ClientResetPlayerMovement(sarg string, a, b, c float64) error {
-	ok, err := Raw.ClientAction(CActResetPlayerMovement, sarg, a, b, c)
-	if err != nil {
-		return err
-	}
-	if !ok {
-		return refused("PIER_CACT_RESET_PLAYER_MOVEMENT")
-	}
-	return nil
+// Drop calls the player_drop slot.
+func (p Player) Drop(itemSnbt string, randomly bool) error {
+	ok, err := Raw.PlayerDrop(p.Sel, itemSnbt, randomly)
+	return okOr(ok, err, "player_drop")
 }
 
-// ClientPushLeaveGameScreen runs PIER_CACT_PUSH_LEAVE_GAME_SCREEN: IClientInstance::tryPushLeaveGameScreen
-//
-// abi.h names each argument; an unused one is ignored.
-func ClientPushLeaveGameScreen(sarg string, a, b, c float64) error {
-	ok, err := Raw.ClientAction(CActPushLeaveGameScreen, sarg, a, b, c)
-	if err != nil {
-		return err
-	}
-	if !ok {
-		return refused("PIER_CACT_PUSH_LEAVE_GAME_SCREEN")
-	}
-	return nil
+// Interact calls the player_interact slot.
+func (p Player) Interact(target ActorID) error {
+	ok, err := Raw.PlayerInteract(p.Sel, target)
+	return okOr(ok, err, "player_interact")
 }
 
-// ClientOpenContentLogHistory runs PIER_CACT_OPEN_CONTENT_LOG_HISTORY: IClientInstance::openContentLogHistory
-//
-// abi.h names each argument; an unused one is ignored.
-func ClientOpenContentLogHistory(sarg string, a, b, c float64) error {
-	ok, err := Raw.ClientAction(CActOpenContentLogHistory, sarg, a, b, c)
-	if err != nil {
-		return err
-	}
-	if !ok {
-		return refused("PIER_CACT_OPEN_CONTENT_LOG_HISTORY")
-	}
-	return nil
+// StartUsingItem calls the player_start_using_item slot.
+func (p Player) StartUsingItem(itemSnbt string, duration int32) error {
+	ok, err := Raw.PlayerStartUsingItem(p.Sel, itemSnbt, duration)
+	return okOr(ok, err, "player_start_using_item")
 }
 
-// ClientSetClipboard runs PIER_CACT_SET_CLIPBOARD: sarg: text, empty allowed. AppPlatform::setClipboard
-//
-// abi.h names each argument; an unused one is ignored.
-func ClientSetClipboard(sarg string, a, b, c float64) error {
-	ok, err := Raw.ClientAction(CActSetClipboard, sarg, a, b, c)
-	if err != nil {
-		return err
-	}
-	if !ok {
-		return refused("PIER_CACT_SET_CLIPBOARD")
-	}
-	return nil
+// StopUsingItem calls the player_stop_using_item slot.
+func (p Player) StopUsingItem() error {
+	ok, err := Raw.PlayerStopUsingItem(p.Sel)
+	return okOr(ok, err, "player_stop_using_item")
 }
 
-// ClientNavigateHowToPlay runs PIER_CACT_NAVIGATE_HOW_TO_PLAY: sarg: the topic, empty allowed. IClientInstance::navigateToHowToPlayScreen
-//
-// abi.h names each argument; an unused one is ignored.
-func ClientNavigateHowToPlay(sarg string, a, b, c float64) error {
-	ok, err := Raw.ClientAction(CActNavigateHowToPlay, sarg, a, b, c)
-	if err != nil {
-		return err
-	}
-	if !ok {
-		return refused("PIER_CACT_NAVIGATE_HOW_TO_PLAY")
-	}
-	return nil
+// SetChunkRadius calls the player_set_chunk_radius slot.
+func (p Player) SetChunkRadius(radius int32) error {
+	ok, err := Raw.PlayerSetChunkRadius(p.Sel, radius)
+	return okOr(ok, err, "player_set_chunk_radius")
 }
 
-// ClientSendCommand runs PIER_CACT_SEND_COMMAND: sarg: command requested by the local player.
-//
-// abi.h names each argument; an unused one is ignored.
-func ClientSendCommand(sarg string, a, b, c float64) error {
-	ok, err := Raw.ClientAction(CActSendCommand, sarg, a, b, c)
-	if err != nil {
-		return err
-	}
-	if !ok {
-		return refused("PIER_CACT_SEND_COMMAND")
-	}
-	return nil
+// SetEnchantmentSeed calls the player_set_enchantment_seed slot.
+func (p Player) SetEnchantmentSeed(seed int32) error {
+	ok, err := Raw.PlayerSetEnchantmentSeed(p.Sel, seed)
+	return okOr(ok, err, "player_set_enchantment_seed")
+}
+
+// RegisterTrackedBoss calls the player_register_tracked_boss slot.
+func (p Player) RegisterTrackedBoss(boss ActorID) error {
+	ok, err := Raw.PlayerRegisterTrackedBoss(p.Sel, boss)
+	return okOr(ok, err, "player_register_tracked_boss")
+}
+
+// UnregisterTrackedBoss calls the player_unregister_tracked_boss slot.
+func (p Player) UnregisterTrackedBoss(boss ActorID) error {
+	ok, err := Raw.PlayerUnregisterTrackedBoss(p.Sel, boss)
+	return okOr(ok, err, "player_unregister_tracked_boss")
+}
+
+// PlayEmote calls the player_play_emote slot.
+func (p Player) PlayEmote(pieceId string) error {
+	ok, err := Raw.PlayerPlayEmote(p.Sel, pieceId)
+	return okOr(ok, err, "player_play_emote")
+}
+
+// ResendAllChunks calls the player_resend_all_chunks slot.
+func (p Player) ResendAllChunks() error {
+	ok, err := Raw.PlayerResendAllChunks(p.Sel)
+	return okOr(ok, err, "player_resend_all_chunks")
+}
+
+// OpenInventory calls the player_open_inventory slot.
+func (p Player) OpenInventory() error {
+	ok, err := Raw.PlayerOpenInventory(p.Sel)
+	return okOr(ok, err, "player_open_inventory")
+}
+
+// SidebarSet calls the player_sidebar_set slot.
+func (p Player) SidebarSet(spec string) error {
+	ok, err := Raw.PlayerSidebarSet(p.Sel, spec)
+	return okOr(ok, err, "player_sidebar_set")
+}
+
+// SidebarClear calls the player_sidebar_clear slot.
+func (p Player) SidebarClear(objective string) error {
+	ok, err := Raw.PlayerSidebarClear(p.Sel, objective)
+	return okOr(ok, err, "player_sidebar_clear")
+}
+
+// StopSleeping calls the player_stop_sleeping slot.
+func (p Player) StopSleeping(forceful bool) error {
+	ok, err := Raw.PlayerStopSleeping(p.Sel, forceful)
+	return okOr(ok, err, "player_stop_sleeping")
+}
+
+// CauseExhaustion calls the player_cause_exhaustion slot.
+func (p Player) CauseExhaustion(amount float64) error {
+	ok, err := Raw.PlayerCauseExhaustion(p.Sel, amount)
+	return okOr(ok, err, "player_cause_exhaustion")
+}
+
+// SyncAbilities calls the player_sync_abilities slot.
+func (p Player) SyncAbilities() error {
+	ok, err := Raw.PlayerSyncAbilities(p.Sel)
+	return okOr(ok, err, "player_sync_abilities")
+}
+
+// Eat calls the player_eat slot.
+func (p Player) Eat(itemSnbt string) error {
+	ok, err := Raw.PlayerEat(p.Sel, itemSnbt)
+	return okOr(ok, err, "player_eat")
+}
+
+// SetPermissionLevel calls the player_set_permission_level slot.
+func (p Player) SetPermissionLevel(level int32) error {
+	ok, err := Raw.PlayerSetPermissionLevel(p.Sel, level)
+	return okOr(ok, err, "player_set_permission_level")
+}
+
+// StartCooldown calls the player_start_cooldown slot.
+func (p Player) StartCooldown(itemName string, ticks int32) error {
+	ok, err := Raw.PlayerStartCooldown(p.Sel, itemName, ticks)
+	return okOr(ok, err, "player_start_cooldown")
+}
+
+// Kill calls the actor_kill slot.
+func (e Entity) Kill() error {
+	ok, err := Raw.ActorKill(e.ID)
+	return okOr(ok, err, "actor_kill")
+}
+
+// Despawn calls the actor_despawn slot.
+func (e Entity) Despawn() error {
+	ok, err := Raw.ActorDespawn(e.ID)
+	return okOr(ok, err, "actor_despawn")
+}
+
+// Heal calls the actor_heal slot.
+func (e Entity) Heal(amount int32) error {
+	ok, err := Raw.ActorHeal(e.ID, amount)
+	return okOr(ok, err, "actor_heal")
+}
+
+// SetOnFire calls the actor_set_on_fire slot.
+func (e Entity) SetOnFire(seconds int32) error {
+	ok, err := Raw.ActorSetOnFire(e.ID, seconds)
+	return okOr(ok, err, "actor_set_on_fire")
+}
+
+// Teleport calls the actor_teleport slot.
+func (e Entity) Teleport(dim int32, x float64, y float64, z float64) error {
+	ok, err := Raw.ActorTeleport(e.ID, dim, x, y, z)
+	return okOr(ok, err, "actor_teleport")
+}
+
+// SetNameTag calls the actor_set_name_tag slot.
+func (e Entity) SetNameTag(name string) error {
+	ok, err := Raw.ActorSetNameTag(e.ID, name)
+	return okOr(ok, err, "actor_set_name_tag")
+}
+
+// AddTag calls the actor_add_tag slot.
+func (e Entity) AddTag(tag string) (string, error) {
+	out, ok, err := Raw.ActorAddTag(e.ID, tag)
+	return lastOr(out, ok, err, "actor_add_tag")
+}
+
+// RemoveTag calls the actor_remove_tag slot.
+func (e Entity) RemoveTag(tag string) (string, error) {
+	out, ok, err := Raw.ActorRemoveTag(e.ID, tag)
+	return lastOr(out, ok, err, "actor_remove_tag")
+}
+
+// HasTag calls the actor_has_tag slot.
+func (e Entity) HasTag(tag string) (string, error) {
+	out, ok, err := Raw.ActorHasTag(e.ID, tag)
+	return lastOr(out, ok, err, "actor_has_tag")
+}
+
+// AddEffect calls the actor_add_effect slot.
+func (e Entity) AddEffect(effect string, ticks int32, amplifier int32, visible bool) error {
+	ok, err := Raw.ActorAddEffect(e.ID, effect, ticks, amplifier, visible)
+	return okOr(ok, err, "actor_add_effect")
+}
+
+// RemoveEffect calls the actor_remove_effect slot.
+func (e Entity) RemoveEffect(effect string) error {
+	ok, err := Raw.ActorRemoveEffect(e.ID, effect)
+	return okOr(ok, err, "actor_remove_effect")
+}
+
+// ClearEffects calls the actor_clear_effects slot.
+func (e Entity) ClearEffects() error {
+	ok, err := Raw.ActorClearEffects(e.ID)
+	return okOr(ok, err, "actor_clear_effects")
+}
+
+// Hurt calls the actor_hurt slot.
+func (e Entity) Hurt(damage float32) error {
+	ok, err := Raw.ActorHurt(e.ID, damage)
+	return okOr(ok, err, "actor_hurt")
+}
+
+// AttributeGet calls the actor_attribute_get slot.
+func (e Entity) AttributeGet(name string) (string, error) {
+	out, ok, err := Raw.ActorAttributeGet(e.ID, name)
+	return lastOr(out, ok, err, "actor_attribute_get")
+}
+
+// AttributeInfo calls the actor_attribute_info slot.
+func (e Entity) AttributeInfo(name string) (string, error) {
+	out, ok, err := Raw.ActorAttributeInfo(e.ID, name)
+	return lastOr(out, ok, err, "actor_attribute_info")
+}
+
+// SetVariant calls the actor_set_variant slot.
+func (e Entity) SetVariant(variant float64) error {
+	ok, err := Raw.ActorSetVariant(e.ID, variant)
+	return okOr(ok, err, "actor_set_variant")
+}
+
+// SetMarkVariant calls the actor_set_mark_variant slot.
+func (e Entity) SetMarkVariant(variant float64) error {
+	ok, err := Raw.ActorSetMarkVariant(e.ID, variant)
+	return okOr(ok, err, "actor_set_mark_variant")
+}
+
+// SetPersistent calls the actor_set_persistent slot.
+func (e Entity) SetPersistent() error {
+	ok, err := Raw.ActorSetPersistent(e.ID)
+	return okOr(ok, err, "actor_set_persistent")
+}
+
+// SetLeashHolder calls the actor_set_leash_holder slot.
+func (e Entity) SetLeashHolder(holder ActorID) error {
+	ok, err := Raw.ActorSetLeashHolder(e.ID, holder)
+	return okOr(ok, err, "actor_set_leash_holder")
+}
+
+// SetInvisible calls the actor_set_invisible slot.
+func (e Entity) SetInvisible(value bool) error {
+	ok, err := Raw.ActorSetInvisible(e.ID, value)
+	return okOr(ok, err, "actor_set_invisible")
+}
+
+// SetSneaking calls the actor_set_sneaking slot.
+func (e Entity) SetSneaking(value bool) error {
+	ok, err := Raw.ActorSetSneaking(e.ID, value)
+	return okOr(ok, err, "actor_set_sneaking")
+}
+
+// SetNameTagVisible calls the actor_set_name_tag_visible slot.
+func (e Entity) SetNameTagVisible(value bool) error {
+	ok, err := Raw.ActorSetNameTagVisible(e.ID, value)
+	return okOr(ok, err, "actor_set_name_tag_visible")
+}
+
+// SetTarget calls the actor_set_target slot.
+func (e Entity) SetTarget(target ActorID) error {
+	ok, err := Raw.ActorSetTarget(e.ID, target)
+	return okOr(ok, err, "actor_set_target")
+}
+
+// SetOwner calls the actor_set_owner slot.
+func (e Entity) SetOwner(owner ActorID) error {
+	ok, err := Raw.ActorSetOwner(e.ID, owner)
+	return okOr(ok, err, "actor_set_owner")
+}
+
+// Burn calls the actor_burn slot.
+func (e Entity) Burn(damage int32) error {
+	ok, err := Raw.ActorBurn(e.ID, damage)
+	return okOr(ok, err, "actor_burn")
+}
+
+// StopFire calls the actor_stop_fire slot.
+func (e Entity) StopFire() error {
+	ok, err := Raw.ActorStopFire(e.ID)
+	return okOr(ok, err, "actor_stop_fire")
+}
+
+// SetVelocity calls the actor_set_velocity slot.
+func (e Entity) SetVelocity(x float32, y float32, z float32) error {
+	ok, err := Raw.ActorSetVelocity(e.ID, x, y, z)
+	return okOr(ok, err, "actor_set_velocity")
+}
+
+// ApplyImpulse calls the actor_apply_impulse slot.
+func (e Entity) ApplyImpulse(x float32, y float32, z float32) error {
+	ok, err := Raw.ActorApplyImpulse(e.ID, x, y, z)
+	return okOr(ok, err, "actor_apply_impulse")
+}
+
+// SetScoreTag calls the actor_set_score_tag slot.
+func (e Entity) SetScoreTag(text string) error {
+	ok, err := Raw.ActorSetScoreTag(e.ID, text)
+	return okOr(ok, err, "actor_set_score_tag")
+}
+
+// SetSkinId calls the actor_set_skin_id slot.
+func (e Entity) SetSkinId(skin int32) error {
+	ok, err := Raw.ActorSetSkinId(e.ID, skin)
+	return okOr(ok, err, "actor_set_skin_id")
+}
+
+// SetStrength calls the actor_set_strength slot.
+func (e Entity) SetStrength(strength int32) error {
+	ok, err := Raw.ActorSetStrength(e.ID, strength)
+	return okOr(ok, err, "actor_set_strength")
+}
+
+// RemoveAllPassengers calls the actor_remove_all_passengers slot.
+func (e Entity) RemoveAllPassengers() error {
+	ok, err := Raw.ActorRemoveAllPassengers(e.ID)
+	return okOr(ok, err, "actor_remove_all_passengers")
+}
+
+// ExecuteEvent calls the actor_execute_event slot.
+func (e Entity) ExecuteEvent(event string) error {
+	ok, err := Raw.ActorExecuteEvent(e.ID, event)
+	return okOr(ok, err, "actor_execute_event")
+}
+
+// SetSitting calls the actor_set_sitting slot.
+func (e Entity) SetSitting(value bool) error {
+	ok, err := Raw.ActorSetSitting(e.ID, value)
+	return okOr(ok, err, "actor_set_sitting")
+}
+
+// StartRiding calls the actor_start_riding slot.
+func (e Entity) StartRiding(vehicleId ActorID, force bool) error {
+	ok, err := Raw.ActorStartRiding(e.ID, vehicleId, force)
+	return okOr(ok, err, "actor_start_riding")
+}
+
+// AttributeSet calls the actor_attribute_set slot.
+func (e Entity) AttributeSet(name string, amount float32) error {
+	ok, err := Raw.ActorAttributeSet(e.ID, name, amount)
+	return okOr(ok, err, "actor_attribute_set")
+}
+
+// AttributeSetMax calls the actor_attribute_set_max slot.
+func (e Entity) AttributeSetMax(name string, amount float32) error {
+	ok, err := Raw.ActorAttributeSetMax(e.ID, name, amount)
+	return okOr(ok, err, "actor_attribute_set_max")
+}
+
+// AttributeSetDefault calls the actor_attribute_set_default slot.
+func (e Entity) AttributeSetDefault(name string, amount float32) error {
+	ok, err := Raw.ActorAttributeSetDefault(e.ID, name, amount)
+	return okOr(ok, err, "actor_attribute_set_default")
+}
+
+// AttributeList calls the actor_attribute_list slot.
+func (e Entity) AttributeList() (string, error) {
+	out, ok, err := Raw.ActorAttributeList(e.ID)
+	return lastOr(out, ok, err, "actor_attribute_list")
+}
+
+// SetRotation calls the actor_set_rotation slot.
+func (e Entity) SetRotation(pitch float64, yaw float64) error {
+	ok, err := Raw.ActorSetRotation(e.ID, pitch, yaw)
+	return okOr(ok, err, "actor_set_rotation")
+}
+
+// HasTag calls the block_has_tag slot.
+func (b BlockAt) HasTag(tag string) (string, error) {
+	out, ok, err := Raw.BlockHasTag(b.Dim, b.X, b.Y, b.Z, tag)
+	return lastOr(out, ok, err, "block_has_tag")
+}
+
+// BreakWithDrops calls the block_break_with_drops slot.
+func (b BlockAt) BreakWithDrops() error {
+	ok, err := Raw.BlockBreakWithDrops(b.Dim, b.X, b.Y, b.Z)
+	return okOr(ok, err, "block_break_with_drops")
+}
+
+// AsItem calls the block_as_item slot.
+func (b BlockAt) AsItem(options string) (string, error) {
+	out, ok, err := Raw.BlockAsItem(b.Dim, b.X, b.Y, b.Z, options)
+	return lastOr(out, ok, err, "block_as_item")
+}
+
+// GetState calls the block_get_state slot.
+func (b BlockAt) GetState(stateName string) (string, error) {
+	out, ok, err := Raw.BlockGetState(b.Dim, b.X, b.Y, b.Z, stateName)
+	return lastOr(out, ok, err, "block_get_state")
+}
+
+// ClientShowMessage calls the client_show_message slot.
+func ClientShowMessage(message string) error {
+	ok, err := Raw.ClientShowMessage(message)
+	return okOr(ok, err, "client_show_message")
+}
+
+// ClientSetActionBar calls the client_set_action_bar slot.
+func ClientSetActionBar(message string) error {
+	ok, err := Raw.ClientSetActionBar(message)
+	return okOr(ok, err, "client_set_action_bar")
+}
+
+// ClientSendCommand calls the client_send_command slot.
+func ClientSendCommand(command string) error {
+	ok, err := Raw.ClientSendCommand(command)
+	return okOr(ok, err, "client_send_command")
+}
+
+// ClientPlayUiSound calls the client_play_ui_sound slot.
+func ClientPlayUiSound(sound string, volume float32, pitch float32) error {
+	ok, err := Raw.ClientPlayUiSound(sound, volume, pitch)
+	return okOr(ok, err, "client_play_ui_sound")
+}
+
+// ClientGrabMouse calls the client_grab_mouse slot.
+func ClientGrabMouse() error {
+	ok, err := Raw.ClientGrabMouse()
+	return okOr(ok, err, "client_grab_mouse")
+}
+
+// ClientReleaseMouse calls the client_release_mouse slot.
+func ClientReleaseMouse() error {
+	ok, err := Raw.ClientReleaseMouse()
+	return okOr(ok, err, "client_release_mouse")
+}
+
+// ClientSetInputDisabled calls the client_set_input_disabled slot.
+func ClientSetInputDisabled(value bool) error {
+	ok, err := Raw.ClientSetInputDisabled(value)
+	return okOr(ok, err, "client_set_input_disabled")
+}
+
+// ClientLeaveLevel calls the client_leave_level slot.
+func ClientLeaveLevel() error {
+	ok, err := Raw.ClientLeaveLevel()
+	return okOr(ok, err, "client_leave_level")
+}
+
+// ClientSetSuspendInput calls the client_set_suspend_input slot.
+func ClientSetSuspendInput(value bool) error {
+	ok, err := Raw.ClientSetSuspendInput(value)
+	return okOr(ok, err, "client_set_suspend_input")
+}
+
+// ClientSetSuspendDirectionalInput calls the client_set_suspend_directional_input slot.
+func ClientSetSuspendDirectionalInput(value bool) error {
+	ok, err := Raw.ClientSetSuspendDirectionalInput(value)
+	return okOr(ok, err, "client_set_suspend_directional_input")
+}
+
+// ClientSetGameInputEnabled calls the client_set_game_input_enabled slot.
+func ClientSetGameInputEnabled(value bool) error {
+	ok, err := Raw.ClientSetGameInputEnabled(value)
+	return okOr(ok, err, "client_set_game_input_enabled")
+}
+
+// ClientRefocusMouse calls the client_refocus_mouse slot.
+func ClientRefocusMouse(value bool) error {
+	ok, err := Raw.ClientRefocusMouse(value)
+	return okOr(ok, err, "client_refocus_mouse")
+}
+
+// ClientMuteAudio calls the client_mute_audio slot.
+func ClientMuteAudio() error {
+	ok, err := Raw.ClientMuteAudio()
+	return okOr(ok, err, "client_mute_audio")
+}
+
+// ClientUnmuteAudio calls the client_unmute_audio slot.
+func ClientUnmuteAudio() error {
+	ok, err := Raw.ClientUnmuteAudio()
+	return okOr(ok, err, "client_unmute_audio")
+}
+
+// ClientFadeOutMusic calls the client_fade_out_music slot.
+func ClientFadeOutMusic() error {
+	ok, err := Raw.ClientFadeOutMusic()
+	return okOr(ok, err, "client_fade_out_music")
+}
+
+// ClientSetGuiScaleOffset calls the client_set_gui_scale_offset slot.
+func ClientSetGuiScaleOffset(offset int32) error {
+	ok, err := Raw.ClientSetGuiScaleOffset(offset)
+	return okOr(ok, err, "client_set_gui_scale_offset")
+}
+
+// ClientResetPlayerMovement calls the client_reset_player_movement slot.
+func ClientResetPlayerMovement() error {
+	ok, err := Raw.ClientResetPlayerMovement()
+	return okOr(ok, err, "client_reset_player_movement")
+}
+
+// ClientPushLeaveGameScreen calls the client_push_leave_game_screen slot.
+func ClientPushLeaveGameScreen() error {
+	ok, err := Raw.ClientPushLeaveGameScreen()
+	return okOr(ok, err, "client_push_leave_game_screen")
+}
+
+// ClientOpenContentLogHistory calls the client_open_content_log_history slot.
+func ClientOpenContentLogHistory() error {
+	ok, err := Raw.ClientOpenContentLogHistory()
+	return okOr(ok, err, "client_open_content_log_history")
+}
+
+// ClientNavigateHowToPlay calls the client_navigate_how_to_play slot.
+func ClientNavigateHowToPlay(topic string) error {
+	ok, err := Raw.ClientNavigateHowToPlay(topic)
+	return okOr(ok, err, "client_navigate_how_to_play")
+}
+
+// ClientSetClipboard calls the client_set_clipboard slot.
+func ClientSetClipboard(message string) error {
+	ok, err := Raw.ClientSetClipboard(message)
+	return okOr(ok, err, "client_set_clipboard")
 }
