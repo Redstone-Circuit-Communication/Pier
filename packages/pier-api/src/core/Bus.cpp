@@ -14,6 +14,7 @@
 #include <unordered_map>
 #include <vector>
 
+#include "pier/api/shared.h"
 #include "sdk/abi.h"
 
 #include "pier/host/hosted_mod.h"
@@ -67,12 +68,8 @@ struct DepthGuard {
  *  spins as fast as the CPU, and logging on every hit turns a bug into an
  *  incident. */
 void warnDepthOnce(std::string const &topic) {
-  static std::mutex mu;
-  static std::unordered_map<std::string, bool> seen;
-  std::lock_guard lock(mu);
-  if (seen[topic])
+  if (!firstTime("bus-depth", topic))
     return;
-  seen[topic] = true;
   hostLogger().error("[bus] {}", pier::trf("api.bus.1", topic, kMaxDepth));
 }
 
@@ -192,12 +189,9 @@ uint64_t api_bus_subscribe(PierModHandle modHandle, PierStr topicRaw,
   // A mod not yet owned by a shared_ptr is refused. Without a weak_ptr
   // it cannot be revalidated later, and calling into a dylib without
   // revalidation is exactly what this table exists to prevent.
-  std::weak_ptr<HostedMod> owner;
-  try {
-    owner = raw->shared_from_this();
-  } catch (...) {
+  std::weak_ptr<HostedMod> owner = raw->weak_from_this();
+  if (owner.expired())
     return 0;
-  }
 
   std::lock_guard lock(gBusMutex);
   uint64_t id = gNextSubId++;

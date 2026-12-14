@@ -132,7 +132,7 @@ bool onUnload(void *) {
  * comes from abi.h and carries the C linkage too.
  */
 PIER_MAIN_EXPORT bool pier_main_v3(PierApi const *api, PierModHandle self,
-                                PierModVTable *out) {
+                                   PierModVTable *out) {
   if (api == nullptr || out == nullptr)
     return false;
 
@@ -160,7 +160,7 @@ PIER_MAIN_EXPORT bool pier_main_v3(PierApi const *api, PierModHandle self,
   out->struct_size = sizeof(PierModVTable);
   out->abi_version = PIER_ABI_VERSION;
   out->mod_flags = kModFlags;
-  out->_reserved0 = 0;
+  out->layout = PIER_ABI_LAYOUT;
 
   out->instance = nullptr;
   out->on_enable = &onEnable;

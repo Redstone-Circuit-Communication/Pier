@@ -63,37 +63,47 @@ bool modifyScore(Scoreboard &board, std::string const &objName,
   return result == ScoreboardOperationResult::Success;
 }
 
-bool api_scoreboard_op(int32_t op, PierStr a, PierStr b, int64_t n, void *ctx,
-                       PierStrSink out) {
+bool api_scoreboard_add_objective(PierStr objective, PierStr display) {
   PIER_API_GUARD_BEGIN
   auto *level = bridge::levelReady();
   if (!level)
     return false;
   auto &board = level->getScoreboard();
-  std::string sa = toString(a);
-  std::string sb = toString(b);
-  // A score is an int, and silent truncation would turn 2^32 into 0.
-  if (n < std::numeric_limits<int>::min() ||
-      n > std::numeric_limits<int>::max())
-    return false;
-
-  switch (op) {
-  case PIER_SB_ADD_OBJECTIVE: {
+  std::string sa = toString(objective);
+  std::string sb = toString(display);
+  {
     auto *criteria = board.getCriteria(Scoreboard::DEFAULT_CRITERIA());
     if (!criteria)
       return false;
     auto *obj = board.addObjective(sa, sb.empty() ? sa : sb, *criteria);
     return obj != nullptr;
   }
-  case PIER_SB_REMOVE_OBJECTIVE: {
+  PIER_API_GUARD_END
+}
+
+bool api_scoreboard_remove_objective(PierStr objective) {
+  PIER_API_GUARD_BEGIN
+  auto *level = bridge::levelReady();
+  if (!level)
+    return false;
+  auto &board = level->getScoreboard();
+  std::string sa = toString(objective);
+  {
     auto *obj = board.getObjective(sa);
     if (!obj)
       return false;
     return board.removeObjective(obj);
   }
-  case PIER_SB_LIST_OBJECTIVES: {
-    if (!out)
-      return false;
+  PIER_API_GUARD_END
+}
+
+bool api_scoreboard_list_objectives(void *ctx, PierStrSink out) {
+  PIER_API_GUARD_BEGIN
+  auto *level = bridge::levelReady();
+  if (!level)
+    return false;
+  auto &board = level->getScoreboard();
+  {
     std::string list = "[";
     for (auto const *obj : board.getObjectives()) {
       if (!obj)
@@ -107,9 +117,21 @@ bool api_scoreboard_op(int32_t op, PierStr a, PierStr b, int64_t n, void *ctx,
     out(ctx, ps(list));
     return true;
   }
-  case PIER_SB_GET_SCORE: {
+  PIER_API_GUARD_END
+}
+
+bool api_scoreboard_get_score(PierStr objective, PierStr name, void *ctx,
+                              PierStrSink out) {
+  PIER_API_GUARD_BEGIN
+  auto *level = bridge::levelReady();
+  if (!level)
+    return false;
+  auto &board = level->getScoreboard();
+  std::string sa = toString(objective);
+  std::string sb = toString(name);
+  {
     auto *obj = board.getObjective(sa);
-    if (!obj || !out)
+    if (!obj)
       return false;
     auto const &id = board.getScoreboardId(sb);
     // A missing participant and a participant without a score are both a valid
@@ -128,34 +150,90 @@ bool api_scoreboard_op(int32_t op, PierStr a, PierStr b, int64_t n, void *ctx,
     out(ctx, ps(snbtNum(info.mValue)));
     return true;
   }
-  case PIER_SB_SET_SCORE: {
+  PIER_API_GUARD_END
+}
+
+bool api_scoreboard_set_score(PierStr objective, PierStr name, int64_t value,
+                              void *ctx, PierStrSink out) {
+  PIER_API_GUARD_BEGIN
+  auto *level = bridge::levelReady();
+  if (!level)
+    return false;
+  auto &board = level->getScoreboard();
+  std::string sa = toString(objective);
+  std::string sb = toString(name);
+  // A score is an int, and silent truncation would turn 2^32 into 0.
+  if (value < std::numeric_limits<int>::min() ||
+      value > std::numeric_limits<int>::max())
+    return false;
+  {
     int nv = 0;
-    if (!modifyScore(board, sa, sb, static_cast<int>(n),
+    if (!modifyScore(board, sa, sb, static_cast<int>(value),
                      PlayerScoreSetFunction::Set, &nv))
       return false;
-    if (out)
-      out(ctx, ps(snbtNum(nv)));
+    out(ctx, ps(snbtNum(nv)));
     return true;
   }
-  case PIER_SB_ADD_SCORE: {
+  PIER_API_GUARD_END
+}
+
+bool api_scoreboard_add_score(PierStr objective, PierStr name, int64_t value,
+                              void *ctx, PierStrSink out) {
+  PIER_API_GUARD_BEGIN
+  auto *level = bridge::levelReady();
+  if (!level)
+    return false;
+  auto &board = level->getScoreboard();
+  std::string sa = toString(objective);
+  std::string sb = toString(name);
+  // A score is an int, and silent truncation would turn 2^32 into 0.
+  if (value < std::numeric_limits<int>::min() ||
+      value > std::numeric_limits<int>::max())
+    return false;
+  {
     int nv = 0;
-    if (!modifyScore(board, sa, sb, static_cast<int>(n),
+    if (!modifyScore(board, sa, sb, static_cast<int>(value),
                      PlayerScoreSetFunction::Add, &nv))
       return false;
-    if (out)
-      out(ctx, ps(snbtNum(nv)));
+    out(ctx, ps(snbtNum(nv)));
     return true;
   }
-  case PIER_SB_REDUCE_SCORE: {
+  PIER_API_GUARD_END
+}
+
+bool api_scoreboard_reduce_score(PierStr objective, PierStr name, int64_t value,
+                                 void *ctx, PierStrSink out) {
+  PIER_API_GUARD_BEGIN
+  auto *level = bridge::levelReady();
+  if (!level)
+    return false;
+  auto &board = level->getScoreboard();
+  std::string sa = toString(objective);
+  std::string sb = toString(name);
+  // A score is an int, and silent truncation would turn 2^32 into 0.
+  if (value < std::numeric_limits<int>::min() ||
+      value > std::numeric_limits<int>::max())
+    return false;
+  {
     int nv = 0;
-    if (!modifyScore(board, sa, sb, static_cast<int>(n),
+    if (!modifyScore(board, sa, sb, static_cast<int>(value),
                      PlayerScoreSetFunction::Subtract, &nv))
       return false;
-    if (out)
-      out(ctx, ps(snbtNum(nv)));
+    out(ctx, ps(snbtNum(nv)));
     return true;
   }
-  case PIER_SB_RESET_SCORE: {
+  PIER_API_GUARD_END
+}
+
+bool api_scoreboard_reset_score(PierStr objective, PierStr name) {
+  PIER_API_GUARD_BEGIN
+  auto *level = bridge::levelReady();
+  if (!level)
+    return false;
+  auto &board = level->getScoreboard();
+  std::string sa = toString(objective);
+  std::string sb = toString(name);
+  {
     auto *obj = board.getObjective(sa);
     if (!obj)
       return false;
@@ -164,7 +242,18 @@ bool api_scoreboard_op(int32_t op, PierStr a, PierStr b, int64_t n, void *ctx,
       return false;
     return board.resetPlayerScore(id, *obj);
   }
-  case PIER_SB_SET_DISPLAY: {
+  PIER_API_GUARD_END
+}
+
+bool api_scoreboard_set_display(PierStr slot, PierStr objective) {
+  PIER_API_GUARD_BEGIN
+  auto *level = bridge::levelReady();
+  if (!level)
+    return false;
+  auto &board = level->getScoreboard();
+  std::string sa = toString(slot);
+  std::string sb = toString(objective);
+  {
     // Native. setDisplayObjective already takes an ObjectiveSortOrder,
     // and passing Ascending explicitly is the default the command
     // applies when no sortOrder is given, so routing through
@@ -179,19 +268,36 @@ bool api_scoreboard_op(int32_t op, PierStr a, PierStr b, int64_t n, void *ctx,
     return board.setDisplayObjective(sa, *obj, ObjectiveSortOrder::Ascending) !=
            nullptr;
   }
-  case PIER_SB_CLEAR_DISPLAY:
-    // Returns the objective that was cleared, or nullptr when no
-    // objective was displayed, which also counts as success because
-    // the operation is idempotent. The return value is not read.
-    board.clearDisplayObjective(sa);
-    return true;
-  default:
-    return false;
-  }
   PIER_API_GUARD_END
 }
 
-void fill(PierApi &api) { api.scoreboard_op = &api_scoreboard_op; }
+bool api_scoreboard_clear_display(PierStr slot) {
+  PIER_API_GUARD_BEGIN
+  auto *level = bridge::levelReady();
+  if (!level)
+    return false;
+  auto &board = level->getScoreboard();
+  std::string sa = toString(slot);
+  // Returns the objective that was cleared, or nullptr when no
+  // objective was displayed, which also counts as success because
+  // the operation is idempotent. The return value is not read.
+  board.clearDisplayObjective(sa);
+  return true;
+  PIER_API_GUARD_END
+}
+
+void fill(PierApi &api) {
+  api.scoreboard_add_objective = &api_scoreboard_add_objective;
+  api.scoreboard_remove_objective = &api_scoreboard_remove_objective;
+  api.scoreboard_list_objectives = &api_scoreboard_list_objectives;
+  api.scoreboard_get_score = &api_scoreboard_get_score;
+  api.scoreboard_set_score = &api_scoreboard_set_score;
+  api.scoreboard_add_score = &api_scoreboard_add_score;
+  api.scoreboard_reduce_score = &api_scoreboard_reduce_score;
+  api.scoreboard_reset_score = &api_scoreboard_reset_score;
+  api.scoreboard_set_display = &api_scoreboard_set_display;
+  api.scoreboard_clear_display = &api_scoreboard_clear_display;
+}
 
 spi::SlotPackReg reg{{"scoreboard", &fill}};
 } // namespace

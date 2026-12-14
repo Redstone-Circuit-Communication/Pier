@@ -171,3 +171,27 @@ class Result:
         ok = not self.failures
         print("  %s %s" % ("PASS" if ok else "FAIL", self.check))
         return 0 if ok else 1
+
+
+def cells(src, name):
+    """Every cell of struct `name` as `name: declaration`, whitespace evened out."""
+    body = strip_comments(struct_body(src, name))
+    out = []
+    for decl in body.split(";"):
+        decl = " ".join(decl.split())
+        if not decl:
+            continue
+        m = re.search(r"\(\s*\*\s*(\w+)\s*\)", decl)
+        cell = m.group(1) if m else decl.rsplit(" ", 1)[-1]
+        out.append("%s: %s" % (cell, decl))
+    return out
+
+
+def layout_hash(src):
+    """FNV-1a over the cells of PierApi and PierModVTable: what PIER_ABI_LAYOUT has to be. Two
+    builds whose tables differ in one slot, its place or its signature get different values."""
+    text = "\n".join(cells(src, "PierApi") + ["--"] + cells(src, "PierModVTable"))
+    h = 0x811C9DC5
+    for byte in text.encode("utf-8"):
+        h = ((h ^ byte) * 0x01000193) & 0xFFFFFFFF
+    return h

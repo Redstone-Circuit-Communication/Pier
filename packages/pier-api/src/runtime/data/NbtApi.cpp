@@ -25,8 +25,6 @@ namespace {
 bool api_nbt_snbt_to_binary(PierStr snbt, int32_t fmt, void *ctx,
                             PierBytesSink sink) {
   PIER_API_GUARD_BEGIN
-  if (!sink)
-    return false;
   auto tag = CompoundTag::fromSnbt(sv(snbt));
   if (!tag)
     return false;
@@ -62,7 +60,8 @@ bool api_nbt_binary_to_snbt(uint8_t const *data, size_t len, int32_t fmt,
   PIER_API_GUARD_END
 }
 
-bool displayTag(Tag const &root, nlohmann::json const &path, void *ctx, PierStrSink sink) {
+bool displayTag(Tag const &root, nlohmann::json const &path, void *ctx,
+                PierStrSink sink) {
   auto const *tag = &root;
   for (auto const &part : path) {
     if (part.is_string() && tag->getId() == Tag::Compound) {
@@ -85,8 +84,9 @@ bool displayTag(Tag const &root, nlohmann::json const &path, void *ctx, PierStrS
   return true;
 }
 
-bool api_nbt_display(int32_t source, PierActorId id, int32_t dim, int32_t x, int32_t y,
-                     int32_t z, PierStr route, void *ctx, PierStrSink sink) {
+bool api_nbt_display(int32_t source, PierActorId id, int32_t dim, int32_t x,
+                     int32_t y, int32_t z, PierStr route, void *ctx,
+                     PierStrSink sink) {
   PIER_API_GUARD_BEGIN
   if (!sink || !route.ptr || !route.len)
     return false;
@@ -104,9 +104,11 @@ bool api_nbt_display(int32_t source, PierActorId id, int32_t dim, int32_t x, int
     if (!region.getChunkAt(pos))
       return false;
     if (source == 0)
-      return displayTag(region.getBlock(pos).mSerializationId.get(), path, ctx, sink);
+      return displayTag(region.getBlock(pos).mSerializationId.get(), path, ctx,
+                        sink);
     auto *entity = region.getBlockEntity(pos);
-    if (!entity || !entity->save(saved, *SaveContextFactory::createCloneSaveContext()))
+    if (!entity ||
+        !entity->save(saved, *SaveContextFactory::createCloneSaveContext()))
       return false;
   } else {
     auto *actor = bridge::resolveActor(id, level);

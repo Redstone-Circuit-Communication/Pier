@@ -46,7 +46,17 @@ struct PendingForm {
   HostedMod *mod = nullptr; // Identity comparison only, never dereferenced
   PierFormResultCb cb = nullptr;
   void *user = nullptr;
+  /** Called with `user` instead of `cb` when the answer will not be delivered.
+   */
+  PierReleaseFn release = nullptr;
 };
+
+/** Hands `user` back to its mod: the answer will not be delivered. Outside the
+ * lock. */
+void releaseForm(PendingForm const &form) {
+  if (form.release)
+    form.release(form.user);
+}
 
 std::mutex gFormMutex;
 std::unordered_map<uint64_t, PendingForm> gPendingForms;
@@ -89,10 +99,11 @@ bool formTrace() {
   return on;
 }
 
-uint64_t registerTicket(HostedMod *mod, PierFormResultCb cb, void *user) {
+uint64_t registerTicket(HostedMod *mod, PierFormResultCb cb, void *user,
+                        PierReleaseFn release) {
   std::lock_guard lock(gFormMutex);
   uint64_t ticket = gNextTicket++;
-  gPendingForms[ticket] = PendingForm{mod, cb, user};
+  gPendingForms[ticket] = PendingForm{mod, cb, user, release};
   return ticket;
 }
 
@@ -118,10 +129,12 @@ void completeTicket(std::weak_ptr<HostedMod> weakMod, uint64_t ticket,
   }
   auto mod = weakMod.lock();
   if (!mod || mod.get() != pending.mod)
-    return; // Mod is gone
-  if (!mod->acceptsCallbacks())
-    return;                               // Muted while disabled
-  CallbackScope scope{mod.get(), "form"}; // Veto unload during callback
+    return; // Mod is gone: its teardown already released every ticket it had
+  CallbackScope scope{mod.get(), "form"}; // Veto unload during the call
+  if (!mod->acceptsCallbacks()) {
+    releaseForm(pending); // Muted while disabled: the answer is not delivered
+    return;
+  }
   if (pending.cb)
     pending.cb(pending.user, ps(resultSnbt));
 }
@@ -542,7 +555,8 @@ bool sendModal(Player &p, CompoundTag const &spec,
 }
 
 bool api_form_send(PierModHandle modHandle, PierPlayerSel sel, int32_t kind,
-                   PierStr formSnbt, PierFormResultCb cb, void *user) {
+                   PierStr formSnbt, PierFormResultCb cb, void *user,
+                   PierReleaseFn release) {
   PIER_API_GUARD_BEGIN
   auto *mod = asMod(modHandle);
   if (!mod || !cb)
@@ -558,7 +572,7 @@ bool api_form_send(PierModHandle modHandle, PierPlayerSel sel, int32_t kind,
   }
 
   std::weak_ptr<HostedMod> weakMod = mod->shared_from_this();
-  uint64_t ticket = registerTicket(mod, cb, user);
+  uint64_t ticket = registerTicket(mod, cb, user, release);
 
   bool ok = false;
   try {
@@ -584,6 +598,7 @@ bool api_form_send(PierModHandle modHandle, PierPlayerSel sel, int32_t kind,
     ok = false;
   }
   if (!ok) {
+    // Refused: neither function is called, and `user` stays the caller's.
     std::lock_guard lock(gFormMutex);
     gPendingForms.erase(ticket);
   }
@@ -591,15 +606,23 @@ bool api_form_send(PierModHandle modHandle, PierPlayerSel sel, int32_t kind,
   PIER_API_GUARD_END
 }
 
-/** Teardown at stage 60. Clears every pending form ticket of this mod. */
+/** Teardown at stage 60. Clears every pending form ticket of this mod, handing
+ * each one's user data back while the dylib is still mapped. */
 void teardown(HostedMod *mod) {
-  std::lock_guard lock(gFormMutex);
-  for (auto it = gPendingForms.begin(); it != gPendingForms.end();) {
-    if (it->second.mod == mod)
-      it = gPendingForms.erase(it);
-    else
-      ++it;
+  std::vector<PendingForm> released;
+  {
+    std::lock_guard lock(gFormMutex);
+    for (auto it = gPendingForms.begin(); it != gPendingForms.end();) {
+      if (it->second.mod == mod) {
+        released.push_back(it->second);
+        it = gPendingForms.erase(it);
+      } else {
+        ++it;
+      }
+    }
   }
+  for (auto const &form : released)
+    releaseForm(form);
 }
 
 void fill(PierApi &api) { api.form_send = &api_form_send; }

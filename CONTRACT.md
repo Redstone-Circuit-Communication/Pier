@@ -117,15 +117,15 @@ defined by a declaration does not need the declaration verified.
 
 The ABI starts at **v1**, and v1 made three structural decisions:
 
-**2.1 The layout is identical on every build target, and an absent capability is a NULL
-slot.** There is no conditional compilation anywhere in `PierApi`. The client group,
-`client_*`, and the dimension group, `md_*`, always occupy their places and are NULL when
-the capability package was not built into the host. Whether it exists is whether it is NULL,
-and the SDK reports that the host does not provide X on that basis. Why: before v1 the
-conditional blocks made the tail offsets drift per target, a marker in the high bits of the
-version number was added to compensate, and that marker protected no mod that was not
-rebuilt, which is a whole chain of patches whose root cause was only a forked layout.
-Without the fork, no link of that chain needs to exist.
+**2.1 The layout is identical on every build target, and every slot is filled.** There is no
+conditional compilation anywhere in `PierApi`: the client group, `client_*`, and the dimension
+group, `md_*`, always occupy their places. A slot no capability package filled points at a
+generated stub of its signature (`pier-host/src/Unsupported.gen.cpp`, from
+`tools/gen-abi-stubs.py`) that answers with the zero value of its return type. A binding calls
+every slot directly and never tests one; whether a capability is there is asked through its own
+query slot (`md_is_available`, `native_enabled`) or the client bit of `host_flags`. Why: a test
+per call is a cost every call pays to guard against a host bug, and the host can rule that bug
+out once, by construction.
 
 An optional external dependency, meaning not a capability package but a symbol another
 plugin exports, such as the LegacyMoney economy backend, follows the same rule: the host has
@@ -136,13 +136,15 @@ itself, reports `0x7E, the specified module could not be found`, and not one lin
 runtime guard runs. Whether the two agree is guarded by the `delayload-matches-claims`
 check.
 
-**2.2 Append only: no reordering and no deletion.** Adding a capability means appending at
-the end of the table with the version unchanged, and the SDK compares `struct_size` per slot
-through `require_slot!`. Changing a signature, deleting or reordering means `PIER_ABI_VERSION`
-and `PIER_ABI_MIN_SUPPORTED` both advancing to the same number. Compatibility is a range and
-not an equality: `MIN_SUPPORTED <= mod_abi <= VERSION`. That has happened once: 26.32.2
-deleted the four dimension slots retired in 26.20.3, which moved both numbers to 2 and
-refuses every mod built against v1 at load.
+**2.2 One ABI version, one table.** While `PIER_ABI_VERSION` stays the same, no slot is added,
+removed, reordered or changed. Any change to the table advances the version, and the sys crate
+of a binding (`pier-sys-rs`) changes only then. Pier N therefore runs every `pier-rs` N.x.y.
+Compatibility is equality, checked once when a mod loads: the host is of the mod's ABI version,
+its table is at least as long as the mod's, and no slot is NULL. Nothing is checked per call.
+Everything that keeps the two sides together is checked before a release instead, in CI: the
+Rust mirror is generated from abi.h (`tools/gen-rust-sys.py`), its layout test asserts every
+offset against a C compiler, and the stub table is generated as well; the checks
+`rust-sys-generated`, `abi-stubs-generated` and `sys-mirrors-abi` fail on any drift.
 
 **2.3 Both sides of the handshake carry `struct_size`.** From v1 `PierModVTable` carries its
 own `struct_size`, `abi_version` and `mod_flags`, and the host reads only the fields within

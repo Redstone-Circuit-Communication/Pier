@@ -23,8 +23,8 @@
 #include "mc/common/StringConstants.h"
 #include "mc/deps/core/sem_ver/SemVersionConstant.h"
 #include "mc/world/level/Level.h"
-#include "mc/world/level/Tick.h"
 #include "mc/world/level/LevelSeed64.h"
+#include "mc/world/level/Tick.h"
 #include "mc/world/level/storage/GameRule.h"
 #include "mc/world/level/storage/GameRuleId.h"
 #include "mc/world/level/storage/GameRules.h"
@@ -43,7 +43,7 @@ namespace {
 bool api_get_time(int64_t *out) {
   PIER_API_GUARD_BEGIN
   auto *level = bridge::levelReady();
-  if (!level || !out)
+  if (!level)
     return false;
   *out = static_cast<int64_t>(level->getTime());
   return true;
@@ -90,7 +90,7 @@ bool api_set_weather(int32_t weather) {
 bool api_get_difficulty(int32_t *out) {
   PIER_API_GUARD_BEGIN
   auto *level = bridge::levelReady();
-  if (!level || !out)
+  if (!level)
     return false;
   *out = static_cast<int32_t>(level->getDifficulty());
   return true;
@@ -112,7 +112,7 @@ bool api_set_difficulty(int32_t d) {
 bool api_get_seed(int64_t *out) {
   PIER_API_GUARD_BEGIN
   auto *level = bridge::levelReady();
-  if (!level || !out)
+  if (!level)
     return false;
   *out = static_cast<int64_t>(level->getLevelSeed64().mValue);
   return true;
@@ -154,7 +154,7 @@ bool sameRuleName(std::string_view a, std::string_view b) {
 bool api_game_rule_get(PierStr name, void *ctx, PierStrSink sink) {
   PIER_API_GUARD_BEGIN
   auto *level = bridge::levelReady();
-  if (!level || !sink)
+  if (!level)
     return false;
   auto const *rule = findGameRule(level->getGameRules(), toString(name));
   if (!rule)
@@ -223,8 +223,6 @@ bool api_game_rule_set(PierStr name, PierStr value) {
 
 bool api_server_info_str(int32_t prop, void *ctx, PierStrSink sink) {
   PIER_API_GUARD_BEGIN
-  if (!sink)
-    return false;
   switch (prop) {
   case PIER_SRV_CURRENT_SERVER_TICK: {
     auto *level = bridge::serverLevelReady();

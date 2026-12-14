@@ -1,9 +1,11 @@
 /** runtime/SysInfo.cpp: system information and environment variables. Plain OS
  * calls, compiled into both targets. */
+#include <filesystem>
 #include <process.h>
 #include <string>
 
 #include "ll/api/mod/Mod.h"
+#include "pier/host/hosted_mod.h"
 #include "pier/host/mod_host.h"
 
 #include "ll/api/utils/SystemUtils.h"
@@ -19,8 +21,6 @@ namespace pier::api_impl {
 namespace {
 bool api_sys_info_str(int32_t prop, void *ctx, PierStrSink sink) {
   PIER_API_GUARD_BEGIN
-  if (!sink)
-    return false;
   switch (prop) {
   case PIER_SYS_OS_NAME:
     sink(ctx, ps(ll::sys_utils::getSystemName()));
@@ -53,8 +53,6 @@ bool api_sys_info_str(int32_t prop, void *ctx, PierStrSink sink) {
 
 bool api_sys_get_env(PierStr name, void *ctx, PierStrSink sink) {
   PIER_API_GUARD_BEGIN
-  if (!sink)
-    return false;
   auto value = ll::sys_utils::getEnvironmentVariable(sv(name));
   sink(ctx, ps(value));
   return true;
@@ -75,8 +73,6 @@ bool api_sys_is_wine() {
 
 bool api_get_mods_root(void *ctx, PierStrSink sink) {
   PIER_API_GUARD_BEGIN
-  if (!sink)
-    return false;
   auto root = ll::mod::getModsRoot();
   sink(ctx, ps(ll::string_utils::u8str2str(root.u8string())));
   return true;
@@ -85,28 +81,54 @@ bool api_get_mods_root(void *ctx, PierStrSink sink) {
 
 bool api_list_loaded_mods(void *ctx, PierStrSink sink) {
   PIER_API_GUARD_BEGIN
-  if (!sink)
-    return false;
   auto *mgr = pier::ModHost::instance();
   if (!mgr)
     return false;
 
   auto mods = mgr->hostedMods();
   for (auto const &mod : mods) {
-    auto modDir =
-        ll::mod::getModsRoot() / ll::string_utils::sv2u8sv(mod->getName());
+    // The directory LeviLamina keeps for the mod, not one built from its name.
+    auto const &modDir = mod->getModDir();
     // Keep this valid SNBT while using its JSON-compatible subset so language
     // bindings can parse it with their standard JSON libraries. LL's StringTag
     // serializer handles quotes, slashes, and control characters consistently.
     std::string snbt =
-        "{\"name\":" + snbtStr(mod->getName()) +
-        ",\"version\":" +
-        snbtStr(
-            mod->getManifest().version.value_or(ll::data::Version{}).to_string()) +
-        ",\"dir\":" +
-        snbtStr(ll::string_utils::u8str2str(modDir.u8string())) + "}";
+        "{\"name\":" + snbtStr(mod->getName()) + ",\"version\":" +
+        snbtStr(mod->getManifest()
+                    .version.value_or(ll::data::Version{})
+                    .to_string()) +
+        ",\"dir\":" + snbtStr(ll::string_utils::u8str2str(modDir.u8string())) +
+        "}";
     sink(ctx, ps(snbt));
   }
+  return true;
+  PIER_API_GUARD_END
+}
+
+bool api_mod_dir(PierModHandle modHandle, int32_t which, void *ctx,
+                 PierStrSink sink) {
+  PIER_API_GUARD_BEGIN
+  auto *mod = asMod(modHandle);
+  if (!mod)
+    return false;
+  std::filesystem::path const *dir = nullptr;
+  switch (which) {
+  case PIER_DIR_MOD:
+    dir = &mod->getModDir();
+    break;
+  case PIER_DIR_DATA:
+    dir = &mod->getDataDir();
+    break;
+  case PIER_DIR_CONFIG:
+    dir = &mod->getConfigDir();
+    break;
+  case PIER_DIR_LANG:
+    dir = &mod->getLangDir();
+    break;
+  default:
+    return false;
+  }
+  sink(ctx, ps(ll::string_utils::u8str2str(dir->u8string())));
   return true;
   PIER_API_GUARD_END
 }
@@ -118,6 +140,7 @@ void fill(PierApi &api) {
   api.sys_is_wine = &api_sys_is_wine;
   api.get_mods_root = &api_get_mods_root;
   api.list_loaded_mods = &api_list_loaded_mods;
+  api.mod_dir = &api_mod_dir;
 }
 
 spi::SlotPackReg reg{{"sys-info", &fill}};

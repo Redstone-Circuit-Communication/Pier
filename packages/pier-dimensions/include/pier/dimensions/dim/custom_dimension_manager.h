@@ -18,6 +18,7 @@
 #include "pier/dimensions/gen/native_structures.h"
 
 #include <concepts>
+#include <cstdint>
 #include <functional>
 #include <memory>
 #include <optional>
@@ -97,7 +98,13 @@ public:
    * session stays, a player inside it stays there, and what ends is the host
    * registering the name again on the next boot.
    */
-  std::optional<int> retireDimension(std::string const &dimName);
+  /** What retiring a name did: a PIER_RETIRE_* status, and the id it had when
+   * OK. */
+  struct Retired {
+    int32_t status;
+    int id = -1;
+  };
+  Retired retireDimension(std::string const &dimName);
 
 protected:
   DimensionType addDimension(std::string const &dimName,

@@ -36,107 +36,98 @@ std::int32_t hand(void *found, void **out) {
   return PIER_NATIVE_OK;
 }
 
+/** The common shape of the getters below: the mod's gate, then the object
+ * `find` finds, or NOT_FOUND when it finds none. */
+template <class Find>
+std::int32_t lookUp(PierModHandle mod, void **out, Find find) {
+  *out = nullptr;
+  if (auto const g = gate(mod); g != PIER_NATIVE_OK)
+    return g;
+  return hand(find(), out);
+}
+
+/** The object of one PIER_NATIVE_OBJ_* kind, nullptr when there is none now;
+ * `known` is false for a kind this ABI does not name. The two client kinds stay
+ * null on a server host, which answers NOT_FOUND as abi.h says, rather than
+ * REFUSED for a kind this build does not know. */
+void *objectOf(std::int32_t kind, bool &known) {
+  known = true;
+  switch (kind) {
+  case PIER_NATIVE_OBJ_MINECRAFT:
+    return addressOf(ll::service::getMinecraft());
+  case PIER_NATIVE_OBJ_LEVEL:
+    return addressOf(ll::service::getLevel());
+  case PIER_NATIVE_OBJ_SERVER_NETWORK_HANDLER:
+    return addressOf(ll::service::getServerNetworkHandler());
+  case PIER_NATIVE_OBJ_SERVER_INSTANCE:
+    return addressOf(ll::service::getServerInstance());
+  case PIER_NATIVE_OBJ_COMMAND_REGISTRY:
+    return addressOf(ll::service::getCommandRegistry());
+  case PIER_NATIVE_OBJ_NETWORK_SYSTEM:
+    return addressOf(ll::service::getNetworkSystem());
+  case PIER_NATIVE_OBJ_DB_STORAGE:
+    return addressOf(ll::service::getDBStorage());
+  case PIER_NATIVE_OBJ_CLIENT_INSTANCE:
+#ifdef PIER_BUILD_CLIENT
+    return addressOf(ll::service::getClientInstance());
+#else
+    return nullptr;
+#endif
+  case PIER_NATIVE_OBJ_MULTIPLAYER_LEVEL:
+#ifdef PIER_BUILD_CLIENT
+    return addressOf(ll::service::getMultiPlayerLevel());
+#else
+    return nullptr;
+#endif
+  default:
+    known = false;
+    return nullptr;
+  }
+}
+
 std::int32_t api_native_object(PierModHandle mod, std::int32_t kind,
                                void **out) {
   PIER_API_GUARD_BEGIN
-  if (out)
-    *out = nullptr;
-  if (auto const g = gate(mod); g != PIER_NATIVE_OK)
-    return g;
-  if (!out)
-    return PIER_NATIVE_REFUSED;
-  void *found = nullptr;
-  switch (kind) {
-  case PIER_NATIVE_OBJ_MINECRAFT:
-    found = addressOf(ll::service::getMinecraft());
-    break;
-  case PIER_NATIVE_OBJ_LEVEL:
-    found = addressOf(ll::service::getLevel());
-    break;
-  case PIER_NATIVE_OBJ_SERVER_NETWORK_HANDLER:
-    found = addressOf(ll::service::getServerNetworkHandler());
-    break;
-  case PIER_NATIVE_OBJ_SERVER_INSTANCE:
-    found = addressOf(ll::service::getServerInstance());
-    break;
-  case PIER_NATIVE_OBJ_COMMAND_REGISTRY:
-    found = addressOf(ll::service::getCommandRegistry());
-    break;
-  case PIER_NATIVE_OBJ_NETWORK_SYSTEM:
-    found = addressOf(ll::service::getNetworkSystem());
-    break;
-  case PIER_NATIVE_OBJ_DB_STORAGE:
-    found = addressOf(ll::service::getDBStorage());
-    break;
-  // The two client kinds stay null on a server host, which answers NOT_FOUND as
-  // abi.h says, rather than REFUSED for a kind this build does not know.
-  case PIER_NATIVE_OBJ_CLIENT_INSTANCE:
-#ifdef PIER_BUILD_CLIENT
-    found = addressOf(ll::service::getClientInstance());
-#endif
-    break;
-  case PIER_NATIVE_OBJ_MULTIPLAYER_LEVEL:
-#ifdef PIER_BUILD_CLIENT
-    found = addressOf(ll::service::getMultiPlayerLevel());
-#endif
-    break;
-  default:
-    return PIER_NATIVE_REFUSED;
-  }
-  return hand(found, out);
+  bool known = true;
+  std::int32_t const got =
+      lookUp(mod, out, [&] { return objectOf(kind, known); });
+  return known ? got : PIER_NATIVE_REFUSED;
   PIER_API_GUARD_END_VAL(PIER_NATIVE_REFUSED)
 }
 
 std::int32_t api_native_player(PierModHandle mod, PierPlayerSel sel,
                                void **out) {
   PIER_API_GUARD_BEGIN
-  if (out)
-    *out = nullptr;
-  if (auto const g = gate(mod); g != PIER_NATIVE_OK)
-    return g;
-  if (!out)
-    return PIER_NATIVE_REFUSED;
-  return hand(static_cast<void *>(bridge::resolvePlayer(sel)), out);
+  return lookUp(mod, out, [&]() -> void * {
+    return static_cast<void *>(bridge::resolvePlayer(sel));
+  });
   PIER_API_GUARD_END_VAL(PIER_NATIVE_REFUSED)
 }
 
 std::int32_t api_native_actor(PierModHandle mod, PierActorId id, void **out) {
   PIER_API_GUARD_BEGIN
-  if (out)
-    *out = nullptr;
-  if (auto const g = gate(mod); g != PIER_NATIVE_OK)
-    return g;
-  if (!out)
-    return PIER_NATIVE_REFUSED;
-  return hand(static_cast<void *>(bridge::resolveActor(id)), out);
+  return lookUp(mod, out, [&]() -> void * {
+    return static_cast<void *>(bridge::resolveActor(id));
+  });
   PIER_API_GUARD_END_VAL(PIER_NATIVE_REFUSED)
 }
 
 std::int32_t api_native_dimension(PierModHandle mod, std::int32_t dim,
                                   void **out) {
   PIER_API_GUARD_BEGIN
-  if (out)
-    *out = nullptr;
-  if (auto const g = gate(mod); g != PIER_NATIVE_OK)
-    return g;
-  if (!out)
-    return PIER_NATIVE_REFUSED;
-  auto *source = bridge::blockSourceOf(dim);
-  return hand(source ? static_cast<void *>(&source->getDimension()) : nullptr,
-              out);
+  return lookUp(mod, out, [&]() -> void * {
+    auto *source = bridge::blockSourceOf(dim);
+    return source ? static_cast<void *>(&source->getDimension()) : nullptr;
+  });
   PIER_API_GUARD_END_VAL(PIER_NATIVE_REFUSED)
 }
 
 std::int32_t api_native_block_source(PierModHandle mod, std::int32_t dim,
                                      void **out) {
   PIER_API_GUARD_BEGIN
-  if (out)
-    *out = nullptr;
-  if (auto const g = gate(mod); g != PIER_NATIVE_OK)
-    return g;
-  if (!out)
-    return PIER_NATIVE_REFUSED;
-  return hand(static_cast<void *>(bridge::blockSourceOf(dim)), out);
+  return lookUp(mod, out, [&]() -> void * {
+    return static_cast<void *>(bridge::blockSourceOf(dim));
+  });
   PIER_API_GUARD_END_VAL(PIER_NATIVE_REFUSED)
 }
 

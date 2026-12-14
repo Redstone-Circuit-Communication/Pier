@@ -1,7 +1,9 @@
 /** Native dimension registration and plugin-supplied generation. */
 #include <atomic>
+#include <chrono>
 #include <cstdint>
 #include <map>
+#include <mutex>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -21,6 +23,7 @@
 #include "pier/dimensions/dim/custom_dimension_config.h"
 #include "pier/dimensions/dim/custom_dimension_manager.h"
 #include "pier/dimensions/dim/dimension_rules.h"
+#include "pier/dimensions/dim/dimension_suspend.h"
 #include "pier/dimensions/gen/cell_confine.h"
 #include "pier/dimensions/gen/supplied_generator.h"
 #include "pier/dimensions/spawn/native_spawning.h"
@@ -137,20 +140,20 @@ int32_t api_md_add_dimension(PierStr name, PierStr specSnbt) {
   PIER_API_GUARD_END_VAL(-1)
 }
 
-bool api_md_retire_dimension(PierStr name) {
+int32_t api_md_retire_dimension(PierStr name) {
   PIER_API_GUARD_BEGIN
   std::string const dimName = toString(name);
-  auto const id =
+  auto const done =
       CustomDimensionManager::getInstance().retireDimension(dimName);
-  if (!id)
-    return false;
+  if (done.status != PIER_RETIRE_OK)
+    return done.status;
   forgetSuppliedTerrain(dimName);
   // The cell grid goes with it. Leaving it behind keeps confining actors in
   // a dimension the host no longer registers.
-  if (*id >= 0)
-    clearCellGrid(*id);
-  return true;
-  PIER_API_GUARD_END_VAL(false)
+  if (done.id >= 0)
+    clearCellGrid(done.id);
+  return PIER_RETIRE_OK;
+  PIER_API_GUARD_END_VAL(PIER_RETIRE_UNVERIFIED)
 }
 
 int32_t api_md_get_dimension_id(PierStr name) {
@@ -164,13 +167,27 @@ bool api_md_is_available() {
   // Probe the definition group once Level is open. The engine allocator is
   // necessary but not sufficient: callers must also see this save's ledger
   // before deciding whether a name is free or a previous ID can be restored.
-  static std::optional<bool> cached;
+  // Only a success is kept, and only for the level it was seen on: a probe that
+  // failed while the level was still coming up is tried again, at most once a
+  // second, and another save is probed afresh.
+  static std::mutex probeMutex;
+  static void const *readableFor = nullptr;
+  static std::chrono::steady_clock::time_point lastTry{};
   if (!native::available())
     return false;
-  if (!cached)
-    cached = native::definitionGroupReadable();
-  if (!*cached)
-    return false;
+  void const *level = ll::service::getLevel().as_ptr();
+  {
+    std::lock_guard lock{probeMutex};
+    if (readableFor != level || level == nullptr) {
+      auto const now = std::chrono::steady_clock::now();
+      if (now - lastTry < std::chrono::seconds(1))
+        return false;
+      lastTry = now;
+      if (!native::definitionGroupReadable())
+        return false;
+      readableFor = level;
+    }
+  }
   (void)CustomDimensionManager::getInstance();
   return true;
   PIER_API_GUARD_END
@@ -291,7 +308,22 @@ bool api_md_set_dimension_cells(std::int32_t dimId, std::int32_t cell,
   PIER_API_GUARD_END_VAL(false)
 }
 
+bool api_md_set_dimension_suspended(PierModHandle mod, std::int32_t dim,
+                                    bool suspended) {
+  PIER_API_GUARD_BEGIN
+  return setDimensionSuspended(mod, dim, suspended);
+  PIER_API_GUARD_END_VAL(false)
+}
+
+std::int32_t api_md_dimension_suspended(std::int32_t dim) {
+  PIER_API_GUARD_BEGIN
+  return dimensionSuspended(dim);
+  PIER_API_GUARD_END_VAL(-1)
+}
+
 void fill(PierApi &api) {
+  api.md_set_dimension_suspended = &api_md_set_dimension_suspended;
+  api.md_dimension_suspended = &api_md_dimension_suspended;
   api.spawn_set_native_profile = &api_spawn_set_native_profile;
 
   api.md_add_dimension_generated = &api_md_add_dimension_generated;

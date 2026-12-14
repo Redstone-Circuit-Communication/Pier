@@ -1,9 +1,10 @@
 /** Runtime load, unload and reload of Pier mods and the /pier command.
  * LeviLamina's manager operations are private, so ModHost wraps its protected
  * interface. These mods live outside the dependency graph; checks read their
- * manifests. Reload reruns pier_main_v3 and config but does not swap DLLs. A
- * rebuilt DLL must be unloaded before loading again. Only reload_safe mods may
- * reload; dependent mods require --cascade to unload.
+ * manifests. Reload unloads the mod, freeing its dll, and loads it again; the
+ * code that runs afterwards is the dll on disk unless Windows kept the old
+ * image mapped. Only reload_safe mods may reload; dependent mods require
+ * --cascade to unload.
  */
 #include "pier/host/mod_control.h"
 
@@ -44,289 +45,6 @@
 #include "pier/support/str.h"
 
 namespace pier::mod_control {
-namespace fs = std::filesystem;
-
-namespace {
-fs::path manifestPathOf(std::string_view name) {
-  return ll::mod::getModsRoot() / ll::string_utils::sv2u8sv(name) /
-         u8"manifest.json";
-}
-
-/** Parses one manifest.json into a Candidate. Failures go to `problem`. */
-Candidate parseCandidate(fs::path const &file, std::string const &dirName) {
-  Candidate c;
-  c.name = dirName;
-
-  auto text = ll::file_utils::readFile(file);
-  if (!text) {
-    c.problem = "manifest.json could not be read";
-    return c;
-  }
-  nlohmann::json j;
-  try {
-    // (text, cb, allow_exceptions, ignore_comments), the same call shape
-    // the LeviLamina config loader itself uses.
-    j = nlohmann::json::parse(*text, nullptr, true, true);
-  } catch (std::exception const &e) {
-    c.problem = std::string{"manifest.json is not valid JSON: "} + e.what();
-    return c;
-  }
-  if (!j.is_object()) {
-    c.problem = "manifest.json top level is not an object";
-    return c;
-  }
-  if (!j.contains("type") || !j["type"].is_string() ||
-      j["type"].get<std::string>() != ModHostName) {
-    c.problem = "not-pier"; // Sentinel, filtered silently and not reported
-    return c;
-  }
-  if (j.contains("name") && j["name"].is_string()) {
-    c.name = j["name"].get<std::string>();
-  }
-  if (j.contains("entry") && j["entry"].is_string()) {
-    c.entry = j["entry"].get<std::string>();
-  } else {
-    c.problem = "manifest.json has no entry";
-    return c;
-  }
-  if (j.contains("version") && j["version"].is_string()) {
-    c.version = j["version"].get<std::string>();
-  }
-  // reload_safe is a plain bool at the top level. The LeviLamina
-  // deserializer walks the members of the Manifest struct and looks each one
-  // up in the JSON, never the keys of the JSON, so this extra field is
-  // invisible to it and does not affect normal startup loading.
-  if (j.contains("reload_safe")) {
-    if (j["reload_safe"].is_boolean()) {
-      c.reloadSafe = j["reload_safe"].get<bool>();
-    } else {
-      c.problem = "reload_safe must be true or false";
-    }
-  }
-  // load_level is a plain integer at the top level, invisible to the
-  // LeviLamina deserializer for the same reason reload_safe is. A value that
-  // is not an integer is reported rather than rounded or ignored: a manifest
-  // saying "load_level": "early" means the author expected an ordering and
-  // silently giving them 0 is the shape contract §5.1 refuses.
-  if (j.contains("load_level")) {
-    if (j["load_level"].is_number_integer()) {
-      c.loadLevel = j["load_level"].get<int>();
-    } else {
-      c.problem = "load_level must be an integer";
-    }
-  }
-  if (j.contains("dependencies") && j["dependencies"].is_array()) {
-    for (auto const &d : j["dependencies"]) {
-      if (d.is_object() && d.contains("name") && d["name"].is_string()) {
-        c.dependencies.push_back(d["name"].get<std::string>());
-      } else if (d.is_string()) {
-        c.dependencies.push_back(d.get<std::string>());
-      }
-    }
-  }
-  // getModsRoot()/<dir>/entry resolves by directory name, so a mod whose
-  // manifest "name" disagrees with its directory cannot be loaded by path at
-  // all. Catching it here keeps it from surfacing later as an opaque
-  // file-not-found.
-  if (c.name != dirName) {
-    c.problem = "manifest name (\"" + c.name +
-                "\") does not match directory (\"" + dirName + "\")";
-  }
-  return c;
-}
-
-/** Name of each loaded mod mapped to the dependencies it declares. */
-std::unordered_map<std::string, std::vector<std::string>>
-loadedDependencyMap() {
-  std::unordered_map<std::string, std::vector<std::string>> out;
-
-  auto absorb = [&out](ll::mod::Mod &mod) {
-    auto const &mf = mod.getManifest();
-    auto &deps = out[mod.getName()];
-    if (mf.dependencies) {
-      for (auto const &d : *mf.dependencies) {
-        deps.push_back(d.name);
-      }
-    }
-  };
-
-  // The registry covers everything LeviLamina loaded at startup, native C++
-  // mods included, which matters because a C++ mod can depend on a pier mod
-  // just as easily as another pier mod can.
-  for (auto &mod : ll::mod::ModManagerRegistry::getInstance().mods()) {
-    absorb(mod);
-  }
-  // Union with this host's own table. A mod brought up by /pier load may be
-  // outside the registry's view and must not be lost here.
-  if (auto *mgr = ModHost::instance()) {
-    for (auto &mod : mgr->mods()) {
-      absorb(mod);
-    }
-  }
-  return out;
-}
-} // namespace
-
-std::vector<Candidate> rescan() {
-  std::vector<Candidate> found;
-  std::error_code ec;
-  auto root = ll::mod::getModsRoot();
-  if (!fs::is_directory(root, ec))
-    return found;
-  for (auto const &entry : fs::directory_iterator(root, ec)) {
-    if (ec)
-      break;
-    if (!entry.is_directory(ec))
-      continue;
-    auto file = entry.path() / u8"manifest.json";
-    if (!fs::is_regular_file(file, ec))
-      continue;
-
-    auto dirName =
-        ll::string_utils::u8str2str(entry.path().filename().u8string());
-    auto c = parseCandidate(file, dirName);
-    if (c.problem == "not-pier")
-      continue; // Belongs to another manager
-    found.push_back(std::move(c));
-  }
-  // Level first, name second. The name comparison is what the order was before
-  // load_level existed, so mods that declare nothing keep the order they had
-  // and one manifest gaining a level does not reshuffle its neighbours.
-  std::sort(found.begin(), found.end(),
-            [](Candidate const &a, Candidate const &b) {
-              if (a.loadLevel != b.loadLevel)
-                return a.loadLevel < b.loadLevel;
-              return a.name < b.name;
-            });
-  return found;
-}
-
-ll::Expected<Candidate> readCandidate(std::string_view name) {
-  // Deliberately bypasses any cache. `/pier load` must see the manifest as it
-  // is on disk right now, not as it was at the last `/pier list`.
-  auto file = manifestPathOf(name);
-  std::error_code ec;
-  if (!fs::is_regular_file(file, ec)) {
-    return ll::makeStringError(ll::string_utils::u8str2str(file.u8string()) +
-                               " not found");
-  }
-  auto c = parseCandidate(file, std::string(name));
-  if (c.problem == "not-pier") {
-    return ll::makeStringError("'" + std::string(name) +
-                               "' is not a \"type\": \"" +
-                               std::string(ModHostName) + "\" mod");
-  }
-  if (!c.problem.empty()) {
-    return ll::makeStringError("'" + std::string(name) + "': " + c.problem);
-  }
-  return c;
-}
-
-ll::Expected<ll::mod::Manifest> readManifest(std::string_view name) {
-  auto file = manifestPathOf(name);
-  auto text = ll::file_utils::readFile(file);
-  if (!text) {
-    return ll::makeStringError(ll::string_utils::u8str2str(file.u8string()) +
-                               " could not be read");
-  }
-  nlohmann::json j;
-  try {
-    j = nlohmann::json::parse(*text, nullptr, true, true);
-  } catch (std::exception const &e) {
-    return ll::makeStringError(
-        std::string{"manifest.json could not be parsed: "} + e.what());
-  }
-  ll::mod::Manifest manifest;
-  // Reuses the LeviLamina reflection deserializer, so a hot-loaded mod gets a
-  // manifest identical in meaning to one loaded at startup.
-  if (auto e = ll::reflection::deserialize<ll::mod::Manifest>(manifest, j);
-      !e) {
-    return ll::forwardError(e.error());
-  }
-  return manifest;
-}
-
-bool isHostedMod(std::string_view name) {
-  auto *mgr = ModHost::instance();
-  return mgr && mgr->hasMod(name);
-}
-
-bool isLoadedAnywhere(std::string_view name) {
-  if (isHostedMod(name))
-    return true;
-  return ll::mod::ModManagerRegistry::getInstance().hasMod(name);
-}
-
-std::vector<std::string> dependentsOf(std::string_view name) {
-  auto deps = loadedDependencyMap();
-  std::string const target{name};
-
-  // Reverse edges, from a dependency to the mods that depend on it
-  std::unordered_map<std::string, std::vector<std::string>> dependedBy;
-  for (auto const &[mod, list] : deps) {
-    for (auto const &d : list) {
-      dependedBy[d].push_back(mod);
-    }
-  }
-
-  // Transitive closure of everything that needs target, directly or not
-  std::unordered_set<std::string> affected;
-  std::deque<std::string> queue{target};
-  while (!queue.empty()) {
-    auto cur = queue.front();
-    queue.pop_front();
-    auto it = dependedBy.find(cur);
-    if (it == dependedBy.end())
-      continue;
-    for (auto const &dep : it->second) {
-      if (dep == target)
-        continue;
-      if (affected.insert(dep).second)
-        queue.push_back(dep);
-    }
-  }
-
-  // Order so that a mod always precedes what it depends on, which is the order
-  // an unload must follow. Kahn's algorithm on the induced subgraph. Naive BFS
-  // depth gets diamond dependencies wrong.
-  std::unordered_map<std::string, int> indeg;
-  for (auto const &m : affected)
-    indeg[m] = 0;
-  for (auto const &m : affected) {
-    for (auto const &d : deps[m]) {
-      if (affected.count(d))
-        indeg[d]++;
-    }
-  }
-  std::vector<std::string> ready;
-  for (auto const &[m, n] : indeg) {
-    if (n == 0)
-      ready.push_back(m);
-  }
-  std::sort(ready.begin(), ready.end()); // Deterministic output
-
-  std::vector<std::string> ordered;
-  while (!ready.empty()) {
-    auto cur = ready.back();
-    ready.pop_back();
-    ordered.push_back(cur);
-    for (auto const &d : deps[cur]) {
-      if (!affected.count(d))
-        continue;
-      if (--indeg[d] == 0)
-        ready.push_back(d);
-    }
-  }
-  // A dependency cycle leaves nodes that were never emitted. They are appended
-  // at the end instead of dropped silently, because the caller still needs to
-  // know they exist.
-  for (auto const &m : affected) {
-    if (std::find(ordered.begin(), ordered.end(), m) == ordered.end()) {
-      ordered.push_back(m);
-    }
-  }
-  return ordered;
-}
 
 #ifndef PIER_BUILD_CLIENT
 namespace {
@@ -340,6 +58,9 @@ namespace {
  * image.
  */
 std::unordered_map<std::string, void const *> gLastUnloadBase;
+/** The dll file's stamp at the last unload of each name, to say whether the
+ * file changed. */
+std::unordered_map<std::string, std::string> gLastUnloadStamp;
 
 /**
  * FreeLibrary on Windows is reference counted and does not force an unmap. An
@@ -358,16 +79,29 @@ void checkImageSwapped(CommandOutput &output, std::string const &name,
   if (!mgr || before == nullptr)
     return;
   void const *after = mgr->moduleBase(name);
-  if (after != nullptr && after == before) {
+  auto const stamp = gLastUnloadStamp.find(name);
+  bool const fileChanged = stamp != gLastUnloadStamp.end() &&
+                           !stamp->second.empty() &&
+                           stamp->second != dllStamp(name);
+  // A base address that repeats is a hint and not a proof: a fresh image can be
+  // mapped at the same address. It matters only when the file on disk changed,
+  // which is the rebuild case.
+  if (after != nullptr && after == before && fileChanged) {
     output.error(
         "'" + name +
-        "' kept the same dll base address after reload; Windows "
-        "did not truly unload the image, because FreeLibrary is reference "
-        "counted. After a rebuild the server is still running the old code. "
-        "Common causes are mod-spawned threads that were not joined, TLS "
-        "destructors that did not finish, and handles left open. Restarting "
-        "the server is the only reliable way to make new code take effect.");
+        "' was rebuilt on disk, and its dll came back at the same base "
+        "address, so Windows may have handed back the old image: FreeLibrary "
+        "is reference counted. If the new behavior does not show, the old code "
+        "is still running; common causes are mod-spawned threads that were not "
+        "joined, TLS destructors that did not finish, and handles left open. "
+        "Restarting the server is the reliable way to make new code take "
+        "effect.");
+  } else if (stamp != gLastUnloadStamp.end() && !fileChanged) {
+    output.success(
+        "note: the dll on disk is the same file as at the unload, so "
+        "the same code was loaded again");
   }
+  gLastUnloadStamp.erase(name);
 }
 
 struct ParsedArgs {
@@ -481,29 +215,16 @@ void cmdLoad(CommandOutput &output, std::string const &name) {
     output.error(cand.error().message());
     return;
   }
-  // Refuse on a missing dependency instead of loading and waiting for the
-  // failure. The error would then surface from inside the mod and read far
-  // worse than this one line.
-  std::vector<std::string> missing;
-  for (auto const &d : cand->dependencies) {
-    if (!isLoadedAnywhere(d))
-      missing.push_back(d);
-  }
-  if (!missing.empty()) {
-    std::string list;
-    for (auto const &m : missing) {
-      if (!list.empty())
-        list += ", ";
-      list += m;
-    }
-    output.error("'" + name +
-                 "' has dependencies that are not loaded: " + list);
-    return;
-  }
-
+  // Refuse what cannot load instead of loading and waiting for the failure: the
+  // same test a reload and an adoption apply, so one mod is judged the same on
+  // every path.
   auto manifest = readManifest(name);
   if (!manifest) {
     output.error(manifest.error().message());
+    return;
+  }
+  if (auto e = loadable(*manifest); !e) {
+    output.error(e.error().message());
     return;
   }
   if (auto e = mgr->controlLoad(std::move(*manifest)); !e) {
@@ -585,16 +306,49 @@ bool doUnload(CommandOutput &output, std::string const &name, bool cascade,
   std::vector<std::string> order = dependents;
   order.push_back(name);
 
+  // Every veto that can be known beforehand is asked for the whole group first,
+  // so a cascade that would stop halfway does not start.
+  for (auto const &m : order) {
+    if (auto veto = mgr->unloadVeto(m); !veto.empty()) {
+      output.error("nothing was unloaded: '" + m +
+                   "' cannot be unloaded now, vetoed by " + veto);
+      return false;
+    }
+  }
+
+  std::vector<std::string> done;
   for (auto const &m : order) {
     if (!mgr->hasMod(m))
       continue;
     gLastUnloadBase[m] = mgr->moduleBase(m);
+    gLastUnloadStamp[m] = dllStamp(m);
     if (auto e = mgr->controlUnload(m); !e) {
       output.error("unloading '" + m + "' failed: " + e.error().message());
-      output.error("mods already unloaded are not restored automatically; "
-                   "check the server state.");
+      // The state each mod of the group ended in, so the operator does not have
+      // to guess.
+      std::string left;
+      for (auto const &other : order) {
+        if (std::ranges::find(done, other) != done.end())
+          continue;
+        auto const held =
+            std::static_pointer_cast<HostedMod>(mgr->getMod(other));
+        if (!held)
+          continue;
+        if (!left.empty())
+          left += ", ";
+        left += other + (held->pendingRelease ? " (torn down, dylib not freed)"
+                         : held->isEnabled()  ? " (enabled)"
+                                              : " (disabled)");
+      }
+      std::string gone;
+      for (auto const &d : done)
+        gone += (gone.empty() ? "" : ", ") + d;
+      output.error(
+          "unloaded: " + (gone.empty() ? std::string("none") : gone) +
+          "; still loaded: " + (left.empty() ? std::string("none") : left));
       return false;
     }
+    done.push_back(m);
     output.success("unloaded '" + m + "'");
     if (unloadedOut)
       unloadedOut->push_back(m);
@@ -657,6 +411,32 @@ void cmdReload(CommandOutput &output, std::string const &name, bool cascade) {
     }
   }
 
+  // The manifests the group comes back with are read and judged before anything
+  // is taken down: a manifest edited since the load could otherwise unload a
+  // mod that cannot return.
+  std::vector<std::string> group{name};
+  if (cascade) {
+    for (auto const &dep : dependentsOf(name)) {
+      if (isHostedMod(dep))
+        group.push_back(dep);
+    }
+  }
+  std::vector<ll::mod::Manifest> coming;
+  for (auto const &m : group) {
+    auto manifest = readManifest(m);
+    if (!manifest) {
+      output.error("nothing was unloaded: " + manifest.error().message());
+      return;
+    }
+    coming.push_back(std::move(*manifest));
+  }
+  for (auto const &m : coming) {
+    if (auto e = loadable(m, coming); !e) {
+      output.error("nothing was unloaded: " + e.error().message());
+      return;
+    }
+  }
+
   std::vector<std::string> unloaded;
   if (!doUnload(output, name, cascade, &unloaded))
     return;
@@ -686,12 +466,13 @@ void cmdReload(CommandOutput &output, std::string const &name, bool cascade) {
     // dll was never read. The stored address is dropped so that a later
     // /pier load of the same mod does not compare against it.
     gLastUnloadBase.erase(m);
-    output.success("reloaded '" + m + "'");
+    gLastUnloadStamp.erase(m);
+    output.success("reloaded '" + m + "' (its dll was freed and loaded again)");
   }
   if (allOk) {
-    output.success(
-        "'" + name +
-        "' reloaded: state reset and config reread, dll code unchanged");
+    output.success("'" + name +
+                   "' reloaded: its dll was freed and loaded again, state "
+                   "reset and config reread");
   }
 }
 
@@ -733,8 +514,7 @@ void cmdEvents(CommandOutput &output) {
 void cmdAbi(CommandOutput &output) {
   auto const *api = bridgeApi();
   output.success("Pier ABI v" + std::to_string(PIER_ABI_VERSION) +
-                 " (minimum v" + std::to_string(PIER_ABI_MIN_SUPPORTED) +
-                 "), api table " + std::to_string(api->struct_size) +
+                 ", api table " + std::to_string(api->struct_size) +
                  " bytes, target " +
                  ((api->host_flags & PIER_FLAG_CLIENT) ? "client" : "server"));
 }

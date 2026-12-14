@@ -15,13 +15,13 @@
 #include "mc/world/level/PortalRecord.h"
 #include "mc/world/level/block/Block.h"
 #include "mc/world/level/block/actor/BlockActor.h"
-#include "mc/world/phys/AABB.h"
 #include "mc/world/level/chunk/ChunkSource.h"
 #include "mc/world/level/chunk/ChunkState.h"
 #include "mc/world/level/chunk/LevelChunk.h"
 #include "mc/world/level/chunk/LevelChunkVolumeData.h"
 #include "mc/world/level/dimension/Dimension.h"
 #include "mc/world/level/levelgen/v2/StructureSpawnOverride.h"
+#include "mc/world/phys/AABB.h"
 #include "mc/world/redstone/circuit/ChunkCircuitComponentList.h"
 #include "mc/world/redstone/circuit/CircuitSceneGraph.h"
 #include "mc/world/redstone/circuit/CircuitSystem.h"
@@ -204,7 +204,7 @@ bool api_village_details(int32_t dim, PierStr uuid, void *ctx,
 bool api_portal_records(void *ctx, PierStrSink sink) {
   PIER_API_GUARD_BEGIN
   auto *level = bridge::serverLevelReady();
-  if (!level || !sink)
+  if (!level)
     return false;
   Json rows = Json::array();
   for (auto const &[dim, records] :
@@ -219,22 +219,27 @@ bool api_portal_records(void *ctx, PierStrSink sink) {
   PIER_API_GUARD_END
 }
 
-bool api_block_entities_in_box(int32_t dim, double minX, double minY, double minZ,
-                               double maxX, double maxY, double maxZ, void *ctx, PierStrSink sink) {
+bool api_block_entities_in_box(int32_t dim, double minX, double minY,
+                               double minZ, double maxX, double maxY,
+                               double maxZ, void *ctx, PierStrSink sink) {
   PIER_API_GUARD_BEGIN
   auto validAxis = [](double lo, double hi) {
-    // The block source converts the floating corners to signed block coordinates.
+    // The block source converts the floating corners to signed block
+    // coordinates.
     return lo >= INT32_MIN && lo <= hi && hi <= INT32_MAX &&
            static_cast<double>(static_cast<float>(hi)) <= INT32_MAX;
   };
-  if (!sink || !validAxis(minX, maxX) || !validAxis(minY, maxY) || !validAxis(minZ, maxZ))
+  if (!sink || !validAxis(minX, maxX) || !validAxis(minY, maxY) ||
+      !validAxis(minZ, maxZ))
     return false;
   auto dimension = bridge::loadedDimension(dim, bridge::serverLevelReady());
   if (!dimension)
     return false;
-  AABB box{{float(minX), float(minY), float(minZ)}, {float(maxX), float(maxY), float(maxZ)}};
+  AABB box{{float(minX), float(minY), float(minZ)},
+           {float(maxX), float(maxY), float(maxZ)}};
   std::vector<BlockActor *> actors;
-  dimension->getBlockSourceFromMainChunkSource().fetchBlockEntities(box, actors, false);
+  dimension->getBlockSourceFromMainChunkSource().fetchBlockEntities(box, actors,
+                                                                    false);
   Json rows = Json::array();
   for (auto *actor : actors)
     if (actor)

@@ -93,6 +93,7 @@ goto :eof
 
 :format_file_supported
 if /i "%FILE%"=="packages/pier-abi/include/sdk/abi.h" goto :eof
+if /i "%FILE%"=="packages/pier-host/src/Unsupported.gen.cpp" goto :eof
 if /i "%FILE%"=="bindings/go/levilamina/include/sdk/abi.h" goto :eof
 if /i "%FILE%"=="bindings/zig/include/sdk/abi.h" goto :eof
 if /i "%FILE%"=="bindings/go/levilamina/slots_gen.h" goto :eof

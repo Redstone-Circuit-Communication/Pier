@@ -50,6 +50,7 @@
 
 #include "sdk/abi.h"
 
+#include "actor_shared.h"
 #include "pier/api/bridge.h"
 #include "pier/host/spi.h"
 #include "pier/support/guard.h"
@@ -61,7 +62,7 @@ namespace {
 void api_list_actors(int32_t dim, void *ctx, PierActorSink sink) {
   PIER_API_GUARD_BEGIN
   auto *level = bridge::levelReady();
-  if (!level || !sink)
+  if (!level)
     return;
   for (auto *actor : level->getRuntimeActorList()) {
     if (!actor)
@@ -89,7 +90,7 @@ bool api_actor_snapshot(PierActorId id, void *ctx, PierStrSink snbtSink) {
 bool api_actor_get_num(PierActorId id, int32_t prop, double *out) {
   PIER_API_GUARD_BEGIN
   Actor *actor = bridge::resolveActor(id);
-  if (!actor || !out)
+  if (!actor)
     return false;
   switch (prop) {
   case PIER_APROP_POS_X:
@@ -300,42 +301,11 @@ bool api_actor_get_num(PierActorId id, int32_t prop, double *out) {
   PIER_API_GUARD_END
 }
 
-DataItem *metadataItem(Actor const &actor, ActorDataIDs field) {
-  auto const &items = actor.mEntityData->mData.get()->mData->mItemsArray.get();
-  auto id = static_cast<ushort>(field);
-  return id < items.size() ? items[id].get() : nullptr;
-}
-
-optional_ref<std::string const> scoreTag(Actor const &actor) {
-  auto *item = metadataItem(actor, ActorDataIDs::Score);
-  return item ? std::as_const(*item).getData<std::string>() : nullptr;
-}
-
-bool setMetadataInt(Actor &actor, ActorDataIDs field, double value) {
-  if (!(value >= std::numeric_limits<int>::min() &&
-        value <= std::numeric_limits<int>::max()) ||
-      std::trunc(value) != value)
-    return false;
-  auto *item = metadataItem(actor, field);
-  if (!item)
-    return false;
-  auto data = item->getData<int>();
-  if (!data)
-    return false;
-  auto next = static_cast<int>(value);
-  if (*data != next) {
-    *data = next;
-    actor.mEntityData->mData.get()->mData->mDirtyFlags->set(
-        static_cast<ushort>(field));
-  }
-  return true;
-}
-
 bool api_actor_get_str(PierActorId id, int32_t prop, void *ctx,
                        PierStrSink sink) {
   PIER_API_GUARD_BEGIN
   Actor *actor = bridge::resolveActor(id);
-  if (!actor || !sink)
+  if (!actor)
     return false;
   switch (prop) {
   case PIER_ASTR_TYPE_NAME:
@@ -392,348 +362,6 @@ bool api_actor_get_str(PierActorId id, int32_t prop, void *ctx,
   PIER_API_GUARD_END
 }
 
-using AttributeGetter = Attribute const &(*)();
-
-/** The attributes the engine declares as statics, which are the ones the
- * attribute verbs can name. Every other attribute is built at runtime from an
- * entity definition and has no static to reach it by. */
-std::span<AttributeGetter const> knownAttributes() {
-  static AttributeGetter const kAll[] = {
-      &SharedAttributes::ABSORPTION,
-      &SharedAttributes::ATTACK_DAMAGE,
-      &SharedAttributes::FOLLOW_RANGE,
-      &SharedAttributes::HEALTH,
-      &SharedAttributes::JUMP_STRENGTH,
-      &SharedAttributes::KNOCKBACK_RESISTANCE,
-      &SharedAttributes::LAVA_MOVEMENT_SPEED,
-      &SharedAttributes::LUCK,
-      &SharedAttributes::MOVEMENT_SPEED,
-      &SharedAttributes::UNDERWATER_MOVEMENT_SPEED,
-      &Player::EXHAUSTION,
-      &Player::EXPERIENCE,
-      &Player::HUNGER,
-      &Player::LEVEL,
-      &Player::SATURATION};
-  return kAll;
-}
-
-/** Matched exactly against the attribute's own name, such as
- * "minecraft:health". */
-Attribute const *attributeNamed(std::string_view name) {
-  for (auto get : knownAttributes()) {
-    auto const &attribute = get();
-    if (std::string_view{attribute.mName->mStr} == name)
-      return &attribute;
-  }
-  return nullptr;
-}
-
-/** The instance an actor holds for `attribute`, or nullptr when it has none. */
-AttributeInstance const *instanceOf(Actor &actor, Attribute const &attribute) {
-  auto const ref = actor.getAttribute(attribute);
-  return static_cast<AttributeInstance const *>(ref.mPtr);
-}
-
-std::string jsonNumber(float v) {
-  return std::to_string(static_cast<double>(v));
-}
-
-bool api_actor_action(PierActorId id, int32_t action, PierStr sarg, double a,
-                      double b, double c, void *ctx, PierStrSink out) {
-  PIER_API_GUARD_BEGIN
-  Actor *actor = bridge::resolveActor(id);
-  if (!actor)
-    return false;
-  switch (action) {
-  case PIER_AACT_KILL:
-    actor->kill();
-    return true;
-  case PIER_AACT_DESPAWN:
-    actor->despawn();
-    return true;
-  case PIER_AACT_HEAL:
-    actor->heal(static_cast<int>(a));
-    return true;
-  case PIER_AACT_SET_ON_FIRE:
-    actor->setOnFire(static_cast<int>(a));
-    return true;
-  case PIER_AACT_TELEPORT: {
-    std::string dimStr = toString(sarg);
-    int dim = static_cast<int>(actor->getDimensionId());
-    if (!dimStr.empty()) {
-      try {
-        dim = std::stoi(dimStr);
-      } catch (...) {
-        return false;
-      }
-    }
-    // The same gate player_teleport uses. The dimension bridge must be
-    // able to build the instance and the id the engine reports must
-    // match the request, otherwise a chunk thread throws an uncaught
-    // exception and the process fastfails.
-    if (!bridge::blockSourceOf(dim))
-      return false;
-    auto const to = DimensionType{dim};
-    Vec3 const pos{(float)a, (float)b, (float)c};
-#ifndef PIER_BUILD_CLIENT
-    if (actor->getDimensionId() != to && !actor->isPlayer()) {
-      // LeviLamina's Actor::teleport uses command version 1. Use Bedrock's
-      // current cross-dimension teleport semantics for non-player actors.
-      constexpr int version = static_cast<int>(CurrentCmdVersion::Latest);
-      TeleportCommand::applyTarget(
-          *actor,
-          TeleportCommand::computeTarget(*actor, pos, nullptr, to, std::nullopt,
-                                         version),
-          version, false);
-      return true; // Arrival is confirmed by observing the actor on a later
-                   // tick.
-    }
-#endif
-    // Keep the previous player, same-dimension and client paths unchanged.
-    actor->teleport(pos, to, actor->getRotation());
-    return true;
-  }
-  case PIER_AACT_SET_NAME_TAG:
-    actor->setNameTag(toString(sarg));
-    return true;
-  case PIER_AACT_ADD_TAG: {
-    bool ok = actor->addTag(toString(sarg));
-    if (out)
-      out(ctx, ps(std::string_view{ok ? "1" : "0"}));
-    return true;
-  }
-  case PIER_AACT_REMOVE_TAG: {
-    bool ok = actor->removeTag(toString(sarg));
-    if (out)
-      out(ctx, ps(std::string_view{ok ? "1" : "0"}));
-    return true;
-  }
-  case PIER_AACT_HAS_TAG: {
-    bool has = actor->hasTag(toString(sarg));
-    if (out)
-      out(ctx, ps(std::string_view{has ? "1" : "0"}));
-    return true;
-  }
-  case PIER_AACT_ADD_EFFECT: {
-    auto *effect = MobEffect::getByName(toString(sarg));
-    if (!effect)
-      return false;
-    // 26.51 exports the two-argument constructor again and declares the
-    // default one without defining it, so an empty instance no longer
-    // links. Build it through the engine's constructor and assign the
-    // two fields it does not take.
-    MobEffectInstance inst{effect->mId, ::EffectDuration{static_cast<int>(a)}};
-    inst.mAmplifier = static_cast<int>(b);
-    inst.mEffectVisible = (c != 0.0);
-    actor->addEffect(inst);
-    return true;
-  }
-  case PIER_AACT_REMOVE_EFFECT: {
-    auto *effect = MobEffect::getByName(toString(sarg));
-    if (!effect)
-      return false;
-    actor->removeEffect(static_cast<int>(effect->mId));
-    return true;
-  }
-  case PIER_AACT_CLEAR_EFFECTS:
-    actor->removeAllEffects();
-    return true;
-  case PIER_AACT_HURT: {
-    // Through Actor::hurtByCause, which takes an ActorDamageCause and
-    // keeps the engine's damage accounting intact. Damage is applied by
-    // Actor* and not by name, so it works for any actor and no player
-    // name has to be concatenated into a quoted command, where a quote
-    // in the name would tear the command apart. Override is generic
-    // damage attributed to no particular source, which is exactly the
-    // meaning of this slot: the caller supplied only an amount.
-    return actor->hurtByCause(
-        static_cast<float>(a),
-        ::SharedTypes::Legacy::ActorDamageCause::Override);
-  }
-  case PIER_AACT_ATTRIBUTE_GET:
-  case PIER_AACT_ATTRIBUTE_INFO: {
-    auto const *attribute = attributeNamed(sv(sarg));
-    auto const *instance = attribute ? instanceOf(*actor, *attribute) : nullptr;
-    if (!instance)
-      return false;
-    if (!out)
-      return true;
-    if (action == PIER_AACT_ATTRIBUTE_GET) {
-      out(ctx, ps(jsonNumber(instance->mCurrentValue)));
-      return true;
-    }
-    std::string json = "{\"current\":" + jsonNumber(instance->mCurrentValue) +
-                       ",\"min\":" + jsonNumber(instance->mCurrentMinValue) +
-                       ",\"max\":" + jsonNumber(instance->mCurrentMaxValue) +
-                       ",\"default\":" + jsonNumber(instance->mDefaultValue) +
-                       "}";
-    out(ctx, ps(json));
-    return true;
-  }
-  /*  Appended  */
-  case PIER_AACT_SET_VARIANT:
-    return setMetadataInt(*actor, ActorDataIDs::Variant, a);
-  case PIER_AACT_SET_MARK_VARIANT:
-    return setMetadataInt(*actor, ActorDataIDs::MarkVariant, a);
-  case PIER_AACT_SET_PERSISTENT:
-    actor->setPersistent();
-    return true;
-  case PIER_AACT_SET_LEASH_HOLDER:
-    actor->setLeashHolder(ActorUniqueID{static_cast<int64_t>(a)});
-    return true;
-  case PIER_AACT_SET_INVISIBLE:
-    actor->setInvisible(a != 0.0);
-    return true;
-  case PIER_AACT_SET_SNEAKING:
-    actor->setSneaking(a != 0.0);
-    return true;
-  case PIER_AACT_SET_NAME_TAG_VISIBLE:
-    // setNameTagVisible() wrote this one flag. setActorFlag is the same
-    // write and is the route Actor::getStatusFlag now reads back through.
-    SynchedActorDataAccess::setActorFlag(actor->getEntityContext(),
-                                         ::ActorFlags::CanShowName, a != 0.0);
-    return true;
-  case PIER_AACT_SET_TARGET: {
-    auto *target = bridge::resolveActor(static_cast<PierActorId>(a));
-    if (!target)
-      return false;
-    actor->setTarget(target);
-    return true;
-  }
-  case PIER_AACT_SET_OWNER:
-    actor->setOwner(ActorUniqueID{static_cast<int64_t>(a)});
-    return true;
-  case PIER_AACT_BURN:
-    // burn(int damage, bool inFire), where inFire=true means the source
-    // is a fire block rather than a fire enchantment or a lava tick.
-    actor->burn(static_cast<int>(a), true);
-    return true;
-  case PIER_AACT_STOP_FIRE:
-    // Actor has no extinguishFire(). stopFire() is what LL exposes.
-    actor->stopFire();
-    return true;
-  case PIER_AACT_SET_VELOCITY:
-    // setVelocity and applyImpulse are inlined away. mPosDelta is the
-    // per-tick movement both wrote, reachable through the component the
-    // surviving getPosDelta reads, so a set replaces the first and an add
-    // the second.
-    actor->mBuiltInComponents->mStateVectorComponent->mPosDelta = Vec3{
-        static_cast<float>(a), static_cast<float>(b), static_cast<float>(c)};
-    return true;
-  case PIER_AACT_APPLY_IMPULSE: {
-    auto &delta =
-        actor->mBuiltInComponents->mStateVectorComponent->mPosDelta.get();
-    delta.x += static_cast<float>(a);
-    delta.y += static_cast<float>(b);
-    delta.z += static_cast<float>(c);
-    return true;
-  }
-  case PIER_AACT_SET_SCORE_TAG:
-    if (!scoreTag(*actor))
-      return false;
-    actor->setScoreTag(toString(sarg));
-    return true;
-  case PIER_AACT_SET_SKIN_ID:
-    return setMetadataInt(*actor, ActorDataIDs::SkinId, a);
-  case PIER_AACT_SET_STRENGTH:
-    actor->setStrength(static_cast<int>(a));
-    return true;
-  case PIER_AACT_REMOVE_ALL_PASSENGERS:
-    // removeAllPassengers(bool actorIsBeingDestroyed, bool exitFromPassenger)
-    actor->removeAllPassengers(false, true);
-    return true;
-  case PIER_AACT_EXECUTE_EVENT:
-#ifdef PIER_BUILD_CLIENT
-    // Behavior-pack entity events are server-side; Actor has no
-    // executeEvent member in the client headers.
-    return false;
-#else
-    // Fires the behavior-pack entity event equivalent to the server-side
-    // /event entity <target> <event> command. It is the only route a mod
-    // has to anything that exists solely as a component group, such as
-    // size, collision box or an AI switch. Those have no setter, and in
-    // this game version scale has no synched data id at all.
-    if (sarg.len == 0)
-      return false;
-    return actor->executeEvent(toString(sarg), VariantParameterList{});
-#endif
-  case PIER_AACT_SET_SITTING:
-    actor->setSitting(a != 0.0);
-    return true;
-  case PIER_AACT_START_RIDING: {
-    // The vehicle's id arrives as text: an actor id is a 64-bit integer,
-    // and a double holds only 53 bits of it exactly.
-    auto const text = sv(sarg);
-    std::int64_t vehicleId = 0;
-    auto const [end, ec] =
-        std::from_chars(text.data(), text.data() + text.size(), vehicleId);
-    if (text.empty() || ec != std::errc{} || end != text.data() + text.size())
-      return false;
-    auto *vehicle = bridge::resolveActor(vehicleId);
-    if (!vehicle || vehicle == actor)
-      return false;
-    return actor->startRiding(*vehicle, a != 0.0);
-  }
-  case PIER_AACT_ATTRIBUTE_SET:
-  case PIER_AACT_ATTRIBUTE_SET_MAX:
-  case PIER_AACT_ATTRIBUTE_SET_DEFAULT: {
-    auto const *attribute = attributeNamed(sv(sarg));
-    auto const *instance = attribute ? instanceOf(*actor, *attribute) : nullptr;
-    if (!instance)
-      return false;
-    // The server headers declare only the const overload of
-    // Actor::getAttributes; the mutable one sits behind LL_PLAT_C. The map
-    // belongs to the actor and is no const object, so the cast undoes only
-    // the overload choice for the LeviLamina setters below.
-    auto *map = const_cast<BaseAttributeMap *>(actor->getAttributes().get());
-    auto const value = static_cast<float>(a);
-    if (action == PIER_AACT_ATTRIBUTE_SET)
-      return map->setCurrentValue(*attribute, value);
-    if (action == PIER_AACT_ATTRIBUTE_SET_MAX)
-      return map->setMaxValue(*attribute, value);
-    return instance->mDefaultValue == value ||
-           map->setDefaultValue(*attribute, value);
-  }
-  case PIER_AACT_ATTRIBUTE_LIST: {
-    std::string json = "[";
-    for (auto get : knownAttributes()) {
-      auto const &attribute = get();
-      if (!instanceOf(*actor, attribute))
-        continue;
-      if (json.size() > 1)
-        json += ',';
-      json += '"';
-      json += attribute.mName->mStr;
-      json += '"';
-    }
-    json += ']';
-    if (out)
-      out(ctx, ps(json));
-    return true;
-  }
-  case PIER_AACT_SET_ROTATION:
-    // Vec2 is (x = pitch, y = yaw), matching the order the ROT_*
-    // properties read. setRotationWrapped is inlined away; mRot is the
-    // field it wrote, reachable through the component the surviving
-    // getRotation reads. Its normalization to -180..180 is done here too,
-    // because a yaw of 400 renders as an over-twisted head.
-    {
-      auto wrap = [](double v) {
-        double r = std::fmod(v + 180.0, 360.0);
-        if (r < 0.0)
-          r += 360.0;
-        return static_cast<float>(r - 180.0);
-      };
-      actor->mBuiltInComponents->mActorRotationComponent->mRot =
-          Vec2{wrap(a), wrap(b)};
-    }
-    return true;
-  default:
-    return false;
-  }
-  PIER_API_GUARD_END
-}
-
 bool api_spawn_mob(int32_t dim, PierStr typeName, double x, double y, double z,
                    PierActorId *out) {
   PIER_API_GUARD_BEGIN
@@ -761,10 +389,19 @@ void fill(PierApi &api) {
   api.actor_snapshot = &api_actor_snapshot;
   api.actor_get_num = &api_actor_get_num;
   api.actor_get_str = &api_actor_get_str;
-  api.actor_action = &api_actor_action;
   api.spawn_mob = &api_spawn_mob;
 }
 
 spi::SlotPackReg reg{{"actors", &fill}};
 } // namespace
+DataItem *metadataItem(Actor const &actor, ActorDataIDs field) {
+  auto const &items = actor.mEntityData->mData.get()->mData->mItemsArray.get();
+  auto id = static_cast<ushort>(field);
+  return id < items.size() ? items[id].get() : nullptr;
+}
+
+optional_ref<std::string const> scoreTag(Actor const &actor) {
+  auto *item = metadataItem(actor, ActorDataIDs::Score);
+  return item ? std::as_const(*item).getData<std::string>() : nullptr;
+}
 } // namespace pier::api_impl

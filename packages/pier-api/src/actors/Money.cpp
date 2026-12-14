@@ -29,6 +29,7 @@
 #include "sdk/abi.h"
 
 #include "pier/api/money_guard.h"
+#include "pier/api/shared.h"
 #include "pier/host/hosted_mod.h"
 #include "pier/host/mod_host.h"
 #include "pier/host/spi.h"
@@ -155,17 +156,7 @@ std::shared_ptr<BackendCheckListener> gBackendCheckListener;
 /** Resolves the base address of the module owning a callback. A Pier mod's
  *  callback lies inside its own DLL. */
 void const *moduleBaseOf(PierMoneyCb cb) {
-  auto *host = ModHost::instance();
-  if (!host)
-    return nullptr;
-  void const *owner = moduleContaining(reinterpret_cast<void const *>(cb));
-  if (!owner)
-    return nullptr;
-  for (auto const &hosted : host->hostedMods()) {
-    if (hosted->lib.handle() == owner)
-      return owner;
-  }
-  return nullptr;
+  return hostedModuleOf(reinterpret_cast<void const *>(cb));
 }
 
 std::vector<PierMoneyCb>

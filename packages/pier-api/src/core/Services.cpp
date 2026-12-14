@@ -13,6 +13,7 @@
 #include <unordered_map>
 #include <vector>
 
+#include "pier/api/shared.h"
 #include "sdk/abi.h"
 
 #include "pier/host/hosted_mod.h"
@@ -79,12 +80,8 @@ struct CallerGuard {
 /** Warns about excessive depth once per service. A cycle spins as fast as the
  *  CPU, and logging on every hit turns a bug into an incident. */
 void warnDepthOnce(std::string const &name) {
-  static std::mutex mu;
-  static std::unordered_map<std::string, bool> seen;
-  std::lock_guard lock(mu);
-  if (seen[name])
+  if (!firstTime("service-depth", name))
     return;
-  seen[name] = true;
   hostLogger().error("[service] {}",
                      pier::trf("api.services.1", name, kMaxDepth));
 }
@@ -116,12 +113,9 @@ uint64_t api_service_register(PierModHandle modHandle, PierStr nameRaw,
   }
 
   uint64_t const id = gNextId++;
-  std::weak_ptr<HostedMod> owner;
-  try {
-    owner = mod->shared_from_this(); // Registration runs on the main thread
-  } catch (std::bad_weak_ptr const &) {
+  std::weak_ptr<HostedMod> owner = mod->weak_from_this();
+  if (owner.expired())
     return 0;
-  }
   gServices.emplace(id, Service{mod, owner, mod->getName(), name, cb, user});
   gByName.emplace(name, id);
   return id;
@@ -194,7 +188,7 @@ int32_t callService(PierModHandle modHandle, PierStr nameRaw,
   auto provider = svc.owner.lock();
   if (!provider || provider.get() != svc.mod)
     return PIER_SERVICE_NOT_FOUND;
-  if (provider->unloading.load(std::memory_order_acquire))
+  if (!provider->servesNow())
     return PIER_SERVICE_NOT_FOUND;
 
   // A service runs on the caller's thread, which for a bridge caller or a
@@ -204,14 +198,11 @@ int32_t callService(PierModHandle modHandle, PierStr nameRaw,
   if (scope.revoked())
     return PIER_SERVICE_NOT_FOUND;
 
-  // isEnabled() must not be consulted here. ModManager::enable() flips
-  // the state to Enabled only after the onEnable callback returns, and
-  // during the whole load phase no mod is enabled yet, so consulting it
-  // would make a mod probing others through service::call from its
-  // on_load always receive NOT_FOUND. Calling into unmapped code is
-  // guarded by the weak_ptr recheck and the pointer equality above, which
-  // do not depend on enabled. A provider that wants disabled to look like
-  // absent unregisters its service in on_disable.
+  // servesNow() above lets the load phase through: ModManager::enable() flips
+  // the state to Enabled only after onEnable returns, and every on_load runs
+  // before any mod is enabled, so a consumer probing a service from its own
+  // on_load would otherwise always receive NOT_FOUND. After the first enable a
+  // mod that is not enabled is disabled, and its services do not answer.
 
   DepthGuard depth;
   // The caller is alive: it is the one executing this call. Its name is
@@ -267,8 +258,7 @@ void api_service_list(void *ctx, PierStrSink sink) {
     }
   }
   out += ']';
-  if (sink)
-    sink(ctx, ps(out));
+  sink(ctx, ps(out));
   PIER_API_GUARD_END_VOID
 }
 

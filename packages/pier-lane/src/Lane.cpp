@@ -220,13 +220,8 @@ uint64_t api_lane_publish(PierModHandle modHandle, PierStr nameRaw,
 
   // Only the mod itself can publish, on the main thread, where it is
   // certainly alive. The weak_ptr is taken here and only here.
-  std::weak_ptr<HostedMod> owner;
-  try {
-    owner = raw->shared_from_this();
-  } catch (std::bad_weak_ptr const &) {
-    return 0;
-  }
-  if (!owner.lock())
+  std::weak_ptr<HostedMod> owner = raw->weak_from_this();
+  if (owner.expired())
     return 0;
 
   std::lock_guard lock(gMutex);
@@ -455,8 +450,7 @@ void api_lane_list(void *ctx, PierStrSink sink) {
     }
   }
   out += ']';
-  if (sink)
-    sink(ctx, ps(out));
+  sink(ctx, ps(out));
   PIER_API_GUARD_END_VOID
 }
 

@@ -33,10 +33,10 @@
 #include "mc/client/gui/GuiData.h"
 #include "mc/client/options/IOptionRegistry.h"
 #include "mc/client/player/LocalPlayer.h"
-#include "mc/network/MinecraftPackets.h"
-#include "mc/network/packet/CommandRequestPacket.h"
 #include "mc/deps/application/AppPlatform.h"
 #include "mc/deps/input/enums/FocusImpact.h"
+#include "mc/network/MinecraftPackets.h"
+#include "mc/network/packet/CommandRequestPacket.h"
 #include "mc/options/option_types/Option.h"
 #include "mc/options/option_types/OptionID.h"
 #include "mc/platform/UUID.h"
@@ -44,6 +44,7 @@
 
 #include "sdk/abi.h"
 
+#include "client_shared.h"
 #include "pier/host/hosted_mod.h"
 #include "pier/host/spi.h"
 #include "pier/support/guard.h"
@@ -95,8 +96,6 @@ PierFocusImpact toAbiFocus(::FocusImpact fi) {
 
 bool api_client_get_local_player(void *ctx, PierStrSink sink) {
   PIER_API_GUARD_BEGIN
-  if (!sink)
-    return false;
   auto ci = ll::service::getClientInstance();
   if (!ci)
     return false;
@@ -187,7 +186,7 @@ bool api_client_unregister_key(PierKeyHandle handle) {
 bool api_client_get_key_codes(PierKeyHandle handle, void *ctx,
                               PierStrSink sink) {
   PIER_API_GUARD_BEGIN
-  if (!handle || !sink)
+  if (!handle)
     return false;
   auto *entry = reinterpret_cast<ClientKeyEntry *>(handle);
   if (!entry->handle)
@@ -203,13 +202,6 @@ bool api_client_get_key_codes(PierKeyHandle handle, void *ctx,
   sink(ctx, ps(out));
   return true;
   PIER_API_GUARD_END
-}
-
-/** The instance seen through its interface, so each call below is a vtable
- * call. nullptr before the client has built one. */
-::IClientInstance *client() {
-  auto ci = ll::service::getClientInstance();
-  return ci ? static_cast<::IClientInstance *>(ci.as_ptr()) : nullptr;
 }
 
 double flag(bool v) { return v ? 1.0 : 0.0; }
@@ -444,8 +436,6 @@ bool readInstance(::IClientInstance &ci, int32_t prop, double *out) {
 
 bool api_client_get_num(int32_t prop, double *out) {
   PIER_API_GUARD_BEGIN
-  if (!out)
-    return false;
   auto *ci = client();
   if (!ci)
     return false;
@@ -458,8 +448,6 @@ bool api_client_get_num(int32_t prop, double *out) {
 
 bool api_client_get_str(int32_t prop, void *ctx, PierStrSink sink) {
   PIER_API_GUARD_BEGIN
-  if (!sink)
-    return false;
   auto *ci = client();
   if (!ci)
     return false;
@@ -510,117 +498,6 @@ bool api_client_get_screen_name(void *ctx, PierStrSink sink) {
   return api_client_get_str(PIER_CSTR_SCREEN_NAME, ctx, sink);
 }
 
-/** Text actions backed by GuiData methods exported by the client binary.
- *  Other GuiData text methods are not exported for this target and return
- * false. */
-bool hudText(::IClientInstance &ci, int32_t action, std::string const &text) {
-  if (text.empty() || !ci.getLocalPlayer())
-    return false;
-  auto gui = ci.getGuiData();
-  switch (action) {
-  case PIER_CACT_SHOW_MESSAGE:
-    gui->displayClientMessage(text, std::nullopt, false);
-    return true;
-  case PIER_CACT_SET_ACTION_BAR:
-    gui->setActionBarMessage(text, std::nullopt);
-    return true;
-  default:
-    return false;
-  }
-}
-
-bool api_client_action(int32_t action, PierStr sarg, double a, double b,
-                       double c) {
-  (void)c;
-  PIER_API_GUARD_BEGIN
-  auto *ci = client();
-  if (!ci)
-    return false;
-  auto const text = toString(sarg);
-  switch (action) {
-  case PIER_CACT_SHOW_MESSAGE:
-  case PIER_CACT_SET_ACTION_BAR:
-    return hudText(*ci, action, text);
-  case PIER_CACT_SEND_COMMAND: {
-    auto *player = ci->getLocalPlayer();
-    if (!player || text.empty() || text == "/") return false;
-    auto packet = MinecraftPackets::createPacket(MinecraftPacketIds::CommandRequest);
-    if (!packet) return false;
-    auto &request = static_cast<CommandRequestPacket &>(*packet);
-    request.mCommand = text.front() == '/' ? text : "/" + text;
-    request.mOrigin->mType = CommandOriginType::Player;
-    request.mOrigin->mUUID = player->getUuid();
-    request.mInternalSource = false;
-    request.mVersion = CurrentCmdVersion::Latest;
-    player->sendNetworkPacket(request);
-    return true;
-  }
-  case PIER_CACT_PLAY_UI_SOUND:
-    if (text.empty())
-      return false;
-    ci->playUI(text, static_cast<float>(a), static_cast<float>(b));
-    return true;
-  case PIER_CACT_GRAB_MOUSE:
-    ci->grabMouse();
-    return true;
-  case PIER_CACT_RELEASE_MOUSE:
-    ci->releaseMouse();
-    return true;
-  case PIER_CACT_SET_INPUT_DISABLED:
-    ci->setDisableInput(a != 0.0);
-    return true;
-  case PIER_CACT_LEAVE_LEVEL:
-    ci->requestLeaveGame(true, false);
-    return true;
-  case PIER_CACT_SET_SUSPEND_INPUT:
-    ci->setSuspendInput(a != 0.0);
-    return true;
-  case PIER_CACT_SET_SUSPEND_DIRECTIONAL_INPUT:
-    ci->setSuspendDirectionalInput(a != 0.0);
-    return true;
-  case PIER_CACT_SET_GAME_INPUT_ENABLED:
-    ci->setInGameInputEnabled(a != 0.0);
-    return true;
-  case PIER_CACT_REFOCUS_MOUSE:
-    ci->refocusMouse(a != 0.0);
-    return true;
-  case PIER_CACT_MUTE_AUDIO:
-    ci->muteAudio();
-    return true;
-  case PIER_CACT_UNMUTE_AUDIO:
-    ci->unMuteAudio();
-    return true;
-  case PIER_CACT_FADE_OUT_MUSIC:
-    ci->fadeOutMusic();
-    return true;
-  case PIER_CACT_SET_GUI_SCALE_OFFSET:
-    ci->setGuiScaleOffset(static_cast<int>(a));
-    return true;
-  case PIER_CACT_RESET_PLAYER_MOVEMENT:
-    ci->resetPlayerMovement();
-    return true;
-  case PIER_CACT_PUSH_LEAVE_GAME_SCREEN:
-    ci->tryPushLeaveGameScreen();
-    return true;
-  case PIER_CACT_OPEN_CONTENT_LOG_HISTORY:
-    ci->openContentLogHistory();
-    return true;
-  case PIER_CACT_NAVIGATE_HOW_TO_PLAY:
-    ci->navigateToHowToPlayScreen(text);
-    return true;
-  case PIER_CACT_SET_CLIPBOARD: {
-    auto app = ll::service::getAppPlatform();
-    if (!app)
-      return false;
-    app->setClipboard(text);
-    return true;
-  }
-  default:
-    return false;
-  }
-  PIER_API_GUARD_END
-}
-
 /** The ids probed. The header declares OptionID with no enumerators, so the
  * registry is asked id by id which ones exist, and isValidOption keeps a probe
  * past the end from indexing anything. */
@@ -651,8 +528,6 @@ bool forEachOption(::IClientInstance &ci, Visit &&visit) {
 
 bool api_client_option_list(void *ctx, PierKvSink sink) {
   PIER_API_GUARD_BEGIN
-  if (!sink)
-    return false;
   auto *ci = client();
   if (!ci)
     return false;
@@ -710,8 +585,6 @@ bool api_client_option_set(PierStr key, PierStr value) {
 
 bool api_client_list_keys(void *ctx, PierStrSink sink) {
   PIER_API_GUARD_BEGIN
-  if (!sink)
-    return false;
   for (auto const &name :
        ll::input::KeyRegistry::getInstance().getRegisteredKeys()) {
     sink(ctx, ps(name));
@@ -744,7 +617,6 @@ void fill(PierApi &api) {
   api.client_get_screen_name = &api_client_get_screen_name;
   api.client_get_num = &api_client_get_num;
   api.client_get_str = &api_client_get_str;
-  api.client_action = &api_client_action;
   api.client_list_keys = &api_client_list_keys;
   api.client_option_list = &api_client_option_list;
   api.client_option_get = &api_client_option_get;
@@ -754,6 +626,12 @@ void fill(PierApi &api) {
 spi::SlotPackReg regSlots{{"client", &fill}};
 spi::TeardownReg regDown{{110, "client", &teardown}};
 } // namespace
+/** The instance seen through its interface, so each call below is a vtable
+ * call. nullptr before the client has built one. */
+::IClientInstance *client() {
+  auto ci = ll::service::getClientInstance();
+  return ci ? static_cast<::IClientInstance *>(ci.as_ptr()) : nullptr;
+}
 } // namespace pier::api_impl
 
 #endif // PIER_BUILD_CLIENT

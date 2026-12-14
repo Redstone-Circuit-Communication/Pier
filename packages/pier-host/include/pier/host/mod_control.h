@@ -59,6 +59,27 @@ ll::Expected<Candidate> readCandidate(std::string_view name);
 /** Builds an ll::mod::Manifest from manifest.json. */
 ll::Expected<ll::mod::Manifest> readManifest(std::string_view name);
 
+/** The size and modification time of a loaded mod's dll on disk, found through
+ * the mod's own directory, to tell whether the file changed between an unload
+ * and a load; empty when the mod is not loaded or the file cannot be read. */
+std::string dllStamp(std::string_view name);
+
+/** Whether `dep` accepts version `have`; no range accepts anything, and an
+ * absent version fits no range. */
+bool versionFits(ll::mod::Dependency const &dep,
+                 std::optional<ll::data::Version> const &have);
+
+/** Whether a manifest is for this target: no platform, "universal", or this
+ * build's. */
+bool platformFits(ll::mod::Manifest const &m);
+
+/** The one test every path that brings a mod up applies: the platform, and each
+ * dependency loaded at a version its range accepts. `coming` names manifests
+ * that will be up by then, such as the rest of a cascade being reloaded, whose
+ * versions count instead of the loaded ones. An error names each problem. */
+ll::Expected<> loadable(ll::mod::Manifest const &m,
+                        std::vector<ll::mod::Manifest> const &coming = {});
+
 /**
  * Every loaded mod that transitively declares `name` in `dependencies`, in an
  * order that is safe to unload in, with a dependent ahead of what it depends

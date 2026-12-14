@@ -22,6 +22,8 @@
 #include <string_view>
 
 #include "mc/deps/core/math/Vec3.h"
+#include "mc/deps/core/string/HashedString.h"
+#include "mc/deps/core/utility/BinaryStream.h"
 #include "mc/deps/core/utility/ReadOnlyBinaryStream.h"
 #include "mc/network/MinecraftPacketIds.h"
 #include "mc/network/MinecraftPackets.h"
@@ -30,6 +32,9 @@
 #include "mc/network/packet/SetTitlePacketPayload.h"
 #include "mc/network/packet/SpawnParticleEffectPacket.h"
 #include "mc/world/actor/player/Player.h"
+#include "mc/world/level/BlockPos.h"
+#include "mc/world/level/BlockSource.h"
+#include "mc/world/level/block/Block.h"
 
 #include "sdk/abi.h"
 
@@ -179,10 +184,46 @@ bool api_spawn_particle_for(PierPlayerSel sel, int32_t dimension,
   PIER_API_GUARD_END
 }
 
+bool api_player_show_block(PierPlayerSel sel, int32_t x, int32_t y, int32_t z,
+                           PierStr blockId) {
+  PIER_API_GUARD_BEGIN
+  Player *p = bridge::resolvePlayer(sel);
+  if (!p)
+    return false;
+  Block const *block = nullptr;
+  if (blockId.len == 0) {
+    block = &p->getDimensionBlockSource().getBlock(BlockPos{x, y, z});
+  } else {
+    auto found =
+        Block::tryGetFromRegistry(HashedString{std::string{sv(blockId)}});
+    if (!found)
+      return false;
+    block = found.as_ptr();
+  }
+  // UpdateBlockPacket as the client reads it: the position (x and z signed, y
+  // as the unsigned form of its two's complement), the block's network id, the
+  // update flags (neighbours and network) and the layer. Written as bytes and
+  // read back through the same path send_packet takes, so a version that lays
+  // the packet out differently refuses it rather than sending half of one.
+  std::string body;
+  BinaryStream out{body};
+  out.writeVarInt(x, nullptr, nullptr);
+  out.writeUnsignedVarInt(static_cast<uint>(y), nullptr, nullptr);
+  out.writeVarInt(z, nullptr, nullptr);
+  out.writeUnsignedVarInt(block->mNetworkId, nullptr, nullptr);
+  out.writeUnsignedVarInt(3u, nullptr, nullptr);
+  out.writeUnsignedVarInt(0u, nullptr, nullptr);
+  return api_send_packet(
+      sel, static_cast<int32_t>(MinecraftPacketIds::UpdateBlock),
+      reinterpret_cast<uint8_t const *>(body.data()), body.size());
+  PIER_API_GUARD_END
+}
+
 void fill(PierApi &api) {
   api.send_packet = &api_send_packet;
   api.player_send_title = &api_player_send_title;
   api.spawn_particle_for = &api_spawn_particle_for;
+  api.player_show_block = &api_player_show_block;
 }
 
 spi::SlotPackReg reg{{"packets", &fill}};

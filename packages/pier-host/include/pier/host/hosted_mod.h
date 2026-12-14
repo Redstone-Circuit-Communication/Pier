@@ -80,6 +80,28 @@ public:
    */
   std::atomic<bool> unloading{false};
 
+  /** Set the first time the mod is enabled. Before it, the mod is in its load
+   * phase, when its services answer; after it, a mod that is not enabled is
+   * disabled, and they do not. */
+  std::atomic<bool> pastLoad{false};
+
+  /** Whether a service of this mod may answer now: in the load phase or while
+   * enabled, and never while unloading. */
+  [[nodiscard]] bool servesNow() const noexcept {
+    if (unloading.load(std::memory_order_seq_cst))
+      return false;
+    return !pastLoad.load(std::memory_order_acquire) || isEnabled();
+  }
+
+  /** Set once on_unload ran: the mod's own teardown happened, so it cannot be
+   * enabled again and a failed unload is not undone by enabling it. */
+  bool tornDown = false;
+
+  /** Set when the dylib could not be freed after the teardown. The mod stays
+   * listed under its name so that it is not loaded twice, cannot be enabled,
+   * and the next unload retries only the release. */
+  bool pendingRelease = false;
+
   /** Whether a callback may be dispatched into this mod right now. */
   [[nodiscard]] bool acceptsCallbacks() const noexcept {
     return isEnabled() && !unloading.load(std::memory_order_seq_cst);

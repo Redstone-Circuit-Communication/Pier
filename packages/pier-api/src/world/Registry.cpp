@@ -202,8 +202,6 @@ bool listCommands(void *ctx, PierStrSink sink) {
 
 bool api_registry_list(int32_t kind, void *ctx, PierStrSink sink) {
   PIER_API_GUARD_BEGIN
-  if (!sink)
-    return false;
   switch (kind) {
   case PIER_REGISTRY_BLOCKS:
     listBlocks(ctx, sink);

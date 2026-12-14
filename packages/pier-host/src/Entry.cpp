@@ -50,8 +50,8 @@ public:
     // The order is the correctness argument:
     //   1. Settings, then languages, so every line below is in the operator's
     //      language, including what was wrong with the settings themselves.
-    //   2. Fill the table. An absent capability package leaves its slots NULL,
-    //      which is the whole mechanism behind "optional" (contract §2.1).
+    //   2. Fill the table. An absent capability package leaves its slots to the
+    //      generated stubs, which answer as unavailable (contract §2.1).
     //   3. Bootstrap, for work that must run as soon as the host is up.
     //   4. Register the manager. Only from here can LeviLamina dispatch a pier
     //      mod, and such a mod must receive a fully built table.
@@ -59,12 +59,20 @@ public:
     // Before any mod is loaded, so a pier_main_v3 that never returns is caught
     // too.
     watchdog::start(watchdogSettings());
-    spi::buildApi(mutableApi(), logger);
+    if (!spi::buildApi(mutableApi(), logger)) {
+      // The monitor started above runs code of this dll, and a failed load is
+      // not followed by unload().
+      watchdog::stop();
+      return false;
+    }
     spi::runBootstrap(logger);
 
     if (!ll::mod::ModManagerRegistry::getInstance().addManager(
             std::make_shared<ModHost>())) {
       logger.error("[host] mod manager '{}' registration failed", ModHostName);
+      // A failed load is not followed by unload(), so the monitor started above
+      // is joined here: its thread runs code of this dll.
+      watchdog::stop();
       return false;
     }
     // The build stamp is on this line because the question it answers comes up

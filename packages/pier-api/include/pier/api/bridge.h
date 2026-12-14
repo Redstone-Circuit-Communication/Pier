@@ -35,24 +35,29 @@ class Player;
 namespace pier::bridge {
 /** The world owned by the calling game thread, once available. */
 [[nodiscard]] Level *levelReady();
-/** The authoritative world. On a client host only its integrated server thread can access it. */
+/** The authoritative world. On a client host only its integrated server thread
+ * can access it. */
 [[nodiscard]] Level *serverLevelReady();
 
-/** Finds a loaded dimension by its public id without creating it or assuming a registry index. */
-[[nodiscard]] std::shared_ptr<Dimension> loadedDimension(int32_t id, Level *level);
+/** Finds a loaded dimension by its public id without creating it or assuming a
+ * registry index. */
+[[nodiscard]] std::shared_ptr<Dimension> loadedDimension(int32_t id,
+                                                         Level *level);
 
 /** Dimension id to BlockSource. An already built dimension is taken directly. A
  *  custom dimension with id 3 or above is forced into existence through
  *  spi::dimensionBridge, and when that package is absent this degrades to
  * vanilla dimensions only and warns once. Returns nullptr on failure, which the
  * caller must treat as a failure (§5.1). */
-[[nodiscard]] BlockSource *blockSourceOf(int32_t dimId, Level *level = levelReady());
+[[nodiscard]] BlockSource *blockSourceOf(int32_t dimId,
+                                         Level *level = levelReady());
 
 /** Player selector, where kind 0 is the account name, 1 is the xuid and 2 is
  * the uuid. When the account name finds nothing, a second pass matches the
  * display name, because a name-tag plugin changes the NameTag. nullptr when not
  * found. */
-[[nodiscard]] Player *resolvePlayer(PierPlayerSel sel, Level *level = levelReady());
+[[nodiscard]] Player *resolvePlayer(PierPlayerSel sel,
+                                    Level *level = levelReady());
 
 /** ActorUniqueID to Actor, excluding removed ones. nullptr when not found. */
 [[nodiscard]] Actor *resolveActor(PierActorId id, Level *level = levelReady());
@@ -104,6 +109,10 @@ bool runConsoleCommand(std::string const &cmd);
 /** Block name to default state. nullptr when not found, never a placeholder
  *  block. */
 [[nodiscard]] Block const *defaultBlockNamed(std::string_view name);
+/** A block spec as set_block reads it: a leading '{' means SNBT, anything else
+ * is a block name with "minecraft:" implied; leading blanks are skipped and
+ * nothing is nullptr. */
+[[nodiscard]] Block const *blockFromSpec(std::string_view spec);
 /** The change source a block write uses, which is commandsChange. The reason is
  *  in BlockResolve.cpp. */
 [[nodiscard]] BlockChangeContext blockEditContext();

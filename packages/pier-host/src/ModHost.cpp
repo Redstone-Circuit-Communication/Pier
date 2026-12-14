@@ -171,6 +171,23 @@ ll::Expected<> ModHost::load(Manifest manifest) {
                    "': an exception left " PIER_MAIN_SYMBOL);
   }
   if (!entered) {
+    // A mod that refused the host's table may have said which table it was
+    // built against before it refused; then the operator is told to rebuild
+    // rather than left to guess.
+    PierModVTable stated{};
+    std::memcpy(&stated, scratch, sizeof(PierModVTable));
+    if (stated.struct_size >= kVTableMin &&
+        (stated.abi_version != PIER_ABI_VERSION ||
+         stated.layout != PIER_ABI_LAYOUT)) {
+      return abandon("'" + mod->getName() +
+                     "' refused this host: it was built against ABI v" +
+                     std::to_string(stated.abi_version) + " layout 0x" +
+                     ll::string_utils::intToHexStr(stated.layout) +
+                     ", this host is v" + std::to_string(PIER_ABI_VERSION) +
+                     " layout 0x" +
+                     ll::string_utils::intToHexStr(PIER_ABI_LAYOUT) +
+                     "; rebuild it against this Pier's SDK");
+    }
     return abandon("'" + mod->getName() +
                    "': " PIER_MAIN_SYMBOL " returned false");
   }
@@ -197,26 +214,13 @@ ll::Expected<> ModHost::load(Manifest manifest) {
         " this host lends to pier_main_v3; its SDK sets struct_size wrongly");
   }
 
-  // Compatibility is a range and not an equality (contract §2.2). Append-only
-  // evolution lets a new host run an old mod, which calls a byte-identical
-  // prefix of the host table and cannot reach slots it does not know. A mod_abi
-  // above the host may call a slot the host lacks, so it is refused with a
-  // prompt to upgrade the host. A mod_abi below the floor predates a
-  // non-additive break, so the host table is no longer the prefix it expects
-  // and it is refused with a prompt to rebuild the mod. The reverse skew is
-  // covered on the mod side by per-slot struct_size checks.
-  if (vt.abi_version > PIER_ABI_VERSION) {
-    return abandon(
-        "'" + mod->getName() + "' was built against Pier ABI v" +
-        std::to_string(vt.abi_version) + ", this host supports up to v" +
-        std::to_string(PIER_ABI_VERSION) + "; upgrade the pier host");
-  }
-  if (vt.abi_version < PIER_ABI_MIN_SUPPORTED) {
-    return abandon(
-        "'" + mod->getName() + "' was built against Pier ABI v" +
-        std::to_string(vt.abi_version) + ", below the minimum v" +
-        std::to_string(PIER_ABI_MIN_SUPPORTED) +
-        " this host supports; rebuild the mod against the current pier SDK");
+  // One ABI version, one table (contract section 2.2): a mod of another version
+  // was built against another table, whichever is newer.
+  if (vt.abi_version != PIER_ABI_VERSION) {
+    return abandon("'" + mod->getName() + "' was built against Pier ABI v" +
+                   std::to_string(vt.abi_version) + ", this host is v" +
+                   std::to_string(PIER_ABI_VERSION) +
+                   "; build the mod against the pier SDK of this host");
   }
 
   // Target matching uses bit 0 of flags (contract §2.3). The layout is the same
@@ -233,10 +237,22 @@ ll::Expected<> ModHost::load(Manifest manifest) {
                    (modIsClient ? "server" : "client") +
                    " build; rebuild the mod for the matching target");
   }
+  // The tables the mod was built against: the same version can carry another
+  // table while it is unreleased, and a mod built against it would call the
+  // wrong slot. The fingerprint tells them apart, and the mod is told to
+  // rebuild.
+  if (vt.layout != PIER_ABI_LAYOUT) {
+    return abandon("'" + mod->getName() +
+                   "' was built against another table of ABI v" +
+                   std::to_string(PIER_ABI_VERSION) + " (layout 0x" +
+                   ll::string_utils::intToHexStr(vt.layout) + ", this host 0x" +
+                   ll::string_utils::intToHexStr(PIER_ABI_LAYOUT) +
+                   "); rebuild it against this Pier's SDK");
+  }
   // Unknown bits must be zero, which is the entire meaning of "reserved". Being
   // lax now would make those bits unusable later, because older mods would
   // carry arbitrary values in them.
-  if ((vt.mod_flags & ~PIER_FLAG_CLIENT) != 0 || vt._reserved0 != 0) {
+  if ((vt.mod_flags & ~PIER_FLAG_CLIENT) != 0) {
     return abandon(
         "'" + mod->getName() +
         "' has non-zero reserved bits in its vtable (mod_flags=0x" +
@@ -279,6 +295,9 @@ ll::Expected<> ModHost::unload(std::string_view name) {
                                "' is loaded");
   }
 
+  if (mod->pendingRelease)
+    return releaseLibrary(name, *mod);
+
   // Vetoes are asked before on_unload and not after. A veto means the mod
   // cannot be unloaded at all right now, so the mod should not first run its
   // own teardown only to be told the unload is refused. The typical veto comes
@@ -318,6 +337,7 @@ ll::Expected<> ModHost::unload(std::string_view name) {
     return ll::makeStringError("'" + std::string(name) +
                                "' refused to unload, on_unload returned false");
   }
+  mod->tornDown = true;
   mod->commandsMuted = true;
 
   // `listeners.clear()` drops only the host's own shared_ptr. The EventStorage
@@ -340,14 +360,40 @@ ll::Expected<> ModHost::unload(std::string_view name) {
   // is documented in spi.h).
   spi::runTeardown(mod.get());
 
+  return releaseLibrary(name, *mod);
+}
+
+ll::Expected<> ModHost::enable(std::string_view name) {
+  if (auto const mod = std::static_pointer_cast<HostedMod>(getMod(name))) {
+    if (mod->tornDown || mod->pendingRelease) {
+      return ll::makeStringError("'" + std::string(name) +
+                                 "' was already torn down and cannot be "
+                                 "enabled again; unload it, then load it");
+    }
+  }
+  auto done = ll::mod::ModManager::enable(name);
+  // From here on a mod that is not enabled is disabled, and its services stop
+  // answering. Set after onEnable returns, so they answer during it as during
+  // on_load.
+  if (auto const mod = std::static_pointer_cast<HostedMod>(getMod(name)))
+    mod->pastLoad.store(true, std::memory_order_release);
+  return done;
+}
+
+/** The last step of an unload: frees the dylib and takes the entry away. A
+ * dylib that will not free leaves the entry marked pendingRelease, so the next
+ * unload retries this step alone. */
+ll::Expected<> ModHost::releaseLibrary(std::string_view name, HostedMod &mod) {
   auto const freeError = [&] {
-    watchdog::Scope watch{mod.get(), "FreeLibrary"};
-    return mod->lib.free();
+    watchdog::Scope watch{&mod, "FreeLibrary"};
+    return mod.lib.free();
   }();
-  watchdog::untrack(mod.get());
   if (freeError) {
+    mod.pendingRelease = true;
     return ll::makeExceptionError(std::make_exception_ptr(*freeError));
   }
+  watchdog::untrack(&mod);
+  mod.pendingRelease = false;
   eraseMod(name);
   return {};
 }
@@ -365,9 +411,24 @@ ll::Expected<> ModHost::controlLoad(Manifest manifest) {
   if (auto e = enable(name); !e) {
     // Roll back instead of leaving a half-live mod behind. One that is
     // loaded but never enabled still holds its dylib and its listeners.
-    (void)unload(name);
+    if (auto back = unload(name); !back) {
+      return ll::makeStringError(
+          e.error().message() +
+          "; unloading it again failed too, so it stays loaded "
+          "and disabled: " +
+          back.error().message());
+    }
     return e;
   }
+  return {};
+}
+
+std::string ModHost::unloadVeto(std::string_view name) const {
+  auto const mod = std::static_pointer_cast<HostedMod>(getMod(name));
+  if (!mod || mod->pendingRelease)
+    return {};
+  if (auto veto = spi::askUnloadVetoes(mod.get()))
+    return std::string(veto->who) + ": " + veto->reason;
   return {};
 }
 
@@ -376,15 +437,34 @@ ll::Expected<> ModHost::controlUnload(std::string_view name) {
   if (!mod) {
     return ll::makeStringError("'" + std::string(name) + "' is not loaded");
   }
+  // What would refuse the unload is asked before anything changes: a veto found
+  // after disable() would leave a mod that was running disabled.
+  if (!mod->pendingRelease) {
+    if (auto veto = spi::askUnloadVetoes(mod.get())) {
+      return ll::makeStringError("'" + std::string(name) +
+                                 "' cannot be unloaded now, vetoed by " +
+                                 std::string(veto->who) + ": " + veto->reason);
+    }
+  }
   // disable() runs first so that on_disable is actually delivered. A direct
   // unload() would fire on_unload only and the mod would never see its own
   // disable phase.
-  if (mod->isEnabled()) {
+  bool const wasEnabled = mod->isEnabled();
+  if (wasEnabled) {
     if (auto e = disable(name); !e) {
       return e;
     }
   }
-  return unload(name);
+  auto done = unload(name);
+  if (!done && wasEnabled && !mod->tornDown) {
+    // Refused before the mod's own teardown ran: it is put back the way it was.
+    if (auto back = enable(name); !back) {
+      return ll::makeStringError(
+          done.error().message() +
+          "; enabling it again failed too: " + back.error().message());
+    }
+  }
+  return done;
 }
 
 void const *ModHost::moduleBase(std::string_view name) const {

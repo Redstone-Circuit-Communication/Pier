@@ -29,6 +29,7 @@
 #include "sdk/abi.h"
 
 #include "pier/api/bridge.h"
+#include "pier/api/shared.h"
 #include "pier/host/hosted_mod.h"
 #include "pier/host/spi.h"
 #include "pier/support/guard.h"
@@ -110,24 +111,6 @@ void reportSimilarEvents(HostedMod *mod, std::string_view wanted) {
     found = "(no id in the registry contains '" + needle + "')";
   mod->getLogger().error("[api] subscribe_event: ids containing '{}': {}",
                          needle, found);
-}
-
-ll::event::EventPriority mapPriority(int32_t priority) {
-  // The ABI states 0..4, Highest through Lowest, while LeviLamina uses 0,
-  // 100, 200, 300 and 400.
-  switch (priority) {
-  case 0:
-    return ll::event::EventPriority::Highest;
-  case 1:
-    return ll::event::EventPriority::High;
-  case 3:
-    return ll::event::EventPriority::Low;
-  case 4:
-    return ll::event::EventPriority::Lowest;
-  case 2:
-  default:
-    return ll::event::EventPriority::Normal;
-  }
 }
 
 /** Report each registry name shadowed by the requested synthetic event once. */
@@ -351,8 +334,6 @@ bool api_unsubscribe_event(PierModHandle modHandle, PierListenerHandle handle) {
 
 bool api_list_events_checked(void *ctx, PierStrSink sink) {
   PIER_API_GUARD_BEGIN
-  if (!sink)
-    return false;
   for (auto &&[modName, id] : ll::event::EventBus::getInstance().events()) {
     sink(ctx, ps(std::string_view{id.name}));
   }

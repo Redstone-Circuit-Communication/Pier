@@ -242,6 +242,8 @@ std::vector<Entry> table(PierApi const *a) {
       ENT("container", container_get_items),
       ENT("dimensions", md_add_dimension),
       ENT("dimensions", md_retire_dimension),
+      ENT("dimensions", md_set_dimension_suspended),
+      ENT("dimensions", md_dimension_suspended),
       ENT("service", service_caller),
       ENT("dimensions", md_add_dimension_generated),
       ENT("dimensions", md_set_dimension_cells),

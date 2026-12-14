@@ -85,37 +85,36 @@ void *endcityAddress() {
   return p;
 }
 
+/** Calls a vanilla dimension's structure-feature registration at `addr`, the
+ * exact parameter types given explicitly; warns once per call when the symbol
+ * was not found. */
+template <class... Params>
+bool callStructureFeatures(void *addr, char const *symbol, char const *which,
+                           Params... args) {
+  if (!addr) {
+    hostLogger().warn(
+        "[dim] {}", pier::trf("dim.structures.symbol_missing", symbol, which));
+    return false;
+  }
+  ll::memory::addressCall<void *, Params...>(addr, args...);
+  return true;
+}
+
 bool overworldAddStructureFeatures(StructureFeatureRegistry &registry,
                                    uint seed, bool isLegacy,
                                    BaseGameVersion const &v) {
-  auto *addr = overworldAddress();
-  if (!addr) {
-    hostLogger().warn("[dim] {}",
-                      pier::trf("dim.structures.symbol_missing",
-                                "OverworldDimensionAnon::addStructureFeatures",
-                                "overworld"));
-    return false;
-  }
-  ll::memory::addressCall<void *, StructureFeatureRegistry &, uint, bool,
-                          BaseGameVersion const &>(addr, registry, seed,
-                                                   isLegacy, v);
-  return true;
+  return callStructureFeatures<StructureFeatureRegistry &, uint, bool,
+                               BaseGameVersion const &>(
+      overworldAddress(), "OverworldDimensionAnon::addStructureFeatures",
+      "overworld", registry, seed, isLegacy, v);
 }
 bool netherAddStructureFeatures(StructureFeatureRegistry &registry, uint seed,
                                 BaseGameVersion const &v,
                                 Experiments const &e) {
-  auto *addr = netherAddress();
-  if (!addr) {
-    hostLogger().warn("[dim] {}",
-                      pier::trf("dim.structures.symbol_missing",
-                                "NetherDimensionAnon::addStructureFeatures",
-                                "nether"));
-    return false;
-  }
-  ll::memory::addressCall<void *, StructureFeatureRegistry &, uint,
-                          BaseGameVersion const &, Experiments const &>(
-      addr, registry, seed, v, e);
-  return true;
+  return callStructureFeatures<StructureFeatureRegistry &, uint,
+                               BaseGameVersion const &, Experiments const &>(
+      netherAddress(), "NetherDimensionAnon::addStructureFeatures", "nether",
+      registry, seed, v, e);
 }
 bool createEndCityFeature(StructureFeatureRegistry *self, Dimension &dimension,
                           uint &seed) {

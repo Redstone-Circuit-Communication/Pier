@@ -60,11 +60,10 @@ std::optional<std::string> normalized(std::string_view pattern) {
 std::int32_t api_native_resolve_symbol(PierModHandle mod, PierStr symbol,
                                        void **out) {
   PIER_API_GUARD_BEGIN
-  if (out)
-    *out = nullptr;
+  *out = nullptr;
   if (auto const g = gate(mod); g != PIER_NATIVE_OK)
     return g;
-  if (!out || symbol.len == 0)
+  if (symbol.len == 0)
     return PIER_NATIVE_REFUSED;
   std::string const text = toString(symbol);
   void *found = ll::memory::SymbolView{std::string_view{text}}.resolve(true);
@@ -78,12 +77,9 @@ std::int32_t api_native_resolve_symbol(PierModHandle mod, PierStr symbol,
 std::int32_t api_native_resolve_signature(PierModHandle mod, PierStr pattern,
                                           void **out) {
   PIER_API_GUARD_BEGIN
-  if (out)
-    *out = nullptr;
+  *out = nullptr;
   if (auto const g = gate(mod); g != PIER_NATIVE_OK)
     return g;
-  if (!out)
-    return PIER_NATIVE_REFUSED;
   auto const text = normalized(sv(pattern));
   if (!text)
     return PIER_NATIVE_REFUSED;
@@ -99,8 +95,7 @@ std::int32_t api_native_resolve_signature(PierModHandle mod, PierStr pattern,
 std::int32_t api_native_module_export(PierModHandle mod, PierStr moduleName,
                                       PierStr name, void **out) {
   PIER_API_GUARD_BEGIN
-  if (out)
-    *out = nullptr;
+  *out = nullptr;
   if (auto const g = gate(mod); g != PIER_NATIVE_OK)
     return g;
   if (!out || name.len == 0)

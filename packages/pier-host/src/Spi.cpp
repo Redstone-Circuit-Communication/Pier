@@ -1,9 +1,14 @@
 /** Spi.cpp: the registry behind spi.h. */
 #include "pier/host/spi.h"
 
+#include <cstring>
+
+#include <cstddef>
+
 #include <algorithm>
 #include <atomic>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "ll/api/io/Logger.h"
@@ -44,7 +49,7 @@ void addUnloadVeto(UnloadVeto v) { vetoes().push_back(v); }
 void addTeardown(Teardown t) { teardowns().push_back(t); }
 void addEventProvider(EventProvider p) { providers().push_back(p); }
 
-void buildApi(PierApi &api, ll::io::Logger &log) {
+bool buildApi(PierApi &api, ll::io::Logger &log) {
   api.struct_size = sizeof(PierApi);
   api.abi_version = PIER_ABI_VERSION;
 #ifdef PIER_BUILD_CLIENT
@@ -52,19 +57,52 @@ void buildApi(PierApi &api, ll::io::Logger &log) {
 #else
   api.host_flags = 0;
 #endif
-  api._reserved0 = 0;
+  api.layout = PIER_ABI_LAYOUT;
 
+  // Each slot has one owner. The table is read as its function pointers before
+  // and after each package fills it, so a slot that a second package writes is
+  // reported with both names: the later write would otherwise win silently, by
+  // registration order.
+  constexpr std::size_t headerWords =
+      offsetof(PierApi, layout) / sizeof(void *) + 1;
+  constexpr std::size_t words = sizeof(PierApi) / sizeof(void *);
+  std::vector<std::string_view> owner(words);
+  bool clashed = false;
+  auto const slotsOf = [&api] {
+    std::vector<void *> v(words);
+    std::memcpy(v.data(), &api, words * sizeof(void *));
+    return v;
+  };
   std::string names;
   for (auto const &p : slotPacks()) {
+    auto const before = slotsOf();
     p.fill(api);
+    auto const after = slotsOf();
+    for (std::size_t i = headerWords; i < words; ++i) {
+      if (before[i] == after[i])
+        continue;
+      if (!owner[i].empty()) {
+        log.error("[spi] slot {} of the table was filled by '{}' and again by "
+                  "'{}'; each slot "
+                  "has one owner, so this host does not start",
+                  i - headerWords, owner[i], p.name);
+        clashed = true;
+      }
+      owner[i] = p.name;
+    }
     if (!names.empty())
       names += ", ";
     names += p.name;
   }
+  // Every slot no package filled gets the generated stub of its signature, so
+  // no slot is NULL and no binding tests one before calling it (contract
+  // section 2.1).
+  fillUnsupported(api);
   // First stop when diagnosing a missing capability. A package that is not
   // listed here was not compiled in.
   log.debug("[spi] api table {} bytes, slot packs [{}]", sizeof(PierApi),
             names);
+  return !clashed;
 }
 
 void runBootstrap(ll::io::Logger &log) {

@@ -1,10 +1,10 @@
 /**
- * Pier ABI — sdk/abi.h (ABI v2)
+ * Pier ABI — sdk/abi.h (ABI v3)
  *
  * This header is the product: the sole contract between the C++ host
  * (pier-host plus the capability packages) and an SDK written in any language.
- * The reference mirror is the pier-sys-rs crate under bindings/, hand-written with no
- * bindgen, which doubles as readable annotation for this file.
+ * The reference mirror is the pier-sys-rs crate under bindings/, generated from this
+ * file without bindgen; its source reads as an annotated copy of this file.
  *
  * This file must parse as C. Consumers are "any language", so it uses C11 only:
  * no std::string_view, no enum class, no nested types. The C++ convenience
@@ -13,31 +13,32 @@
  * that type's layout. CI compiles this file once as C11 and once as C++20.
  *
  * Rules for changing this file. These are the only versioning rules anywhere.
- *   1. Append at the end of PierApi only. Never reorder, remove, or change the
- *      signature of an existing slot. Appending does NOT bump PIER_ABI_VERSION.
- *   2. After appending, update every SDK mirror slot for slot; the
- *      sys-mirrors-abi check enforces the ordering.
- *   3. Only a non-append change (reorder, removal, signature change) advances
- *      PIER_ABI_VERSION and PIER_ABI_MIN_SUPPORTED, both to the same number.
+ *   1. While PIER_ABI_VERSION stays the same, PierApi does not change: no slot is
+ *      added, removed, reordered or given another signature. Any change to it
+ *      advances PIER_ABI_VERSION, and the sys crate of a binding changes with it.
+ *   2. The binding mirrors and their layout tests are generated from this file,
+ *      and so is the table of stubs the host fills empty slots with
+ *      (tools/gen-abi-stubs.py); CI fails when any of them is stale.
  *
- * Appending does not bump the version because the version answers "which
- * already-compiled mods still load". An appended slot invalidates no old mod:
- * the old table is a byte-identical prefix of the new one, and an old mod can
- * never reach the new slot. Bumping for it would announce an incompatibility
- * that does not exist. Each direction has its own gate instead: a new host with
- * an old mod is covered by the version range (see PIER_ABI_MIN_SUPPORTED); an
- * old host with a new mod is covered by the mod comparing struct_size slot by
- * slot, reporting "host lacks this capability" for the one call that overruns.
+ * A mod loads only on a host of its own ABI version, checked once at load: the
+ * versions are equal, the table is at least as long as the mod's, and no slot is
+ * NULL. After that no call tests a slot.
  *
  * The layout is identical across all build targets. PierApi carries no
  * conditional compilation: slots for client-only and dimension capabilities are
- * always present in the layout and are simply NULL when that package was not
- * built into the host. "Capability present" means "slot is non-NULL", and the
- * SDK reports "host does not provide X" from that. This buys three things:
- * mirrors need no conditional compilation, a cross-target mismatch cannot call
- * the wrong slot, and the struct has exactly one append point, the end.
+ * always present, and a slot whose package was not built into this host points at
+ * a generated stub that answers its declared failure value (zero, false or NULL,
+ * or for a signed status slot the status that means unavailable). Whether a
+ * capability is there is asked through its own query slot (md_is_available,
+ * native_enabled) or the client bit of host_flags.
+ *
+ * One verb is one slot with typed parameters. A slot that takes a verb number and
+ * generic arguments makes every verb decode and range-check its arguments, and
+ * every binding encode them again.
  *
  * Conventions for the whole file; per-slot comments record only the exceptions.
+ *   - A sink, callback or output pointer a slot takes is never NULL; a slot does not
+ *     test it. Where NULL means something (an optional result), the slot says so.
  *   - Strings are UTF-8 (ptr, len) views and are NOT guaranteed NUL-terminated.
  *   - A string passed into a callback is owned by the caller and valid only for
  *     that call; copy it to keep it.
@@ -62,14 +63,16 @@
 extern "C" {
 #endif
 
-/** See "Rules for changing this file" in the file header. Appending a slot does
- *  not touch this. */
+/** See "Rules for changing this file" in the file header. A mod loads only on a host of
+ *  exactly this version. */
 #define PIER_ABI_VERSION 3u
 
-/** Oldest mod ABI the host accepts. Moves only on a non-append change, and then
- *  to the same number as PIER_ABI_VERSION. It is the switch for "a table older
- *  than this is no longer a prefix of mine". */
-#define PIER_ABI_MIN_SUPPORTED 3u
+/* The fingerprint of the two tables, PierApi and PierModVTable: a hash of every cell's name,
+ * place and signature, written by tools/checks/abi_additive.py --bless. The host puts it in
+ * PierApi.layout and a mod in PierModVTable.layout, and each side refuses the other when they
+ * differ: a mod built against another table of the same version would call the wrong slot,
+ * and the version alone cannot tell, since an unreleased version's table still changes. */
+#define PIER_ABI_LAYOUT 0x6EDEE61Bu
 
 /** The only entry symbol a mod must export. The host looks for this name alone
  *  and refuses to load with an explicit error if it is missing; there is no
@@ -381,19 +384,25 @@ typedef bool (*PierBusCb)(void* user, PierStr topic, PierStr payload);
  * `request` and `reply` are opaque UTF-8 the two mods agree on out of band. The
  * loader never looks inside either.
  *
- * Runs synchronously on the CALLING thread, inside `service_call`. Never called
- * after the providing mod is unloaded. It IS still called while the provider is
- * merely disabled: `service_call` deliberately does not consult isEnabled()
- * (see Services.cpp) because LeviLamina enables mods only after every on_load
- * has run, and a service that is unreachable during that window breaks every
- * consumer that resolves it in its own on_load.
+ * Runs synchronously on the CALLING thread, inside `service_call`. A provider
+ * answers in two phases: while it loads, before it was first enabled, since
+ * LeviLamina enables mods only after every on_load has run and a consumer may
+ * resolve a service in its own on_load; and while it is enabled. Once it has
+ * been disabled, or is unloading, a call answers PIER_SERVICE_NOT_FOUND
+ * without calling it.
  */
 typedef bool (*PierServiceCb)(
     void* user, PierStr name, PierStr request, void* ctx, PierStrSink reply);
 
+/** mod_dir: which directory of the mod. */
+#define PIER_DIR_MOD 0    /* the directory its manifest and dll are in */
+#define PIER_DIR_DATA 1   /* what the mod writes and keeps */
+#define PIER_DIR_CONFIG 2 /* what the operator edits */
+#define PIER_DIR_LANG 3   /* its wording files */
+
 /** service_call return codes. */
 #define PIER_SERVICE_OK 0        /* provider ran and wrote a reply */
-#define PIER_SERVICE_NOT_FOUND 1 /* nobody provides this name (or is disabled/unloaded) */
+#define PIER_SERVICE_NOT_FOUND 1 /* nobody provides it now: absent, disabled or unloading */
 #define PIER_SERVICE_ERROR 2     /* provider returned false; reply holds its message */
 #define PIER_SERVICE_REFUSED 3   /* bad name, self-call, or call-depth limit */
 
@@ -467,7 +476,8 @@ typedef bool (*PierServiceCb)(
  *
  * These must not call back into the loader (any lane_* slot); that self-
  * deadlocks. A typical implementation is one atomic increment or decrement on
- * the provider's own refcount, touching no lock.
+ * the provider's own refcount, touching no lock. They may run on any thread:
+ * lane_acquire and lane_release are callable from any thread.
  */
 typedef void (*PierLaneRefFn)(void* data);
 
@@ -618,8 +628,8 @@ typedef int32_t (*PierPacketCb)(
 typedef void (*PierConnCb)(void* user, uint64_t conn_id, PierStr address, bool opened);
 
 /*  FFI types for the client capability group. The type declarations are always
- * present (they take no layout); whether the capability is available is decided
- * by whether the client_* slots in PierApi are NULL.  */
+ * present (they take no layout); whether the capability is available is told by
+ * the client bit of PierApi.host_flags.  */
 /** Opaque handle to a registered key binding owned by the loader's
  * ll::input::KeyRegistry. Drop via client_unregister_key. */
 typedef void* PierKeyHandle;
@@ -733,47 +743,6 @@ enum PierClientStrProp
     PIER_CSTR_CLIPBOARD = 7, /* AppPlatform::getClipboardText, the system clipboard */
 };
 
-/** client_action verbs. Args are (sarg, a, b, c); unused args are ignored. The text
- *  verbs write to this client's HUD only and send nothing to a server. */
-enum PierClientAction
-{
-    PIER_CACT_SHOW_MESSAGE = 0, /* sarg: text. GuiData::displayClientMessage */
-    PIER_CACT_SET_TITLE = 1, /* sarg: text. GuiData::setTitle is not exported by the client target. */
-    PIER_CACT_SET_SUBTITLE = 2, /* sarg: text. GuiData::setSubtitle is not exported by the client target. */
-    PIER_CACT_SET_ACTION_BAR = 3, /* sarg: text. GuiData::setActionBarMessage */
-    PIER_CACT_SHOW_TIP = 4, /* sarg: text. GuiData::showTipMessage is not exported by the client target. */
-    PIER_CACT_PLAY_UI_SOUND = 5, /* sarg: sound name, a: volume, b: pitch.
-                                    IClientInstance::playUI */
-    PIER_CACT_GRAB_MOUSE = 6, /* IClientInstance::grabMouse */
-    PIER_CACT_RELEASE_MOUSE = 7, /* IClientInstance::releaseMouse */
-    PIER_CACT_SET_INPUT_DISABLED = 8, /* a: non-zero disables game input.
-                                         IClientInstance::setDisableInput */
-    PIER_CACT_LEAVE_LEVEL = 9, /* IClientInstance::requestLeaveGame(true, false): leaves
-                                  the world for the menus, asynchronously */
-    PIER_CACT_SHOW_POPUP = 10, /* sarg: message, optionally followed by subtitle after a newline.
-                                  GuiData::showPopupNotice is not exported by the client target. */
-    PIER_CACT_SHOW_DEV_CONSOLE_MESSAGE = 11, /* sarg: text. GuiData::displayDevConsoleMessage is not exported by the client target. */
-    PIER_CACT_SET_SUSPEND_INPUT = 12, /* a: non-zero suspends input.
-                                         IClientInstance::setSuspendInput */
-    PIER_CACT_SET_SUSPEND_DIRECTIONAL_INPUT = 13, /* a: non-zero suspends movement input.
-                                                     IClientInstance::setSuspendDirectionalInput */
-    PIER_CACT_SET_GAME_INPUT_ENABLED = 14, /* a: non-zero enables.
-                                              IClientInstance::setInGameInputEnabled */
-    PIER_CACT_REFOCUS_MOUSE = 15, /* a: non-zero when the mouse was lost.
-                                     IClientInstance::refocusMouse */
-    PIER_CACT_MUTE_AUDIO = 16, /* IClientInstance::muteAudio */
-    PIER_CACT_UNMUTE_AUDIO = 17, /* IClientInstance::unMuteAudio */
-    PIER_CACT_FADE_OUT_MUSIC = 18, /* IClientInstance::fadeOutMusic */
-    PIER_CACT_SET_GUI_SCALE_OFFSET = 19, /* a: the offset. IClientInstance::setGuiScaleOffset */
-    PIER_CACT_RESET_PLAYER_MOVEMENT = 20, /* IClientInstance::resetPlayerMovement */
-    PIER_CACT_PUSH_LEAVE_GAME_SCREEN = 21, /* IClientInstance::tryPushLeaveGameScreen */
-    PIER_CACT_OPEN_CONTENT_LOG_HISTORY = 22, /* IClientInstance::openContentLogHistory */
-    PIER_CACT_SET_CLIPBOARD = 23, /* sarg: text, empty allowed. AppPlatform::setClipboard */
-    PIER_CACT_NAVIGATE_HOW_TO_PLAY = 24, /* sarg: the topic, empty allowed.
-                                            IClientInstance::navigateToHowToPlayScreen */
-    PIER_CACT_SEND_COMMAND = 25, /* sarg: command requested by the local player. */
-};
-
 /*  Native escape hatch
  *
  * Every other slot in this file hands over names and ids, and the host looks the object
@@ -809,6 +778,14 @@ enum PierWorldNumProp
 };
 
 /** native_* return codes. */
+/* md_retire_dimension. A caller keeps what it holds about the dimension on every answer
+ * but OK: the others changed nothing. */
+#define PIER_RETIRE_OK 0          /* retired: dropped from the config, the tables and the factory */
+#define PIER_RETIRE_NOT_FOUND 1   /* the host has no dimension of this name; also a second call */
+#define PIER_RETIRE_UNVERIFIED 2  /* its id could not be confirmed against the config */
+#define PIER_RETIRE_SAVE_FAILED 3 /* dimension_config.json could not be written */
+#define PIER_RETIRE_UNAVAILABLE 4 /* this host was built without the dimension capability */
+
 #define PIER_NATIVE_OK 0        /* done; the outputs are written */
 #define PIER_NATIVE_DISABLED 1  /* config.json of the host does not set native_detour to true */
 #define PIER_NATIVE_NOT_FOUND 2 /* no such symbol, pattern match, export, object or actor now */
@@ -845,7 +822,7 @@ enum PierPlayerNumProp
     PIER_PPROP_EXHAUSTION = 5, /* (S) attribute Player::EXHAUSTION() */
     PIER_PPROP_XP_NEEDED_NEXT_LEVEL = 6, /* (G) Player::getXpNeededForNextLevel */
     PIER_PPROP_LUCK = 7, /* (G) Player::getLuck */
-    PIER_PPROP_SELECTED_SLOT = 8, /* (G) Player::getSelectedItemSlot; set via PIER_PACT_SET_SELECTED_SLOT */
+    PIER_PPROP_SELECTED_SLOT = 8, /* (G) Player::getSelectedItemSlot; set via player_set_selected_slot */
     PIER_PPROP_IS_OPERATOR = 9, /* (G) Player::isOperator */
     PIER_PPROP_CAN_USE_OPERATOR_BLOCKS = 10, /* (G) Player::canUseOperatorBlocks */
     PIER_PPROP_IS_FLYING = 11, /* (G) Player::isFlying */
@@ -858,8 +835,7 @@ enum PierPlayerNumProp
     PIER_PPROP_HAS_RESPAWN_POSITION = 18, /* (G) Player::hasRespawnPosition */
     PIER_PPROP_CLIENT_SUB_ID = 19, /* (G) Player::getClientSubId */
     PIER_PPROP_CAN_USE_ABILITY = 20,
-    /* (G) Player::canUseAbility; the ability index is passed through the
-       player_action GET path, see PIER_PACT_CAN_USE_ABILITY */
+    /* (G) Player::canUseAbility needs an ability index: use player_can_use_ability */
     /*  Appended: player gap fill  */
     PIER_PPROP_DIRECTION = 21, /* (G) Player::getDirection (0=S,1=W,2=N,3=E) */
     PIER_PPROP_CHUNK_RADIUS = 22, /* (G) Player::getChunkRadius */
@@ -905,75 +881,6 @@ enum PierPlayerStrProp
     PIER_PSTR_DEVICE_MODEL = 12, /* ConnectionRequest::getDeviceModel; fails for a player with no
                                     connection request */
     PIER_PSTR_PERSONAL_SPAWN = 13, /* raw player spawn point, empty if absent; not the world fallback */
-};
-
-/**
- * player_action verbs.  Args are (sarg, a, b, c); unused args are ignored.
- * `out` (when non-NULL) receives a result string where noted.
- */
-enum PierPlayerAction
-{
-    PIER_PACT_SET_ABILITY = 0,
-    /* a=AbilitiesIndex, b=0/1 (bool slots) or float (FlySpeed etc.).
-       Restores PlayerPermissionLevel to its pre-write value afterwards: the
-       engine's LayeredAbilities::setAbility is the "switch to custom
-       permissions" path and pushes the player to Custom, and that level ships
-       to the client inside UpdateAbilitiesPacket together with the ability
-       layer. To change the level, use PIER_PACT_SET_PERMISSION_LEVEL.
-       Refused (false) until the player has finished joining
-       (Player::isPlayerInitialized): an ability written while the client is still
-       loading desynchronizes until the player rejoins. Simulated players are exempt. */
-    PIER_PACT_CAN_USE_ABILITY = 1, /* a=AbilitiesIndex → out "0"/"1" Player::canUseAbility */
-    PIER_PACT_SET_SELECTED_SLOT = 2, /* a=slot                          Player::setSelectedSlot */
-    PIER_PACT_GIVE_ITEM = 3, /* sarg=item SNBT                  ItemStack::fromTag + Player::addAndRefresh */
-    PIER_PACT_SET_SPAWN_POINT = 4, /* a,b,c=pos, sarg=dim id (any registered dim); native Player::setRespawnPosition */
-    PIER_PACT_CLEAR_TITLE = 5, /* native SetTitlePacket(Clear) */
-    PIER_PACT_SET_TITLE = 6,
-    /*
-     * sarg=text, a=slot(0 title,1 subtitle,2 actionbar); native SetTitlePacket,
-     * text sent verbatim
-     */
-    /*  Appended  */
-    PIER_PACT_ADD_EXPERIENCE = 7, /* a=xp                  Player::addExperience */
-    PIER_PACT_ADD_LEVELS = 8, /* a=levels              Player::addLevels */
-    PIER_PACT_START_COOLDOWN = 9, /* sarg=item name, a=ticks Player::startItemCooldown */
-    PIER_PACT_START_RIDING = 10, /* a=vehicle ActorUniqueID (lower 64b) Player::startRiding */
-    PIER_PACT_STOP_RIDING = 11, /*                       Player::stopRiding */
-    PIER_PACT_ATTACK = 12, /* a=target ActorUniqueID (lower 64b) Player::attack */
-    PIER_PACT_DROP = 13, /* sarg=item SNBT, a=random(0/1) Player::drop */
-    PIER_PACT_INTERACT = 14, /* a=target ActorUniqueID        Player::interact */
-    PIER_PACT_START_USING_ITEM = 15, /* sarg=item SNBT, a=duration    Player::startUsingItem */
-    PIER_PACT_STOP_USING_ITEM = 16, /*                       Player::stopUsingItem */
-    PIER_PACT_SET_CHUNK_RADIUS = 17, /* a=radius              Player::setChunkRadius */
-    PIER_PACT_SET_ENCHANTMENT_SEED = 18, /* a=seed                Player::setEnchantmentSeed */
-    PIER_PACT_REGISTER_TRACKED_BOSS = 19, /* a=boss ActorUniqueID  Player::registerTrackedBoss */
-    PIER_PACT_UNREGISTER_TRACKED_BOSS = 20, /* a=boss ActorUniqueID Player::unRegisterTrackedBoss */
-    PIER_PACT_PLAY_EMOTE = 21, /* sarg=piece id         Player::playEmote */
-    PIER_PACT_RESEND_ALL_CHUNKS = 22, /*                       Player::resendAllChunks */
-    PIER_PACT_OPEN_INVENTORY = 23, /*                       Player::openInventory */
-    PIER_PACT_SIDEBAR_SET = 24, /* sarg="obj\ntitle\nline…"  per-player sidebar */
-    PIER_PACT_SIDEBAR_CLEAR = 25, /* sarg=objective        RemoveObjectivePacket */
-    PIER_PACT_SET_PERMISSION_LEVEL = 26,
-    /* a=PlayerPermissionLevel (0 Visitor, 1 Member, 2 Operator, 3 Custom).
-       LayeredAbilities::setPlayerPermissions plus UpdateAbilitiesPacket.
-       The read side is PIER_PPROP_PERMISSION_LEVEL. Refused until the player has
-       finished joining, like PIER_PACT_SET_ABILITY. */
-    PIER_PACT_STOP_SLEEPING = 27, /* a: non-zero wakes forcefully. Player::stopSleepInBed; false
-                                     when not asleep */
-    PIER_PACT_CAUSE_EXHAUSTION = 28, /* a: amount, positive. Player::causeFoodExhaustion */
-    PIER_PACT_EAT = 29, /* sarg: item SNBT. Player::eat, the food value of that item */
-    PIER_PACT_SYNC_ABILITIES = 30, /* Sends the current ability layers and permissions to this player. */
-    PIER_PACT_SWAP_INVENTORY_SLOTS = 31, /* a, b: integral main inventory slots. Applies the native
-        exchange on the server. Refresh the inventory to send the contents to its owner. */
-    PIER_PACT_REQUEST_INVENTORY_SWAP = 32, /* a, b: integral main inventory slots. On a client host,
-        sends a normal inventory transaction for the local player, using these slots as read from
-        the selected player. Returns false without a local player or for a different player. */
-    PIER_PACT_CLEAR_SPAWN_POINT = 33, /* clears a personal bed/anchor/command spawn */
-    PIER_PACT_CHECKPOINT = 34, /* sarg=actor tag. Save this online player and confirm the tag in storage. Server thread only. */
-    PIER_PACT_CHECKPOINT_READY = 35, /* non-mutating availability check for the paired checkpoint action */
-    PIER_PACT_SET_PERSONAL_SPAWN = 36, /* raw spawn SNBT {dim,x,y,z,bx,by,bz} */
-    PIER_PACT_INVENTORY_QUIESCENT = 37, /* no open external container or items in temporary UI slots */
-    PIER_PACT_CHECKPOINT_STABLE = 38, /* native player save is not suspended for a transfer */
 };
 
 /** actor_get_num / actor_set_num keys. (S)=settable via actor_set_num. */
@@ -1054,57 +961,6 @@ enum PierActorStrProp
     PIER_ASTR_OWNER_ID = 5, /* Actor::getOwnerId as a decimal actor id, -1 when it has none */
 };
 
-/** actor_action verbs. Args (sarg, a, b, c); `out` receives a result where noted. */
-enum PierActorAction
-{
-    PIER_AACT_KILL = 0, /* Actor::kill */
-    PIER_AACT_DESPAWN = 1, /* Actor::despawn */
-    PIER_AACT_HEAL = 2, /* a=amount                            Actor::heal */
-    PIER_AACT_SET_ON_FIRE = 3, /* a=seconds                           Actor::setOnFire */
-    PIER_AACT_TELEPORT = 4, /* a,b,c=pos, sarg=dim ("0".."2")      Actor::teleport */
-    PIER_AACT_SET_NAME_TAG = 5, /* sarg=name                           Actor::setNameTag */
-    PIER_AACT_ADD_TAG = 6, /* sarg=tag → out "0"/"1"              Actor::addTag */
-    PIER_AACT_REMOVE_TAG = 7, /* sarg=tag → out "0"/"1"              Actor::removeTag */
-    PIER_AACT_HAS_TAG = 8, /* sarg=tag → out "0"/"1"              Actor::hasTag */
-    PIER_AACT_ADD_EFFECT = 9, /* sarg=effect name, a=ticks, b=amplifier, c=visible(0/1)
-                                         MobEffect::getByName + Actor::addEffect */
-    PIER_AACT_REMOVE_EFFECT = 10, /* sarg=effect name                    Actor::removeEffect(id) */
-    PIER_AACT_CLEAR_EFFECTS = 11, /* Actor::removeAllEffects */
-    PIER_AACT_HURT = 12, /* a=damage (generic damage source)    Actor::hurt */
-    PIER_AACT_ATTRIBUTE_GET = 13, /* sarg=attribute name ("minecraft:health"…) → out value */
-    /*  Appended  */
-    PIER_AACT_SET_VARIANT = 14, /* a=variant             Actor::setVariant */
-    PIER_AACT_SET_MARK_VARIANT = 15, /* a=variant             Actor::setMarkVariant */
-    PIER_AACT_SET_PERSISTENT = 16, /*                       Actor::setPersistent */
-    PIER_AACT_SET_LEASH_HOLDER = 17, /* a=holder ActorUniqueID Actor::setLeashHolder */
-    PIER_AACT_SET_INVISIBLE = 18, /* a=0/1                 Actor::setInvisible */
-    PIER_AACT_SET_SNEAKING = 19, /* a=0/1                 Actor::setSneaking */
-    PIER_AACT_SET_NAME_TAG_VISIBLE = 20, /* a=0/1                 Actor::setNameTagVisible */
-    PIER_AACT_SET_TARGET = 21, /* a=target ActorUniqueID Actor::setTarget */
-    PIER_AACT_SET_OWNER = 22, /* a=owner ActorUniqueID  Actor::setOwner */
-    PIER_AACT_BURN = 23, /* a=damage              Actor::burn */
-    PIER_AACT_STOP_FIRE = 24, /*                       Actor::extinguishFire */
-    PIER_AACT_SET_VELOCITY = 25, /* a,b,c=vel             Actor::setVelocity */
-    PIER_AACT_APPLY_IMPULSE = 26, /* a,b,c=impulse         Actor::applyImpulse */
-    PIER_AACT_SET_SCORE_TAG = 27, /* sarg=text; fails if the actor has no Score field */
-    PIER_AACT_SET_SKIN_ID = 28, /* a=skin id             Actor::setSkinID */
-    PIER_AACT_SET_STRENGTH = 29, /* a=strength            Actor::setStrength */
-    PIER_AACT_REMOVE_ALL_PASSENGERS = 30, /*                       Actor::removeAllPassengers */
-    PIER_AACT_EXECUTE_EVENT = 31, /* sarg=event name       Actor::executeEvent */
-    PIER_AACT_SET_ROTATION = 32, /* a=pitch b=yaw         Actor::setRotationWrapped */
-    PIER_AACT_SET_SITTING = 33, /* a: non-zero sits. Actor::setSitting */
-    PIER_AACT_START_RIDING = 34, /* sarg: the vehicle actor id in decimal, a: non-zero forces.
-                                    Actor::startRiding */
-    PIER_AACT_ATTRIBUTE_SET = 35, /* sarg: attribute name, a: value.
-                                     BaseAttributeMap::setCurrentValue */
-    PIER_AACT_ATTRIBUTE_SET_MAX = 36, /* sarg: attribute name, a: maximum.
-                                         BaseAttributeMap::setMaxValue */
-    PIER_AACT_ATTRIBUTE_SET_DEFAULT = 37, /* sarg: attribute name, a: default.
-                                             BaseAttributeMap::setDefaultValue */
-    PIER_AACT_ATTRIBUTE_LIST = 38, /* out: a JSON array of the attribute names this actor has, of
-                                      the ones the attribute verbs know */
-    PIER_AACT_ATTRIBUTE_INFO = 39, /* sarg: attribute name; out: JSON {current, min, max, default} */
-};
 
 /** block_get_num keys. */
 enum PierBlockNumProp
@@ -1165,15 +1021,6 @@ enum PierBlockStrProp
     PIER_BSTR_DISPLAY_NAME = 8, /* Block::getDisplayName */
 };
 
-/** block_action verbs. */
-enum PierBlockAction
-{
-    PIER_BACT_HAS_TAG = 0, /* sarg=tag → out "0"/"1"  Block::hasTag */
-    /*  Appended  */
-    PIER_BACT_GET_STATE = 1, /* sarg=state name → out value string  Block::getState */
-    PIER_BACT_POP_RESOURCE = 2, /* sarg=item SNBT → pop resource at pos  Block::popResource */
-    PIER_BACT_AS_ITEM = 3, /* Item SNBT. sarg="without_data" omits block actor data. */
-};
 
 /** item_get_num keys (query a transient ItemStack rebuilt from SNBT). */
 enum PierItemNumProp
@@ -1239,39 +1086,7 @@ enum PierItemStrProp
     PIER_ISTR_COLOR = 10, /* SNBT {r,g,b}  ItemStackBase::getColor */
 };
 
-/** item_transform ops: rebuild → mutate → serialize back (out = new SNBT). */
-enum PierItemOp
-{
-    PIER_IOP_SET_CUSTOM_NAME = 0, /* sarg=name             ItemStackBase::setCustomName */
-    PIER_IOP_SET_DAMAGE = 1, /* narg=damage           ItemStackBase::setDamageValue */
-    PIER_IOP_SET_COUNT = 2, /* narg=count            ItemStackBase::mCount */
-    PIER_IOP_SET_LORE = 3, /* sarg=SNBT list ["l1","l2"]  ItemStackBase::setCustomLore */
-    /*  Appended  */
-    PIER_IOP_SET_UNBREAKABLE = 4, /* narg=0/1               ItemStackBase::setUnbreakable */
-    PIER_IOP_HURT_AND_BREAK = 5, /* narg=damage            ItemStackBase::hurtAndBreak */
-    PIER_IOP_SET_REPAIR_COST = 6, /* narg=cost              ItemStackBase::setRepairCost */
-    PIER_IOP_ADD_ENCHANT = 7, /* sarg="name:level"      saveEnchantsToUserData */
-    PIER_IOP_REMOVE_ENCHANTS = 8, /*                        ItemStackBase::removeEnchants */
-    PIER_IOP_CLEAR_LORE = 9, /*                        ItemStackBase::clearCustomLore */
-    PIER_IOP_RESET_NAME = 10, /*                        ItemStackBase::resetHoverName */
-    PIER_IOP_SET_CAN_DESTROY = 11, /* sarg=SNBT list         ItemStackBase::setCanDestroy */
-    PIER_IOP_SET_CAN_PLACE_ON = 12, /* sarg=SNBT list         ItemStackBase::setCanPlaceOn */
-};
 
-/** scoreboard_op verbs (args a=objective/slot, b=target, n=value). */
-enum PierScoreboardOp
-{
-    PIER_SB_ADD_OBJECTIVE = 0, /* a=name, b=display name → out "1"      Scoreboard::addObjective("dummy") */
-    PIER_SB_REMOVE_OBJECTIVE = 1, /* a=name                                Scoreboard::removeObjective */
-    PIER_SB_LIST_OBJECTIVES = 2, /* → out SNBT [{name,display},…]        Scoreboard::getObjectives */
-    PIER_SB_GET_SCORE = 3, /* a=objective, b=fake-player name → out value  Objective::getPlayerScore */
-    PIER_SB_SET_SCORE = 4, /* a=objective, b=name, n=value          Scoreboard::modifyPlayerScore(Set) */
-    PIER_SB_ADD_SCORE = 5, /* a=objective, b=name, n=value         … (Add) */
-    PIER_SB_REDUCE_SCORE = 6, /* a=objective, b=name, n=value         … (Subtract) */
-    PIER_SB_RESET_SCORE = 7, /* a=objective, b=name                   Scoreboard::resetPlayerScore */
-    PIER_SB_SET_DISPLAY = 8, /* a=slot("sidebar"/"list"/"belowname"), b=objective  setDisplayObjective */
-    PIER_SB_CLEAR_DISPLAY = 9, /* a=slot                                clearDisplayObjective */
-};
 
 /** sys_info_str keys. */
 /** Per-dimension behavior rules for md_set_dimension_rule.
@@ -1345,7 +1160,7 @@ enum PierServerInfoProp
  *
  * Check these three catch-all slots first, they cover a lot of ground:
  *
- *   actor_action     remove, heal, ignite, teleport, add effect (PIER_AACT_*)
+ *   actor_*          one slot per verb: actor_despawn, actor_heal, actor_teleport, ...
  *   actor_get_num    position, health, rotation, misc numbers (PIER_APROP_*)
  *   list_actors      every actor in a dimension, with type names
  *
@@ -1562,9 +1377,8 @@ typedef struct PierApi
     uint32_t abi_version;
     /** Bitwise OR of PIER_FLAG_*. Bit 0 means a client build. */
     uint32_t host_flags;
-    /** Reserved, always 0. Rounds the header out to 16 bytes and leaves room for
-     *  future header scalars. */
-    uint32_t _reserved0;
+    /** PIER_ABI_LAYOUT of the host. A mod compares it with its own at load. */
+    uint32_t layout;
 
     /**
      * Log a message through the mod's own LeviLamina logger.
@@ -1747,16 +1561,108 @@ typedef struct PierApi
     bool (*player_get_num)(PierPlayerSel sel, int32_t prop, double* out);
     bool (*player_get_str)(PierPlayerSel sel, int32_t prop, void* ctx, PierStrSink sink);
     bool (*player_set_num)(PierPlayerSel sel, int32_t prop, double v);
-    bool (*player_action)(
-        PierPlayerSel sel,
-        int32_t action,
-        PierStr sarg,
-        double a,
-        double b,
-        double c,
-        void* ctx,
-        PierStrSink out
-    );
+    /** Sets ability `ability` (an AbilitiesIndex) to `value`: 0 or 1 for an on/off ability, the
+     *  number for FlySpeed and the other values. The engine's LayeredAbilities::setAbility moves
+     *  the player to the Custom permission level, which ships to the client with the ability layer,
+     *  so the level is put back to what it was; player_set_permission_level changes the level.
+     *  While the player is in a loading screen, at join or after a dimension change, the engine
+     *  sets a server-only LoadingScreen layer that denies build, mine, doors, containers and
+     *  both attacks; a value written for one of those is stored and applies once the engine
+     *  removes the layer, and player_can_use_ability answers from the layer until then. A
+     *  dedicated server writes at any time. The client build refuses a write until the player
+     *  has finished joining (Player::isPlayerInitialized); simulated players are exempt. */
+    bool (*player_set_ability)(PierPlayerSel sel, int32_t ability, double value);
+    /** Writes "1" when the player may use ability `ability` (an AbilitiesIndex), else "0".
+     *  Player::canUseAbility. */
+    bool (*player_can_use_ability)(PierPlayerSel sel, int32_t ability, void* ctx, PierStrSink out);
+    /** Selects hotbar slot `slot`. Player::setSelectedSlot. */
+    bool (*player_set_selected_slot)(PierPlayerSel sel, int32_t slot);
+    /** Exchanges main inventory slots `from` and `to` on the server; refresh the inventory to send
+     *  the contents to its owner. */
+    bool (*player_swap_inventory_slots)(PierPlayerSel sel, int32_t from, int32_t to);
+    /** On a client host, asks the server to exchange main inventory slots `from` and `to` of the
+     *  local player through a normal inventory transaction. False without a local player, or when
+     *  `sel` is another player. */
+    bool (*player_request_inventory_swap)(PierPlayerSel sel, int32_t from, int32_t to);
+    /** Gives the item `item_snbt` to the player. ItemStack::fromTag, then Player::addAndRefresh. */
+    bool (*player_give_item)(PierPlayerSel sel, PierStr item_snbt);
+    /** Sets the player's respawn point to x, y, z in dimension `dim`, any registered dimension.
+     *  Player::setRespawnPosition. */
+    bool (*player_set_spawn_point)(PierPlayerSel sel, int32_t dim, int32_t x, int32_t y, int32_t z);
+    /** Clears the player's own respawn point (bed, anchor or command), so the world's spawn
+     *  applies. */
+    bool (*player_clear_spawn_point)(PierPlayerSel sel);
+    /** Restores an exact personal respawn point from `spawn_snbt`, `{dim,x,y,z,bx,by,bz}` as
+     *  PIER_PSTR_PERSONAL_SPAWN reads it. */
+    bool (*player_set_personal_spawn)(PierPlayerSel sel, PierStr spawn_snbt);
+    /** True when the player has no external container open and nothing in a temporary UI slot, such
+     *  as the cursor. Changes nothing. */
+    bool (*player_inventory_quiescent)(PierPlayerSel sel);
+    /** True when the engine is not holding back this player's saves for a dimension transfer. */
+    bool (*player_checkpoint_stable)(PierPlayerSel sel);
+    /** True when player_checkpoint can run for this player now: an authenticated player on a server
+     *  whose level storage is open. Changes nothing. */
+    bool (*player_checkpoint_ready)(PierPlayerSel sel);
+    /** Saves this online player and confirms that the saved record carries the actor tag `tag`.
+     *  Server thread only. */
+    bool (*player_checkpoint)(PierPlayerSel sel, PierStr tag);
+    /** Clears the title on the player's screen with a SetTitlePacket. */
+    bool (*player_clear_title)(PierPlayerSel sel);
+    /** Shows `text` in title slot `slot`: 0 title, 1 subtitle, 2 action bar. The text goes in a
+     *  SetTitlePacket as written. */
+    bool (*player_set_title)(PierPlayerSel sel, PierStr text, int32_t slot);
+    /** Adds `xp` experience points. Player::addExperience. */
+    bool (*player_add_experience)(PierPlayerSel sel, int32_t xp);
+    /** Adds `levels` experience levels; a negative value takes them away. Player::addLevels. */
+    bool (*player_add_levels)(PierPlayerSel sel, int32_t levels);
+    /** Mounts the player on actor `vehicle`. Player::startRiding. */
+    bool (*player_start_riding)(PierPlayerSel sel, PierActorId vehicle);
+    /** Dismounts the player. Player::stopRiding. */
+    bool (*player_stop_riding)(PierPlayerSel sel);
+    /** Makes the player attack actor `target`. Player::attack. */
+    bool (*player_attack)(PierPlayerSel sel, PierActorId target);
+    /** Drops the item `item_snbt` from the player, thrown in a random direction when `randomly`.
+     *  Player::drop. */
+    bool (*player_drop)(PierPlayerSel sel, PierStr item_snbt, bool randomly);
+    /** Makes the player interact with actor `target`, as a right click does. Player::interact. */
+    bool (*player_interact)(PierPlayerSel sel, PierActorId target);
+    /** Starts using the item `item_snbt` for `duration` ticks. Player::startUsingItem. */
+    bool (*player_start_using_item)(PierPlayerSel sel, PierStr item_snbt, int32_t duration);
+    /** Stops using the item in use. Player::stopUsingItem. */
+    bool (*player_stop_using_item)(PierPlayerSel sel);
+    /** Sets the player's chunk view radius to `radius`. Player::setChunkRadius. */
+    bool (*player_set_chunk_radius)(PierPlayerSel sel, int32_t radius);
+    /** Sets the seed of the player's enchanting table offers. Player::setEnchantmentSeed. */
+    bool (*player_set_enchantment_seed)(PierPlayerSel sel, int32_t seed);
+    /** Shows the boss bar of actor `boss` to the player. Player::registerTrackedBoss. */
+    bool (*player_register_tracked_boss)(PierPlayerSel sel, PierActorId boss);
+    /** Hides the boss bar of actor `boss` from the player. Player::unRegisterTrackedBoss. */
+    bool (*player_unregister_tracked_boss)(PierPlayerSel sel, PierActorId boss);
+    /** Plays the emote with piece id `piece_id`. Player::playEmote. */
+    bool (*player_play_emote)(PierPlayerSel sel, PierStr piece_id);
+    /** Sends every chunk around the player again. Player::resendAllChunks. */
+    bool (*player_resend_all_chunks)(PierPlayerSel sel);
+    /** Opens the player's inventory screen. Player::openInventory. */
+    bool (*player_open_inventory)(PierPlayerSel sel);
+    /** Shows a sidebar to this player alone. `spec` is the objective name, the title and then one
+     *  line per row, separated by line breaks. */
+    bool (*player_sidebar_set)(PierPlayerSel sel, PierStr spec);
+    /** Removes the sidebar objective `objective` that player_sidebar_set showed to this player. */
+    bool (*player_sidebar_clear)(PierPlayerSel sel, PierStr objective);
+    /** Wakes the player, forcefully when `forceful`; false when the player is not asleep.
+     *  Player::stopSleepInBed. */
+    bool (*player_stop_sleeping)(PierPlayerSel sel, bool forceful);
+    /** Adds `amount` food exhaustion; `amount` is positive. Player::causeFoodExhaustion. */
+    bool (*player_cause_exhaustion)(PierPlayerSel sel, double amount);
+    /** Sends the current ability layers and permissions to this player. */
+    bool (*player_sync_abilities)(PierPlayerSel sel);
+    /** Feeds the player the food value of the item `item_snbt`. Player::eat. */
+    bool (*player_eat)(PierPlayerSel sel, PierStr item_snbt);
+    /** Sets the permission level: 0 Visitor, 1 Member, 2 Operator, 3 Custom.
+     *  LayeredAbilities::setPlayerPermissions, then an UpdateAbilitiesPacket;
+     *  PIER_PPROP_PERMISSION_LEVEL reads it. Refused on the client build until the player has
+     *  finished joining, like player_set_ability. */
+    bool (*player_set_permission_level)(PierPlayerSel sel, int32_t level);
 
     /*  §C actors (players resolve here too, via player_resolve)  */
 
@@ -1766,16 +1672,89 @@ typedef struct PierApi
     bool (*actor_snapshot)(PierActorId id, void* ctx, PierStrSink snbt_sink);
     bool (*actor_get_num)(PierActorId id, int32_t prop, double* out);
     bool (*actor_get_str)(PierActorId id, int32_t prop, void* ctx, PierStrSink sink);
-    bool (*actor_action)(
-        PierActorId id,
-        int32_t action,
-        PierStr sarg,
-        double a,
-        double b,
-        double c,
-        void* ctx,
-        PierStrSink out
-    );
+    /** Kills the actor. Actor::kill. */
+    bool (*actor_kill)(PierActorId id);
+    /** Removes the actor without killing it, so it drops nothing. Actor::despawn. */
+    bool (*actor_despawn)(PierActorId id);
+    /** Heals the actor by `amount`. Actor::heal. */
+    bool (*actor_heal)(PierActorId id, int32_t amount);
+    /** Sets the actor on fire for `seconds` seconds. Actor::setOnFire. */
+    bool (*actor_set_on_fire)(PierActorId id, int32_t seconds);
+    /** Moves the actor to x, y, z in dimension `dim`, any registered dimension. Actor::teleport. */
+    bool (*actor_teleport)(PierActorId id, int32_t dim, double x, double y, double z);
+    /** Sets the actor's name tag to `name`. Actor::setNameTag. */
+    bool (*actor_set_name_tag)(PierActorId id, PierStr name);
+    /** Adds tag `tag`; writes "1" when the set of tags changed, else "0". Actor::addTag. */
+    bool (*actor_add_tag)(PierActorId id, PierStr tag, void* ctx, PierStrSink out);
+    /** Removes tag `tag`; writes "1" when the set of tags changed, else "0". Actor::removeTag. */
+    bool (*actor_remove_tag)(PierActorId id, PierStr tag, void* ctx, PierStrSink out);
+    /** Writes "1" when the actor has tag `tag`, else "0". Actor::hasTag. */
+    bool (*actor_has_tag)(PierActorId id, PierStr tag, void* ctx, PierStrSink out);
+    /** Gives the actor the effect named `effect` for `ticks` ticks at `amplifier`, with particles
+     *  when `visible`. MobEffect::getByName, then Actor::addEffect. */
+    bool (*actor_add_effect)(PierActorId id, PierStr effect, int32_t ticks, int32_t amplifier, bool visible);
+    /** Removes the effect named `effect`. Actor::removeEffect. */
+    bool (*actor_remove_effect)(PierActorId id, PierStr effect);
+    /** Removes every effect. Actor::removeAllEffects. */
+    bool (*actor_clear_effects)(PierActorId id);
+    /** Deals `damage` to the actor from a generic damage source. Actor::hurt. */
+    bool (*actor_hurt)(PierActorId id, float damage);
+    /** Writes the current value of the attribute named `name`, such as "minecraft:health". */
+    bool (*actor_attribute_get)(PierActorId id, PierStr name, void* ctx, PierStrSink out);
+    /** Writes the attribute named `name` as JSON `{current, min, max, default}`. */
+    bool (*actor_attribute_info)(PierActorId id, PierStr name, void* ctx, PierStrSink out);
+    /** Sets the actor's variant. Actor::setVariant. */
+    bool (*actor_set_variant)(PierActorId id, double variant);
+    /** Sets the actor's mark variant. Actor::setMarkVariant. */
+    bool (*actor_set_mark_variant)(PierActorId id, double variant);
+    /** Keeps the actor from despawning. Actor::setPersistent. */
+    bool (*actor_set_persistent)(PierActorId id);
+    /** Leashes the actor to actor `holder`. Actor::setLeashHolder. */
+    bool (*actor_set_leash_holder)(PierActorId id, PierActorId holder);
+    /** Makes the actor invisible, or visible again. Actor::setInvisible. */
+    bool (*actor_set_invisible)(PierActorId id, bool value);
+    /** Makes the actor sneak, or stand. Actor::setSneaking. */
+    bool (*actor_set_sneaking)(PierActorId id, bool value);
+    /** Shows the actor's name tag, or hides it. Actor::setNameTagVisible. */
+    bool (*actor_set_name_tag_visible)(PierActorId id, bool value);
+    /** Sets the actor's target to actor `target`. Actor::setTarget. */
+    bool (*actor_set_target)(PierActorId id, PierActorId target);
+    /** Sets the actor's owner to actor `owner`. Actor::setOwner. */
+    bool (*actor_set_owner)(PierActorId id, PierActorId owner);
+    /** Deals `damage` fire damage. Actor::burn. */
+    bool (*actor_burn)(PierActorId id, int32_t damage);
+    /** Puts out the fire on the actor. Actor::extinguishFire. */
+    bool (*actor_stop_fire)(PierActorId id);
+    /** Sets the velocity to x, y, z in blocks per tick. Actor::setVelocity. */
+    bool (*actor_set_velocity)(PierActorId id, float x, float y, float z);
+    /** Adds the impulse x, y, z to the velocity. Actor::applyImpulse. */
+    bool (*actor_apply_impulse)(PierActorId id, float x, float y, float z);
+    /** Sets the text shown under the actor's name; false when the actor has no score tag. */
+    bool (*actor_set_score_tag)(PierActorId id, PierStr text);
+    /** Sets the actor's skin id. Actor::setSkinID. */
+    bool (*actor_set_skin_id)(PierActorId id, int32_t skin);
+    /** Sets the actor's strength. Actor::setStrength. */
+    bool (*actor_set_strength)(PierActorId id, int32_t strength);
+    /** Dismounts everything riding the actor. Actor::removeAllPassengers. */
+    bool (*actor_remove_all_passengers)(PierActorId id);
+    /** Fires the entity event named `event` on the actor. Actor::executeEvent. */
+    bool (*actor_execute_event)(PierActorId id, PierStr event);
+    /** Makes the actor sit, or stand. Actor::setSitting. */
+    bool (*actor_set_sitting)(PierActorId id, bool value);
+    /** Mounts the actor on actor `vehicle_id`; with `force` it mounts even where the vehicle has no
+     *  free seat. Actor::startRiding. */
+    bool (*actor_start_riding)(PierActorId id, PierActorId vehicle_id, bool force);
+    /** Sets the current value of the attribute named `name`. BaseAttributeMap::setCurrentValue. */
+    bool (*actor_attribute_set)(PierActorId id, PierStr name, float amount);
+    /** Sets the maximum of the attribute named `name`. BaseAttributeMap::setMaxValue. */
+    bool (*actor_attribute_set_max)(PierActorId id, PierStr name, float amount);
+    /** Sets the default value of the attribute named `name`. BaseAttributeMap::setDefaultValue. */
+    bool (*actor_attribute_set_default)(PierActorId id, PierStr name, float amount);
+    /** Writes a JSON array of the names of the attributes this actor has, among the ones the
+     *  attribute slots know. */
+    bool (*actor_attribute_list)(PierActorId id, void* ctx, PierStrSink out);
+    /** Sets the actor's rotation to `pitch` and `yaw` in degrees. Actor::setRotationWrapped. */
+    bool (*actor_set_rotation)(PierActorId id, double pitch, double yaw);
     /** Spawn a mob (Spawner::spawnMob); on success *out = its ActorUniqueID. */
     bool (*spawn_mob)(int32_t dim, PierStr type_name, double x, double y, double z, PierActorId* out);
     /** Level::explode. source may be 0 (no source actor). */
@@ -1796,16 +1775,14 @@ typedef struct PierApi
 
     bool (*block_get_num)(int32_t dim, int32_t x, int32_t y, int32_t z, int32_t prop, double* out);
     bool (*block_get_str)(int32_t dim, int32_t x, int32_t y, int32_t z, int32_t prop, void* ctx, PierStrSink sink);
-    bool (*block_action)(
-        int32_t dim,
-        int32_t x,
-        int32_t y,
-        int32_t z,
-        int32_t action,
-        PierStr sarg,
-        void* ctx,
-        PierStrSink out
-    );
+    /** Writes "1" when the block at x, y, z in `dim` has tag `tag`, else "0". Block::hasTag. */
+    bool (*block_has_tag)(int32_t dim, int32_t x, int32_t y, int32_t z, PierStr tag, void* ctx, PierStrSink out);
+    /** Breaks the block at x, y, z in `dim` with its drops, as /setblock does in destroy mode;
+     *  false when nothing was broken. Level::destroyBlock. */
+    bool (*block_break_with_drops)(int32_t dim, int32_t x, int32_t y, int32_t z);
+    /** Writes the block at x, y, z in `dim` as item SNBT. `options` "without_data" leaves out the
+     *  data of its block actor. */
+    bool (*block_as_item)(int32_t dim, int32_t x, int32_t y, int32_t z, PierStr options, void* ctx, PierStrSink out);
     /** BlockActor::save (with default SaveContext) as SNBT; false if none there. */
     bool (*block_entity_snbt)(int32_t dim, int32_t x, int32_t y, int32_t z, void* ctx, PierStrSink sink);
 
@@ -1813,8 +1790,37 @@ typedef struct PierApi
 
     bool (*item_get_num)(PierStr item_snbt, int32_t prop, double* out);
     bool (*item_get_str)(PierStr item_snbt, int32_t prop, void* ctx, PierStrSink sink);
-    /** Rebuild → mutate → serialize; out receives the NEW item SNBT. */
-    bool (*item_transform)(PierStr item_snbt, int32_t op, PierStr sarg, double narg, void* ctx, PierStrSink out);
+    /** The item verbs rebuild the item, change it and serialize it: `out` receives the new
+     *  item SNBT. */
+    /** Writes `item_snbt` with the custom name `name`. ItemStackBase::setCustomName. */
+    bool (*item_set_custom_name)(PierStr item_snbt, PierStr name, void* ctx, PierStrSink out);
+    /** Writes `item_snbt` with damage `damage`. ItemStackBase::setDamageValue. */
+    bool (*item_set_damage)(PierStr item_snbt, int32_t damage, void* ctx, PierStrSink out);
+    /** Writes `item_snbt` with stack size `count`. */
+    bool (*item_set_count)(PierStr item_snbt, int32_t count, void* ctx, PierStrSink out);
+    /** Writes `item_snbt` with the lore `lore_snbt`, an SNBT list of lines such as ["l1","l2"].
+     *  ItemStackBase::setCustomLore. */
+    bool (*item_set_lore)(PierStr item_snbt, PierStr lore_snbt, void* ctx, PierStrSink out);
+    /** Writes `item_snbt` made unbreakable, or breakable again. ItemStackBase::setUnbreakable. */
+    bool (*item_set_unbreakable)(PierStr item_snbt, bool unbreakable, void* ctx, PierStrSink out);
+    /** Writes `item_snbt` after `damage` points of wear. ItemStackBase::hurtAndBreak. */
+    bool (*item_hurt_and_break)(PierStr item_snbt, int32_t damage, void* ctx, PierStrSink out);
+    /** Writes `item_snbt` with anvil repair cost `cost`. ItemStackBase::setRepairCost. */
+    bool (*item_set_repair_cost)(PierStr item_snbt, int32_t cost, void* ctx, PierStrSink out);
+    /** Writes `item_snbt` with the enchantment `enchant`, written "name:level". */
+    bool (*item_add_enchant)(PierStr item_snbt, PierStr enchant, void* ctx, PierStrSink out);
+    /** Writes `item_snbt` without its enchantments. ItemStackBase::removeEnchants. */
+    bool (*item_remove_enchants)(PierStr item_snbt, void* ctx, PierStrSink out);
+    /** Writes `item_snbt` without its lore. ItemStackBase::clearCustomLore. */
+    bool (*item_clear_lore)(PierStr item_snbt, void* ctx, PierStrSink out);
+    /** Writes `item_snbt` without its custom name. ItemStackBase::resetHoverName. */
+    bool (*item_reset_name)(PierStr item_snbt, void* ctx, PierStrSink out);
+    /** Writes `item_snbt` that may break only the blocks in `blocks_snbt`, an SNBT list of names.
+     *  ItemStackBase::setCanDestroy. */
+    bool (*item_set_can_destroy)(PierStr item_snbt, PierStr blocks_snbt, void* ctx, PierStrSink out);
+    /** Writes `item_snbt` that may be placed only on the blocks in `blocks_snbt`, an SNBT list of
+     *  names. ItemStackBase::setCanPlaceOn. */
+    bool (*item_set_can_place_on)(PierStr item_snbt, PierStr blocks_snbt, void* ctx, PierStrSink out);
     bool (*container_size)(PierContainerRef ref, int32_t* out);
     /** Slot content as item SNBT (empty slots yield the air item's SNBT). */
     bool (*container_get_item)(PierContainerRef ref, int32_t slot, void* ctx, PierStrSink sink);
@@ -1825,14 +1831,37 @@ typedef struct PierApi
 
     /*  §F scoreboard  */
 
-    bool (*scoreboard_op)(int32_t op, PierStr a, PierStr b, int64_t n, void* ctx, PierStrSink out);
+    /** Adds a dummy objective `objective` shown as `display`. Scoreboard::addObjective. */
+    bool (*scoreboard_add_objective)(PierStr objective, PierStr display);
+    /** Removes objective `objective`. Scoreboard::removeObjective. */
+    bool (*scoreboard_remove_objective)(PierStr objective);
+    /** Writes the objectives as SNBT `[{name,display},…]`. Scoreboard::getObjectives. */
+    bool (*scoreboard_list_objectives)(void* ctx, PierStrSink out);
+    /** Writes the score of `name`, a player or fake player name, in `objective`.
+     *  Objective::getPlayerScore. */
+    bool (*scoreboard_get_score)(PierStr objective, PierStr name, void* ctx, PierStrSink out);
+    /** Sets the score of `name` in `objective` to `value` and writes the new score. */
+    bool (*scoreboard_set_score)(PierStr objective, PierStr name, int64_t value, void* ctx, PierStrSink out);
+    /** Adds `value` to the score of `name` in `objective` and writes the new score. */
+    bool (*scoreboard_add_score)(PierStr objective, PierStr name, int64_t value, void* ctx, PierStrSink out);
+    /** Takes `value` from the score of `name` in `objective` and writes the new score. */
+    bool (*scoreboard_reduce_score)(PierStr objective, PierStr name, int64_t value, void* ctx, PierStrSink out);
+    /** Removes the score of `name` from `objective`. Scoreboard::resetPlayerScore. */
+    bool (*scoreboard_reset_score)(PierStr objective, PierStr name);
+    /** Shows `objective` in display slot `slot`: "sidebar", "list" or "belowname". */
+    bool (*scoreboard_set_display)(PierStr slot, PierStr objective);
+    /** Clears display slot `slot`. */
+    bool (*scoreboard_clear_display)(PierStr slot);
 
     /*  §G forms (async result callback)  */
 
     /**
      * kind: 0=SimpleForm 1=CustomForm 2=ModalForm. form_snbt describes the
-     * form (see docs/api/gui). The callback fires once, on the server thread,
-     * and is muted if the mod is disabled before the player responds.
+     * form (see docs/api/gui). An accepted form calls exactly one of `cb` and
+     * `release` with `user`, once, while the mod is still loaded: `cb` with the
+     * answer, on the server thread, or `release` when the answer will never be
+     * delivered (the mod was disabled or is unloading). `release` may be NULL.
+     * A refused form (false) calls neither, and `user` stays the caller's.
      */
     bool (*form_send)(
         PierModHandle mod,
@@ -1840,7 +1869,8 @@ typedef struct PierApi
         int32_t kind,
         PierStr form_snbt,
         PierFormResultCb cb,
-        void* user
+        void* user,
+        PierReleaseFn release
     );
 
     /*  §H parameterized commands & enums  */
@@ -2106,7 +2136,7 @@ typedef struct PierApi
     bool (*actor_get_aabb)(PierActorId id, void* ctx, PierStrSink sink);
     bool (*actor_clone)(PierActorId id, int32_t dim, double x, double y, double z, PierActorId* out);
 
-    /*  Block: state get/set, collision shape (dedicated fns)  */
+    /** Block: state get/set, collision shape (dedicated fns) */
     bool (*block_get_state)(int32_t dim, int32_t x, int32_t y, int32_t z, PierStr state_name, void* ctx,
                             PierStrSink sink);
     bool (*block_set_state)(int32_t dim, int32_t x, int32_t y, int32_t z, PierStr state_name, PierStr value);
@@ -2308,22 +2338,23 @@ typedef struct PierApi
      * different module. */
 
     /** Run `cb(user)` on the server (or client) thread ASAP, owned by `mod`.
-     *  Thread-safe. Returns a task id (>0), or 0 if the task was rejected.
-     *  If `mod` unloads before the task runs, the task is dropped and `cb` is
-     *  never called — `user` is then leaked by design, because the only code
-     *  that could free it lives in the dylib that just went away. */
-    uint64_t (*schedule_for)(PierModHandle mod, PierTaskCb cb, void* user);
+     *  Thread-safe. Returns a task id (>0), or 0 if the task was rejected, in
+     *  which case neither function is called and `user` stays the caller's.
+     *  An accepted task calls exactly one of `cb` and `release` with `user`,
+     *  once, while the mod is still loaded: `release` when the task is
+     *  cancelled, muted because the mod is disabled, or dropped at unload,
+     *  before the dylib goes. `release` may be NULL. */
+    uint64_t (*schedule_for)(PierModHandle mod, PierTaskCb cb, void* user, PierReleaseFn release);
 
     /** As above, delayed by `delay_ms`. Thread-safe. Returns a task id (>0),
-     *  or 0 if rejected. The timer itself is not cancelled on unload — it
-     *  still expires — but the task is dropped when it does, so nothing calls
-     *  into the freed dylib. */
-    uint64_t (*schedule_after_for)(PierModHandle mod, PierTaskCb cb, void* user, uint64_t delay_ms);
+     *  or 0 if rejected. */
+    uint64_t (*schedule_after_for)(PierModHandle mod, PierTaskCb cb, void* user, uint64_t delay_ms,
+                                   PierReleaseFn release);
 
     /** Drop a task scheduled by this mod if it has not run yet. Returns true
-     *  if a pending task was actually dropped. Safe to call from any thread
-     *  and from inside another task. Cancelling leaks `user` for the same
-     *  reason as above, so prefer letting short tasks run. */
+     *  if a pending task was actually dropped, and its `release` is called
+     *  before this returns. Safe to call from any thread and from inside
+     *  another task. */
     bool (*schedule_cancel)(PierModHandle mod, uint64_t task_id);
 
     /** Number of tasks this mod still has pending. Intended for a mod to
@@ -2349,7 +2380,7 @@ typedef struct PierApi
     bool (*container_refresh)(PierContainerRef ref);
 
     /*  Titles
-     * `PACT_SET_TITLE` (player_action opcode 6) reaches the client by running
+     * The old title verb of the player reached the client by running
      * the console command `title "<name>" title <text>`. Three things are
      * wrong with that and none of them are theoretical:
      *   - the text is pasted into a command line unquoted, so a plot named
@@ -2579,13 +2610,19 @@ typedef struct PierApi
      *  no pointers at all.
      *
      *  Returns a PIER_LANE_* value. After a successful acquire, lane_release is
-     *  mandatory, or the provider's state stays retained. */
+     *  mandatory, or the provider's state stays retained.
+     *
+     *  Threading: callable from any thread. The loader serializes its lane table
+     *  behind one lock, so a lease may be acquired on the server thread and used
+     *  and returned from a chunk worker thread. The provider's retain and release
+     *  hooks then run on that thread too. */
     int32_t (*lane_acquire)(
         PierModHandle mod, PierStr name, uint64_t want_fingerprint, PierLaneRef* out);
 
     /** Return a lease. Only a lease held by this mod. Returns false when the
      *  provider is already gone, since the loader has called release for it by
-     *  then and calling again would be a double free. */
+     *  then and calling again would be a double free. Callable from any thread,
+     *  like lane_acquire. */
     bool (*lane_release)(PierModHandle mod, uint64_t lease);
 
     /** Every lane, as a JSON array:
@@ -2675,11 +2712,9 @@ typedef struct PierApi
      */
     bool (*level_delete_key)(PierStr key);
 
-    /*  Appended slots. Added at the tail only, guarded by struct_size.
-     *
-     * Removing an actor and healing one already exist as actor_action's
-     * AACT_DESPAWN and AACT_HEAL. A separate slot would do the same job twice,
-     * and two implementations eventually drift.
+    /*  More slots. Removing an actor and healing one are actor_despawn and actor_heal;
+     *  a second slot for either would do the same job twice, and two implementations
+     *  eventually drift.
      */
 
     /* Actor enumeration already exists as list_actors (everything in a dimension,
@@ -2851,9 +2886,10 @@ typedef struct PierApi
      *  the terrain of the old one, and nothing about that is recoverable, so the
      *  cheaper mistake is the one this makes.
      *
-     *  True while the name was known and has been retired, false when the host had no
-     *  such dimension, which is also what a second call reports. */
-    bool (*md_retire_dimension)(PierStr name);
+     *  Returns one of PIER_RETIRE_*. Only PIER_RETIRE_OK changed anything; every other
+     *  answer leaves the config, the tables and the factory as they were, so a caller
+     *  that owns data about the dimension keeps it. */
+    int32_t (*md_retire_dimension)(PierStr name);
 
     /** Who is calling the service callback that is running right now.
      *
@@ -2963,7 +2999,7 @@ typedef struct PierApi
      *
      *  What a listing contains is the running game's own content, so a mod that picks
      *  "a random block" or "a random rare item" decides by rules over it rather than by a
-     *  list it maintains. Returns false for an unknown kind, a null sink, or a registry
+     *  list it maintains. Returns false for an unknown kind or a registry
      *  that does not exist yet; nothing is sunk then. */
     bool (*registry_list)(int32_t kind, void* ctx, PierStrSink sink);
 
@@ -2989,22 +3025,63 @@ typedef struct PierApi
      * these sit here because a slot only ever goes at the end. Client thread only. */
 
     /** Reads one PIER_CPROP_* value into *out. Returns false, leaving *out alone, for an
-     *  unknown key, a null `out`, a client that has no instance yet, or a key about the
+     *  unknown key, a client that has no instance yet, or a key about the
      *  local player while the client is not in a world. A flag reads 1 or 0. */
     bool (*client_get_num)(int32_t prop, double* out);
 
     /** Reads one PIER_CSTR_* value through `sink`, called once. Returns false, sinking
-     *  nothing, for an unknown key, a null sink, or a client that has no instance yet. */
+     *  nothing, for an unknown key or a client that has no instance yet. */
     bool (*client_get_str)(int32_t prop, void* ctx, PierStrSink sink);
 
-    /** Performs one PIER_CACT_* verb on this client. Returns false for an unknown verb, a
-     *  text verb given empty text, or a client that has no instance yet. The text verbs
-     *  need the HUD, which exists once a world is loaded, and return false before that.
-     *  True means the call reached the engine, which reports nothing back. */
-    bool (*client_action)(int32_t action, PierStr sarg, double a, double b, double c);
+    /** The client verbs. Each returns false for a client that has no instance yet, and a
+     *  text verb also for empty text; the text verbs need the HUD, which exists once a world
+     *  is loaded. True means the call reached the engine, which reports nothing back. */
+    /** Shows `message` in the chat of the local player. GuiData::displayClientMessage. */
+    bool (*client_show_message)(PierStr message);
+    /** Shows `message` above the hotbar. GuiData::setActionBarMessage. */
+    bool (*client_set_action_bar)(PierStr message);
+    /** Runs `command` as the local player typed it. */
+    bool (*client_send_command)(PierStr command);
+    /** Plays the interface sound named `sound` at `volume` and `pitch`. IClientInstance::playUI. */
+    bool (*client_play_ui_sound)(PierStr sound, float volume, float pitch);
+    /** Captures the mouse for the game. IClientInstance::grabMouse. */
+    bool (*client_grab_mouse)(void);
+    /** Releases the mouse to the screen. IClientInstance::releaseMouse. */
+    bool (*client_release_mouse)(void);
+    /** Disables game input, or enables it again. IClientInstance::setDisableInput. */
+    bool (*client_set_input_disabled)(bool value);
+    /** Leaves the world for the menus, asynchronously. IClientInstance::requestLeaveGame. */
+    bool (*client_leave_level)(void);
+    /** Suspends input, or resumes it. IClientInstance::setSuspendInput. */
+    bool (*client_set_suspend_input)(bool value);
+    /** Suspends movement input, or resumes it. IClientInstance::setSuspendDirectionalInput. */
+    bool (*client_set_suspend_directional_input)(bool value);
+    /** Enables in-game input, or disables it. IClientInstance::setInGameInputEnabled. */
+    bool (*client_set_game_input_enabled)(bool value);
+    /** Refocuses the mouse; `value` says whether focus was lost. IClientInstance::refocusMouse. */
+    bool (*client_refocus_mouse)(bool value);
+    /** Mutes the game's audio. IClientInstance::muteAudio. */
+    bool (*client_mute_audio)(void);
+    /** Unmutes the game's audio. IClientInstance::unMuteAudio. */
+    bool (*client_unmute_audio)(void);
+    /** Fades the music out. IClientInstance::fadeOutMusic. */
+    bool (*client_fade_out_music)(void);
+    /** Sets the interface scale offset. IClientInstance::setGuiScaleOffset. */
+    bool (*client_set_gui_scale_offset)(int32_t offset);
+    /** Resets the local player's movement input. IClientInstance::resetPlayerMovement. */
+    bool (*client_reset_player_movement)(void);
+    /** Opens the leave-game screen. IClientInstance::tryPushLeaveGameScreen. */
+    bool (*client_push_leave_game_screen)(void);
+    /** Opens the content log history. IClientInstance::openContentLogHistory. */
+    bool (*client_open_content_log_history)(void);
+    /** Opens the How to Play screen at `topic`, or at its start when `topic` is empty.
+     *  IClientInstance::navigateToHowToPlayScreen. */
+    bool (*client_navigate_how_to_play)(PierStr topic);
+    /** Puts `message` on the clipboard; an empty message empties it. AppPlatform::setClipboard. */
+    bool (*client_set_clipboard)(PierStr message);
 
     /** Feeds the name of every binding ll::input::KeyRegistry holds to `sink`, one call
-     *  each, whichever mod registered it. Returns false only for a null sink. */
+     *  each, whichever mod registered it. */
     bool (*client_list_keys)(void* ctx, PierStrSink sink);
 
     /*  Native escape hatch (native_*); its section near the top of this file is the
@@ -3081,11 +3158,11 @@ typedef struct PierApi
 
     /** Feeds every option to `sink`, one (key, value) pair each, as Option::save writes
      *  them. An option that stores several keys, such as one value per input mode, feeds
-     *  each. Returns false for a null sink or a client that has no instance yet. */
+     *  each. Returns false for a client that has no instance yet. */
     bool (*client_option_list)(void* ctx, PierKvSink sink);
 
     /** Reads one option by its options.txt key through `sink`, called once. Returns false,
-     *  sinking nothing, for an unknown key, a null sink, or a client that has no instance
+     *  sinking nothing, for an unknown key or a client that has no instance
      *  yet. */
     bool (*client_option_get)(PierStr key, void* ctx, PierStrSink sink);
 
@@ -3099,7 +3176,7 @@ typedef struct PierApi
     /*  World state readers. Server thread only. */
 
     /** Reads one PIER_WPROP_* value of dimension `dim` into *out. Returns false, leaving *out
-     *  alone, for an unknown key, a null `out`, a dimension that does not exist, or a level
+     *  alone, for an unknown key, a dimension that does not exist, or a level
      *  that is not ready. A custom dimension not built yet is built by this call, the same as
      *  a block read from it would build it. */
     bool (*world_get_num)(int32_t dim, int32_t prop, double* out);
@@ -3107,17 +3184,15 @@ typedef struct PierApi
     /*  Host information. Thread-safe. */
 
     /** Returns the mods root directory path, such as "C:\BDS\mods" on Windows.
-     *  This is the directory where LeviLamina loads mods from (ll::mod::getModsRoot()).
-     *  Returns false for a null sink. */
+     *  This is the directory where LeviLamina loads mods from (ll::mod::getModsRoot()). */
     bool (*get_mods_root)(void* ctx, PierStrSink sink);
 
     /** Enumerates all currently loaded pier mods. For each mod, calls sink with SNBT
-     *  containing {name:"mod_name",version:"1.0.0",dir:"C:/BDS/mods/mod_name"}.
-     *  Returns false for a null sink. */
+     *  containing {name:"mod_name",version:"1.0.0",dir:"C:/BDS/mods/mod_name"}. */
     bool (*list_loaded_mods)(void* ctx, PierStrSink sink);
 
     /* World snapshots. Server thread. A successful call sinks one UTF-8 JSON value.
-     * False indicates an unavailable world or chunk, invalid arguments, or a null sink.
+     * False indicates an unavailable world or chunk, or invalid arguments.
      * Chunk queries never load a chunk. The snapshot is independent of later world changes. */
 
     /** The next scheduled or random block ticks in a loaded chunk, in heap order, including removed
@@ -3243,7 +3318,8 @@ typedef struct PierApi
     /** Queues a mod-owned task on the current dedicated or integrated server thread. Callable
      * from either game thread. Returns zero if no local server exists. The ticket can be
      * canceled with schedule_cancel, and cannot execute in a later server instance. */
-    uint64_t (*schedule_on_server_for)(PierModHandle mod, PierTaskCb cb, void* user);
+    uint64_t (*schedule_on_server_for)(PierModHandle mod, PierTaskCb cb, void* user,
+                                       PierReleaseFn release);
     /** Opens a database under this mod's data directory for the current world. Returns NULL
      * without an active local world or when the relative path cannot be opened. The caller
      * closes the handle with kvdb_close. Call from the server thread. */
@@ -3266,7 +3342,7 @@ typedef struct PierApi
      * and 3 saves that player's selected item. Only block sources use the coordinates.
      * path is a JSON array of compound keys (strings) and list indices (unsigned integers);
      * [] selects the whole tag. The synchronous sink receives the text once. Returns false for
-     * an unavailable source, a missing or invalid path, a failed save or an absent sink. */
+     * an unavailable source, a missing or invalid path, or a failed save. */
     bool (*nbt_display)(int32_t source, PierActorId actor, int32_t dim, int32_t x, int32_t y, int32_t z, PierStr path, void* ctx, PierStrSink sink);
     /** Traces the actor's line of sight against blocks whose material is not liquid.
      * When include_actors is true, actors can be hit before the first matching block.
@@ -3360,6 +3436,37 @@ typedef struct PierApi
     /** Enumerate event IDs on the server thread. False means enumeration did not finish;
      * discard even IDs already delivered to the sink. An empty successful list is valid. */
     bool (*list_events_checked)(void* ctx, PierStrSink sink);
+    /** Suspends or resumes a custom dimension. A suspended dimension is not ticked:
+     *  Dimension::tick and Dimension::tickRedstone return before the engine runs them, so
+     *  nothing in it moves, grows, spawns or computes a circuit, and the chunks nobody
+     *  holds go to the chunk garbage collector. The dimension object, its saved data and
+     *  its id stay, and resuming clears the flag. A player inside stands in a frozen
+     *  world: keeping players out, and resuming before one enters, is the caller's job.
+     *  A suspension belongs to the mod that set it, another mod cannot lift it, and it is
+     *  lifted when that mod unloads. Returns false when dim is not a custom dimension of
+     *  this host, when another mod holds the suspension, or when the hooks cannot be
+     *  installed. Server thread only. */
+    bool (*md_set_dimension_suspended)(PierModHandle mod, int32_t dim, bool suspended);
+    /** 1 when the custom dimension is suspended, 0 when it runs, -1 when dim is not a
+     *  custom dimension of this host. */
+    int32_t (*md_dimension_suspended)(int32_t dim);
+
+    /*  The calling mod's own directories. Thread-safe. */
+
+    /** Sinks one directory of `mod`, a PIER_DIR_* value, as LeviLamina keeps it for that mod:
+     *  where its manifest is, and its data, config and lang directories under it. A mod
+     *  finds its files here and never builds the path from a folder name, which LeviLamina
+     *  has changed before. The directory may not exist yet; the mod creates it. False for an
+     *  unknown `which` or a handle that is not a loaded mod. */
+    bool (*mod_dir)(PierModHandle mod, int32_t which, void* ctx, PierStrSink sink);
+
+    /** Shows block `block` (an id such as "minecraft:barrier") at x y z of the player's
+     *  dimension to this player alone; the world and every other player keep the real block.
+     *  An empty `block` shows the real block again. The client keeps what it was shown until
+     *  that block changes or its chunk is sent again, so a caller that moves a shown block
+     *  restores the old place. False for a player offline, an unknown id, or a packet this
+     *  version builds differently. Server thread only. */
+    bool (*player_show_block)(PierPlayerSel sel, int32_t x, int32_t y, int32_t z, PierStr block);
 } PierApi;
 
 /**
@@ -3381,8 +3488,9 @@ typedef struct PierModVTable
     uint32_t abi_version;
     /** Bitwise OR of PIER_FLAG_*. Bit 0 means built for a client target. */
     uint32_t mod_flags;
-    /** Reserved, always 0. */
-    uint32_t _reserved0;
+    /** PIER_ABI_LAYOUT the mod was compiled against. The host refuses a mod whose value is
+     *  not its own. */
+    uint32_t layout;
     void* instance;
     bool (*on_enable)(void* instance);
     bool (*on_disable)(void* instance);

@@ -27,9 +27,9 @@
 #include "mc/world/level/ChunkBlockPos.h"
 #include "mc/world/level/Level.h"
 #include "mc/world/level/block/Block.h"
-#include "mc/world/level/block/BlockSupportType.h"
 #include "mc/world/level/block/BlockChangeContext.h"
 #include "mc/world/level/block/BlockProperty.h"
+#include "mc/world/level/block/BlockSupportType.h"
 #include "mc/world/level/block/actor/BlockActor.h"
 #include "mc/world/level/block/states/BlockState.h"
 #include "mc/world/level/chunk/LevelChunk.h"
@@ -161,8 +161,7 @@ bool api_scan_region_indexed(int32_t dimension, int32_t x1, int32_t y1,
         if (it == indexOf.end()) {
           auto const index = static_cast<uint32_t>(indexOf.size());
           it = indexOf.emplace(&block, index).first;
-          std::string const snbt =
-              wireSnbt(block.mSerializationId.get());
+          std::string const snbt = wireSnbt(block.mSerializationId.get());
           paletteSink(ctx, index, ps(block.getTypeName()), ps(snbt));
         }
         cellSink(ctx, x, y, z, it->second);
@@ -251,7 +250,7 @@ bool api_get_block(int32_t dim, int32_t x, int32_t y, int32_t z, void *ctx,
                    PierBlockSink sink) {
   PIER_API_GUARD_BEGIN
   auto *bs = bridge::blockSourceOf(dim);
-  if (!bs || !sink)
+  if (!bs)
     return false;
   auto const &block = bs->getBlock(BlockPos{x, y, z});
   std::string snbt = wireSnbt(block.mSerializationId.get());
@@ -272,14 +271,7 @@ bool api_set_block(int32_t dim, int32_t x, int32_t y, int32_t z,
   if (!bs)
     return false;
 
-  std::string_view spec = sv(blockSpec);
-  while (!spec.empty() && (spec.front() == ' ' || spec.front() == '\t'))
-    spec.remove_prefix(1);
-  if (spec.empty())
-    return false;
-
-  Block const *block = spec.front() == '{' ? bridge::blockFromSnbt(spec)
-                                           : bridge::defaultBlockNamed(spec);
+  Block const *block = bridge::blockFromSpec(sv(blockSpec));
   if (!block)
     return false;
 
@@ -306,11 +298,12 @@ Block const *blockAt(int32_t dim, int32_t x, int32_t y, int32_t z,
   return &bs->getBlock(BlockPos{x, y, z});
 }
 
-bool readBlockState(Block const &block, PierStr name, void *ctx, PierStrSink sink) {
-  if (!sink)
-    return false;
-  // The engine stores permutation indices. Its codec returns the public typed value.
-  auto const *state = block.getBlockType().getBlockState(HashedString{toString(name)});
+bool readBlockState(Block const &block, PierStr name, void *ctx,
+                    PierStrSink sink) {
+  // The engine stores permutation indices. Its codec returns the public typed
+  // value.
+  auto const *state =
+      block.getBlockType().getBlockState(HashedString{toString(name)});
   if (!state)
     return false;
   auto value = block.getState<int>(*state);
@@ -323,8 +316,8 @@ bool readBlockState(Block const &block, PierStr name, void *ctx, PierStrSink sin
   return true;
 }
 
-bool api_block_get_state(int32_t dim, int32_t x, int32_t y, int32_t z, PierStr name,
-                         void *ctx, PierStrSink sink) {
+bool api_block_get_state(int32_t dim, int32_t x, int32_t y, int32_t z,
+                         PierStr name, void *ctx, PierStrSink sink) {
   PIER_API_GUARD_BEGIN
   auto const *block = blockAt(dim, x, y, z);
   return block && readBlockState(*block, name, ctx, sink);
@@ -336,7 +329,7 @@ bool api_block_get_num(int32_t dim, int32_t x, int32_t y, int32_t z,
   PIER_API_GUARD_BEGIN
   BlockSource *bs = nullptr;
   auto const *block = blockAt(dim, x, y, z, &bs);
-  if (!block || !out)
+  if (!block)
     return false;
   switch (prop) {
   case PIER_BPROP_IS_AIR:
@@ -440,16 +433,18 @@ bool api_block_get_num(int32_t dim, int32_t x, int32_t y, int32_t z,
         block->getBlockType().getBounciness(*bs, BlockPos{x, y, z}));
     return true;
   case PIER_BPROP_NETWORK_ID:
-    *out=block->mNetworkId;
+    *out = block->mNetworkId;
     return true;
   case PIER_BPROP_RAW_BRIGHTNESS:
-    *out=bs->_getRawBrightness({x,y,z},bs->getDimension().mSkyDarken,true).mValue;
+    *out = bs->_getRawBrightness({x, y, z}, bs->getDimension().mSkyDarken, true)
+               .mValue;
     return true;
   case PIER_BPROP_HAS_COMPARATOR_SIGNAL:
-    *out=block->getBlockType().hasComparatorSignal();
+    *out = block->getBlockType().hasComparatorSignal();
     return true;
   case PIER_BPROP_SUPPORTS_TOP:
-    *out = block->getBlockType().canProvideSupport(*block, 1, BlockSupportType::Any);
+    *out = block->getBlockType().canProvideSupport(*block, 1,
+                                                   BlockSupportType::Any);
     return true;
   case PIER_BPROP_IS_SOLID:
     *out = block->_isSolid() ? 1.0 : 0.0;
@@ -492,7 +487,7 @@ bool api_block_get_str(int32_t dim, int32_t x, int32_t y, int32_t z,
   PIER_API_GUARD_BEGIN
   BlockSource *bs = nullptr;
   auto const *block = blockAt(dim, x, y, z, &bs);
-  if (!block || !sink || !bs)
+  if (!block || !bs)
     return false;
   switch (prop) {
   case PIER_BSTR_TYPE_NAME:
@@ -569,25 +564,28 @@ bool api_block_get_str(int32_t dim, int32_t x, int32_t y, int32_t z,
   PIER_API_GUARD_END
 }
 
-bool api_block_action(int32_t dim, int32_t x, int32_t y, int32_t z,
-                      int32_t action, PierStr sarg, void *ctx,
-                      PierStrSink out) {
+bool api_block_has_tag(int32_t dim, int32_t x, int32_t y, int32_t z,
+                       PierStr tag, void *ctx, PierStrSink out) {
   PIER_API_GUARD_BEGIN
   BlockSource *bs = nullptr;
   auto const *block = blockAt(dim, x, y, z, &bs);
   if (!block || !bs)
     return false;
-  switch (action) {
-  case PIER_BACT_HAS_TAG: {
-    bool has = block->hasTag(HashedString{sv(sarg)});
-    if (out)
-      out(ctx, ps(std::string_view{has ? "1" : "0"}));
+  {
+    bool has = block->hasTag(HashedString{sv(tag)});
+    out(ctx, ps(std::string_view{has ? "1" : "0"}));
     return true;
   }
-  /*  Appended  */
-  case PIER_BACT_GET_STATE:
-    return readBlockState(*block, sarg, ctx, out);
-  case PIER_BACT_POP_RESOURCE: {
+  PIER_API_GUARD_END
+}
+
+bool api_block_break_with_drops(int32_t dim, int32_t x, int32_t y, int32_t z) {
+  PIER_API_GUARD_BEGIN
+  BlockSource *bs = nullptr;
+  auto const *block = blockAt(dim, x, y, z, &bs);
+  if (!block || !bs)
+    return false;
+  {
     // Native drops rather than `/setblock ... air destroy`.
     // Level::destroyBlock is what the command does underneath, and it
     // returns whether the block was really destroyed, where the command
@@ -599,15 +597,21 @@ bool api_block_action(int32_t dim, int32_t x, int32_t y, int32_t z,
                                bridge::blockEditContext(),
                                ::BlockDestroySound::Play);
   }
-  case PIER_BACT_AS_ITEM: {
-    if (!out)
-      return false;
-    auto item = block->asItemInstance(*bs, BlockPos{x, y, z}, sv(sarg) != "without_data");
+  PIER_API_GUARD_END
+}
+
+bool api_block_as_item(int32_t dim, int32_t x, int32_t y, int32_t z,
+                       PierStr options, void *ctx, PierStrSink out) {
+  PIER_API_GUARD_BEGIN
+  BlockSource *bs = nullptr;
+  auto const *block = blockAt(dim, x, y, z, &bs);
+  if (!block || !bs)
+    return false;
+  {
+    auto item = block->asItemInstance(*bs, BlockPos{x, y, z},
+                                      sv(options) != "without_data");
     out(ctx, ps(bridge::itemToSnbt(item)));
     return true;
-  }
-  default:
-    return false;
   }
   PIER_API_GUARD_END
 }
@@ -616,7 +620,7 @@ bool api_block_entity_snbt(int32_t dim, int32_t x, int32_t y, int32_t z,
                            void *ctx, PierStrSink sink) {
   PIER_API_GUARD_BEGIN
   auto *bs = bridge::blockSourceOf(dim);
-  if (!bs || !sink)
+  if (!bs)
     return false;
   auto *be = bs->getBlockEntity(BlockPos{x, y, z});
   if (!be)
@@ -660,8 +664,10 @@ void fill(PierApi &api) {
   api.set_block = &api_set_block;
   api.block_get_num = &api_block_get_num;
   api.block_get_str = &api_block_get_str;
-  api.block_action = &api_block_action;
+  api.block_has_tag = &api_block_has_tag;
   api.block_get_state = &api_block_get_state;
+  api.block_break_with_drops = &api_block_break_with_drops;
+  api.block_as_item = &api_block_as_item;
   api.block_entity_snbt = &api_block_entity_snbt;
   api.explode = &api_explode;
 }

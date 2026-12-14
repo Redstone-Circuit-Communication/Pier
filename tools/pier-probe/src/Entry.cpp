@@ -59,7 +59,7 @@ bool onUnload(void *) { return true; }
 // exported as well as declared, and a DLL that only declares it loads far
 // enough to be refused.
 PIER_MAIN_EXPORT bool pier_main_v3(PierApi const *api, PierModHandle self,
-                                PierModVTable *out) {
+                                   PierModVTable *out) {
   if (api == nullptr || out == nullptr)
     return false;
 
@@ -77,7 +77,7 @@ PIER_MAIN_EXPORT bool pier_main_v3(PierApi const *api, PierModHandle self,
   out->struct_size = sizeof(PierModVTable);
   out->abi_version = PIER_ABI_VERSION;
   out->mod_flags = 0;
-  out->_reserved0 = 0;
+  out->layout = PIER_ABI_LAYOUT;
 
   out->instance = nullptr;
   out->on_enable = &onEnable;

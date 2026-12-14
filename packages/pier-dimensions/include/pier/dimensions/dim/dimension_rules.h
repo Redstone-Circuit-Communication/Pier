@@ -55,6 +55,11 @@ enum class DimRule : int {
 
 inline constexpr int kDimRuleCount = 13;
 
+/** Whether any rule was set for `dimension`: the hooks' check before they read
+ * the dimension's rules, so a dimension nobody configured costs them one atomic
+ * load. */
+bool anyRuleFor(int dimension);
+
 void setDimensionRule(int dimension, int rule, bool allow);
 
 /**

@@ -15,7 +15,7 @@ namespace {
 bool api_map_entity_trackers(void *ctx, PierStrSink sink) {
   PIER_API_GUARD_BEGIN
   auto *level = static_cast<ServerLevel *>(bridge::serverLevelReady());
-  if (!level || !sink)
+  if (!level)
     return false;
   auto entries = nlohmann::json::array();
   for (auto const &[id, data] : *level->_getMapDataManager().mMapData) {

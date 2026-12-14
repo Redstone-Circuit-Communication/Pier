@@ -95,13 +95,33 @@ std::optional<BlockPos> eventBlockPos(CompoundTag const &data) {
   if (auto flat = triple(data))
     return flat;
 
+  // LeviLamina writes a BlockPos member of its own events as a list of three
+  // numbers (`pos: [x, y, z]`), not as an object, so both shapes are read.
+  auto list = [](CompoundTagVariant const &v) -> std::optional<BlockPos> {
+    if (!v.is_array() || v.size() != 3)
+      return std::nullopt;
+    int xyz[3]{};
+    for (size_t i = 0; i < 3; ++i) {
+      auto const &e = v[i];
+      if (e.is_number_integer())
+        xyz[i] = static_cast<int>(static_cast<int64_t>(e));
+      else if (e.is_number_float())
+        xyz[i] = static_cast<int>(std::floor(static_cast<double>(e)));
+      else
+        return std::nullopt;
+    }
+    return BlockPos{xyz[0], xyz[1], xyz[2]};
+  };
+
   std::optional<BlockPos> found;
   for (auto const &entry : data.mTags) {
     if (entry.first == "_player")
       continue;
-    if (!entry.second.is_object())
-      continue;
-    auto nested = triple(entry.second.get<CompoundTag>());
+    std::optional<BlockPos> nested;
+    if (entry.second.is_object())
+      nested = triple(entry.second.get<CompoundTag>());
+    else if (entry.second.is_array())
+      nested = list(entry.second);
     if (!nested)
       continue;
     if (found)
@@ -500,18 +520,26 @@ std::string enrichEventData(CompoundTag const &data,
         auto &region = subject->getDimensionBlockSource();
         copy["block"] =
             CompoundTagVariant(std::string{region.getBlock(*at).getTypeName()});
+        // The flat coordinates the catalog lists for these events, when the
+        // event carried its position only as a list or an object.
+        if (!copy.contains("x") && !copy.contains("y") && !copy.contains("z")) {
+          copy["x"] = CompoundTagVariant(at->x);
+          copy["y"] = CompoundTagVariant(at->y);
+          copy["z"] = CompoundTagVariant(at->z);
+        }
         changed = true;
       }
     }
     if (!copy.contains("item")) {
       // The item in hand at the moment the event fires. For a use or a place
       // that is what was used; for a break it is the tool, which is why a
-      // consumer subdividing a break keys on `block` instead.
+      // consumer subdividing a break keys on `block` instead. An empty hand is
+      // air, which is a fact about the hand and not an invented name.
       auto const &held = subject->getSelectedItem();
-      if (!held.isNull()) {
-        copy["item"] = CompoundTagVariant(std::string{held.getTypeName()});
-        changed = true;
-      }
+      copy["item"] =
+          CompoundTagVariant(held.isNull() ? std::string{"minecraft:air"}
+                                           : std::string{held.getTypeName()});
+      changed = true;
     }
   }
 

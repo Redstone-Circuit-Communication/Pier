@@ -65,6 +65,14 @@ Block const *defaultBlockNamed(std::string_view name) {
   return &block;
 }
 
+Block const *blockFromSpec(std::string_view spec) {
+  while (!spec.empty() && (spec.front() == ' ' || spec.front() == '\t'))
+    spec.remove_prefix(1);
+  if (spec.empty())
+    return nullptr;
+  return spec.front() == '{' ? blockFromSnbt(spec) : defaultBlockNamed(spec);
+}
+
 /**
  * Which change source a block write uses.
  *

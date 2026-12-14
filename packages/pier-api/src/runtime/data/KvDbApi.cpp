@@ -57,7 +57,8 @@ std::shared_ptr<KvEntry> entryOf(PierKvDbHandle h) {
 
 /** Confines `rel` to the mod data directory. An escape attempt yields an
  *  empty path. */
-std::filesystem::path confinedPath(std::filesystem::path const &root, std::string_view rel) {
+std::filesystem::path confinedPath(std::filesystem::path const &root,
+                                   std::string_view rel) {
   if (rel.empty())
     return {};
   std::filesystem::path p{std::u8string{rel.begin(), rel.end()}};
@@ -125,7 +126,8 @@ PierKvDbHandle api_kvdb_open(PierModHandle handle, PierStr path, bool create) {
   PIER_API_GUARD_END
 }
 
-PierKvDbHandle api_kvdb_open_world(PierModHandle handle, PierStr path, bool create) {
+PierKvDbHandle api_kvdb_open_world(PierModHandle handle, PierStr path,
+                                   bool create) {
   PIER_API_GUARD_BEGIN
   auto *mod = asMod(handle);
   if (!mod || !bridge::serverLevelReady())
@@ -156,8 +158,6 @@ void api_kvdb_close(PierKvDbHandle h) {
 
 bool api_kvdb_get(PierKvDbHandle h, PierStr key, void *ctx, PierStrSink sink) {
   PIER_API_GUARD_BEGIN
-  if (!sink)
-    return false;
   // The value is copied out under the lock and the sink is called after
   // it is released. The sink is mod code and may call any kvdb_* again,
   // which would self-deadlock a non-recursive mutex.
@@ -221,8 +221,6 @@ bool api_kvdb_is_empty(PierKvDbHandle h) {
 
 void api_kvdb_iter(PierKvDbHandle h, void *ctx, PierKvSink sink) {
   PIER_API_GUARD_BEGIN
-  if (!sink)
-    return;
   // Snapshot first, then call back, for the reason kvdb_get gives. The
   // snapshot costs one full copy of the database, which is what lets mod
   // code such as iterating and clearing expired keys exist safely.

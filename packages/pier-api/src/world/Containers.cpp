@@ -23,7 +23,7 @@ namespace {
 bool api_container_size(PierContainerRef ref, int32_t *out) {
   PIER_API_GUARD_BEGIN
   Container *c = bridge::resolveContainer(ref);
-  if (!c || !out)
+  if (!c)
     return false;
   *out = c->getContainerSize();
   return true;
@@ -34,7 +34,7 @@ bool api_container_get_item(PierContainerRef ref, int32_t slot, void *ctx,
                             PierStrSink sink) {
   PIER_API_GUARD_BEGIN
   Container *c = bridge::resolveContainer(ref);
-  if (!c || !sink)
+  if (!c)
     return false;
   if (slot < 0 || slot >= c->getContainerSize())
     return false;
@@ -47,7 +47,7 @@ bool api_container_get_items(PierContainerRef ref, void *ctx,
                              PierSlotSink sink) {
   PIER_API_GUARD_BEGIN
   Container *c = bridge::resolveContainer(ref);
-  if (!c || !sink)
+  if (!c)
     return false;
   int const size = c->getContainerSize();
   for (int slot = 0; slot < size; ++slot) {

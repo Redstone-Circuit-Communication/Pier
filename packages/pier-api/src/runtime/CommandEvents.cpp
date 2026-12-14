@@ -25,6 +25,7 @@
 #include "mc/world/actor/Actor.h"
 #include "mc/world/actor/player/Player.h"
 
+#include "pier/api/shared.h"
 #include "sdk/abi.h"
 
 #include "pier/host/hosted_mod.h"
@@ -37,26 +38,6 @@ namespace pier::api_impl {
 namespace {
 constexpr std::string_view kExecuting = "ExecutingCommandEvent";
 constexpr std::string_view kExecuted = "ExecutedCommandEvent";
-
-ll::event::EventPriority mapPriority(int32_t priority) {
-  // The same mapping Events.cpp uses, from ABI 0..4 to LL 0, 100, 200, 300
-  // and 400. Ten duplicated lines buy a self-contained provider, and if the
-  // two ever diverge the symptom is visibly scrambled priorities, which is a
-  // better trade than a shared miscellaneous header for the event domain.
-  switch (priority) {
-  case 0:
-    return ll::event::EventPriority::Highest;
-  case 1:
-    return ll::event::EventPriority::High;
-  case 3:
-    return ll::event::EventPriority::Low;
-  case 4:
-    return ll::event::EventPriority::Lowest;
-  case 2:
-  default:
-    return ll::event::EventPriority::Normal;
-  }
-}
 
 // Only the LL command family belongs to this typed provider. A different mod
 // may register a class with the same short name; casting that object to an LL

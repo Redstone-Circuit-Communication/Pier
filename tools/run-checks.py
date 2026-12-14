@@ -42,7 +42,7 @@ CHECKS = os.path.join(HERE, "checks")
 # structure, then code discipline.
 SCRIPTS = [
     ("abi_c_parse.py", ["abi-c-parse"]),
-    ("abi_additive.py", ["abi-additive"]),
+    ("abi_additive.py", ["abi-frozen"]),
     ("abi_values.py", ["abi-values"]),
     ("abi_no_lang.py", ["abi-no-lang"]),
     ("i18n_keys.py", ["i18n-keys"]),
@@ -53,6 +53,7 @@ SCRIPTS = [
     ("include_resolves.py", ["include-resolves"]),
     ("sources_are_built.py", ["sources-are-built"]),
     ("sys_mirrors_abi.py", ["sys-mirrors-abi"]),
+    ("abi_stubs_generated.py", ["abi-stubs-generated"]),
     ("rust_layering.py", ["rust-layering"]),
     ("rust_comment_budget.py", ["rust-comment-budget"]),
     ("synthetic_names.py", ["synthetic-names"]),
@@ -83,7 +84,10 @@ def main():
             continue
         path = os.path.join(CHECKS, script)
         if not os.path.exists(path):
-            print("  SKIP %s (the script is not written yet)" % "/".join(names))
+            # Every script in the list is required: a missing one is a check that would have
+            # gone red, and skipping it would let the run pass without it.
+            print("  MISSING %s: tools/checks/%s does not exist" % ("/".join(names), script))
+            failed.extend(names)
             continue
         print("── %s" % " + ".join(names))
         p = subprocess.run([sys.executable, path])

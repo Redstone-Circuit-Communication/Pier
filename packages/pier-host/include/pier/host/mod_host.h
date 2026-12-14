@@ -30,6 +30,10 @@ public:
   ll::Expected<> load(ll::mod::Manifest manifest) override;
   ll::Expected<> unload(std::string_view name) override;
 
+  /** ModManager::enable, refused for a mod whose own teardown already ran or
+   * whose dylib is still waiting to be freed: neither can run again. */
+  ll::Expected<> enable(std::string_view name) override;
+
   /**
    * The running manager. nullptr before ll_mod_load and after shutdown.
    * Set in the constructor and cleared in the destructor. The shared_ptr is
@@ -53,8 +57,12 @@ public:
   ll::Expected<> controlLoad(ll::mod::Manifest manifest);
 
   /** Takes one down by calling disable(), which fires on_disable, then
-   *  unload(). */
+   *  unload(). A refusal before the mod's own teardown leaves it as it was. */
   ll::Expected<> controlUnload(std::string_view name);
+
+  /** Why `name` cannot be unloaded right now, asked without changing anything;
+   * empty when nothing stands in the way that can be known beforehand. */
+  [[nodiscard]] std::string unloadVeto(std::string_view name) const;
 
   /** Base address of a loaded mod's dylib, or nullptr when it is not loaded.
    *  Used to detect the Windows FreeLibrary reference count trap. The same base
@@ -72,5 +80,10 @@ public:
    *  ModManagerRegistry::mods() is not valid, whereas every entry in this
    *  manager's table is certainly a HostedMod. */
   [[nodiscard]] std::vector<std::shared_ptr<HostedMod>> hostedMods() const;
+
+private:
+  /** The last step of an unload: frees the dylib and takes the entry away, or
+   * marks it pendingRelease for the next unload to retry. */
+  ll::Expected<> releaseLibrary(std::string_view name, HostedMod &mod);
 };
 } // namespace pier

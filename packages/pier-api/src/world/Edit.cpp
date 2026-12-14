@@ -1,4 +1,5 @@
-/** world/Edit.cpp: server-side block edits, ray tracing and actor snapshot placement. */
+/** world/Edit.cpp: server-side block edits, ray tracing and actor snapshot
+ * placement. */
 
 #include <algorithm>
 #include <cmath>
@@ -152,7 +153,7 @@ bool api_edit_spawn_entity_nbt(int32_t dim, PierStr snbt, bool usePos, double x,
                                double y, double z, PierActorId *out) {
   PIER_API_GUARD_BEGIN
   auto *bs = bridge::blockSourceOf(dim, bridge::serverLevelReady());
-  if (!bs || !out)
+  if (!bs)
     return false;
   auto tag = CompoundTag::fromSnbt(sv(snbt));
   if (!tag || !tag->contains("identifier", Tag::String))
@@ -181,17 +182,6 @@ bool api_edit_spawn_entity_nbt(int32_t dim, PierStr snbt, bool usePos, double x,
   PIER_API_GUARD_END
 }
 
-/** Resolves a block spec the way set_block does: a leading '{' means SNBT and
- *  anything else is a block name, "minecraft:" implied. */
-Block const *resolveSpec(std::string_view spec) {
-  while (!spec.empty() && (spec.front() == ' ' || spec.front() == '\t'))
-    spec.remove_prefix(1);
-  if (spec.empty())
-    return nullptr;
-  return spec.front() == '{' ? bridge::blockFromSnbt(spec)
-                             : bridge::defaultBlockNamed(spec);
-}
-
 int64_t api_edit_fill_region(int32_t dim, int32_t x1, int32_t y1, int32_t z1,
                              int32_t x2, int32_t y2, int32_t z2,
                              PierStr blockSpec, int32_t updateFlags) {
@@ -199,7 +189,7 @@ int64_t api_edit_fill_region(int32_t dim, int32_t x1, int32_t y1, int32_t z1,
   auto *bs = bridge::blockSourceOf(dim, bridge::serverLevelReady());
   if (!bs)
     return -1;
-  Block const *block = resolveSpec(sv(blockSpec));
+  Block const *block = bridge::blockFromSpec(sv(blockSpec));
   if (!block)
     return -1;
   int const minX = std::min(x1, x2), maxX = std::max(x1, x2);
@@ -243,7 +233,7 @@ int64_t api_edit_set_blocks(int32_t dim, PierStr const *palette,
   // and every cell naming it is skipped, which the return value reveals.
   std::vector<Block const *> resolved(paletteCount, nullptr);
   for (uint32_t i = 0; i < paletteCount; ++i)
-    resolved[i] = resolveSpec(sv(palette[i]));
+    resolved[i] = bridge::blockFromSpec(sv(palette[i]));
   auto const context = bridge::blockEditContext();
   int64_t written = 0;
   for (size_t i = 0; i < cellCount; ++i) {
@@ -267,27 +257,37 @@ bool traceRay(PierActorId id, float distance, bool actors, bool blocks,
               RayQuery query, void *ctx, PierStrSink sink) {
   PIER_API_GUARD_BEGIN
   Actor *a = bridge::resolveActor(id, bridge::serverLevelReady());
-  // LL doubles the integer distance plus one for the maximum number of clip steps.
-  constexpr float distanceLimit = static_cast<float>(std::numeric_limits<int>::max() / 2);
-  if (!a || !sink || !(distance >= 0 && distance < distanceLimit))
+  // LL doubles the integer distance plus one for the maximum number of clip
+  // steps.
+  constexpr float distanceLimit =
+      static_cast<float>(std::numeric_limits<int>::max() / 2);
+  if (!a || !(distance >= 0 && distance < distanceLimit))
     return false;
   auto acceptNonLiquid = [](BlockSource const &, Block const &block, bool) {
     return !block.getMaterial().mLiquid;
   };
-  auto hit = query == RayQuery::NonLiquidBlock ? a->traceRay(distance, actors, blocks, acceptNonLiquid)
-                                               : a->traceRay(distance, actors, blocks);
-  // An actor-only ray can leave the default Tile result on a miss, with no block tested.
-  auto kind = !blocks && hit.mType == HitResultType::Tile ? HitResultType::NoHit : hit.mType;
+  auto hit = query == RayQuery::NonLiquidBlock
+                 ? a->traceRay(distance, actors, blocks, acceptNonLiquid)
+                 : a->traceRay(distance, actors, blocks);
+  // An actor-only ray can leave the default Tile result on a miss, with no
+  // block tested.
+  auto kind = !blocks && hit.mType == HitResultType::Tile ? HitResultType::NoHit
+                                                          : hit.mType;
   std::string out = "{type:" + snbtNum(static_cast<int>(kind));
   if (query != RayQuery::Position) {
-    out += ",block:[" + snbtNum(hit.mBlock.x) + "," + snbtNum(hit.mBlock.y) + "," + snbtNum(hit.mBlock.z) + "]";
+    out += ",block:[" + snbtNum(hit.mBlock.x) + "," + snbtNum(hit.mBlock.y) +
+           "," + snbtNum(hit.mBlock.z) + "]";
     out += ",facing:" + snbtNum(static_cast<int>(hit.mFacing));
   }
-  out += ",pos:[" + snbtDouble(hit.mPos.x) + "," + snbtDouble(hit.mPos.y) + "," + snbtDouble(hit.mPos.z) + "]";
+  out += ",pos:[" + snbtDouble(hit.mPos.x) + "," + snbtDouble(hit.mPos.y) +
+         "," + snbtDouble(hit.mPos.z) + "]";
   if (query != RayQuery::Position) {
     int64_t entityId = 0;
     if (kind == HitResultType::Tile)
-      out += ",block_name:" + snbtStr(a->getDimensionBlockSource().getBlock(hit.mBlock).getTypeName());
+      out +=
+          ",block_name:" +
+          snbtStr(
+              a->getDimensionBlockSource().getBlock(hit.mBlock).getTypeName());
     if (kind == HitResultType::Entity) {
       if (auto actor = hit.mEntity.tryUnwrap<Actor>())
         entityId = actor->getOrCreateUniqueID().rawID;
@@ -300,19 +300,20 @@ bool traceRay(PierActorId id, float distance, bool actors, bool blocks,
   PIER_API_GUARD_END
 }
 
-bool api_actor_trace_ray(PierActorId id, float distance, bool actors, bool blocks,
-                         void *ctx, PierStrSink sink) {
+bool api_actor_trace_ray(PierActorId id, float distance, bool actors,
+                         bool blocks, void *ctx, PierStrSink sink) {
   return traceRay(id, distance, actors, blocks, RayQuery::Position, ctx, sink);
 }
 
-bool api_edit_trace_ray(PierActorId id, float distance, bool actors, bool blocks,
-                        void *ctx, PierStrSink sink) {
+bool api_edit_trace_ray(PierActorId id, float distance, bool actors,
+                        bool blocks, void *ctx, PierStrSink sink) {
   return traceRay(id, distance, actors, blocks, RayQuery::BlockCell, ctx, sink);
 }
 
-bool api_actor_trace_without_liquids(PierActorId id, float distance, bool actors,
-                                     void *ctx, PierStrSink sink) {
-  return traceRay(id, distance, actors, true, RayQuery::NonLiquidBlock, ctx, sink);
+bool api_actor_trace_without_liquids(PierActorId id, float distance,
+                                     bool actors, void *ctx, PierStrSink sink) {
+  return traceRay(id, distance, actors, true, RayQuery::NonLiquidBlock, ctx,
+                  sink);
 }
 
 //  The liquid layer, meaning waterlogging
@@ -326,8 +327,6 @@ bool api_actor_trace_without_liquids(PierActorId id, float distance, bool actors
 bool api_get_extra_block(int32_t dim, int32_t x, int32_t y, int32_t z,
                          void *ctx, PierStrSink sink) {
   PIER_API_GUARD_BEGIN
-  if (!sink)
-    return false;
   auto *bs = bridge::blockSourceOf(dim, bridge::serverLevelReady());
   if (!bs)
     return false;
@@ -346,14 +345,7 @@ bool api_set_extra_block(int32_t dim, int32_t x, int32_t y, int32_t z,
   if (!bs)
     return false;
 
-  std::string_view spec = sv(blockSpec);
-  while (!spec.empty() && (spec.front() == ' ' || spec.front() == '\t'))
-    spec.remove_prefix(1);
-  if (spec.empty())
-    return false;
-
-  Block const *block = spec.front() == '{' ? bridge::blockFromSnbt(spec)
-                                           : bridge::defaultBlockNamed(spec);
+  Block const *block = bridge::blockFromSpec(sv(blockSpec));
   if (!block)
     return false;
   return bs->setExtraBlock(BlockPos{x, y, z}, *block, updateFlags);
@@ -361,23 +353,29 @@ bool api_set_extra_block(int32_t dim, int32_t x, int32_t y, int32_t z,
 }
 
 bool api_replace_block_preserving_entity(int32_t dim, int32_t x, int32_t y,
-                                         int32_t z, PierStr spec, int32_t flags) {
+                                         int32_t z, PierStr spec,
+                                         int32_t flags) {
   PIER_API_GUARD_BEGIN
   auto *region = bridge::blockSourceOf(dim, bridge::serverLevelReady());
   BlockPos const pos{x, y, z};
-  if (!region || !snapshot::loadedChunk(*region, ChunkPos(pos))) return false;
-  auto *replacement = bridge::blockFromSnbt(sv(spec));
-  if (!replacement) return false;
-  if (&region->getBlock(pos) == replacement) return true;
-  if (auto *actor = region->getBlockEntity(pos);
-      actor && actor->getType() != replacement->getBlockType().getBlockEntityType())
+  if (!region || !snapshot::loadedChunk(*region, ChunkPos(pos)))
     return false;
-  return region->setBlockAndRetainCompatibleBlockActor(pos, *replacement, flags);
+  auto *replacement = bridge::blockFromSnbt(sv(spec));
+  if (!replacement)
+    return false;
+  if (&region->getBlock(pos) == replacement)
+    return true;
+  if (auto *actor = region->getBlockEntity(pos);
+      actor &&
+      actor->getType() != replacement->getBlockType().getBlockEntityType())
+    return false;
+  return region->setBlockAndRetainCompatibleBlockActor(pos, *replacement,
+                                                       flags);
   PIER_API_GUARD_END
 }
 
 void fill(PierApi &api) {
-  api.replace_block_preserving_entity=&api_replace_block_preserving_entity;
+  api.replace_block_preserving_entity = &api_replace_block_preserving_entity;
   api.edit_set_block_nbt = &api_edit_set_block_nbt;
   api.edit_set_block_states = &api_edit_set_block_states;
   api.edit_set_block_entity = &api_edit_set_block_entity;

@@ -4,7 +4,7 @@
 What it watches: `abi-additive` guards the order of the slots, and nothing guarded the
 numbers. A constant renumbered in abi.h and in every mirror at once passes every other
 check, while each mod already built still sends the old number and now means something
-else. The baseline `tools/abi-v2.values` records every name with its value; a name may be
+else. The baseline `tools/abi-v<version>.values` records every name with its value; a name may be
 added, and one that is there may neither disappear nor change value until
 PIER_ABI_VERSION advances, when the baseline is rewritten with --bless.
 
@@ -19,7 +19,9 @@ import sys
 sys.path.insert(0, os.path.dirname(__file__))
 from _abi import ROOT, Result, defines, read_abi  # noqa: E402
 
-LOCK = os.path.join(ROOT, "tools", "abi-v2.values")
+def _lock(src):
+    version = defines(src).get("PIER_ABI_VERSION", "?").rstrip("u")
+    return os.path.join(ROOT, "tools", "abi-v%s.values" % version)
 
 
 def current(src):
@@ -39,6 +41,7 @@ def current(src):
 
 
 def run(bless=False):
+    LOCK = _lock(read_abi())
     r = Result("abi-values")
     src = read_abi()
     now = current(src)

@@ -6,9 +6,9 @@
  * ownership crosses the boundary. */
 #include "WorldSnapshot.h"
 #ifndef PIER_BUILD_CLIENT
-#include <charconv>
 #include "mc/world/item/enchanting/EnchantUtils.h"
 #include "mc/world/item/enchanting/ItemEnchants.h"
+#include <charconv>
 #endif
 #include <string>
 #include <vector>
@@ -35,7 +35,7 @@ namespace {
 bool api_item_get_num(PierStr itemSnbt, int32_t prop, double *out) {
   PIER_API_GUARD_BEGIN
   auto item = bridge::itemFromSnbt(sv(itemSnbt));
-  if (!item || !out)
+  if (!item)
     return false;
   switch (prop) {
   case PIER_IPROP_COUNT:
@@ -83,7 +83,8 @@ bool api_item_get_num(PierStr itemSnbt, int32_t prop, double *out) {
     *out = static_cast<double>(item->mItem->getMaxDamage());
     return true;
   case PIER_IPROP_IS_UNBREAKABLE:
-    *out = item->mUserData && item->mUserData->contains("Unbreakable", Tag::Byte) &&
+    *out = item->mUserData &&
+           item->mUserData->contains("Unbreakable", Tag::Byte) &&
            static_cast<bool>(item->mUserData->at("Unbreakable"));
     return true;
   case PIER_IPROP_HAS_DURABILITY:
@@ -118,7 +119,8 @@ bool api_item_get_num(PierStr itemSnbt, int32_t prop, double *out) {
     *out = item->mItem && item->mItem->isMusicDisk();
     return true;
   case PIER_IPROP_IS_OFFHAND:
-    *out = item->mItem && item->mItem->mAllowOffhand == Item::OffhandAllowed::Yes;
+    *out =
+        item->mItem && item->mItem->mAllowOffhand == Item::OffhandAllowed::Yes;
     return true;
   case PIER_IPROP_USE_DURATION:
     if (!item->mItem)
@@ -219,7 +221,7 @@ bool api_item_get_str(PierStr itemSnbt, int32_t prop, void *ctx,
                       PierStrSink sink) {
   PIER_API_GUARD_BEGIN
   auto item = bridge::itemFromSnbt(sv(itemSnbt));
-  if (!item || !sink)
+  if (!item)
     return false;
   switch (prop) {
   case PIER_ISTR_TYPE_NAME:
@@ -249,7 +251,8 @@ bool api_item_get_str(PierStr itemSnbt, int32_t prop, void *ctx,
   }
   case PIER_ISTR_CAN_DESTROY:
   case PIER_ISTR_CAN_PLACE_ON: {
-    auto const &list = prop == PIER_ISTR_CAN_DESTROY ? item->mCanDestroy : item->mCanPlaceOn;
+    auto const &list =
+        prop == PIER_ISTR_CAN_DESTROY ? item->mCanDestroy : item->mCanPlaceOn;
     std::string out = "[";
     for (auto const *block : list) {
       if (!block)
@@ -397,36 +400,80 @@ bool api_item_set_enchants(PierStr itemSnbt, PierStr enchantsSnbt, void *ctx,
 }
 #endif
 
-bool api_item_transform(PierStr itemSnbt, int32_t op, PierStr sarg, double narg,
-                        void *ctx, PierStrSink out) {
-  PIER_API_GUARD_BEGIN
+/** Reads an item from SNBT, lets `edit` change it, and writes it back as SNBT:
+ * the shape of every item verb below. False when the SNBT does not read or
+ * `edit` refuses the change. */
+template <class Edit>
+bool editItem(PierStr itemSnbt, void *ctx, PierStrSink out, Edit edit) {
   auto item = bridge::itemFromSnbt(sv(itemSnbt));
-  if (!item || !out)
+  if (!item || !edit(*item))
     return false;
-  switch (op) {
-  case PIER_IOP_SET_CUSTOM_NAME:
-    item->setCustomName(
-        // The two-argument constructor is inlined away. The one that
-        // survives takes the unredacted string, which is what a null
-        // redacted string meant.
-        ::Bedrock::Safety::RedactableString{toString(sarg)});
-    break;
-  case PIER_IOP_SET_DAMAGE:
-    item->setDamageValue(static_cast<short>(narg));
-    break;
-  case PIER_IOP_SET_COUNT: {
-    int count = static_cast<int>(narg);
+  out(ctx, ps(bridge::itemToSnbt(*item)));
+  return true;
+}
+
+/** The block names an item may break (`destroy`) or be placed on, from an SNBT
+ * list of names. Vanilla can expand one legacy name into several block types.
+ * Only a snapshot is serialized here; a live stack rebuilds its hashes when the
+ * snapshot loads. */
+#ifndef PIER_BUILD_CLIENT
+bool setBlockList(ItemStack &item, PierStr blocksSnbt, bool destroy) {
+  size_t used = 0;
+  auto names = CompoundTagVariant::parse(sv(blocksSnbt), used);
+  if (!names || used != blocksSnbt.len || !names->is_array())
+    return false;
+  auto &blocks = destroy ? item.mCanDestroy : item.mCanPlaceOn;
+  blocks.clear();
+  for (auto const &name : names->get<ListTag>()) {
+    if (!name.is_string() || !ItemStackBase::_loadBlocksForCanPlaceOnCanDestroy(
+                                 blocks, name.get<StringTag>()))
+      return false;
+  }
+  return true;
+}
+#endif
+
+bool api_item_set_custom_name(PierStr itemSnbt, PierStr name, void *ctx,
+                              PierStrSink out) {
+  PIER_API_GUARD_BEGIN
+  return editItem(itemSnbt, ctx, out, [&](auto &item) {
+    // The two-argument constructor is inlined away. The one that survives takes
+    // the unredacted string, which is what a null redacted string meant.
+    item.setCustomName(::Bedrock::Safety::RedactableString{toString(name)});
+    return true;
+  });
+  PIER_API_GUARD_END
+}
+
+bool api_item_set_damage(PierStr itemSnbt, int32_t damage, void *ctx,
+                         PierStrSink out) {
+  PIER_API_GUARD_BEGIN
+  return editItem(itemSnbt, ctx, out, [&](auto &item) {
+    item.setDamageValue(static_cast<short>(damage));
+    return true;
+  });
+  PIER_API_GUARD_END
+}
+
+bool api_item_set_count(PierStr itemSnbt, int32_t count, void *ctx,
+                        PierStrSink out) {
+  PIER_API_GUARD_BEGIN
+  return editItem(itemSnbt, ctx, out, [&](auto &item) {
     if (count < 0 || count > 255)
       return false;
-    item->mCount = static_cast<unsigned char>(count);
-    break;
-  }
-  case PIER_IOP_SET_LORE: {
-    // The ABI accepts the caller's SNBT list directly. CompoundTag::fromSnbt
-    // needs a compound root, so wrap the list under a temporary key before
-    // reading its string elements.
-    std::string wrapped = "{lore:" + toString(sarg) + "}";
-    auto tag = CompoundTag::fromSnbt(wrapped);
+    item.mCount = static_cast<unsigned char>(count);
+    return true;
+  });
+  PIER_API_GUARD_END
+}
+
+bool api_item_set_lore(PierStr itemSnbt, PierStr loreSnbt, void *ctx,
+                       PierStrSink out) {
+  PIER_API_GUARD_BEGIN
+  return editItem(itemSnbt, ctx, out, [&](auto &item) {
+    // CompoundTag::fromSnbt needs a compound root, so the caller's SNBT list is
+    // wrapped under a temporary key before its string elements are read.
+    auto tag = CompoundTag::fromSnbt("{lore:" + toString(loreSnbt) + "}");
     if (!tag || !tag->contains("lore") || !tag->at("lore").is_array())
       return false;
     std::vector<std::string> lore;
@@ -436,82 +483,150 @@ bool api_item_transform(PierStr itemSnbt, int32_t op, PierStr sarg, double narg,
       lore.emplace_back(
           static_cast<std::string const &>(static_cast<StringTag const &>(*p)));
     }
-    item->setCustomLore(lore);
-    break;
-  }
-  /*  Appended  */
-  case PIER_IOP_SET_UNBREAKABLE:
-    item->setUnbreakable(narg != 0.0);
-    break;
-  case PIER_IOP_HURT_AND_BREAK:
-    item->hurtAndBreak(static_cast<int>(narg), nullptr);
-    break;
-  case PIER_IOP_SET_REPAIR_COST:
-    item->setRepairCost(static_cast<int>(narg));
-    break;
-  case PIER_IOP_ADD_ENCHANT:
-#ifndef PIER_BUILD_CLIENT
-    if (!editEnchant(*item, sv(sarg)))
-      return false;
-    break;
-#else
-    return false;
-#endif
-  case PIER_IOP_REMOVE_ENCHANTS:
-    (void)item->removeEnchants();
-    break;
-  case PIER_IOP_CLEAR_LORE:
-    item->setCustomLore({});
-    break;
-  case PIER_IOP_RESET_NAME:
-    item->resetHoverName();
-    break;
-  case PIER_IOP_SET_CAN_DESTROY:
-  case PIER_IOP_SET_CAN_PLACE_ON: {
-#ifndef PIER_BUILD_CLIENT
-    size_t used = 0;
-    auto names = CompoundTagVariant::parse(sv(sarg), used);
-    if (!names || used != sarg.len || !names->is_array())
-      return false;
-    auto &blocks =
-        op == PIER_IOP_SET_CAN_DESTROY ? item->mCanDestroy : item->mCanPlaceOn;
-    blocks.clear();
-    // Vanilla can expand one legacy name into several block types. Only a
-    // snapshot is serialized here; a live stack reconstructs its hashes when
-    // the snapshot loads.
-    for (auto const &name : names->get<ListTag>()) {
-      if (!name.is_string() ||
-          !ItemStackBase::_loadBlocksForCanPlaceOnCanDestroy(
-              blocks, name.get<StringTag>()))
-        return false;
-    }
-    break;
-#else
-    return false;
-#endif
-  }
-  default:
-    return false;
-  }
-  out(ctx, ps(bridge::itemToSnbt(*item)));
-  return true;
+    item.setCustomLore(lore);
+    return true;
+  });
   PIER_API_GUARD_END
 }
 
-bool api_item_mining_speed(PierStr tool,PierStr context,int32_t dim,int32_t x,int32_t y,int32_t z,float *speed) {
+bool api_item_set_unbreakable(PierStr itemSnbt, bool unbreakable, void *ctx,
+                              PierStrSink out) {
   PIER_API_GUARD_BEGIN
-  auto *region=bridge::blockSourceOf(dim, bridge::serverLevelReady()); BlockPos pos{x,y,z};
-  if(!speed||!region||!snapshot::loadedChunk(*region,ChunkPos(pos))) return false;
-  auto item=bridge::itemFromSnbt(sv(tool)); auto stack=bridge::itemFromSnbt(sv(context));
-  if(!item||!item->mItem.get()||!stack) return false;
-  *speed=item->mItem.get()->getDestroySpeed(*stack,region->getBlock(pos));return true;
+  return editItem(itemSnbt, ctx, out, [&](auto &item) {
+    item.setUnbreakable(unbreakable);
+    return true;
+  });
+  PIER_API_GUARD_END
+}
+
+bool api_item_hurt_and_break(PierStr itemSnbt, int32_t damage, void *ctx,
+                             PierStrSink out) {
+  PIER_API_GUARD_BEGIN
+  return editItem(itemSnbt, ctx, out, [&](auto &item) {
+    item.hurtAndBreak(static_cast<int>(damage), nullptr);
+    return true;
+  });
+  PIER_API_GUARD_END
+}
+
+bool api_item_set_repair_cost(PierStr itemSnbt, int32_t cost, void *ctx,
+                              PierStrSink out) {
+  PIER_API_GUARD_BEGIN
+  return editItem(itemSnbt, ctx, out, [&](auto &item) {
+    item.setRepairCost(static_cast<int>(cost));
+    return true;
+  });
+  PIER_API_GUARD_END
+}
+
+bool api_item_add_enchant(PierStr itemSnbt, PierStr enchant, void *ctx,
+                          PierStrSink out) {
+  PIER_API_GUARD_BEGIN
+#ifndef PIER_BUILD_CLIENT
+  return editItem(itemSnbt, ctx, out,
+                  [&](auto &item) { return editEnchant(item, sv(enchant)); });
+#else
+      (void)
+      itemSnbt,
+      (void)enchant, (void)ctx, (void)out;
+  return false;
+#endif
+  PIER_API_GUARD_END
+}
+
+bool api_item_remove_enchants(PierStr itemSnbt, void *ctx, PierStrSink out) {
+  PIER_API_GUARD_BEGIN
+  return editItem(itemSnbt, ctx, out, [](auto &item) {
+    (void)item.removeEnchants();
+    return true;
+  });
+  PIER_API_GUARD_END
+}
+
+bool api_item_clear_lore(PierStr itemSnbt, void *ctx, PierStrSink out) {
+  PIER_API_GUARD_BEGIN
+  return editItem(itemSnbt, ctx, out, [](auto &item) {
+    item.setCustomLore({});
+    return true;
+  });
+  PIER_API_GUARD_END
+}
+
+bool api_item_reset_name(PierStr itemSnbt, void *ctx, PierStrSink out) {
+  PIER_API_GUARD_BEGIN
+  return editItem(itemSnbt, ctx, out, [](auto &item) {
+    item.resetHoverName();
+    return true;
+  });
+  PIER_API_GUARD_END
+}
+
+bool api_item_set_can_destroy(PierStr itemSnbt, PierStr blocksSnbt, void *ctx,
+                              PierStrSink out) {
+  PIER_API_GUARD_BEGIN
+#ifndef PIER_BUILD_CLIENT
+  return editItem(itemSnbt, ctx, out, [&](auto &item) {
+    return setBlockList(item, blocksSnbt, true);
+  });
+#else
+      (void)
+      itemSnbt,
+      (void)blocksSnbt, (void)ctx, (void)out;
+  return false;
+#endif
+  PIER_API_GUARD_END
+}
+
+bool api_item_set_can_place_on(PierStr itemSnbt, PierStr blocksSnbt, void *ctx,
+                               PierStrSink out) {
+  PIER_API_GUARD_BEGIN
+#ifndef PIER_BUILD_CLIENT
+  return editItem(itemSnbt, ctx, out, [&](auto &item) {
+    return setBlockList(item, blocksSnbt, false);
+  });
+#else
+      (void)
+      itemSnbt,
+      (void)blocksSnbt, (void)ctx, (void)out;
+  return false;
+#endif
+  PIER_API_GUARD_END
+}
+
+/** How fast `tool` breaks the block at x, y, z in `dim`, held as the stack
+ * `context`; only for a loaded chunk. */
+bool api_item_mining_speed(PierStr tool, PierStr context, int32_t dim,
+                           int32_t x, int32_t y, int32_t z, float *speed) {
+  PIER_API_GUARD_BEGIN
+  auto *region = bridge::blockSourceOf(dim, bridge::serverLevelReady());
+  BlockPos pos{x, y, z};
+  if (!region || !snapshot::loadedChunk(*region, ChunkPos(pos)))
+    return false;
+  auto item = bridge::itemFromSnbt(sv(tool));
+  auto stack = bridge::itemFromSnbt(sv(context));
+  if (!item || !item->mItem.get() || !stack)
+    return false;
+  *speed = item->mItem.get()->getDestroySpeed(*stack, region->getBlock(pos));
+  return true;
   PIER_API_GUARD_END
 }
 
 void fill(PierApi &api) {
   api.item_get_num = &api_item_get_num;
   api.item_get_str = &api_item_get_str;
-  api.item_transform = &api_item_transform;
+  api.item_set_custom_name = &api_item_set_custom_name;
+  api.item_set_damage = &api_item_set_damage;
+  api.item_set_count = &api_item_set_count;
+  api.item_set_lore = &api_item_set_lore;
+  api.item_set_unbreakable = &api_item_set_unbreakable;
+  api.item_hurt_and_break = &api_item_hurt_and_break;
+  api.item_set_repair_cost = &api_item_set_repair_cost;
+  api.item_add_enchant = &api_item_add_enchant;
+  api.item_remove_enchants = &api_item_remove_enchants;
+  api.item_clear_lore = &api_item_clear_lore;
+  api.item_reset_name = &api_item_reset_name;
+  api.item_set_can_destroy = &api_item_set_can_destroy;
+  api.item_set_can_place_on = &api_item_set_can_place_on;
   api.item_mining_speed = &api_item_mining_speed;
 #ifndef PIER_BUILD_CLIENT
   api.item_set_enchants = &api_item_set_enchants;

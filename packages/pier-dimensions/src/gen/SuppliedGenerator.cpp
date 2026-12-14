@@ -117,7 +117,7 @@ struct EntityWrites {
                    void *target, PierStrSink sink) noexcept {
     try {
       auto &self = *static_cast<EntityWrites *>(context);
-      if (!self.original || !sink || x >= 16 || z >= 16 || y < self.minY ||
+      if (!self.original || x >= 16 || z >= 16 || y < self.minY ||
           y >= self.minY + self.height)
         return false;
       ChunkBlockPos pos{x, ChunkLocalHeight{static_cast<short>(y - self.minY)},
@@ -230,7 +230,8 @@ Provider invoke(std::string const &name, PierChunkRequest &req,
     if (it->second->fn(it->second->user, &req))
       return it->second;
   } catch (...) {
-    // Reject the chunk rather than committing buffers from an interrupted callback.
+    // Reject the chunk rather than committing buffers from an interrupted
+    // callback.
   }
   return {};
 }
@@ -433,8 +434,9 @@ SuppliedGenerator::ThreadBuffer &SuppliedGenerator::acquireBuffer() {
 }
 
 void SuppliedGenerator::loadChunk(LevelChunk &lc, bool) {
-  // Chunk workers do not inherit Bedrock's thread-local item registry. Loading a
-  // container's Items without it terminates the process rather than returning an error.
+  // Chunk workers do not inherit Bedrock's thread-local item registry. Loading
+  // a container's Items without it terminates the process rather than returning
+  // an error.
   auto items = lc.mLevel.getItemRegistry().mWeakRegistry.lock();
   if (!items)
     return;

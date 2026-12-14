@@ -77,22 +77,8 @@ bool isHostName(std::string_view name) {
   return name == kAlias || name == state().host;
 }
 
-bool versionFits(ll::mod::Dependency const &dep,
-                 std::optional<ll::data::Version> const &have) {
-  return !dep.version || (have && dep.version->matches(*have));
-}
-
-/** The test LeviLamina applies before it plans anything, so a mod it refused
- * for the platform is never brought up here. */
-bool platformFits(ll::mod::Manifest const &m) {
-  if (!m.platform || *m.platform == "universal")
-    return true;
-#ifdef PIER_BUILD_CLIENT
-  return *m.platform == "client";
-#else
-  return *m.platform == "server";
-#endif
-}
+using mod_control::platformFits;
+using mod_control::versionFits;
 
 /** LeviLamina's registry first, then the host's own table, which is where a mod
  *  adopted earlier or brought up by /pier load is. */

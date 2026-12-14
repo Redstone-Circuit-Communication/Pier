@@ -45,6 +45,10 @@ struct SlotPack {
 };
 void addSlotPack(SlotPack pack);
 
+/// Points every slot that is still NULL at its generated stub
+/// (Unsupported.gen.cpp).
+void fillUnsupported(PierApi &api);
+
 /** For static registration: `static spi::SlotPackReg reg{{"core", &fillCore}};`
  */
 struct SlotPackReg {
@@ -192,8 +196,9 @@ void setDimensionBridge(DimensionBridge const *bridge);
 
 /** Fills the table header and runs every slot pack in registration order, and
  *  logs the pack names at debug level. Called once from load(), after which the
- *  table is frozen. */
-void buildApi(PierApi &api, ll::io::Logger &log);
+ *  table is frozen. False when two packs wrote the same slot: each slot has one
+ *  owner, and a host whose packs disagree on one does not start. */
+[[nodiscard]] bool buildApi(PierApi &api, ll::io::Logger &log);
 
 /** Runs every teardown step in ascending stage order. */
 void runTeardown(HostedMod *mod);

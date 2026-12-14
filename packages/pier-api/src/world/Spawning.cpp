@@ -31,7 +31,7 @@ bool api_spawn_density(int32_t dim, int32_t cx, int32_t cz, void *ctx,
                        PierStrSink sink) {
   PIER_API_GUARD_BEGIN
   auto *region = bridge::blockSourceOf(dim, bridge::serverLevelReady());
-  if (!region || !sink || !loadedChunk(*region, {cx, cz}))
+  if (!region || !loadedChunk(*region, {cx, cz}))
     return false;
   auto &engine = static_cast<BedrockSpawner &>(region->getLevel().getSpawner());
   auto &dimension = region->getDimension();
@@ -69,8 +69,12 @@ std::optional<SpawnConditions> conditionsAt(BlockSource &region, BlockPos pos) {
       auto in = [&](Material type) {
         return a == type && (surface || b == type);
       };
-      // Natural herds sample raw light at the feet, not the rendering brightness ramp.
-      int light = region._getRawBrightness({pos.x, pos.y + 1, pos.z}, dimension.mSkyDarken, true).mValue;
+      // Natural herds sample raw light at the feet, not the rendering
+      // brightness ramp.
+      int light = region
+                      ._getRawBrightness({pos.x, pos.y + 1, pos.z},
+                                         dimension.mSkyDarken, true)
+                      .mValue;
       return SpawnConditions{surface,
                              in(Material::Water),
                              in(Material::Bubble),
@@ -85,8 +89,10 @@ std::optional<SpawnConditions> conditionsAt(BlockSource &region, BlockPos pos) {
   return {};
 }
 
-// Cluster selection uses the feet for land and the supplied floor for water or lava.
-SpawnConditions choiceConditions(SpawnConditions conditions, BlockPos const &floor) {
+// Cluster selection uses the feet for land and the supplied floor for water or
+// lava.
+SpawnConditions choiceConditions(SpawnConditions conditions,
+                                 BlockPos const &floor) {
   if (!conditions.isInWater && !conditions.isInLava)
     conditions.pos = floor + BlockPos{0, 1, 0};
   return conditions;
@@ -97,7 +103,7 @@ bool api_spawn_conditions(int32_t dim, int32_t x, int32_t y, int32_t z,
   PIER_API_GUARD_BEGIN
   auto *region = bridge::blockSourceOf(dim, bridge::serverLevelReady());
   BlockPos pos{x, y, z};
-  if (!region || !sink || !loadedChunk(*region, ChunkPos(pos)))
+  if (!region || !loadedChunk(*region, ChunkPos(pos)))
     return false;
   auto conditions = conditionsAt(*region, pos);
   if (!conditions)
@@ -108,7 +114,8 @@ bool api_spawn_conditions(int32_t dim, int32_t x, int32_t y, int32_t z,
   for (auto const &entry : biome.mMobs.get()) {
     if (!entry || entry->mRandomWeight <= 0 ||
         !entry->mSpawnRules->canSpawnInConditions(selection, *region) ||
-        (selection.pos.get() != pos && !entry->mSpawnRules->canSpawnInConditions(*conditions, *region)))
+        (selection.pos.get() != pos &&
+         !entry->mSpawnRules->canSpawnInConditions(*conditions, *region)))
       continue;
     auto const &rules = entry->mSpawnRules.get();
     candidates.push_back(
