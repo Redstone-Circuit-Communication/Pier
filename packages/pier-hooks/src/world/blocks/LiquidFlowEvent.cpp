@@ -1,4 +1,4 @@
-/** world/LiquidFlowEvent.cpp: water or lava spreading into one cell.
+/** world/blocks/LiquidFlowEvent.cpp: water or lava spreading into one cell.
  * In a plot setting this is the only interception point for a neighbor pouring
  * water into a resident's ground: the pour happens on the neighbor's own plot
  * where PlayerPlaceBlock stop it, and the crossing is the spreading step. The

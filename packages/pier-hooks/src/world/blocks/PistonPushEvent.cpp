@@ -1,4 +1,4 @@
-/** world/PistonPushEvent.cpp: a piston is about to push or pull a set of
+/** world/blocks/PistonPushEvent.cpp: a piston is about to push or pull a set of
  * blocks. A piston is the classic cross-plot griefing tool: the machine is
  * built on the owner's own ground and the arm reaches into a neighbor's to move
  * their blocks away. The PISTON_CROSS_CELL rule in pier-dimensions decides

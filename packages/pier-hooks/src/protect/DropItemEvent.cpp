@@ -1,18 +1,15 @@
 /** hooks/protect/DropItemEvent.cpp: the synthetic, cancellable
- * "PlayerDropItemEvent". The LL event bus has no PlayerDropItemEvent; the only
- * thing of that name is the vanilla mc/world/events/PlayerDropItemEvent.h,
- * which can be neither subscribed nor cancelled. Dropping takes two routes and
- * each gets a hook. Player::drop is the Q key, returns bool, and refusing means
- * returning false without calling origin. ComplexInventoryTransaction::handle
- * is dragging a stack out of an open inventory screen and never touches
- * Player::drop, so hooking only the first blocks the Q key while silently
- * allowing the screen. Cancelling there means returning NoError without calling
- * origin, so the transaction reports as handled while nothing moved. The filter
- * on hook 2, a NormalTransaction with exactly one action from a
- * ContainerInventory, separates throwing a stack on the ground from the other
- * inventory moves flowing through the same virtual. Payload {eventId, x, y, z,
- * dim, item, randomly, viaInventoryUi, _player:{...}}. x, y and z are truncated
- * to integers, because LL reflection serializes a Vec3 as a JSON array. */
+ * "PlayerDropItemEvent"; LL has no cancellable one. Three routes, one hook
+ * each. Hook 3, the stack request that drops (the Q key and the screen in the
+ * server-authoritative inventory), is judged before the stack leaves its slot
+ * and refused with the engine's error result, which the client rolls back.
+ * Hook 1, Player::drop for any other caller, has already lost the stack from
+ * its slot: refusing puts it back into the inventory. Hook 2,
+ * ComplexInventoryTransaction::handle for a legacy screen drop (a
+ * NormalTransaction with one action from a ContainerInventory), refuses with
+ * NoError before anything moved. Payload {eventId, x, y, z, dim, item,
+ * randomly, viaInventoryUi, _player:{...}}; x, y and z are truncated to
+ * integers. */
 #include "pier/hooks/hook_events.h"
 
 #include <string>
@@ -32,6 +29,11 @@
 // tools/typed-storage.py.
 #include "mc/world/actor/player/Inventory.h"
 #include "mc/world/actor/player/PlayerInventory.h"
+#include "mc/world/inventory/network/ItemStackNetResult.h"
+#include "mc/world/inventory/network/ItemStackRequestActionHandler.h"
+#include "mc/world/inventory/network/ItemStackRequestActionTransferBase.h"
+#include "mc/world/inventory/network/ItemStackRequestHandlerSlotInfo.h"
+#include "mc/world/inventory/network/ItemStackRequestSlotInfo.h"
 #include "mc/world/inventory/transaction/ComplexInventoryTransaction.h"
 #include "mc/world/inventory/transaction/InventoryAction.h"
 #include "mc/world/inventory/transaction/InventorySource.h"
@@ -60,13 +62,7 @@ std::string safeTypeName(::ItemStack const &item) {
 /** Shared payload assembly, so both hooks report the same event shape. */
 std::string buildSnbt(Player &p, std::string const &itemName, bool randomly,
                       bool viaUi) {
-  auto const &pos = p.getPosition();
-  return "{\"eventId\":\"PlayerDropItemEvent\""
-         ",\"x\":" +
-         snbtNum(static_cast<int>(pos.x)) +
-         ",\"y\":" + snbtNum(static_cast<int>(pos.y)) +
-         ",\"z\":" + snbtNum(static_cast<int>(pos.z)) +
-         ",\"dim\":" + snbtNum(static_cast<int>(p.getDimensionId())) +
+  return eventHead("PlayerDropItemEvent", p) +
          ",\"randomly\":" + (randomly ? "1" : "0") +
          ",\"viaInventoryUi\":" + (viaUi ? "1" : "0") + ",\"item\":\"" +
          snbtEscape(itemName) + "\"," + playerRefSnbt(p) + "}";
@@ -98,7 +94,12 @@ actionsFor(::InventoryTransaction const &tx, ::InventorySource const &source) {
   return it == map.end() ? kNone : it->second;
 }
 
-/** Hook 1: the Q key, dropping the held item. */
+/** Set while a stack request's drop that the event let through is carried out,
+ * so the Player::drop it calls is not judged a second time. */
+thread_local bool tRequestDropJudged = false;
+
+/** Hook 1: Player::drop, for the callers that are not a stack request; those
+ *  are judged at hook 3, before anything leaves its slot. */
 LL_TYPE_INSTANCE_HOOK(PlayerDropItemHook, ll::memory::HookPriority::Normal,
                       Player, &Player::$drop, bool, ::ItemStack const &item,
                       bool randomly) {
@@ -107,11 +108,27 @@ LL_TYPE_INSTANCE_HOOK(PlayerDropItemHook, ll::memory::HookPriority::Normal,
     warnNoSubscriberOnce("PlayerDropItemHook");
     return origin(item, randomly);
   }
+  // A dying player spills the inventory through the same call; that is not a
+  // drop the player chose, and putting a stack back into an inventory being
+  // emptied would not keep it either. A stack request's drop was judged at
+  // hook 3.
+  if (!isAlive() || tRequestDropJudged) {
+    return origin(item, randomly);
+  }
 
   if (dispatchHookEventCancellable(
           def, buildSnbt(*this, safeTypeName(item), randomly, false))) {
-    // false means the drop did not happen and the stack is still in the
-    // container.
+    // The server-authoritative drop (the Q key, and dragging out of the screen)
+    // takes the stack out of its slot before it calls drop, so refusing here
+    // alone would destroy it. It goes back into the inventory; what does not
+    // fit is dropped after all rather than lost, and the client is sent the
+    // inventory it would otherwise not know changed back.
+    ::ItemStack back = item;
+    add(back);
+    if (!back.isNull() && back.mCount > 0) {
+      origin(back, randomly);
+    }
+    sendInventory(false);
     return false;
   }
   return origin(item, randomly);
@@ -172,6 +189,45 @@ LL_TYPE_INSTANCE_HOOK(InventoryUiDropHook, ll::memory::HookPriority::Normal,
   return origin(player, isSenderAuthority);
 }
 
+/** Hook 3: the stack request that drops (the Q key and dragging a stack out of
+ *  the screen, in the server-authoritative inventory). Judged before the stack
+ *  leaves its slot: a refusal answers the engine's own error result, which
+ *  makes the client put its screen back the way the server has it, so nothing
+ *  was taken and nothing has to be given back. */
+LL_TYPE_INSTANCE_HOOK(RequestDropHook, ll::memory::HookPriority::Normal,
+                      ItemStackRequestActionHandler,
+                      &ItemStackRequestActionHandler::_handleRemove,
+                      ::ItemStackNetResult,
+                      ::ItemStackRequestActionTransferBase const &requestAction,
+                      ::ItemStack &removedItem,
+                      ::ItemStackRequestActionHandler::RemoveType removeType) {
+  using Remove = ::ItemStackRequestActionHandler::RemoveType;
+  auto &def = dropItemDef();
+  ::Player &player = this->mPlayer;
+  bool const drop =
+      removeType == Remove::Drop || removeType == Remove::DropRandomly;
+  if (!drop || !def.live() || !player.isAlive()) {
+    return origin(requestAction, removedItem, removeType);
+  }
+  // The stack in the source slot, read the way the handler itself reads it.
+  auto const source =
+      this->_validateRequestSlot(requestAction.mSrc.get(), true, false);
+  std::string const itemName = safeTypeName(source.mOldItem);
+  if (dispatchHookEventCancellable(
+          def, buildSnbt(player, itemName, removeType == Remove::DropRandomly,
+                         false))) {
+    return ::ItemStackNetResult::Error;
+  }
+  // Cleared on the way out however origin leaves.
+  struct Judged {
+    Judged() { tRequestDropJudged = true; }
+    ~Judged() { tRequestDropJudged = false; }
+    Judged(Judged const &) = delete;
+    Judged &operator=(Judged const &) = delete;
+  } const judged;
+  return origin(requestAction, removedItem, removeType);
+}
+
 HookEventDef gDef{
     "PlayerDropItemEvent", [] {
       // hook() returns the ll::memory::hookEx status, where 0 is success and
@@ -180,12 +236,13 @@ HookEventDef gDef{
       // normally and a version mismatch can only be diagnosed here.
       int r1 = PlayerDropItemHook::hook();
       int r2 = InventoryUiDropHook::hook();
+      int r3 = RequestDropHook::hook();
       auto &log = hostLogger();
       log.debug("[hooks/DropItemEvent] installing detours: "
                 "PlayerDropItemHook={} (code={}), "
                 "InventoryUiDropHook={} (code={})",
                 r1 == 0 ? "ok" : "failed", r1, r2 == 0 ? "ok" : "failed", r2);
-      if (r1 != 0 || r2 != 0) {
+      if (r1 != 0 || r2 != 0 || r3 != 0) {
         log.error(
             "[hooks/DropItemEvent] a native detour failed to install with a "
             "non-zero status. The usual cause is a mismatch between the BDS or "
@@ -196,7 +253,7 @@ HookEventDef gDef{
             "interception is logged. Rebuild this host against the LeviLamina "
             "and BDS versions the server actually runs.");
       }
-      return r1 == 0 && r2 == 0;
+      return r1 == 0 && r2 == 0 && r3 == 0;
     }};
 HookEventDef &dropItemDef() { return gDef; }
 

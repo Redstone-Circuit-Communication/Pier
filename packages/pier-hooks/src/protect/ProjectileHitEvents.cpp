@@ -103,16 +103,7 @@ LL_TYPE_INSTANCE_HOOK(ProjectileHitHook, ll::memory::HookPriority::Normal,
  * second registration, so both events call this and the later subscription
  * reuses the result.
  */
-bool installProjectileHitHook() {
-  static bool const ok = [] {
-    int const r = ProjectileHitHook::hook();
-    if (r != 0) {
-      hostLogger().error("{}", pier::trf("hooks.projectile_hit_events.1", r));
-    }
-    return r == 0;
-  }();
-  return ok;
-}
+bool installProjectileHitHook() { return installHookSet<ProjectileHitHook>(); }
 
 HookEventDef gEntityDef{"ProjectileHitEntityEvent",
                         [] { return installProjectileHitHook(); }};

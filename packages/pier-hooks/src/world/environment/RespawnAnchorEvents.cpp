@@ -92,14 +92,7 @@ LL_TYPE_INSTANCE_HOOK(RespawnAnchorUseHook, ll::memory::HookPriority::Normal,
  * reuses the result.
  */
 bool installRespawnAnchorHook() {
-  static bool const ok = [] {
-    int const r = RespawnAnchorUseHook::hook();
-    if (r != 0) {
-      hostLogger().error("{}", pier::trf("hooks.respawn_anchor_events.1", r));
-    }
-    return r == 0;
-  }();
-  return ok;
+  return installHookSet<RespawnAnchorUseHook>();
 }
 
 HookEventDef gExplodeDef{"RespawnAnchorExplodeEvent",

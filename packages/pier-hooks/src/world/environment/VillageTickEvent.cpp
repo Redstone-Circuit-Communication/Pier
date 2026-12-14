@@ -5,9 +5,9 @@
 #include "mc/world/actor/ai/village/Village.h"
 #include "mc/world/actor/ai/village/VillageManager.h"
 #include "mc/world/level/BlockSource.h"
+#include "mc/world/level/ILevel.h"
 #include "mc/world/level/Tick.h"
 #include "mc/world/level/dimension/Dimension.h"
-#include "mc/world/level/ILevel.h"
 #include "pier/hooks/hook_events.h"
 #include "pier/support/snbt.h"
 #include <memory>
@@ -51,9 +51,11 @@ LL_TYPE_INSTANCE_HOOK(VillageDimensionInit, ll::memory::HookPriority::Normal,
                       Dimension, &Dimension::$init, void,
                       br::worldgen::StructureSetRegistry const &registry) {
   origin(registry);
-  if (mLevel.isClientSide() || !mVillageManager.get() || mVillageManager.get()->mVillages->empty())
+  if (mLevel.isClientSide() || !mVillageManager.get() ||
+      mVillageManager.get()->mVillages->empty())
     return;
-  // World loading can initialize a dimension before its server thread starts ticking.
+  // World loading can initialize a dimension before its server thread starts
+  // ticking.
   RestoredVillages batch{weak_from_this(), {}};
   for (auto const &[id, village] : mVillageManager.get()->mVillages.get())
     batch.ids.push_back(id);

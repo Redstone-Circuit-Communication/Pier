@@ -43,7 +43,10 @@ LL_TYPE_INSTANCE_HOOK(PlayerUseItemOnHook, ll::memory::HookPriority::Normal,
   // the engine headers to check each call site.
   Player &p = this->mPlayer;
 
-  std::string itemName = item.getTypeName();
+  // An empty hand is named as what it is, air: a subscriber that subdivides by
+  // item must not read an empty string, which names nothing, as "cannot tell".
+  std::string itemName =
+      item.isNull() ? std::string{"minecraft:air"} : item.getTypeName();
 
   std::string snbt =
       "{\"eventId\":\"PlayerUseItemOnEvent\""

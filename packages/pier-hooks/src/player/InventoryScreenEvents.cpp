@@ -8,7 +8,8 @@
  * places for them. Returning without calling origin means the screen does not
  * open. Payload of the first {eventId, x, y, z, dim, _player}. The second adds
  * `owner`, one of "block", "actor" or "none", with `ownerX` `ownerY` `ownerZ`
- * for a block and `ownerId` for an actor. */
+ * for a block and `ownerId` and `ownerType` (the actor's type name, empty when
+ * it cannot be read) for an actor. */
 #ifndef PIER_BUILD_CLIENT
 
 #include "pier/hooks/hook_events.h"
@@ -21,9 +22,11 @@
 #include "mc/deps/core/math/Vec3.h"
 #include "mc/legacy/ActorUniqueID.h"
 #include "mc/server/ServerPlayer.h"
+#include "mc/world/actor/Actor.h"
 #include "mc/world/inventory/network/ContainerScreenContext.h"
 #include "mc/world/inventory/network/ItemStackNetManagerServer.h"
 #include "mc/world/level/BlockPos.h"
+#include "mc/world/level/Level.h"
 #include "mc/world/level/dimension/DimensionType.h"
 
 #include "pier/support/snbt.h"
@@ -76,8 +79,15 @@ LL_TYPE_INSTANCE_HOOK(PlayerOpenContainerScreenHook,
                 ",\"ownerZ\":" + snbtNum(pos->z);
   } else if (auto const *id = std::get_if<::ActorUniqueID>(&variant)) {
     owner = "actor";
-    ownerPart =
-        ",\"ownerId\":" + snbtNum(static_cast<int64_t>(id->rawID)) + "L";
+    std::string type;
+    try {
+      if (auto *actor = player.getLevel().fetchEntity(*id, false))
+        type = actor->getTypeName();
+    } catch (...) {
+      type.clear();
+    }
+    ownerPart = ",\"ownerId\":" + snbtNum(static_cast<int64_t>(id->rawID)) +
+                "L,\"ownerType\":\"" + snbtEscape(type) + "\"";
   }
   std::string const snbt = "{\"eventId\":\"PlayerOpenContainerScreenEvent\"" +
                            playerPart(player) + ",\"owner\":\"" + owner + "\"" +

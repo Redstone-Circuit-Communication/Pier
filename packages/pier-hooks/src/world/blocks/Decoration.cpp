@@ -7,11 +7,11 @@
 #include "mc/world/Facing.h"
 #include "mc/world/level/BlockSource.h"
 #include "mc/world/level/IBlockWorldGenAPI.h"
+#include "mc/world/level/ILevel.h"
 #include "mc/world/level/block/Block.h"
 #include "mc/world/level/block/ChorusFlowerBlock.h"
 #include "mc/world/level/chunk/ChunkViewSource.h"
 #include "mc/world/level/dimension/Dimension.h"
-#include "mc/world/level/ILevel.h"
 #include "mc/world/level/levelgen/feature/EndGatewayFeature.h"
 #include "mc/world/level/levelgen/feature/EndIslandFeature.h"
 #include "mc/world/level/levelgen/feature/GlowStoneFeature.h"
@@ -259,8 +259,6 @@ bool api_decoration_watch_all(PierModHandle mod) {
 }
 bool api_decoration_take(PierModHandle mod, void *ctx, PierStrSink sink) {
   PIER_API_GUARD_BEGIN
-  if (!sink)
-    return false;
   std::vector<Batch> pending;
   bool overflow;
   {

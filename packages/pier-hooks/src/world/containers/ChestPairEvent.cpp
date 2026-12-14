@@ -1,10 +1,10 @@
-/** world/ChestPairEvent.cpp: two chests are about to pair into a double chest.
- * Pairing across a boundary is a real bypass: place a chest against the plot
- * edge, let it pair with the neighbor's chest, and opening the near half shows
- * everything in theirs. Container protection decides on the cell that was
- * clicked, and that cell really is the placer's own. The event carries the
- * coordinates of both chests. Cancelling means no pairing and each chest stays
- * independent, which is vanilla behavior. */
+/** world/containers/ChestPairEvent.cpp: two chests are about to pair into a
+ * double chest. Pairing across a boundary is a real bypass: place a chest
+ * against the plot edge, let it pair with the neighbor's chest, and opening the
+ * near half shows everything in theirs. Container protection decides on the
+ * cell that was clicked, and that cell really is the placer's own. The event
+ * carries the coordinates of both chests. Cancelling means no pairing and each
+ * chest stays independent, which is vanilla behavior. */
 #ifndef PIER_BUILD_CLIENT
 
 #include "pier/hooks/hook_events.h"

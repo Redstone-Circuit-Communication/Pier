@@ -145,18 +145,8 @@ LL_TYPE_INSTANCE_HOOK(
  * and the second to be subscribed reuses the first result.
  */
 bool installHopperItemHooks() {
-  static bool const ok = [] {
-    int const r1 = HopperPullInHook::hook();
-    int const r2 = HopperPullInWorldHook::hook();
-    int const r3 = HopperPushOutHook::hook();
-    int const r4 = HopperMoveInHook::hook();
-    if (r1 != 0 || r2 != 0 || r3 != 0 || r4 != 0) {
-      hostLogger().error(
-          "{}", pier::trf("hooks.hopper_item_events.1", r1, r2, r3, r4));
-    }
-    return r1 == 0 && r2 == 0 && r3 == 0 && r4 == 0;
-  }();
-  return ok;
+  return installHookSet<HopperPullInHook, HopperPullInWorldHook,
+                        HopperPushOutHook, HopperMoveInHook>();
 }
 
 HookEventDef gSearchDef{"HopperSearchItemEvent",

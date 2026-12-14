@@ -1,4 +1,4 @@
-/** world/ExplosionEvent.cpp: the cancellable explosion event.
+/** world/environment/ExplosionEvent.cpp: the cancellable explosion event.
  * pier-dimensions hooks Explosion::explode as well, but that layer answers the
  * coarse per-dimension question of whether explosions may break blocks there. A
  * plot-level decision needs the coordinates and the radius and can only be made

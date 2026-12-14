@@ -3,7 +3,7 @@
  * item in the new slot, and cancelling would mean inventing an ItemStack
  * reference out of nothing, for which there is no correct answer. Pinning the
  * held item means setting the slot back afterwards through
- * PIER_PACT_SET_SELECTED_SLOT. Uses: abilities and menus triggered by a held
+ * player_set_selected_slot. Uses: abilities and menus triggered by a held
  * item, anti-cheat detection of repeated slot switches within one tick, and
  * recording which tool a player actually mined with. */
 #ifndef PIER_BUILD_CLIENT

@@ -115,7 +115,7 @@ bool shouldSend(void *ctx, PierSentLocation const *value) {
 }
 bool run(void *ctx, PierSentLocation const *value, PierSentLocation *out) {
   auto &p = *static_cast<Pair *>(ctx);
-  if (p.ran || !value || !out)
+  if (p.ran || !value)
     return false;
   auto key = std::pair{p.viewer.getOrCreateUniqueID(),
                        p.observed.getOrCreateUniqueID()};
@@ -188,43 +188,43 @@ LL_TYPE_INSTANCE_HOOK(Locations, HookPriority::Normal, PlayerLocationSender,
   if (!hide && kind.find("checkPlayerPairsAndMaybeSendPackets") == kind.npos)
     return origin(users, std::move(action));
   uint64_t owner{};
-  origin(users, [&](auto const &user, Player const &viewer,
-                    Player const &observed) {
-    auto manager = viewer.getLevel().getPlayerListManager();
-    auto *sender = manager->mPlayerLocationSender->get();
-    if (!sender) {
-      action(user, viewer, observed);
-      return;
-    }
-    owner = reinterpret_cast<uintptr_t>(sender);
-    observeRemoval(viewer.getLevel(), binding->id, owner);
-    auto observedId = observed.getOrCreateUniqueID();
-    auto const &entries = *sender->mCurrentPlayerLocationData;
-    auto const &keys = entries.keys();
-    auto at = std::lower_bound(
-        keys.begin(), keys.end(), observedId.rawID,
-        [](auto const &k, int64_t key) { return k.rawID < key; });
-    auto *data = at != keys.end() && *at == observedId
-                     ? &entries.values()[at - keys.begin()]
-                     : nullptr;
-    Pair pair{*sender, action, user, viewer, observed, data};
-    PierLocatorPair input{hide ? 1 : 0,
-                          viewer.getDimensionId(),
-                          data ? data->mDimension->mValue : 0,
-                          owner,
-                          viewer.getOrCreateUniqueID().rawID,
-                          observedId.rawID,
-                          bool(data),
-                          data && data->mIsSpectator,
-                          data && data->mPosition->has_value(),
-                          &pair,
-                          shouldSend,
-                          run};
-    bool skip = false;
-    bool called = notify(binding, &input, &skip);
-    if (!pair.ran && (!called || !skip))
-      action(user, viewer, observed);
-  });
+  origin(users,
+         [&](auto const &user, Player const &viewer, Player const &observed) {
+           auto manager = viewer.getLevel().getPlayerListManager();
+           auto *sender = manager->mPlayerLocationSender->get();
+           if (!sender) {
+             action(user, viewer, observed);
+             return;
+           }
+           owner = reinterpret_cast<uintptr_t>(sender);
+           observeRemoval(viewer.getLevel(), binding->id, owner);
+           auto observedId = observed.getOrCreateUniqueID();
+           auto const &entries = *sender->mCurrentPlayerLocationData;
+           auto const &keys = entries.keys();
+           auto at = std::lower_bound(
+               keys.begin(), keys.end(), observedId.rawID,
+               [](auto const &k, int64_t key) { return k.rawID < key; });
+           auto *data = at != keys.end() && *at == observedId
+                            ? &entries.values()[at - keys.begin()]
+                            : nullptr;
+           Pair pair{*sender, action, user, viewer, observed, data};
+           PierLocatorPair input{hide ? 1 : 0,
+                                 viewer.getDimensionId(),
+                                 data ? data->mDimension->mValue : 0,
+                                 owner,
+                                 viewer.getOrCreateUniqueID().rawID,
+                                 observedId.rawID,
+                                 bool(data),
+                                 data && data->mIsSpectator,
+                                 data && data->mPosition->has_value(),
+                                 &pair,
+                                 shouldSend,
+                                 run};
+           bool skip = false;
+           bool called = notify(binding, &input, &skip);
+           if (!pair.ran && (!called || !skip))
+             action(user, viewer, observed);
+         });
   if (hide && owner) {
     PierLocatorPair end{2, 0, 0, owner};
     bool skip = false;
@@ -240,7 +240,8 @@ LL_TYPE_INSTANCE_HOOK(LocatorWorldEnd, HookPriority::Normal, Level,
     removal = {};
     if (binding && binding->id == id) {
       PierLocatorPair end{2, 0, 0, sender};
-      bool skip = false; notify(binding, &end, &skip);
+      bool skip = false;
+      notify(binding, &end, &skip);
     }
   }
   origin();

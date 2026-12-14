@@ -1,4 +1,4 @@
-/** world/FarmlandDecayEvent.cpp: something trampled farmland.
+/** world/blocks/FarmlandDecayEvent.cpp: something trampled farmland.
  * The vanilla rule turns farmland into dirt when something falls onto it from a
  * height. On a plot server this is the most common form of my ground was ruined
  * with nothing in the log: whoever trampled it needed no permission and the

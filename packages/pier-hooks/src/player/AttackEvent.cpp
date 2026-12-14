@@ -18,7 +18,7 @@
 #include "mc/world/actor/player/Player.h"
 // ActorDamageCause has no header of its own. It is
 // SharedTypes::Legacy::ActorDamageCause and arrives transitively through
-// Player.h, as it does in the PIER_PACT_ATTACK branch of actors/Players.cpp.
+// Player.h, as it does in the player_attack branch of actors/Players.cpp.
 
 #include "pier/support/log.h"
 #include "pier/support/snbt.h"

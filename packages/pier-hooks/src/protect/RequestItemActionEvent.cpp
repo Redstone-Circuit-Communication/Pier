@@ -5,11 +5,11 @@
  * the transfers, the removals and the consumes are hooked. Refusing one returns
  * the engine's own error result, which makes the client put its screen back the
  * way the server has it, so no stack is left on the cursor that the server
- * never moved. Payload {eventId, action, amount, srcContainer, srcSlot,
- * dstContainer, dstSlot, x, y, z, dim, _player}: `action` is the engine's
- * action type number and the containers are its container enum numbers. A
- * removal or a consume has no destination worth reading, and its `dst` fields
- * are only what the client sent. */
+ * never moved. Payload {eventId, action, actionName, amount, srcContainer,
+ * srcSlot, dstContainer, dstSlot, x, y, z, dim, _player}: `action` is the
+ * engine's action type number and the containers are its container enum
+ * numbers. A removal or a consume has no destination worth reading, and its
+ * `dst` fields are only what the client sent. */
 #ifndef PIER_BUILD_CLIENT
 
 #include "pier/hooks/hook_events.h"
@@ -25,6 +25,7 @@
 #include "mc/world/inventory/network/ItemStackRequestActionConsume.h"
 #include "mc/world/inventory/network/ItemStackRequestActionHandler.h"
 #include "mc/world/inventory/network/ItemStackRequestActionTransferBase.h"
+#include "mc/world/inventory/network/ItemStackRequestActionType.h"
 #include "mc/world/inventory/network/ItemStackRequestSlotInfo.h"
 #include "mc/world/inventory/network/crafting/ItemStackRequestActionCraftHandler.h"
 #include "mc/world/level/dimension/DimensionType.h"
@@ -36,6 +37,52 @@
 namespace pier::hooks {
 namespace {
 HookEventDef &requestDef(); // Forward declaration
+
+/** The action type as a lowercase word, for a permission node that reads
+ *  `minecraft.itemaction.consume` rather than `minecraft.itemaction.5`. A
+ *  table and not a reflection call, as containerName in ContainerEvents.cpp:
+ *  the numbers are a network enum and stable. An unlisted value is empty. */
+std::string actionName(::ItemStackRequestActionType t) {
+  using T = ::ItemStackRequestActionType;
+  switch (t) {
+  case T::Take:
+    return "take";
+  case T::Place:
+    return "place";
+  case T::Swap:
+    return "swap";
+  case T::Drop:
+    return "drop";
+  case T::Destroy:
+    return "destroy";
+  case T::Consume:
+    return "consume";
+  case T::Create:
+    return "create";
+  case T::ScreenLabTableCombine:
+    return "lab_table_combine";
+  case T::ScreenBeaconPayment:
+    return "beacon_payment";
+  case T::ScreenHUDMineBlock:
+    return "hud_mine_block";
+  case T::CraftRecipe:
+    return "craft_recipe";
+  case T::CraftRecipeAuto:
+    return "craft_recipe_auto";
+  case T::CraftCreative:
+    return "craft_creative";
+  case T::CraftRecipeOptional:
+    return "craft_recipe_optional";
+  case T::CraftRepairAndDisenchant:
+    return "craft_repair_and_disenchant";
+  case T::CraftLoom:
+    return "craft_loom";
+  case T::CraftDiscPress:
+    return "craft_disc_press";
+  default:
+    return {};
+  }
+}
 
 /** Asks the subscribers about one action, and says whether it is refused. */
 bool refused(::Player &player,
@@ -50,7 +97,8 @@ bool refused(::Player &player,
   std::string const snbt =
       "{\"eventId\":\"PlayerRequestItemActionEvent\""
       ",\"action\":" +
-      snbtNum(static_cast<int>(action.mActionType)) +
+      snbtNum(static_cast<int>(action.mActionType)) + ",\"actionName\":\"" +
+      actionName(action.mActionType) + "\"" +
       ",\"amount\":" + snbtNum(static_cast<int>(action.mAmount)) +
       ",\"srcContainer\":" +
       snbtNum(static_cast<int>(src.mFullContainerName.mName)) +

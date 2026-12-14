@@ -59,7 +59,8 @@ LL_TYPE_STATIC_HOOK(DispenserEjectHook, ll::memory::HookPriority::Normal,
     readFailed = true;
   }
   // Bedrock passes the ejection point in front of the machine.
-  auto const &source = static_cast<DispenserBlockActor &>(container).getPosition();
+  auto const &source =
+      static_cast<DispenserBlockActor &>(container).getPosition();
   std::string const snbt =
       "{\"eventId\":\"DispenseItemEvent\""
       ",\"x\":" +

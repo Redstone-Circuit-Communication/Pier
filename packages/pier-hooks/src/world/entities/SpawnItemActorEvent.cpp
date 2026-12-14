@@ -1,5 +1,5 @@
-/** world/SpawnItemActorEvent.cpp: a dropped item actor is about to spawn.
- * Two uses:
+/** world/entities/SpawnItemActorEvent.cpp: a dropped item actor is about to
+ * spawn. Two uses:
  *   - Anti-duplication and anti-lag: dropped items are the easiest way to pile
  * up thousands of actors, and cancelling some of them, in one area or of one
  * item type, is far cheaper than cleaning up afterwards.

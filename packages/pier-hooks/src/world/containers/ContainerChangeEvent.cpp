@@ -31,20 +31,6 @@ namespace pier::hooks {
 namespace {
 HookEventDef &changeDef(); // Forward declaration
 
-void readStack(::ItemStack const &stack, std::string &name, int &count,
-               bool &readFailed) {
-  try {
-    if (!stack.isNull()) {
-      name = stack.getTypeName();
-      count = stack.mCount;
-    }
-  } catch (...) {
-    name.clear();
-    count = 0;
-    readFailed = true;
-  }
-}
-
 LL_TYPE_INSTANCE_HOOK(ContainerChangeHook, ll::memory::HookPriority::Normal,
                       LevelContainerModel,
                       &LevelContainerModel::$_onItemChanged, void,

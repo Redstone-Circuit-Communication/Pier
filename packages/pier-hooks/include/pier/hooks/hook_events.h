@@ -18,7 +18,9 @@
 
 #include "sdk/abi.h"
 
+class Actor;
 class CompoundTag;
+class ItemStack;
 class Player;
 
 namespace pier {
@@ -100,6 +102,17 @@ template <typename... Hooks> bool installHookSet() {
     detours[--count].detach(true);
   return false;
 }
+
+/** The type name and count of a stack seen inside a detour; an empty stack
+ * reads as no name and 0. A stack that throws while being read sets
+ * `readFailed` and reads as empty. */
+void readStack(::ItemStack const &stack, std::string &name, int &count,
+               bool &readFailed);
+
+/** The opening of a payload about an actor or player,
+ * `{"eventId":"<id>","x":..,"y":..,"z":.., "dim":..` with the block coordinates
+ * of where it stands; the caller adds the rest and `}`. */
+std::string eventHead(char const *eventId, ::Actor const &p);
 
 /** Dimension and integer cell coordinates as named SNBT fields without
  * enclosing braces. */

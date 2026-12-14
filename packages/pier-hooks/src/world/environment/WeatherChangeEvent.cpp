@@ -1,4 +1,4 @@
-/** world/WeatherChangeEvent.cpp: the weather changed.
+/** world/environment/WeatherChangeEvent.cpp: the weather changed.
  * Observation only, not cancellable: `updateWeather` is the engine's own
  * weather state machine advancing, and stopping it midway leaves the rain timer
  * disagreeing with the actual weather, which shows up as raining forever while

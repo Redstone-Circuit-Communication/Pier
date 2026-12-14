@@ -4,8 +4,8 @@
  * of the start-destroy request, which runs earlier, so refusing it stops the
  * mining before GameMode hears of it. Returning without calling origin is what
  * the handler does for a request it ignores. Payload {eventId, x, y, z, dim,
- * face, _player}: the block the player started hitting, and the face of it as
- * the engine numbers it. */
+ * face, block, _player}: the cell the player started hitting, the face of it as
+ * the engine numbers it, and the type name of the block there. */
 #ifndef PIER_BUILD_CLIENT
 
 #include "pier/hooks/hook_events.h"
@@ -17,6 +17,8 @@
 #include "mc/network/ServerPlayerBlockUseHandler.h"
 #include "mc/server/ServerPlayer.h"
 #include "mc/world/level/BlockPos.h"
+#include "mc/world/level/BlockSource.h"
+#include "mc/world/level/block/Block.h"
 #include "mc/world/level/dimension/DimensionType.h"
 
 #include "pier/support/snbt.h"
@@ -24,6 +26,18 @@
 namespace pier::hooks {
 namespace {
 HookEventDef &attackBlockDef(); // Forward declaration
+
+/** The type name of the block at `pos`, or empty when it cannot be read: a
+ *  subscriber refining a node by it then treats the event as undecidable rather
+ *  than reading a guessed name. */
+std::string blockAt(::ServerPlayer &player, ::BlockPos const &pos) {
+  try {
+    return std::string{
+        player.getDimensionBlockSource().getBlock(pos).getTypeName()};
+  } catch (...) {
+    return {};
+  }
+}
 
 // The handler is a function in a namespace and not a member, so it is a static
 // hook.
@@ -39,7 +53,8 @@ LL_STATIC_HOOK(PlayerAttackBlockHook, ll::memory::HookPriority::Normal,
       ",\"x\":" +
       snbtNum(pos.x) + ",\"y\":" + snbtNum(pos.y) + ",\"z\":" + snbtNum(pos.z) +
       ",\"dim\":" + snbtNum(static_cast<int>(player.getDimensionId())) +
-      ",\"face\":" + snbtNum(face) + "," + playerRefSnbt(player) + "}";
+      ",\"face\":" + snbtNum(face) + ",\"block\":\"" +
+      snbtEscape(blockAt(player, pos)) + "\"," + playerRefSnbt(player) + "}";
 
   if (dispatchHookEventCancellable(def, snbt)) {
     return;

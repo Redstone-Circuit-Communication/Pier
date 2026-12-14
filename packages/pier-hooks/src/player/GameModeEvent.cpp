@@ -28,13 +28,7 @@ HookEventDef &gameModeDef(); // Forward declaration
 bool gDispatching = false;
 
 std::string buildSnbt(Player &p, int from, int to) {
-  auto const &pos = p.getPosition();
-  return "{\"eventId\":\"PlayerChangeGameModeEvent\""
-         ",\"x\":" +
-         snbtNum(static_cast<int>(pos.x)) +
-         ",\"y\":" + snbtNum(static_cast<int>(pos.y)) +
-         ",\"z\":" + snbtNum(static_cast<int>(pos.z)) +
-         ",\"dim\":" + snbtNum(static_cast<int>(p.getDimensionId())) +
+  return eventHead("PlayerChangeGameModeEvent", p) +
          ",\"from\":" + snbtNum(from) + ",\"to\":" + snbtNum(to) + "," +
          playerRefSnbt(p) + "}";
 }
@@ -54,7 +48,6 @@ LL_TYPE_INSTANCE_HOOK(PlayerChangeGameModeHook,
   // Nothing changed, so nothing is asked. The engine sets the current mode
   // again on every respawn and every dimension change.
 
-
   std::string snbt = buildSnbt(*this, from, to);
 
   bool cancelled = false;
@@ -71,12 +64,18 @@ LL_TYPE_INSTANCE_HOOK(PlayerChangeGameModeHook,
     return;
   }
   origin(gameType);
-  if (changed.live()) dispatchHookEvent(changed, "{" + playerRefSnbt(*this) + ",dim:" +
-      snbtNum(static_cast<int>(getDimensionId())) + ",mode:" + snbtNum(static_cast<int>(getPlayerGameType())) + "}");
+  if (changed.live())
+    dispatchHookEvent(
+        changed, "{" + playerRefSnbt(*this) +
+                     ",dim:" + snbtNum(static_cast<int>(getDimensionId())) +
+                     ",mode:" + snbtNum(static_cast<int>(getPlayerGameType())) +
+                     "}");
 }
 
-HookEventDef gDef{"PlayerChangeGameModeEvent", installHookSet<PlayerChangeGameModeHook>};
-HookEventDef changed{"PlayerModeChangedEvent", installHookSet<PlayerChangeGameModeHook>};
+HookEventDef gDef{"PlayerChangeGameModeEvent",
+                  installHookSet<PlayerChangeGameModeHook>};
+HookEventDef changed{"PlayerModeChangedEvent",
+                     installHookSet<PlayerChangeGameModeHook>};
 HookEventRegistrar regChanged{changed};
 HookEventDef &gameModeDef() { return gDef; }
 

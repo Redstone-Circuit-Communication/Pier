@@ -214,10 +214,11 @@ LL_TYPE_INSTANCE_HOOK(ProfChunkBlocksHook, ll::memory::HookPriority::Normal,
                       bool instaTick) {
   auto &st = gProf;
   int const limit = tickLimit.load(std::memory_order_relaxed);
-  if (limit >= 0 && !region.getLevel().isClientSide() && (insideLevel || std::this_thread::get_id() ==
-                                        region.getDimension()
-                                            .getBlockSourceFromMainChunkSource()
-                                            .mOwnerThreadID.get()))
+  if (limit >= 0 && !region.getLevel().isClientSide() &&
+      (insideLevel ||
+       std::this_thread::get_id() == region.getDimension()
+                                         .getBlockSourceFromMainChunkSource()
+                                         .mOwnerThreadID.get()))
     max = limit;
   if (!insideLevel || !st.sampling) {
     return origin(region, until, max, instaTick);
@@ -232,7 +233,8 @@ LL_TYPE_INSTANCE_HOOK(ProfChunkBlocksHook, ll::memory::HookPriority::Normal,
   auto const &queue = mNextTickQueue->mC;
   if (st.detail && !queue.empty()) {
     ChunkPos first{queue.front().mData.pos};
-    auto &peak = st.detail->queuePeaks[{static_cast<int>(region.getDimensionId()), first.x, first.z}];
+    auto &peak = st.detail->queuePeaks[{
+        static_cast<int>(region.getDimensionId()), first.x, first.z}];
     peak = std::max(peak, queue.size());
   }
   if (st.detail && owner) {
@@ -321,7 +323,10 @@ LL_TYPE_INSTANCE_HOOK(ProfActorHook, ll::memory::HookPriority::Normal, Actor,
   auto start = Clock::now();
   auto result = origin(region);
   auto elapsed = Clock::now() - start;
-  gProf.detail->actors[{static_cast<int>(getDimensionId()), getTypeName(), getNameTag()}].add(elapsed);
+  gProf.detail
+      ->actors[{static_cast<int>(getDimensionId()), getTypeName(),
+                getNameTag()}]
+      .add(elapsed);
   return result;
 }
 LL_TYPE_INSTANCE_HOOK(ProfSpawnHook, ll::memory::HookPriority::Normal,
@@ -330,7 +335,8 @@ LL_TYPE_INSTANCE_HOOK(ProfSpawnHook, ll::memory::HookPriority::Normal,
                       ChunkPos const pos) {
   if (!insideLevel || !gProf.detail)
     return origin(region, volume, pos);
-  bool first = chunkBlockWork && !std::exchange(chunkBlockWork->sawSpawner, true);
+  bool first =
+      chunkBlockWork && !std::exchange(chunkBlockWork->sawSpawner, true);
   auto start = Clock::now();
   if (first && gProf.detail->spawnOmissionOwner) {
     chunkBlockWork->start = start;
@@ -436,7 +442,7 @@ spi::TeardownReg cleanup{{35, "block-tick-limit", &teardown}};
 bool api_profile_take(void *ctx, PierStrSink sink) {
   PIER_API_GUARD_BEGIN
   auto &st = gProf;
-  if (!st.reportReady || !sink)
+  if (!st.reportReady)
     return false;
   auto report = std::move(st.report);
   st.reportReady = false;

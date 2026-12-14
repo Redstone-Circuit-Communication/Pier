@@ -20,14 +20,14 @@ target("pier-hooks")
     add_includedirs("include", {public = true})
     add_packages("levilamina")
     if is_config("target_type", "client") then
-        add_files("src/engine/HookEvents.cpp", "src/engine/Profiler.cpp", "src/engine/TickControl.cpp",
+        add_files("src/engine/HookEvents.cpp", "src/engine/Payload.cpp", "src/engine/Profiler.cpp", "src/engine/TickControl.cpp",
                   "src/engine/TickStats.cpp", "src/player/GameModeEvent.cpp", "src/player/PlayerActions.cpp",
-                  "src/world/BlockDestroyEvent.cpp", "src/world/BlockMotionEvents.cpp",
-                  "src/world/Decoration.cpp", "src/world/ExplosionEvent.cpp", "src/world/HopperEvents.cpp",
-                  "src/world/InteractionChecks.cpp", "src/world/MachineItemCostEvent.cpp",
-                  "src/world/PortalPigZombieEvent.cpp", "src/world/VillageTickEvent.cpp")
+                  "src/world/blocks/BlockDestroyEvent.cpp", "src/world/blocks/BlockMotionEvents.cpp",
+                  "src/world/blocks/Decoration.cpp", "src/world/environment/ExplosionEvent.cpp", "src/world/containers/HopperEvents.cpp",
+                  "src/world/blocks/InteractionChecks.cpp", "src/world/containers/MachineItemCostEvent.cpp",
+                  "src/world/entities/PortalPigZombieEvent.cpp", "src/world/environment/VillageTickEvent.cpp")
     else
         add_files("src/engine/*.cpp", "src/player/*.cpp",
-                  "src/protect/*.cpp", "src/world/*.cpp")
+                  "src/protect/*.cpp", "src/world/**.cpp")
     end
 target_end()

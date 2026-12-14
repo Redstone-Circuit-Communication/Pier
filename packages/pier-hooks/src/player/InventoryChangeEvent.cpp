@@ -29,20 +29,6 @@ namespace pier::hooks {
 namespace {
 HookEventDef &inventoryChangeDef(); // Forward declaration
 
-void readStack(::ItemStack const &stack, std::string &name, int &count,
-               bool &readFailed) {
-  try {
-    if (!stack.isNull()) {
-      name = stack.getTypeName();
-      count = stack.mCount;
-    }
-  } catch (...) {
-    name.clear();
-    count = 0;
-    readFailed = true;
-  }
-}
-
 LL_TYPE_INSTANCE_HOOK(PlayerInventoryChangedHook,
                       ll::memory::HookPriority::Normal, Player,
                       &Player::inventoryChanged, void, ::Container &container,
