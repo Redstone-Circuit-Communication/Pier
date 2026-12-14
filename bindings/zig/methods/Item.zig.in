@@ -23,8 +23,29 @@
 
     /// Runs one transform and returns the new item as SNBT, owned by the caller. This item is unchanged.
     pub fn transform(self: Item, allocator: std.mem.Allocator, op: types.ItemOp, sarg: []const u8, narg: f64) core.Error![]u8 {
-        const f = core.slot("item_transform") orelse return error.NotProvided;
-        return core.sinkOne(allocator, f, .{ core.str(self.item_snbt), @intFromEnum(op), core.str(sarg), narg });
+        const item = core.str(self.item_snbt);
+        return switch (op) {
+            .set_custom_name => core.sinkOne(allocator, core.slot("item_set_custom_name") orelse return error.NotProvided, .{ item, core.str(sarg) }),
+            .set_lore => core.sinkOne(allocator, core.slot("item_set_lore") orelse return error.NotProvided, .{ item, core.str(sarg) }),
+            .add_enchant => core.sinkOne(allocator, core.slot("item_add_enchant") orelse return error.NotProvided, .{ item, core.str(sarg) }),
+            .set_can_destroy => core.sinkOne(allocator, core.slot("item_set_can_destroy") orelse return error.NotProvided, .{ item, core.str(sarg) }),
+            .set_can_place_on => core.sinkOne(allocator, core.slot("item_set_can_place_on") orelse return error.NotProvided, .{ item, core.str(sarg) }),
+            .reset_name => core.sinkOne(allocator, core.slot("item_reset_name") orelse return error.NotProvided, .{item}),
+            .clear_lore => core.sinkOne(allocator, core.slot("item_clear_lore") orelse return error.NotProvided, .{item}),
+            .remove_enchants => core.sinkOne(allocator, core.slot("item_remove_enchants") orelse return error.NotProvided, .{item}),
+            .set_unbreakable => core.sinkOne(allocator, core.slot("item_set_unbreakable") orelse return error.NotProvided, .{ item, narg != 0 }),
+            .set_damage, .set_count, .hurt_and_break, .set_repair_cost => |kind| {
+                if (!std.math.isFinite(narg) or narg < std.math.minInt(i32) or narg > std.math.maxInt(i32) or @trunc(narg) != narg) return error.Refused;
+                const f = switch (kind) {
+                    .set_damage => core.slot("item_set_damage"),
+                    .set_count => core.slot("item_set_count"),
+                    .hurt_and_break => core.slot("item_hurt_and_break"),
+                    .set_repair_cost => core.slot("item_set_repair_cost"),
+                    else => unreachable,
+                } orelse return error.NotProvided;
+                return core.sinkOne(allocator, f, .{ item, @as(i32, @intFromFloat(narg)) });
+            },
+        };
     }
 
     pub fn withCustomName(self: Item, allocator: std.mem.Allocator, new_name: []const u8) core.Error![]u8 {

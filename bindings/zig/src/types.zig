@@ -72,7 +72,7 @@ pub const GameMode = enum(i32) {
     }
 };
 
-/// The player permission level, through `PIER_PACT_SET_PERMISSION_LEVEL` and `PIER_PPROP_PERMISSION_LEVEL`.
+/// The player permission level, through `player_set_permission_level` and `PIER_PPROP_PERMISSION_LEVEL`.
 pub const PlayerPermission = enum(i32) {
     visitor = 0,
     member = 1,
@@ -178,7 +178,7 @@ pub const EquipSlot = enum(i32) {
     }
 };
 
-/// A player ability bit. The index of `PIER_PACT_SET_ABILITY` and `PIER_PACT_CAN_USE_ABILITY`.
+/// A player ability bit. The index of `player_set_ability` and `player_can_use_ability`.
 ///
 /// The three carrying `speed` are floating-point abilities and the rest are boolean.
 pub const Ability = enum(i32) {
@@ -301,7 +301,7 @@ pub const PlayerPosition = struct {
     dim: i32,
 };
 
-/// The operations of `Item.transform`, the numbering of `item_transform`.
+/// The operations of `Item.transform`, dispatched to the corresponding typed item slots.
 pub const ItemOp = enum(i32) {
     set_custom_name = 0,
     set_damage = 1,

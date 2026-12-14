@@ -30,33 +30,27 @@ pub const Objective = struct {
     display_name: []const u8,
 };
 
-fn discard(_: ?*anyopaque, _: c.PierStr) callconv(.c) void {}
-
-fn run(op: i32, a: []const u8, b: []const u8, n: i64) core.Error!void {
-    const f = core.slot("scoreboard_op") orelse return error.NotProvided;
-    if (!f(op, core.str(a), core.str(b), n, null, &discard)) return error.Refused;
-}
-
-fn runNumber(op: i32, a: []const u8, b: []const u8, n: i64) core.Error!i64 {
-    const f = core.slot("scoreboard_op") orelse return error.NotProvided;
+fn runNumber(f: anytype, a: []const u8, b: []const u8, n: i64) core.Error!i64 {
     var out = internal.SmallText{};
-    if (!f(op, core.str(a), core.str(b), n, &out, &internal.SmallText.sink)) return error.Refused;
+    if (!f(core.str(a), core.str(b), n, &out, &internal.SmallText.sink)) return error.Refused;
     return std.fmt.parseInt(i64, std.mem.trim(u8, out.text(), " \t\r\n"), 10) catch error.NoAnswer;
 }
 
 /// Creates a dummy objective. It is Refused when one of that name already exists.
 pub fn addObjective(name: []const u8, display_name: []const u8) core.Error!void {
-    return run(c.PIER_SB_ADD_OBJECTIVE, name, display_name, 0);
+    const f = core.slot("scoreboard_add_objective") orelse return error.NotProvided;
+    if (!f(core.str(name), core.str(display_name))) return error.Refused;
 }
 
 pub fn removeObjective(name: []const u8) core.Error!void {
-    return run(c.PIER_SB_REMOVE_OBJECTIVE, name, "", 0);
+    const f = core.slot("scoreboard_remove_objective") orelse return error.NotProvided;
+    if (!f(core.str(name))) return error.Refused;
 }
 
 /// Every objective of the scoreboard.
 pub fn objectives(allocator: Allocator) core.Error!types.Owned(Objective) {
-    const f = core.slot("scoreboard_op") orelse return error.NotProvided;
-    const text = core.sinkOne(allocator, f, .{ @as(i32, c.PIER_SB_LIST_OBJECTIVES), core.str(""), core.str(""), @as(i64, 0) }) catch |err| switch (err) {
+    const f = core.slot("scoreboard_list_objectives") orelse return error.NotProvided;
+    const text = core.sinkOne(allocator, f, .{}) catch |err| switch (err) {
         error.NoAnswer => return error.Refused,
         else => return err,
     };
@@ -81,9 +75,9 @@ pub fn objectives(allocator: Allocator) core.Error!types.Owned(Objective) {
 
 /// Reads one score; null for a name that has none on this objective.
 pub fn score(objective: []const u8, who: []const u8) core.Error!?i64 {
-    const f = core.slot("scoreboard_op") orelse return error.NotProvided;
+    const f = core.slot("scoreboard_get_score") orelse return error.NotProvided;
     var out = internal.SmallText{};
-    if (!f(c.PIER_SB_GET_SCORE, core.str(objective), core.str(who), 0, &out, &internal.SmallText.sink)) return error.Refused;
+    if (!f(core.str(objective), core.str(who), &out, &internal.SmallText.sink)) return error.Refused;
     const text = std.mem.trim(u8, out.text(), " \t\r\n");
     if (text.len == 0) return null;
     return std.fmt.parseInt(i64, text, 10) catch error.NoAnswer;
@@ -91,26 +85,29 @@ pub fn score(objective: []const u8, who: []const u8) core.Error!?i64 {
 
 /// Sets a score and returns the value after the write.
 pub fn setScore(objective: []const u8, who: []const u8, value: i64) core.Error!i64 {
-    return runNumber(c.PIER_SB_SET_SCORE, objective, who, value);
+    return runNumber(core.slot("scoreboard_set_score") orelse return error.NotProvided, objective, who, value);
 }
 
 pub fn addScore(objective: []const u8, who: []const u8, delta: i64) core.Error!i64 {
-    return runNumber(c.PIER_SB_ADD_SCORE, objective, who, delta);
+    return runNumber(core.slot("scoreboard_add_score") orelse return error.NotProvided, objective, who, delta);
 }
 
 pub fn reduceScore(objective: []const u8, who: []const u8, delta: i64) core.Error!i64 {
-    return runNumber(c.PIER_SB_REDUCE_SCORE, objective, who, delta);
+    return runNumber(core.slot("scoreboard_reduce_score") orelse return error.NotProvided, objective, who, delta);
 }
 
 /// Erases the score of this name on this objective, which is not setting it to 0.
 pub fn resetScore(objective: []const u8, who: []const u8) core.Error!void {
-    return run(c.PIER_SB_RESET_SCORE, objective, who, 0);
+    const f = core.slot("scoreboard_reset_score") orelse return error.NotProvided;
+    if (!f(core.str(objective), core.str(who))) return error.Refused;
 }
 
 pub fn setDisplay(slot: DisplaySlot, objective: []const u8) core.Error!void {
-    return run(c.PIER_SB_SET_DISPLAY, slot.name(), objective, 0);
+    const f = core.slot("scoreboard_set_display") orelse return error.NotProvided;
+    if (!f(core.str(slot.name()), core.str(objective))) return error.Refused;
 }
 
 pub fn clearDisplay(slot: DisplaySlot) core.Error!void {
-    return run(c.PIER_SB_CLEAR_DISPLAY, slot.name(), "", 0);
+    const f = core.slot("scoreboard_clear_display") orelse return error.NotProvided;
+    if (!f(core.str(slot.name()))) return error.Refused;
 }

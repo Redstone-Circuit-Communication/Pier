@@ -171,7 +171,12 @@ pub fn addDimension(name: []const u8, spec_snbt: []const u8) core.Error!i32 {
 /// Returns whether one by that name was registered.
 pub fn retireDimension(name: []const u8) core.Error!bool {
     const f = core.slot("md_retire_dimension") orelse return error.NotProvided;
-    return f(core.str(name));
+    return switch (f(core.str(name))) {
+        c.PIER_RETIRE_OK => true,
+        c.PIER_RETIRE_NOT_FOUND => false,
+        c.PIER_RETIRE_UNAVAILABLE => error.NotProvided,
+        else => error.Refused,
+    };
 }
 
 /// What the host asks a generator to fill: one chunk. `materials` has `256 * height` entries,

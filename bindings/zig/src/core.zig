@@ -98,29 +98,18 @@ pub fn exportMod(comptime M: type, comptime name: []const u8) void {
         fn main(table_opt: ?*const c.PierApi, own_handle: c.PierModHandle, out_opt: ?*c.PierModVTable) callconv(.c) bool {
             const table = table_opt orelse return false;
             const out = out_opt orelse return false;
+            if (table.struct_size < @sizeOf(c.PierApi) or table.abi_version != c.PIER_ABI_VERSION or
+                table.layout != c.PIER_ABI_LAYOUT or table.log == null or
+                (table.host_flags & c.PIER_FLAG_CLIENT) != (mod_flags & c.PIER_FLAG_CLIENT)) return false;
             host_api = table;
-            // Until the table is known to reach log nothing can be said, so this failure
-            // is silent here and reported by the host.
-            if (slot("log") == null) {
-                host_api = null;
-                return false;
-            }
             mod_handle = own_handle;
             mod_name = name;
-            if (table.abi_version < c.PIER_ABI_VERSION) {
-                logf(.err, "this host speaks Pier ABI v{d} and this mod was built against v{d}; upgrade Pier", .{ table.abi_version, @as(u32, c.PIER_ABI_VERSION) });
-                return false;
-            }
-            if ((table.host_flags & c.PIER_FLAG_CLIENT) != (mod_flags & c.PIER_FLAG_CLIENT)) {
-                log(.err, "this mod was built for the other target, server or client, than this host");
-                return false;
-            }
             if (!stage("load")) return false;
             out.* = .{
                 .struct_size = @sizeOf(c.PierModVTable),
                 .abi_version = c.PIER_ABI_VERSION,
                 .mod_flags = mod_flags,
-                ._reserved0 = 0,
+                .layout = c.PIER_ABI_LAYOUT,
                 .instance = null,
                 .on_enable = &onEnable,
                 .on_disable = &onDisable,
@@ -254,7 +243,7 @@ pub fn schedule(comptime task: fn () void) Error!TaskId {
             task();
         }
     };
-    const id = sched(mod_handle, &Task.run, null);
+    const id = sched(mod_handle, &Task.run, null, null);
     if (id == 0) return error.Refused;
     return id;
 }
@@ -267,7 +256,7 @@ pub fn scheduleAfter(delay_ms: u64, comptime task: fn () void) Error!TaskId {
             task();
         }
     };
-    const id = sched(mod_handle, &Task.run, null, delay_ms);
+    const id = sched(mod_handle, &Task.run, null, delay_ms, null);
     if (id == 0) return error.Refused;
     return id;
 }

@@ -23,6 +23,27 @@ fn same(s: c.PierStr, text: []const u8) bool {
 
 fn fakeLog(_: c.PierModHandle, _: i32, _: c.PierStr) callconv(.c) void {}
 
+fn fakeCheckpointReady(_: c.PierPlayerSel) callconv(.c) bool {
+    return false;
+}
+
+fn fakeSelectSlot(_: c.PierPlayerSel, slot: i32) callconv(.c) bool {
+    return slot == 7;
+}
+
+fn fakeUiSound(sound: c.PierStr, volume: f32, pitch: f32) callconv(.c) bool {
+    return same(sound, "random.click") and volume == 0.5 and pitch == 1.25;
+}
+
+fn fakeRetireDimension(name: c.PierStr) callconv(.c) i32 {
+    if (same(name, "retired")) return c.PIER_RETIRE_OK;
+    if (same(name, "missing")) return c.PIER_RETIRE_NOT_FOUND;
+    if (same(name, "unavailable")) return c.PIER_RETIRE_UNAVAILABLE;
+    if (same(name, "unverified")) return c.PIER_RETIRE_UNVERIFIED;
+    if (same(name, "unsaved")) return c.PIER_RETIRE_SAVE_FAILED;
+    return -1;
+}
+
 fn fakeGetTime(out: [*c]i64) callconv(.c) bool {
     out.* = 4242;
     return true;
@@ -75,24 +96,24 @@ fn fakeRegistry(kind: i32, ctx: ?*anyopaque, sink: c.PierStrSink) callconv(.c) b
     return true;
 }
 
-fn fakeScoreboard(op: i32, a: c.PierStr, _: c.PierStr, n: i64, ctx: ?*anyopaque, out: c.PierStrSink) callconv(.c) bool {
-    switch (op) {
-        c.PIER_SB_ADD_OBJECTIVE => return !same(a, "taken"),
-        c.PIER_SB_GET_SCORE => {
-            emit(ctx, out, "7");
-            return true;
-        },
-        c.PIER_SB_SET_SCORE, c.PIER_SB_ADD_SCORE => {
-            var buf: [24]u8 = undefined;
-            emit(ctx, out, std.fmt.bufPrint(&buf, "{d}", .{n}) catch return false);
-            return true;
-        },
-        c.PIER_SB_LIST_OBJECTIVES => {
-            emit(ctx, out, "[{name:\"kills\",display:\"Kills\"},{name:\"deaths\"}]");
-            return true;
-        },
-        else => return false,
-    }
+fn fakeAddObjective(name: c.PierStr, _: c.PierStr) callconv(.c) bool {
+    return !same(name, "taken");
+}
+
+fn fakeGetScore(_: c.PierStr, _: c.PierStr, ctx: ?*anyopaque, out: c.PierStrSink) callconv(.c) bool {
+    emit(ctx, out, "7");
+    return true;
+}
+
+fn fakeSetScore(_: c.PierStr, _: c.PierStr, n: i64, ctx: ?*anyopaque, out: c.PierStrSink) callconv(.c) bool {
+    var buf: [24]u8 = undefined;
+    emit(ctx, out, std.fmt.bufPrint(&buf, "{d}", .{n}) catch return false);
+    return true;
+}
+
+fn fakeListObjectives(ctx: ?*anyopaque, out: c.PierStrSink) callconv(.c) bool {
+    emit(ctx, out, "[{name:\"kills\",display:\"Kills\"},{name:\"deaths\"}]");
+    return true;
 }
 
 var sent_form: [512]u8 = undefined;
@@ -101,7 +122,7 @@ var sent_form_kind: i32 = -1;
 var form_cb: c.PierFormResultCb = null;
 var form_user: ?*anyopaque = null;
 
-fn fakeFormSend(_: c.PierModHandle, _: c.PierPlayerSel, kind: i32, spec: c.PierStr, cb: c.PierFormResultCb, user: ?*anyopaque) callconv(.c) bool {
+fn fakeFormSend(_: c.PierModHandle, _: c.PierPlayerSel, kind: i32, spec: c.PierStr, cb: c.PierFormResultCb, user: ?*anyopaque, _: c.PierReleaseFn) callconv(.c) bool {
     const text = lev.view(spec);
     @memcpy(sent_form[0..text.len], text);
     sent_form_len = text.len;
@@ -200,17 +221,26 @@ fn install() !void {
     api = std.mem.zeroes(c.PierApi);
     api.struct_size = @sizeOf(c.PierApi);
     api.abi_version = c.PIER_ABI_VERSION;
+    api.layout = c.PIER_ABI_LAYOUT;
     // The fake host must advertise the same target as the mod produced by this
     // build. Client-mode tests otherwise fail at the handshake before exercising APIs.
     api.host_flags = if (build_options.client) c.PIER_FLAG_CLIENT else 0;
     api.log = &fakeLog;
+    api.player_checkpoint_ready = &fakeCheckpointReady;
+    api.player_set_selected_slot = &fakeSelectSlot;
+    api.client_play_ui_sound = &fakeUiSound;
+    api.md_retire_dimension = &fakeRetireDimension;
     api.get_time = &fakeGetTime;
     api.get_difficulty = &fakeGetDifficulty;
     api.game_rule_get = &fakeGameRule;
     api.villages = &fakeVillages;
     api.list_players = &fakeListPlayers;
     api.registry_list = &fakeRegistry;
-    api.scoreboard_op = &fakeScoreboard;
+    api.scoreboard_add_objective = &fakeAddObjective;
+    api.scoreboard_get_score = &fakeGetScore;
+    api.scoreboard_set_score = &fakeSetScore;
+    api.scoreboard_add_score = &fakeSetScore;
+    api.scoreboard_list_objectives = &fakeListObjectives;
     api.form_send = &fakeFormSend;
     api.register_command_ex = &fakeRegisterCommandEx;
     api.kvdb_open = &fakeKvOpen;
@@ -226,10 +256,25 @@ fn install() !void {
     api.player_get_cooldown = &fakeCooldown;
     api.packet_hook_register = &fakePacketRegister;
     if (!pier_main_v3(&api, @ptrFromInt(0x1000), &vtable)) return error.HostRefusedTheTable;
+    try std.testing.expectEqual(@as(u32, c.PIER_ABI_LAYOUT), vtable.layout);
     installed = true;
 }
 
 const alloc = std.testing.allocator;
+
+test "an incompatible host cannot replace the installed table" {
+    try install();
+    var bad = api;
+    bad.layout ^= 1;
+    try std.testing.expect(!pier_main_v3(&bad, null, &vtable));
+    bad = api;
+    bad.struct_size -= 1;
+    try std.testing.expect(!pier_main_v3(&bad, null, &vtable));
+    bad = api;
+    bad.abi_version += 1;
+    try std.testing.expect(!pier_main_v3(&bad, null, &vtable));
+    try std.testing.expectEqual(@as(usize, 0x1000), @intFromPtr(lev.handle()));
+}
 
 test "a slot the table has is called and one it lacks is NotProvided" {
     try install();
@@ -237,6 +282,27 @@ test "a slot the table has is called and one it lacks is NotProvided" {
     try std.testing.expectEqual(lev.types.Difficulty.normal, try lev.world.difficulty());
     try std.testing.expectError(error.NotProvided, lev.world.seed());
     try std.testing.expectError(error.NotProvided, lev.server.tps());
+}
+
+test "typed slots distinguish false predicates, refusal and missing capabilities" {
+    try install();
+    const player = lev.Player.byName("Steve");
+    try std.testing.expect(!try player.checkpointReady());
+    try player.setSelectedSlot(7);
+    try std.testing.expectError(error.Refused, player.setSelectedSlot(8));
+    try lev.client.playUiSound("random.click", 0.5, 1.25);
+    try std.testing.expectError(error.Refused, lev.client.playUiSound("random.click", 1.25, 0.5));
+    try std.testing.expectError(error.NotProvided, lev.client.setTitle("no slot"));
+}
+
+test "only a successful retirement reports a removed dimension" {
+    try install();
+    try std.testing.expect(try lev.dimensions.retireDimension("retired"));
+    try std.testing.expect(!try lev.dimensions.retireDimension("missing"));
+    try std.testing.expectError(error.NotProvided, lev.dimensions.retireDimension("unavailable"));
+    for ([_][]const u8{ "unverified", "unsaved", "unknown" }) |name| {
+        try std.testing.expectError(error.Refused, lev.dimensions.retireDimension(name));
+    }
 }
 
 test "a game rule is read by the type the host names" {

@@ -189,7 +189,7 @@ fn submit(player: props.Player, kind: i32, spec: []const u8, user: ?*anyopaque, 
             handler(user_ptr, parseResponse(arena.allocator(), core.view(result)));
         }
     };
-    if (!f(core.handle(), player.cSel(), kind, core.str(spec), &Trampoline.call, user)) return error.Refused;
+    if (!f(core.handle(), player.cSel(), kind, core.str(spec), &Trampoline.call, user, null)) return error.Refused;
 }
 
 /// Appends one element, as a compound of string entries, to the comma separated text a form

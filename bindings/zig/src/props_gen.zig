@@ -130,7 +130,7 @@ pub const Player = struct {
         return out_value;
     }
 
-    /// PIER_PPROP_SELECTED_SLOT: (G) Player::getSelectedItemSlot; set via PIER_PACT_SET_SELECTED_SLOT
+    /// PIER_PPROP_SELECTED_SLOT: (G) Player::getSelectedItemSlot; set via player_set_selected_slot
     pub fn selectedSlot(self: Player) core.Error!f64 {
         const slot_fn = core.slot("player_get_num") orelse return error.NotProvided;
         var out_value: f64 = 0;
@@ -226,7 +226,7 @@ pub const Player = struct {
         return out_value;
     }
 
-    /// PIER_PPROP_CAN_USE_ABILITY: (G) Player::canUseAbility; the ability index is passed through the player_action GET path, see PIER_PACT_CAN_USE_ABILITY
+    /// PIER_PPROP_CAN_USE_ABILITY: (G) Player::canUseAbility needs an ability index: use player_can_use_ability
     pub fn canUseAbility(self: Player) core.Error!bool {
         const slot_fn = core.slot("player_get_num") orelse return error.NotProvided;
         var out_value: f64 = 0;
@@ -528,433 +528,238 @@ pub const Player = struct {
         return col.take();
     }
 
-    /// PIER_PACT_SET_ABILITY: a=AbilitiesIndex, b=0/1 (bool slots) or float (FlySpeed etc.). Restores PlayerPermissionLevel to its pre-write value afterwards: the engine's LayeredAbilities::setAbility is the "switch to custom permissions" path and pushes the player to Custom, and that level ships to the client inside UpdateAbilitiesPacket together with the ability layer. To change the level, use PIER_PACT_SET_PERMISSION_LEVEL. Refused (false) until the player has finished joining (Player::isPlayerInitialized): an ability written while the client is still loading desynchronizes until the player rejoins. Simulated players are exempt.
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn setAbility(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
-        const slot_fn = core.slot("player_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.cSel(), core.c.PIER_PACT_SET_ABILITY, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// setAbility calls the player_set_ability slot.
+    pub fn setAbility(self: Player, arg_ability: i32, arg_value: f64) core.Error!void {
+        const slot_fn = core.slot("player_set_ability") orelse return error.NotProvided;
+        if (!slot_fn(self.cSel(), arg_ability, arg_value)) return error.Refused;
     }
 
-    /// PIER_PACT_CAN_USE_ABILITY: a=AbilitiesIndex → out "0"/"1" Player::canUseAbility
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn canUseAbilityAction(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
-        const slot_fn = core.slot("player_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.cSel(), core.c.PIER_PACT_CAN_USE_ABILITY, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// canUseAbilityAction calls the player_can_use_ability slot.
+    pub fn canUseAbilityAction(self: Player, allocator: std.mem.Allocator, arg_ability: i32) core.Error![]u8 {
+        const slot_fn = core.slot("player_can_use_ability") orelse return error.NotProvided;
+        return core.sinkOne(allocator, slot_fn, .{ self.cSel(), arg_ability });
     }
 
-    /// PIER_PACT_SET_SELECTED_SLOT: a=slot Player::setSelectedSlot
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn setSelectedSlot(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
-        const slot_fn = core.slot("player_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.cSel(), core.c.PIER_PACT_SET_SELECTED_SLOT, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// setSelectedSlot calls the player_set_selected_slot slot.
+    pub fn setSelectedSlot(self: Player, arg_slot: i32) core.Error!void {
+        const slot_fn = core.slot("player_set_selected_slot") orelse return error.NotProvided;
+        if (!slot_fn(self.cSel(), arg_slot)) return error.Refused;
     }
 
-    /// PIER_PACT_GIVE_ITEM: sarg=item SNBT ItemStack::fromTag + Player::addAndRefresh
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn giveItem(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
-        const slot_fn = core.slot("player_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.cSel(), core.c.PIER_PACT_GIVE_ITEM, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// swapInventorySlots calls the player_swap_inventory_slots slot.
+    pub fn swapInventorySlots(self: Player, arg_from: i32, arg_to: i32) core.Error!void {
+        const slot_fn = core.slot("player_swap_inventory_slots") orelse return error.NotProvided;
+        if (!slot_fn(self.cSel(), arg_from, arg_to)) return error.Refused;
     }
 
-    /// PIER_PACT_SET_SPAWN_POINT: a,b,c=pos, sarg=dim id (any registered dim); native Player::setRespawnPosition
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn setSpawnPoint(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
-        const slot_fn = core.slot("player_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.cSel(), core.c.PIER_PACT_SET_SPAWN_POINT, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// requestInventorySwap calls the player_request_inventory_swap slot.
+    pub fn requestInventorySwap(self: Player, arg_from: i32, arg_to: i32) core.Error!void {
+        const slot_fn = core.slot("player_request_inventory_swap") orelse return error.NotProvided;
+        if (!slot_fn(self.cSel(), arg_from, arg_to)) return error.Refused;
     }
 
-    /// PIER_PACT_CLEAR_TITLE: native SetTitlePacket(Clear)
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn clearTitle(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
-        const slot_fn = core.slot("player_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.cSel(), core.c.PIER_PACT_CLEAR_TITLE, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// giveItem calls the player_give_item slot.
+    pub fn giveItem(self: Player, arg_item_snbt: []const u8) core.Error!void {
+        const slot_fn = core.slot("player_give_item") orelse return error.NotProvided;
+        if (!slot_fn(self.cSel(), core.str(arg_item_snbt))) return error.Refused;
     }
 
-    /// PIER_PACT_SET_TITLE: sarg=text, a=slot(0 title,1 subtitle,2 actionbar); native SetTitlePacket, text sent verbatim
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn setTitle(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
-        const slot_fn = core.slot("player_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.cSel(), core.c.PIER_PACT_SET_TITLE, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// setSpawnPoint calls the player_set_spawn_point slot.
+    pub fn setSpawnPoint(self: Player, arg_dim: i32, arg_x: i32, arg_y: i32, arg_z: i32) core.Error!void {
+        const slot_fn = core.slot("player_set_spawn_point") orelse return error.NotProvided;
+        if (!slot_fn(self.cSel(), arg_dim, arg_x, arg_y, arg_z)) return error.Refused;
     }
 
-    /// PIER_PACT_ADD_EXPERIENCE: a=xp Player::addExperience
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn addExperience(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
-        const slot_fn = core.slot("player_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.cSel(), core.c.PIER_PACT_ADD_EXPERIENCE, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// clearSpawnPoint calls the player_clear_spawn_point slot.
+    pub fn clearSpawnPoint(self: Player) core.Error!void {
+        const slot_fn = core.slot("player_clear_spawn_point") orelse return error.NotProvided;
+        if (!slot_fn(self.cSel())) return error.Refused;
     }
 
-    /// PIER_PACT_ADD_LEVELS: a=levels Player::addLevels
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn addLevels(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
-        const slot_fn = core.slot("player_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.cSel(), core.c.PIER_PACT_ADD_LEVELS, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// setPersonalSpawn calls the player_set_personal_spawn slot.
+    pub fn setPersonalSpawn(self: Player, arg_spawn_snbt: []const u8) core.Error!void {
+        const slot_fn = core.slot("player_set_personal_spawn") orelse return error.NotProvided;
+        if (!slot_fn(self.cSel(), core.str(arg_spawn_snbt))) return error.Refused;
     }
 
-    /// PIER_PACT_START_COOLDOWN: sarg=item name, a=ticks Player::startItemCooldown
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn startCooldown(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
-        const slot_fn = core.slot("player_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.cSel(), core.c.PIER_PACT_START_COOLDOWN, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// inventoryQuiescent calls the player_inventory_quiescent slot.
+    pub fn inventoryQuiescent(self: Player) core.Error!bool {
+        const slot_fn = core.slot("player_inventory_quiescent") orelse return error.NotProvided;
+        return slot_fn(self.cSel());
     }
 
-    /// PIER_PACT_START_RIDING: a=vehicle ActorUniqueID (lower 64b) Player::startRiding
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn startRiding(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
-        const slot_fn = core.slot("player_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.cSel(), core.c.PIER_PACT_START_RIDING, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// checkpointStable calls the player_checkpoint_stable slot.
+    pub fn checkpointStable(self: Player) core.Error!bool {
+        const slot_fn = core.slot("player_checkpoint_stable") orelse return error.NotProvided;
+        return slot_fn(self.cSel());
     }
 
-    /// PIER_PACT_STOP_RIDING: Player::stopRiding
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn stopRiding(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
-        const slot_fn = core.slot("player_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.cSel(), core.c.PIER_PACT_STOP_RIDING, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// checkpointReady calls the player_checkpoint_ready slot.
+    pub fn checkpointReady(self: Player) core.Error!bool {
+        const slot_fn = core.slot("player_checkpoint_ready") orelse return error.NotProvided;
+        return slot_fn(self.cSel());
     }
 
-    /// PIER_PACT_ATTACK: a=target ActorUniqueID (lower 64b) Player::attack
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn attack(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
-        const slot_fn = core.slot("player_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.cSel(), core.c.PIER_PACT_ATTACK, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// checkpoint calls the player_checkpoint slot.
+    pub fn checkpoint(self: Player, arg_tag: []const u8) core.Error!void {
+        const slot_fn = core.slot("player_checkpoint") orelse return error.NotProvided;
+        if (!slot_fn(self.cSel(), core.str(arg_tag))) return error.Refused;
     }
 
-    /// PIER_PACT_DROP: sarg=item SNBT, a=random(0/1) Player::drop
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn drop(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
-        const slot_fn = core.slot("player_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.cSel(), core.c.PIER_PACT_DROP, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// clearTitle calls the player_clear_title slot.
+    pub fn clearTitle(self: Player) core.Error!void {
+        const slot_fn = core.slot("player_clear_title") orelse return error.NotProvided;
+        if (!slot_fn(self.cSel())) return error.Refused;
     }
 
-    /// PIER_PACT_INTERACT: a=target ActorUniqueID Player::interact
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn interact(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
-        const slot_fn = core.slot("player_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.cSel(), core.c.PIER_PACT_INTERACT, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// setTitle calls the player_set_title slot.
+    pub fn setTitle(self: Player, arg_text: []const u8, arg_slot: i32) core.Error!void {
+        const slot_fn = core.slot("player_set_title") orelse return error.NotProvided;
+        if (!slot_fn(self.cSel(), core.str(arg_text), arg_slot)) return error.Refused;
     }
 
-    /// PIER_PACT_START_USING_ITEM: sarg=item SNBT, a=duration Player::startUsingItem
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn startUsingItem(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
-        const slot_fn = core.slot("player_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.cSel(), core.c.PIER_PACT_START_USING_ITEM, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// addExperience calls the player_add_experience slot.
+    pub fn addExperience(self: Player, arg_xp: i32) core.Error!void {
+        const slot_fn = core.slot("player_add_experience") orelse return error.NotProvided;
+        if (!slot_fn(self.cSel(), arg_xp)) return error.Refused;
     }
 
-    /// PIER_PACT_STOP_USING_ITEM: Player::stopUsingItem
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn stopUsingItem(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
-        const slot_fn = core.slot("player_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.cSel(), core.c.PIER_PACT_STOP_USING_ITEM, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// addLevels calls the player_add_levels slot.
+    pub fn addLevels(self: Player, arg_levels: i32) core.Error!void {
+        const slot_fn = core.slot("player_add_levels") orelse return error.NotProvided;
+        if (!slot_fn(self.cSel(), arg_levels)) return error.Refused;
     }
 
-    /// PIER_PACT_SET_CHUNK_RADIUS: a=radius Player::setChunkRadius
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn setChunkRadius(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
-        const slot_fn = core.slot("player_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.cSel(), core.c.PIER_PACT_SET_CHUNK_RADIUS, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// startRiding calls the player_start_riding slot.
+    pub fn startRiding(self: Player, arg_vehicle: i64) core.Error!void {
+        const slot_fn = core.slot("player_start_riding") orelse return error.NotProvided;
+        if (!slot_fn(self.cSel(), arg_vehicle)) return error.Refused;
     }
 
-    /// PIER_PACT_SET_ENCHANTMENT_SEED: a=seed Player::setEnchantmentSeed
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn setEnchantmentSeed(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
-        const slot_fn = core.slot("player_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.cSel(), core.c.PIER_PACT_SET_ENCHANTMENT_SEED, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// stopRiding calls the player_stop_riding slot.
+    pub fn stopRiding(self: Player) core.Error!void {
+        const slot_fn = core.slot("player_stop_riding") orelse return error.NotProvided;
+        if (!slot_fn(self.cSel())) return error.Refused;
     }
 
-    /// PIER_PACT_REGISTER_TRACKED_BOSS: a=boss ActorUniqueID Player::registerTrackedBoss
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn registerTrackedBoss(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
-        const slot_fn = core.slot("player_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.cSel(), core.c.PIER_PACT_REGISTER_TRACKED_BOSS, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// attack calls the player_attack slot.
+    pub fn attack(self: Player, arg_target: i64) core.Error!void {
+        const slot_fn = core.slot("player_attack") orelse return error.NotProvided;
+        if (!slot_fn(self.cSel(), arg_target)) return error.Refused;
     }
 
-    /// PIER_PACT_UNREGISTER_TRACKED_BOSS: a=boss ActorUniqueID Player::unRegisterTrackedBoss
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn unregisterTrackedBoss(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
-        const slot_fn = core.slot("player_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.cSel(), core.c.PIER_PACT_UNREGISTER_TRACKED_BOSS, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// drop calls the player_drop slot.
+    pub fn drop(self: Player, arg_item_snbt: []const u8, arg_randomly: bool) core.Error!void {
+        const slot_fn = core.slot("player_drop") orelse return error.NotProvided;
+        if (!slot_fn(self.cSel(), core.str(arg_item_snbt), arg_randomly)) return error.Refused;
     }
 
-    /// PIER_PACT_PLAY_EMOTE: sarg=piece id Player::playEmote
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn playEmote(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
-        const slot_fn = core.slot("player_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.cSel(), core.c.PIER_PACT_PLAY_EMOTE, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// interact calls the player_interact slot.
+    pub fn interact(self: Player, arg_target: i64) core.Error!void {
+        const slot_fn = core.slot("player_interact") orelse return error.NotProvided;
+        if (!slot_fn(self.cSel(), arg_target)) return error.Refused;
     }
 
-    /// PIER_PACT_RESEND_ALL_CHUNKS: Player::resendAllChunks
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn resendAllChunks(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
-        const slot_fn = core.slot("player_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.cSel(), core.c.PIER_PACT_RESEND_ALL_CHUNKS, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// startUsingItem calls the player_start_using_item slot.
+    pub fn startUsingItem(self: Player, arg_item_snbt: []const u8, arg_duration: i32) core.Error!void {
+        const slot_fn = core.slot("player_start_using_item") orelse return error.NotProvided;
+        if (!slot_fn(self.cSel(), core.str(arg_item_snbt), arg_duration)) return error.Refused;
     }
 
-    /// PIER_PACT_OPEN_INVENTORY: Player::openInventory
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn openInventory(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
-        const slot_fn = core.slot("player_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.cSel(), core.c.PIER_PACT_OPEN_INVENTORY, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// stopUsingItem calls the player_stop_using_item slot.
+    pub fn stopUsingItem(self: Player) core.Error!void {
+        const slot_fn = core.slot("player_stop_using_item") orelse return error.NotProvided;
+        if (!slot_fn(self.cSel())) return error.Refused;
     }
 
-    /// PIER_PACT_SIDEBAR_SET: sarg="obj\ntitle\nline…" per-player sidebar
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn sidebarSet(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
-        const slot_fn = core.slot("player_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.cSel(), core.c.PIER_PACT_SIDEBAR_SET, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// setChunkRadius calls the player_set_chunk_radius slot.
+    pub fn setChunkRadius(self: Player, arg_radius: i32) core.Error!void {
+        const slot_fn = core.slot("player_set_chunk_radius") orelse return error.NotProvided;
+        if (!slot_fn(self.cSel(), arg_radius)) return error.Refused;
     }
 
-    /// PIER_PACT_SIDEBAR_CLEAR: sarg=objective RemoveObjectivePacket
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn sidebarClear(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
-        const slot_fn = core.slot("player_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.cSel(), core.c.PIER_PACT_SIDEBAR_CLEAR, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// setEnchantmentSeed calls the player_set_enchantment_seed slot.
+    pub fn setEnchantmentSeed(self: Player, arg_seed: i32) core.Error!void {
+        const slot_fn = core.slot("player_set_enchantment_seed") orelse return error.NotProvided;
+        if (!slot_fn(self.cSel(), arg_seed)) return error.Refused;
     }
 
-    /// PIER_PACT_SET_PERMISSION_LEVEL: a=PlayerPermissionLevel (0 Visitor, 1 Member, 2 Operator, 3 Custom). LayeredAbilities::setPlayerPermissions plus UpdateAbilitiesPacket. The read side is PIER_PPROP_PERMISSION_LEVEL. Refused until the player has finished joining, like PIER_PACT_SET_ABILITY.
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn setPermissionLevel(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
-        const slot_fn = core.slot("player_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.cSel(), core.c.PIER_PACT_SET_PERMISSION_LEVEL, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// registerTrackedBoss calls the player_register_tracked_boss slot.
+    pub fn registerTrackedBoss(self: Player, arg_boss: i64) core.Error!void {
+        const slot_fn = core.slot("player_register_tracked_boss") orelse return error.NotProvided;
+        if (!slot_fn(self.cSel(), arg_boss)) return error.Refused;
     }
 
-    /// PIER_PACT_STOP_SLEEPING: a: non-zero wakes forcefully. Player::stopSleepInBed; false when not asleep
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn stopSleeping(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
-        const slot_fn = core.slot("player_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.cSel(), core.c.PIER_PACT_STOP_SLEEPING, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// unregisterTrackedBoss calls the player_unregister_tracked_boss slot.
+    pub fn unregisterTrackedBoss(self: Player, arg_boss: i64) core.Error!void {
+        const slot_fn = core.slot("player_unregister_tracked_boss") orelse return error.NotProvided;
+        if (!slot_fn(self.cSel(), arg_boss)) return error.Refused;
     }
 
-    /// PIER_PACT_CAUSE_EXHAUSTION: a: amount, positive. Player::causeFoodExhaustion
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn causeExhaustion(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
-        const slot_fn = core.slot("player_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.cSel(), core.c.PIER_PACT_CAUSE_EXHAUSTION, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// playEmote calls the player_play_emote slot.
+    pub fn playEmote(self: Player, arg_piece_id: []const u8) core.Error!void {
+        const slot_fn = core.slot("player_play_emote") orelse return error.NotProvided;
+        if (!slot_fn(self.cSel(), core.str(arg_piece_id))) return error.Refused;
     }
 
-    /// PIER_PACT_EAT: sarg: item SNBT. Player::eat, the food value of that item
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn eat(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
-        const slot_fn = core.slot("player_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.cSel(), core.c.PIER_PACT_EAT, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// resendAllChunks calls the player_resend_all_chunks slot.
+    pub fn resendAllChunks(self: Player) core.Error!void {
+        const slot_fn = core.slot("player_resend_all_chunks") orelse return error.NotProvided;
+        if (!slot_fn(self.cSel())) return error.Refused;
     }
 
-    /// PIER_PACT_SYNC_ABILITIES: Sends the current ability layers and permissions to this player.
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn syncAbilities(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
-        const slot_fn = core.slot("player_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.cSel(), core.c.PIER_PACT_SYNC_ABILITIES, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// openInventory calls the player_open_inventory slot.
+    pub fn openInventory(self: Player) core.Error!void {
+        const slot_fn = core.slot("player_open_inventory") orelse return error.NotProvided;
+        if (!slot_fn(self.cSel())) return error.Refused;
     }
 
-    /// PIER_PACT_SWAP_INVENTORY_SLOTS: a, b: integral main inventory slots. Applies the native exchange on the server. Refresh the inventory to send the contents to its owner.
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn swapInventorySlots(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
-        const slot_fn = core.slot("player_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.cSel(), core.c.PIER_PACT_SWAP_INVENTORY_SLOTS, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// sidebarSet calls the player_sidebar_set slot.
+    pub fn sidebarSet(self: Player, arg_spec: []const u8) core.Error!void {
+        const slot_fn = core.slot("player_sidebar_set") orelse return error.NotProvided;
+        if (!slot_fn(self.cSel(), core.str(arg_spec))) return error.Refused;
     }
 
-    /// PIER_PACT_REQUEST_INVENTORY_SWAP: a, b: integral main inventory slots. On a client host, sends a normal inventory transaction for the local player, using these slots as read from the selected player. Returns false without a local player or for a different player.
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn requestInventorySwap(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
-        const slot_fn = core.slot("player_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.cSel(), core.c.PIER_PACT_REQUEST_INVENTORY_SWAP, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// sidebarClear calls the player_sidebar_clear slot.
+    pub fn sidebarClear(self: Player, arg_objective: []const u8) core.Error!void {
+        const slot_fn = core.slot("player_sidebar_clear") orelse return error.NotProvided;
+        if (!slot_fn(self.cSel(), core.str(arg_objective))) return error.Refused;
     }
 
-    /// PIER_PACT_CLEAR_SPAWN_POINT: clears a personal bed/anchor/command spawn
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn clearSpawnPoint(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
-        const slot_fn = core.slot("player_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.cSel(), core.c.PIER_PACT_CLEAR_SPAWN_POINT, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// stopSleeping calls the player_stop_sleeping slot.
+    pub fn stopSleeping(self: Player, arg_forceful: bool) core.Error!void {
+        const slot_fn = core.slot("player_stop_sleeping") orelse return error.NotProvided;
+        if (!slot_fn(self.cSel(), arg_forceful)) return error.Refused;
     }
 
-    /// PIER_PACT_CHECKPOINT: sarg=actor tag. Save this online player and confirm the tag in storage. Server thread only.
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn checkpoint(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
-        const slot_fn = core.slot("player_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.cSel(), core.c.PIER_PACT_CHECKPOINT, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// causeExhaustion calls the player_cause_exhaustion slot.
+    pub fn causeExhaustion(self: Player, arg_amount: f64) core.Error!void {
+        const slot_fn = core.slot("player_cause_exhaustion") orelse return error.NotProvided;
+        if (!slot_fn(self.cSel(), arg_amount)) return error.Refused;
     }
 
-    /// PIER_PACT_CHECKPOINT_READY: non-mutating availability check for the paired checkpoint action
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn checkpointReady(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
-        const slot_fn = core.slot("player_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.cSel(), core.c.PIER_PACT_CHECKPOINT_READY, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// syncAbilities calls the player_sync_abilities slot.
+    pub fn syncAbilities(self: Player) core.Error!void {
+        const slot_fn = core.slot("player_sync_abilities") orelse return error.NotProvided;
+        if (!slot_fn(self.cSel())) return error.Refused;
     }
 
-    /// PIER_PACT_SET_PERSONAL_SPAWN: raw spawn SNBT {dim,x,y,z,bx,by,bz}
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn setPersonalSpawn(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
-        const slot_fn = core.slot("player_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.cSel(), core.c.PIER_PACT_SET_PERSONAL_SPAWN, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// eat calls the player_eat slot.
+    pub fn eat(self: Player, arg_item_snbt: []const u8) core.Error!void {
+        const slot_fn = core.slot("player_eat") orelse return error.NotProvided;
+        if (!slot_fn(self.cSel(), core.str(arg_item_snbt))) return error.Refused;
     }
 
-    /// PIER_PACT_INVENTORY_QUIESCENT: no open external container or items in temporary UI slots
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn inventoryQuiescent(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
-        const slot_fn = core.slot("player_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.cSel(), core.c.PIER_PACT_INVENTORY_QUIESCENT, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// setPermissionLevel calls the player_set_permission_level slot.
+    pub fn setPermissionLevel(self: Player, arg_level: i32) core.Error!void {
+        const slot_fn = core.slot("player_set_permission_level") orelse return error.NotProvided;
+        if (!slot_fn(self.cSel(), arg_level)) return error.Refused;
     }
 
-    /// PIER_PACT_CHECKPOINT_STABLE: native player save is not suspended for a transfer
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn checkpointStable(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
-        const slot_fn = core.slot("player_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.cSel(), core.c.PIER_PACT_CHECKPOINT_STABLE, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// startCooldown calls the player_start_cooldown slot.
+    pub fn startCooldown(self: Player, arg_item_name: []const u8, arg_ticks: i32) core.Error!void {
+        const slot_fn = core.slot("player_start_cooldown") orelse return error.NotProvided;
+        if (!slot_fn(self.cSel(), core.str(arg_item_name), arg_ticks)) return error.Refused;
     }
 
     const internal = @import("internal.zig");
@@ -1647,444 +1452,244 @@ pub const Entity = struct {
         return col.take();
     }
 
-    /// PIER_AACT_KILL: Actor::kill
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn kill(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
-        const slot_fn = core.slot("actor_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.actor_id, core.c.PIER_AACT_KILL, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// kill calls the actor_kill slot.
+    pub fn kill(self: Entity) core.Error!void {
+        const slot_fn = core.slot("actor_kill") orelse return error.NotProvided;
+        if (!slot_fn(self.actor_id)) return error.Refused;
     }
 
-    /// PIER_AACT_DESPAWN: Actor::despawn
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn despawn(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
-        const slot_fn = core.slot("actor_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.actor_id, core.c.PIER_AACT_DESPAWN, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// despawn calls the actor_despawn slot.
+    pub fn despawn(self: Entity) core.Error!void {
+        const slot_fn = core.slot("actor_despawn") orelse return error.NotProvided;
+        if (!slot_fn(self.actor_id)) return error.Refused;
     }
 
-    /// PIER_AACT_HEAL: a=amount Actor::heal
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn heal(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
-        const slot_fn = core.slot("actor_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.actor_id, core.c.PIER_AACT_HEAL, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// heal calls the actor_heal slot.
+    pub fn heal(self: Entity, arg_amount: i32) core.Error!void {
+        const slot_fn = core.slot("actor_heal") orelse return error.NotProvided;
+        if (!slot_fn(self.actor_id, arg_amount)) return error.Refused;
     }
 
-    /// PIER_AACT_SET_ON_FIRE: a=seconds Actor::setOnFire
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn setOnFire(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
-        const slot_fn = core.slot("actor_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.actor_id, core.c.PIER_AACT_SET_ON_FIRE, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// setOnFire calls the actor_set_on_fire slot.
+    pub fn setOnFire(self: Entity, arg_seconds: i32) core.Error!void {
+        const slot_fn = core.slot("actor_set_on_fire") orelse return error.NotProvided;
+        if (!slot_fn(self.actor_id, arg_seconds)) return error.Refused;
     }
 
-    /// PIER_AACT_TELEPORT: a,b,c=pos, sarg=dim ("0".."2") Actor::teleport
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn teleport(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
-        const slot_fn = core.slot("actor_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.actor_id, core.c.PIER_AACT_TELEPORT, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// teleport calls the actor_teleport slot.
+    pub fn teleport(self: Entity, arg_dim: i32, arg_x: f64, arg_y: f64, arg_z: f64) core.Error!void {
+        const slot_fn = core.slot("actor_teleport") orelse return error.NotProvided;
+        if (!slot_fn(self.actor_id, arg_dim, arg_x, arg_y, arg_z)) return error.Refused;
     }
 
-    /// PIER_AACT_SET_NAME_TAG: sarg=name Actor::setNameTag
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn setNameTag(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
-        const slot_fn = core.slot("actor_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.actor_id, core.c.PIER_AACT_SET_NAME_TAG, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// setNameTag calls the actor_set_name_tag slot.
+    pub fn setNameTag(self: Entity, arg_name: []const u8) core.Error!void {
+        const slot_fn = core.slot("actor_set_name_tag") orelse return error.NotProvided;
+        if (!slot_fn(self.actor_id, core.str(arg_name))) return error.Refused;
     }
 
-    /// PIER_AACT_ADD_TAG: sarg=tag → out "0"/"1" Actor::addTag
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn addTag(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
-        const slot_fn = core.slot("actor_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.actor_id, core.c.PIER_AACT_ADD_TAG, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// addTag calls the actor_add_tag slot.
+    pub fn addTag(self: Entity, allocator: std.mem.Allocator, arg_tag: []const u8) core.Error![]u8 {
+        const slot_fn = core.slot("actor_add_tag") orelse return error.NotProvided;
+        return core.sinkOne(allocator, slot_fn, .{ self.actor_id, core.str(arg_tag) });
     }
 
-    /// PIER_AACT_REMOVE_TAG: sarg=tag → out "0"/"1" Actor::removeTag
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn removeTag(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
-        const slot_fn = core.slot("actor_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.actor_id, core.c.PIER_AACT_REMOVE_TAG, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// removeTag calls the actor_remove_tag slot.
+    pub fn removeTag(self: Entity, allocator: std.mem.Allocator, arg_tag: []const u8) core.Error![]u8 {
+        const slot_fn = core.slot("actor_remove_tag") orelse return error.NotProvided;
+        return core.sinkOne(allocator, slot_fn, .{ self.actor_id, core.str(arg_tag) });
     }
 
-    /// PIER_AACT_HAS_TAG: sarg=tag → out "0"/"1" Actor::hasTag
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn hasTag(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
-        const slot_fn = core.slot("actor_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.actor_id, core.c.PIER_AACT_HAS_TAG, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// hasTag calls the actor_has_tag slot.
+    pub fn hasTag(self: Entity, allocator: std.mem.Allocator, arg_tag: []const u8) core.Error![]u8 {
+        const slot_fn = core.slot("actor_has_tag") orelse return error.NotProvided;
+        return core.sinkOne(allocator, slot_fn, .{ self.actor_id, core.str(arg_tag) });
     }
 
-    /// PIER_AACT_ADD_EFFECT: sarg=effect name, a=ticks, b=amplifier, c=visible(0/1) MobEffect::getByName + Actor::addEffect
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn addEffect(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
-        const slot_fn = core.slot("actor_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.actor_id, core.c.PIER_AACT_ADD_EFFECT, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// addEffect calls the actor_add_effect slot.
+    pub fn addEffect(self: Entity, arg_effect: []const u8, arg_ticks: i32, arg_amplifier: i32, arg_visible: bool) core.Error!void {
+        const slot_fn = core.slot("actor_add_effect") orelse return error.NotProvided;
+        if (!slot_fn(self.actor_id, core.str(arg_effect), arg_ticks, arg_amplifier, arg_visible)) return error.Refused;
     }
 
-    /// PIER_AACT_REMOVE_EFFECT: sarg=effect name Actor::removeEffect(id)
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn removeEffect(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
-        const slot_fn = core.slot("actor_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.actor_id, core.c.PIER_AACT_REMOVE_EFFECT, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// removeEffect calls the actor_remove_effect slot.
+    pub fn removeEffect(self: Entity, arg_effect: []const u8) core.Error!void {
+        const slot_fn = core.slot("actor_remove_effect") orelse return error.NotProvided;
+        if (!slot_fn(self.actor_id, core.str(arg_effect))) return error.Refused;
     }
 
-    /// PIER_AACT_CLEAR_EFFECTS: Actor::removeAllEffects
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn clearEffects(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
-        const slot_fn = core.slot("actor_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.actor_id, core.c.PIER_AACT_CLEAR_EFFECTS, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// clearEffects calls the actor_clear_effects slot.
+    pub fn clearEffects(self: Entity) core.Error!void {
+        const slot_fn = core.slot("actor_clear_effects") orelse return error.NotProvided;
+        if (!slot_fn(self.actor_id)) return error.Refused;
     }
 
-    /// PIER_AACT_HURT: a=damage (generic damage source) Actor::hurt
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn hurt(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
-        const slot_fn = core.slot("actor_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.actor_id, core.c.PIER_AACT_HURT, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// hurt calls the actor_hurt slot.
+    pub fn hurt(self: Entity, arg_damage: f32) core.Error!void {
+        const slot_fn = core.slot("actor_hurt") orelse return error.NotProvided;
+        if (!slot_fn(self.actor_id, arg_damage)) return error.Refused;
     }
 
-    /// PIER_AACT_ATTRIBUTE_GET: sarg=attribute name ("minecraft:health"…) → out value
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn attributeGet(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
-        const slot_fn = core.slot("actor_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.actor_id, core.c.PIER_AACT_ATTRIBUTE_GET, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// attributeGet calls the actor_attribute_get slot.
+    pub fn attributeGet(self: Entity, allocator: std.mem.Allocator, arg_name: []const u8) core.Error![]u8 {
+        const slot_fn = core.slot("actor_attribute_get") orelse return error.NotProvided;
+        return core.sinkOne(allocator, slot_fn, .{ self.actor_id, core.str(arg_name) });
     }
 
-    /// PIER_AACT_SET_VARIANT: a=variant Actor::setVariant
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn setVariant(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
-        const slot_fn = core.slot("actor_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.actor_id, core.c.PIER_AACT_SET_VARIANT, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// attributeInfo calls the actor_attribute_info slot.
+    pub fn attributeInfo(self: Entity, allocator: std.mem.Allocator, arg_name: []const u8) core.Error![]u8 {
+        const slot_fn = core.slot("actor_attribute_info") orelse return error.NotProvided;
+        return core.sinkOne(allocator, slot_fn, .{ self.actor_id, core.str(arg_name) });
     }
 
-    /// PIER_AACT_SET_MARK_VARIANT: a=variant Actor::setMarkVariant
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn setMarkVariant(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
-        const slot_fn = core.slot("actor_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.actor_id, core.c.PIER_AACT_SET_MARK_VARIANT, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// setVariant calls the actor_set_variant slot.
+    pub fn setVariant(self: Entity, arg_variant: f64) core.Error!void {
+        const slot_fn = core.slot("actor_set_variant") orelse return error.NotProvided;
+        if (!slot_fn(self.actor_id, arg_variant)) return error.Refused;
     }
 
-    /// PIER_AACT_SET_PERSISTENT: Actor::setPersistent
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn setPersistent(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
-        const slot_fn = core.slot("actor_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.actor_id, core.c.PIER_AACT_SET_PERSISTENT, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// setMarkVariant calls the actor_set_mark_variant slot.
+    pub fn setMarkVariant(self: Entity, arg_variant: f64) core.Error!void {
+        const slot_fn = core.slot("actor_set_mark_variant") orelse return error.NotProvided;
+        if (!slot_fn(self.actor_id, arg_variant)) return error.Refused;
     }
 
-    /// PIER_AACT_SET_LEASH_HOLDER: a=holder ActorUniqueID Actor::setLeashHolder
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn setLeashHolder(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
-        const slot_fn = core.slot("actor_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.actor_id, core.c.PIER_AACT_SET_LEASH_HOLDER, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// setPersistent calls the actor_set_persistent slot.
+    pub fn setPersistent(self: Entity) core.Error!void {
+        const slot_fn = core.slot("actor_set_persistent") orelse return error.NotProvided;
+        if (!slot_fn(self.actor_id)) return error.Refused;
     }
 
-    /// PIER_AACT_SET_INVISIBLE: a=0/1 Actor::setInvisible
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn setInvisible(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
-        const slot_fn = core.slot("actor_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.actor_id, core.c.PIER_AACT_SET_INVISIBLE, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// setLeashHolder calls the actor_set_leash_holder slot.
+    pub fn setLeashHolder(self: Entity, arg_holder: i64) core.Error!void {
+        const slot_fn = core.slot("actor_set_leash_holder") orelse return error.NotProvided;
+        if (!slot_fn(self.actor_id, arg_holder)) return error.Refused;
     }
 
-    /// PIER_AACT_SET_SNEAKING: a=0/1 Actor::setSneaking
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn setSneaking(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
-        const slot_fn = core.slot("actor_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.actor_id, core.c.PIER_AACT_SET_SNEAKING, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// setInvisible calls the actor_set_invisible slot.
+    pub fn setInvisible(self: Entity, arg_value: bool) core.Error!void {
+        const slot_fn = core.slot("actor_set_invisible") orelse return error.NotProvided;
+        if (!slot_fn(self.actor_id, arg_value)) return error.Refused;
     }
 
-    /// PIER_AACT_SET_NAME_TAG_VISIBLE: a=0/1 Actor::setNameTagVisible
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn setNameTagVisible(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
-        const slot_fn = core.slot("actor_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.actor_id, core.c.PIER_AACT_SET_NAME_TAG_VISIBLE, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// setSneaking calls the actor_set_sneaking slot.
+    pub fn setSneaking(self: Entity, arg_value: bool) core.Error!void {
+        const slot_fn = core.slot("actor_set_sneaking") orelse return error.NotProvided;
+        if (!slot_fn(self.actor_id, arg_value)) return error.Refused;
     }
 
-    /// PIER_AACT_SET_TARGET: a=target ActorUniqueID Actor::setTarget
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn setTarget(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
-        const slot_fn = core.slot("actor_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.actor_id, core.c.PIER_AACT_SET_TARGET, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// setNameTagVisible calls the actor_set_name_tag_visible slot.
+    pub fn setNameTagVisible(self: Entity, arg_value: bool) core.Error!void {
+        const slot_fn = core.slot("actor_set_name_tag_visible") orelse return error.NotProvided;
+        if (!slot_fn(self.actor_id, arg_value)) return error.Refused;
     }
 
-    /// PIER_AACT_SET_OWNER: a=owner ActorUniqueID Actor::setOwner
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn setOwner(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
-        const slot_fn = core.slot("actor_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.actor_id, core.c.PIER_AACT_SET_OWNER, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// setTarget calls the actor_set_target slot.
+    pub fn setTarget(self: Entity, arg_target: i64) core.Error!void {
+        const slot_fn = core.slot("actor_set_target") orelse return error.NotProvided;
+        if (!slot_fn(self.actor_id, arg_target)) return error.Refused;
     }
 
-    /// PIER_AACT_BURN: a=damage Actor::burn
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn burn(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
-        const slot_fn = core.slot("actor_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.actor_id, core.c.PIER_AACT_BURN, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// setOwner calls the actor_set_owner slot.
+    pub fn setOwner(self: Entity, arg_owner: i64) core.Error!void {
+        const slot_fn = core.slot("actor_set_owner") orelse return error.NotProvided;
+        if (!slot_fn(self.actor_id, arg_owner)) return error.Refused;
     }
 
-    /// PIER_AACT_STOP_FIRE: Actor::extinguishFire
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn stopFire(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
-        const slot_fn = core.slot("actor_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.actor_id, core.c.PIER_AACT_STOP_FIRE, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// burn calls the actor_burn slot.
+    pub fn burn(self: Entity, arg_damage: i32) core.Error!void {
+        const slot_fn = core.slot("actor_burn") orelse return error.NotProvided;
+        if (!slot_fn(self.actor_id, arg_damage)) return error.Refused;
     }
 
-    /// PIER_AACT_SET_VELOCITY: a,b,c=vel Actor::setVelocity
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn setVelocity(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
-        const slot_fn = core.slot("actor_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.actor_id, core.c.PIER_AACT_SET_VELOCITY, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// stopFire calls the actor_stop_fire slot.
+    pub fn stopFire(self: Entity) core.Error!void {
+        const slot_fn = core.slot("actor_stop_fire") orelse return error.NotProvided;
+        if (!slot_fn(self.actor_id)) return error.Refused;
     }
 
-    /// PIER_AACT_APPLY_IMPULSE: a,b,c=impulse Actor::applyImpulse
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn applyImpulse(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
-        const slot_fn = core.slot("actor_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.actor_id, core.c.PIER_AACT_APPLY_IMPULSE, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// setVelocity calls the actor_set_velocity slot.
+    pub fn setVelocity(self: Entity, arg_x: f32, arg_y: f32, arg_z: f32) core.Error!void {
+        const slot_fn = core.slot("actor_set_velocity") orelse return error.NotProvided;
+        if (!slot_fn(self.actor_id, arg_x, arg_y, arg_z)) return error.Refused;
     }
 
-    /// PIER_AACT_SET_SCORE_TAG: sarg=text; fails if the actor has no Score field
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn setScoreTag(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
-        const slot_fn = core.slot("actor_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.actor_id, core.c.PIER_AACT_SET_SCORE_TAG, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// applyImpulse calls the actor_apply_impulse slot.
+    pub fn applyImpulse(self: Entity, arg_x: f32, arg_y: f32, arg_z: f32) core.Error!void {
+        const slot_fn = core.slot("actor_apply_impulse") orelse return error.NotProvided;
+        if (!slot_fn(self.actor_id, arg_x, arg_y, arg_z)) return error.Refused;
     }
 
-    /// PIER_AACT_SET_SKIN_ID: a=skin id Actor::setSkinID
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn setSkinId(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
-        const slot_fn = core.slot("actor_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.actor_id, core.c.PIER_AACT_SET_SKIN_ID, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// setScoreTag calls the actor_set_score_tag slot.
+    pub fn setScoreTag(self: Entity, arg_text: []const u8) core.Error!void {
+        const slot_fn = core.slot("actor_set_score_tag") orelse return error.NotProvided;
+        if (!slot_fn(self.actor_id, core.str(arg_text))) return error.Refused;
     }
 
-    /// PIER_AACT_SET_STRENGTH: a=strength Actor::setStrength
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn setStrength(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
-        const slot_fn = core.slot("actor_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.actor_id, core.c.PIER_AACT_SET_STRENGTH, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// setSkinId calls the actor_set_skin_id slot.
+    pub fn setSkinId(self: Entity, arg_skin: i32) core.Error!void {
+        const slot_fn = core.slot("actor_set_skin_id") orelse return error.NotProvided;
+        if (!slot_fn(self.actor_id, arg_skin)) return error.Refused;
     }
 
-    /// PIER_AACT_REMOVE_ALL_PASSENGERS: Actor::removeAllPassengers
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn removeAllPassengers(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
-        const slot_fn = core.slot("actor_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.actor_id, core.c.PIER_AACT_REMOVE_ALL_PASSENGERS, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// setStrength calls the actor_set_strength slot.
+    pub fn setStrength(self: Entity, arg_strength: i32) core.Error!void {
+        const slot_fn = core.slot("actor_set_strength") orelse return error.NotProvided;
+        if (!slot_fn(self.actor_id, arg_strength)) return error.Refused;
     }
 
-    /// PIER_AACT_EXECUTE_EVENT: sarg=event name Actor::executeEvent
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn executeEvent(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
-        const slot_fn = core.slot("actor_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.actor_id, core.c.PIER_AACT_EXECUTE_EVENT, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// removeAllPassengers calls the actor_remove_all_passengers slot.
+    pub fn removeAllPassengers(self: Entity) core.Error!void {
+        const slot_fn = core.slot("actor_remove_all_passengers") orelse return error.NotProvided;
+        if (!slot_fn(self.actor_id)) return error.Refused;
     }
 
-    /// PIER_AACT_SET_ROTATION: a=pitch b=yaw Actor::setRotationWrapped
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn setRotation(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
-        const slot_fn = core.slot("actor_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.actor_id, core.c.PIER_AACT_SET_ROTATION, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// executeEvent calls the actor_execute_event slot.
+    pub fn executeEvent(self: Entity, arg_event: []const u8) core.Error!void {
+        const slot_fn = core.slot("actor_execute_event") orelse return error.NotProvided;
+        if (!slot_fn(self.actor_id, core.str(arg_event))) return error.Refused;
     }
 
-    /// PIER_AACT_SET_SITTING: a: non-zero sits. Actor::setSitting
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn setSitting(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
-        const slot_fn = core.slot("actor_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.actor_id, core.c.PIER_AACT_SET_SITTING, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// setSitting calls the actor_set_sitting slot.
+    pub fn setSitting(self: Entity, arg_value: bool) core.Error!void {
+        const slot_fn = core.slot("actor_set_sitting") orelse return error.NotProvided;
+        if (!slot_fn(self.actor_id, arg_value)) return error.Refused;
     }
 
-    /// PIER_AACT_START_RIDING: sarg: the vehicle actor id in decimal, a: non-zero forces. Actor::startRiding
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn startRiding(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
-        const slot_fn = core.slot("actor_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.actor_id, core.c.PIER_AACT_START_RIDING, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// startRiding calls the actor_start_riding slot.
+    pub fn startRiding(self: Entity, arg_vehicle_id: i64, arg_force: bool) core.Error!void {
+        const slot_fn = core.slot("actor_start_riding") orelse return error.NotProvided;
+        if (!slot_fn(self.actor_id, arg_vehicle_id, arg_force)) return error.Refused;
     }
 
-    /// PIER_AACT_ATTRIBUTE_SET: sarg: attribute name, a: value. BaseAttributeMap::setCurrentValue
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn attributeSet(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
-        const slot_fn = core.slot("actor_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.actor_id, core.c.PIER_AACT_ATTRIBUTE_SET, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// attributeSet calls the actor_attribute_set slot.
+    pub fn attributeSet(self: Entity, arg_name: []const u8, arg_amount: f32) core.Error!void {
+        const slot_fn = core.slot("actor_attribute_set") orelse return error.NotProvided;
+        if (!slot_fn(self.actor_id, core.str(arg_name), arg_amount)) return error.Refused;
     }
 
-    /// PIER_AACT_ATTRIBUTE_SET_MAX: sarg: attribute name, a: maximum. BaseAttributeMap::setMaxValue
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn attributeSetMax(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
-        const slot_fn = core.slot("actor_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.actor_id, core.c.PIER_AACT_ATTRIBUTE_SET_MAX, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// attributeSetMax calls the actor_attribute_set_max slot.
+    pub fn attributeSetMax(self: Entity, arg_name: []const u8, arg_amount: f32) core.Error!void {
+        const slot_fn = core.slot("actor_attribute_set_max") orelse return error.NotProvided;
+        if (!slot_fn(self.actor_id, core.str(arg_name), arg_amount)) return error.Refused;
     }
 
-    /// PIER_AACT_ATTRIBUTE_SET_DEFAULT: sarg: attribute name, a: default. BaseAttributeMap::setDefaultValue
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn attributeSetDefault(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
-        const slot_fn = core.slot("actor_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.actor_id, core.c.PIER_AACT_ATTRIBUTE_SET_DEFAULT, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// attributeSetDefault calls the actor_attribute_set_default slot.
+    pub fn attributeSetDefault(self: Entity, arg_name: []const u8, arg_amount: f32) core.Error!void {
+        const slot_fn = core.slot("actor_attribute_set_default") orelse return error.NotProvided;
+        if (!slot_fn(self.actor_id, core.str(arg_name), arg_amount)) return error.Refused;
     }
 
-    /// PIER_AACT_ATTRIBUTE_LIST: out: a JSON array of the attribute names this actor has, of the ones the attribute verbs know
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn attributeList(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
-        const slot_fn = core.slot("actor_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.actor_id, core.c.PIER_AACT_ATTRIBUTE_LIST, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// attributeList calls the actor_attribute_list slot.
+    pub fn attributeList(self: Entity, allocator: std.mem.Allocator) core.Error![]u8 {
+        const slot_fn = core.slot("actor_attribute_list") orelse return error.NotProvided;
+        return core.sinkOne(allocator, slot_fn, .{self.actor_id});
     }
 
-    /// PIER_AACT_ATTRIBUTE_INFO: sarg: attribute name; out: JSON {current, min, max, default}
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn attributeInfo(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8 {
-        const slot_fn = core.slot("actor_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.actor_id, core.c.PIER_AACT_ATTRIBUTE_INFO, core.str(s_arg), n_a, n_b, n_c, &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// setRotation calls the actor_set_rotation slot.
+    pub fn setRotation(self: Entity, arg_pitch: f64, arg_yaw: f64) core.Error!void {
+        const slot_fn = core.slot("actor_set_rotation") orelse return error.NotProvided;
+        if (!slot_fn(self.actor_id, arg_pitch, arg_yaw)) return error.Refused;
     }
 
     const internal = @import("internal.zig");
@@ -2640,48 +2245,28 @@ pub const BlockAt = struct {
         return col.take();
     }
 
-    /// PIER_BACT_HAS_TAG: sarg=tag → out "0"/"1" Block::hasTag
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn hasTag(self: BlockAt, allocator: std.mem.Allocator, s_arg: []const u8) core.Error![]u8 {
-        const slot_fn = core.slot("block_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.dim_id, self.pos_x, self.pos_y, self.pos_z, core.c.PIER_BACT_HAS_TAG, core.str(s_arg), &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// hasTag calls the block_has_tag slot.
+    pub fn hasTag(self: BlockAt, allocator: std.mem.Allocator, arg_tag: []const u8) core.Error![]u8 {
+        const slot_fn = core.slot("block_has_tag") orelse return error.NotProvided;
+        return core.sinkOne(allocator, slot_fn, .{ self.dim_id, self.pos_x, self.pos_y, self.pos_z, core.str(arg_tag) });
     }
 
-    /// PIER_BACT_GET_STATE: sarg=state name → out value string Block::getState
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn getState(self: BlockAt, allocator: std.mem.Allocator, s_arg: []const u8) core.Error![]u8 {
-        const slot_fn = core.slot("block_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.dim_id, self.pos_x, self.pos_y, self.pos_z, core.c.PIER_BACT_GET_STATE, core.str(s_arg), &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// breakWithDrops calls the block_break_with_drops slot.
+    pub fn breakWithDrops(self: BlockAt) core.Error!void {
+        const slot_fn = core.slot("block_break_with_drops") orelse return error.NotProvided;
+        if (!slot_fn(self.dim_id, self.pos_x, self.pos_y, self.pos_z)) return error.Refused;
     }
 
-    /// PIER_BACT_POP_RESOURCE: sarg=item SNBT → pop resource at pos Block::popResource
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn popResource(self: BlockAt, allocator: std.mem.Allocator, s_arg: []const u8) core.Error![]u8 {
-        const slot_fn = core.slot("block_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.dim_id, self.pos_x, self.pos_y, self.pos_z, core.c.PIER_BACT_POP_RESOURCE, core.str(s_arg), &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// asItem calls the block_as_item slot.
+    pub fn asItem(self: BlockAt, allocator: std.mem.Allocator, arg_options: []const u8) core.Error![]u8 {
+        const slot_fn = core.slot("block_as_item") orelse return error.NotProvided;
+        return core.sinkOne(allocator, slot_fn, .{ self.dim_id, self.pos_x, self.pos_y, self.pos_z, core.str(arg_options) });
     }
 
-    /// PIER_BACT_AS_ITEM: Item SNBT. sarg="without_data" omits block actor data.
-    ///
-    /// The output, when the verb has one, is returned; abi.h names each argument.
-    pub fn asItem(self: BlockAt, allocator: std.mem.Allocator, s_arg: []const u8) core.Error![]u8 {
-        const slot_fn = core.slot("block_action") orelse return error.NotProvided;
-        var col = core.Collector.init(allocator);
-        defer col.deinit();
-        if (!slot_fn(self.dim_id, self.pos_x, self.pos_y, self.pos_z, core.c.PIER_BACT_AS_ITEM, core.str(s_arg), &col, &core.Collector.sink)) return error.Refused;
-        return col.takeOrEmpty();
+    /// getState calls the block_get_state slot.
+    pub fn getState(self: BlockAt, allocator: std.mem.Allocator, arg_state_name: []const u8) core.Error![]u8 {
+        const slot_fn = core.slot("block_get_state") orelse return error.NotProvided;
+        return core.sinkOne(allocator, slot_fn, .{ self.dim_id, self.pos_x, self.pos_y, self.pos_z, core.str(arg_state_name) });
     }
 
     /// One block state value by its name, owned by the caller.
@@ -3169,8 +2754,29 @@ pub const Item = struct {
 
     /// Runs one transform and returns the new item as SNBT, owned by the caller. This item is unchanged.
     pub fn transform(self: Item, allocator: std.mem.Allocator, op: types.ItemOp, sarg: []const u8, narg: f64) core.Error![]u8 {
-        const f = core.slot("item_transform") orelse return error.NotProvided;
-        return core.sinkOne(allocator, f, .{ core.str(self.item_snbt), @intFromEnum(op), core.str(sarg), narg });
+        const item = core.str(self.item_snbt);
+        return switch (op) {
+            .set_custom_name => core.sinkOne(allocator, core.slot("item_set_custom_name") orelse return error.NotProvided, .{ item, core.str(sarg) }),
+            .set_lore => core.sinkOne(allocator, core.slot("item_set_lore") orelse return error.NotProvided, .{ item, core.str(sarg) }),
+            .add_enchant => core.sinkOne(allocator, core.slot("item_add_enchant") orelse return error.NotProvided, .{ item, core.str(sarg) }),
+            .set_can_destroy => core.sinkOne(allocator, core.slot("item_set_can_destroy") orelse return error.NotProvided, .{ item, core.str(sarg) }),
+            .set_can_place_on => core.sinkOne(allocator, core.slot("item_set_can_place_on") orelse return error.NotProvided, .{ item, core.str(sarg) }),
+            .reset_name => core.sinkOne(allocator, core.slot("item_reset_name") orelse return error.NotProvided, .{item}),
+            .clear_lore => core.sinkOne(allocator, core.slot("item_clear_lore") orelse return error.NotProvided, .{item}),
+            .remove_enchants => core.sinkOne(allocator, core.slot("item_remove_enchants") orelse return error.NotProvided, .{item}),
+            .set_unbreakable => core.sinkOne(allocator, core.slot("item_set_unbreakable") orelse return error.NotProvided, .{ item, narg != 0 }),
+            .set_damage, .set_count, .hurt_and_break, .set_repair_cost => |kind| {
+                if (!std.math.isFinite(narg) or narg < std.math.minInt(i32) or narg > std.math.maxInt(i32) or @trunc(narg) != narg) return error.Refused;
+                const f = switch (kind) {
+                    .set_damage => core.slot("item_set_damage"),
+                    .set_count => core.slot("item_set_count"),
+                    .hurt_and_break => core.slot("item_hurt_and_break"),
+                    .set_repair_cost => core.slot("item_set_repair_cost"),
+                    else => unreachable,
+                } orelse return error.NotProvided;
+                return core.sinkOne(allocator, f, .{ item, @as(i32, @intFromFloat(narg)) });
+            },
+        };
     }
 
     pub fn withCustomName(self: Item, allocator: std.mem.Allocator, new_name: []const u8) core.Error![]u8 {

@@ -113,59 +113,67 @@ pub fn registeredKeys(allocator: std.mem.Allocator) (core.Error || std.mem.Alloc
     return out.items.toOwnedSlice(allocator);
 }
 
-fn act(action: i32, text: []const u8, a: f64, b: f64) core.Error!void {
-    const run = core.slot("client_action") orelse return error.NotProvided;
-    if (!run(action, core.str(text), a, b, 0)) return error.Refused;
-}
-
 /// Shows text in this client's chat. Nothing is sent to a server.
 pub fn showMessage(text: []const u8) core.Error!void {
-    return act(c.PIER_CACT_SHOW_MESSAGE, text, 0, 0);
+    const f = core.slot("client_show_message") orelse return error.NotProvided;
+    try core.expect(f(core.str(text)));
 }
 
-/// Shows text as the title on this client.
-pub fn setTitle(text: []const u8) core.Error!void {
-    return act(c.PIER_CACT_SET_TITLE, text, 0, 0);
+/// Runs a command as the local player.
+pub fn sendCommand(command: []const u8) core.Error!void {
+    const f = core.slot("client_send_command") orelse return error.NotProvided;
+    try core.expect(f(core.str(command)));
 }
 
-/// Shows text as the subtitle on this client.
-pub fn setSubtitle(text: []const u8) core.Error!void {
-    return act(c.PIER_CACT_SET_SUBTITLE, text, 0, 0);
+/// ABI 3 has no client title slot. Returns NotProvided.
+pub fn setTitle(_: []const u8) core.Error!void {
+    return error.NotProvided;
+}
+
+/// ABI 3 has no client subtitle slot. Returns NotProvided.
+pub fn setSubtitle(_: []const u8) core.Error!void {
+    return error.NotProvided;
 }
 
 /// Shows text above the hotbar on this client.
 pub fn setActionBar(text: []const u8) core.Error!void {
-    return act(c.PIER_CACT_SET_ACTION_BAR, text, 0, 0);
+    const f = core.slot("client_set_action_bar") orelse return error.NotProvided;
+    try core.expect(f(core.str(text)));
 }
 
-/// Shows text as a tip on this client.
-pub fn showTip(text: []const u8) core.Error!void {
-    return act(c.PIER_CACT_SHOW_TIP, text, 0, 0);
+/// ABI 3 has no client tip slot. Returns NotProvided.
+pub fn showTip(_: []const u8) core.Error!void {
+    return error.NotProvided;
 }
 
 /// Plays a UI sound by name on this client, such as "random.click".
 pub fn playUiSound(name: []const u8, volume: f64, pitch: f64) core.Error!void {
-    return act(c.PIER_CACT_PLAY_UI_SOUND, name, volume, pitch);
+    const f = core.slot("client_play_ui_sound") orelse return error.NotProvided;
+    try core.expect(f(core.str(name), @floatCast(volume), @floatCast(pitch)));
 }
 
 /// Captures the mouse for the game, as a click into the world does.
 pub fn grabMouse() core.Error!void {
-    return act(c.PIER_CACT_GRAB_MOUSE, "", 0, 0);
+    const f = core.slot("client_grab_mouse") orelse return error.NotProvided;
+    try core.expect(f());
 }
 
 /// Releases the mouse to the screen.
 pub fn releaseMouse() core.Error!void {
-    return act(c.PIER_CACT_RELEASE_MOUSE, "", 0, 0);
+    const f = core.slot("client_release_mouse") orelse return error.NotProvided;
+    try core.expect(f());
 }
 
 /// Disables or enables game input.
 pub fn setInputDisabled(disabled: bool) core.Error!void {
-    return act(c.PIER_CACT_SET_INPUT_DISABLED, "", if (disabled) 1 else 0, 0);
+    const f = core.slot("client_set_input_disabled") orelse return error.NotProvided;
+    try core.expect(f(disabled));
 }
 
 /// Leaves the current world for the menus. The engine does it asynchronously.
 pub fn leaveLevel() core.Error!void {
-    return act(c.PIER_CACT_LEAVE_LEVEL, "", 0, 0);
+    const f = core.slot("client_leave_level") orelse return error.NotProvided;
+    try core.expect(f());
 }
 
 /// Actor::getHealth of the local player
@@ -487,79 +495,92 @@ pub fn clipboard(allocator: std.mem.Allocator) (core.Error || std.mem.Allocator.
     return readText(c.PIER_CSTR_CLIPBOARD, allocator);
 }
 
-/// Shows a popup; a newline in text separates the message from a subtitle.
-pub fn showPopup(text: []const u8) core.Error!void {
-    return act(c.PIER_CACT_SHOW_POPUP, text, 0, 0);
+/// ABI 3 has no client popup slot. Returns NotProvided.
+pub fn showPopup(_: []const u8) core.Error!void {
+    return error.NotProvided;
 }
 
-/// Writes text to the developer console.
-pub fn showDevConsoleMessage(text: []const u8) core.Error!void {
-    return act(c.PIER_CACT_SHOW_DEV_CONSOLE_MESSAGE, text, 0, 0);
+/// ABI 3 has no developer console message slot. Returns NotProvided.
+pub fn showDevConsoleMessage(_: []const u8) core.Error!void {
+    return error.NotProvided;
 }
 
 /// Suspends or resumes all input.
 pub fn setSuspendInput(suspended: bool) core.Error!void {
-    return act(c.PIER_CACT_SET_SUSPEND_INPUT, "", if (suspended) 1 else 0, 0);
+    const f = core.slot("client_set_suspend_input") orelse return error.NotProvided;
+    try core.expect(f(suspended));
 }
 
 /// Suspends or resumes movement input.
 pub fn setSuspendDirectionalInput(suspended: bool) core.Error!void {
-    return act(c.PIER_CACT_SET_SUSPEND_DIRECTIONAL_INPUT, "", if (suspended) 1 else 0, 0);
+    const f = core.slot("client_set_suspend_directional_input") orelse return error.NotProvided;
+    try core.expect(f(suspended));
 }
 
 /// Enables or disables game input.
 pub fn setGameInputEnabled(enabled: bool) core.Error!void {
-    return act(c.PIER_CACT_SET_GAME_INPUT_ENABLED, "", if (enabled) 1 else 0, 0);
+    const f = core.slot("client_set_game_input_enabled") orelse return error.NotProvided;
+    try core.expect(f(enabled));
 }
 
 /// Gives the mouse back to the game.
 pub fn refocusMouse(lost: bool) core.Error!void {
-    return act(c.PIER_CACT_REFOCUS_MOUSE, "", if (lost) 1 else 0, 0);
+    const f = core.slot("client_refocus_mouse") orelse return error.NotProvided;
+    try core.expect(f(lost));
 }
 
 /// Mutes the client audio.
 pub fn muteAudio() core.Error!void {
-    return act(c.PIER_CACT_MUTE_AUDIO, "", 0, 0);
+    const f = core.slot("client_mute_audio") orelse return error.NotProvided;
+    try core.expect(f());
 }
 
 /// Unmutes the client audio.
 pub fn unmuteAudio() core.Error!void {
-    return act(c.PIER_CACT_UNMUTE_AUDIO, "", 0, 0);
+    const f = core.slot("client_unmute_audio") orelse return error.NotProvided;
+    try core.expect(f());
 }
 
 /// Fades out the music that is playing.
 pub fn fadeOutMusic() core.Error!void {
-    return act(c.PIER_CACT_FADE_OUT_MUSIC, "", 0, 0);
+    const f = core.slot("client_fade_out_music") orelse return error.NotProvided;
+    try core.expect(f());
 }
 
 /// Sets the GUI scale offset.
 pub fn setGuiScaleOffset(offset: i32) core.Error!void {
-    return act(c.PIER_CACT_SET_GUI_SCALE_OFFSET, "", @floatFromInt(offset), 0);
+    const f = core.slot("client_set_gui_scale_offset") orelse return error.NotProvided;
+    try core.expect(f(offset));
 }
 
 /// Resets the movement input of the local player.
 pub fn resetPlayerMovement() core.Error!void {
-    return act(c.PIER_CACT_RESET_PLAYER_MOVEMENT, "", 0, 0);
+    const f = core.slot("client_reset_player_movement") orelse return error.NotProvided;
+    try core.expect(f());
 }
 
 /// Opens the screen that asks whether to leave the world.
 pub fn pushLeaveGameScreen() core.Error!void {
-    return act(c.PIER_CACT_PUSH_LEAVE_GAME_SCREEN, "", 0, 0);
+    const f = core.slot("client_push_leave_game_screen") orelse return error.NotProvided;
+    try core.expect(f());
 }
 
 /// Opens the content log history.
 pub fn openContentLogHistory() core.Error!void {
-    return act(c.PIER_CACT_OPEN_CONTENT_LOG_HISTORY, "", 0, 0);
+    const f = core.slot("client_open_content_log_history") orelse return error.NotProvided;
+    try core.expect(f());
 }
 
 /// Writes value to the system clipboard.
 pub fn setClipboard(value: []const u8) core.Error!void {
-    return act(c.PIER_CACT_SET_CLIPBOARD, value, 0, 0);
+    const f = core.slot("client_set_clipboard") orelse return error.NotProvided;
+    try core.expect(f(core.str(value)));
 }
 
 /// Opens How to Play at topic, or at its start for an empty topic.
 pub fn navigateHowToPlay(topic: []const u8) core.Error!void {
-    return act(c.PIER_CACT_NAVIGATE_HOW_TO_PLAY, topic, 0, 0);
+    const f = core.slot("client_navigate_how_to_play") orelse return error.NotProvided;
+    try core.expect(f(core.str(topic)));
 }
 
 /// One client option: its options.txt key and its value in that text form.

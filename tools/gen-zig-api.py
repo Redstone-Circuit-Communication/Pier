@@ -62,13 +62,10 @@ def ident(name):
 FAMILIES = [
     ("PIER_PPROP_", "Player", "num", "player_get_num", "self.cSel()"),
     ("PIER_PSTR_", "Player", "str", "player_get_str", "self.cSel()"),
-    ("PIER_PACT_", "Player", "act", "player_action", "self.cSel()"),
     ("PIER_APROP_", "Entity", "num", "actor_get_num", "self.actor_id"),
     ("PIER_ASTR_", "Entity", "str", "actor_get_str", "self.actor_id"),
-    ("PIER_AACT_", "Entity", "act", "actor_action", "self.actor_id"),
     ("PIER_BPROP_", "BlockAt", "num", "block_get_num", "self.dim_id, self.pos_x, self.pos_y, self.pos_z"),
     ("PIER_BSTR_", "BlockAt", "str", "block_get_str", "self.dim_id, self.pos_x, self.pos_y, self.pos_z"),
-    ("PIER_BACT_", "BlockAt", "bact", "block_action", "self.dim_id, self.pos_x, self.pos_y, self.pos_z"),
     ("PIER_IPROP_", "Item", "num", "item_get_num", "core.str(self.item_snbt)"),
     ("PIER_ISTR_", "Item", "str", "item_get_str", "core.str(self.item_snbt)"),
     ("PIER_SRV_", None, "str", "server_info_str", ""),
@@ -171,6 +168,41 @@ def fragment(type_name, generated):
     return text
 
 
+def append_verbs(verbs, by_type, used):
+    receivers = {"Player": ["self.cSel()"], "Entity": ["self.actor_id"],
+                 "BlockAt": ["self.dim_id", "self.pos_x", "self.pos_y", "self.pos_z"]}
+    types = {"PierActorId": "i64", "PierStr": "[]const u8", "int32_t": "i32",
+             "float": "f32", "double": "f64", "bool": "bool"}
+    for recv, slot, params, result in verbs:
+        if recv is None:  # client.zig owns the client methods.
+            continue
+        name = lower_camel(slot.split("_", 1)[1])
+        if name in used[recv]:
+            name += "Action"
+        if name in used[recv]:
+            raise SystemExit("%s.%s would be declared twice" % (recv, name))
+        used[recv].add(name)
+        inputs = ["self: " + recv]
+        args = receivers[recv].copy()
+        if result == "string":
+            inputs.append("allocator: std.mem.Allocator")
+        for param, ty in params:
+            arg = "arg_" + param
+            inputs.append(arg + ": " + types[ty])
+            args.append("core.str(%s)" % arg if ty == "PierStr" else arg)
+        lines = ["    /// %s calls the %s slot." % (name, slot),
+                 "    pub fn %s(%s) core.Error!%s {" % (ident(name), ", ".join(inputs), "[]u8" if result == "string" else result),
+                 '        const slot_fn = core.slot("%s") orelse return error.NotProvided;' % slot]
+        if result == "string":
+            values = ".{%s}" % args[0] if len(args) == 1 else ".{ %s }" % ", ".join(args)
+            lines.append("        return core.sinkOne(allocator, slot_fn, %s);" % values)
+        elif result == "bool":
+            lines.append("        return slot_fn(%s);" % ", ".join(args))
+        else:
+            lines.append("        if (!slot_fn(%s)) return error.Refused;" % ", ".join(args))
+        by_type[recv].append("\n".join(lines + ["    }"]))
+
+
 def render():
     g = go_gen()
     members = g.enum_members(read_abi())
@@ -187,8 +219,6 @@ def render():
                 name = lower_camel(prefix[len("PIER_"):-1] + "_" + n[len(prefix):])
             if kind == "str" and name in used[recv]:
                 name += "Text"
-            if kind in ("act", "bact") and name in used[recv]:
-                name += "Action"
             if name in used[recv] or "_" in name:
                 raise SystemExit("%s.%s would be declared twice or could shadow a local" % (recv, name))
             used[recv].add(name)
@@ -235,21 +265,8 @@ def render():
                     ind + "    return col.take();",
                     ind + "}",
                 ]
-            else:
-                params = "s_arg: []const u8" if kind == "bact" else "s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64"
-                cargs = "core.str(s_arg)" if kind == "bact" else "core.str(s_arg), n_a, n_b, n_c"
-                lines += [
-                    "    ///",
-                    "    /// The output, when the verb has one, is returned; abi.h names each argument.",
-                    "    pub fn %s(self: %s, allocator: std.mem.Allocator, %s) core.Error![]u8 {" % (ident(name), recv, params),
-                    '        const slot_fn = core.slot("%s") orelse return error.NotProvided;' % slot,
-                    "        var col = core.Collector.init(allocator);",
-                    "        defer col.deinit();",
-                    "        if (!slot_fn(%s, core.c.%s, %s, &col, &core.Collector.sink)) return error.Refused;" % (args, n, cargs),
-                    "        return col.takeOrEmpty();",
-                    "    }",
-                ]
             (free if recv is None else by_type[recv]).append("\n".join(lines))
+    append_verbs(g.typed_verbs(read_abi()), by_type, used)
     out = [HEAD]
     for t, text in TYPES.items():
         out.append(text)
