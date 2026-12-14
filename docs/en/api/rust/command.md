@@ -40,7 +40,6 @@ Registers a command that takes the whole raw line.
     - permission : `CommandPermission`
     - handler : `impl FnMut(&mut Invocation<'_>) + Send + 'static`
 - Return type: `Result<()>`
-- Slots: [`client_register_command`](../cpp/client.md#client_register_command), [`register_command`](../cpp/commands.md#register_command)
 
 ### `plugin::command::client_register` {#fn.client_register}
 
@@ -61,7 +60,6 @@ Registers a raw command in the local client registry.
     - permission : `CommandPermission`
     - handler : `impl FnMut(&mut Invocation<'_>) + Send + 'static`
 - Return type: `Result<()>`
-- Slots: [`client_register_command`](../cpp/client.md#client_register_command), [`register_command`](../cpp/commands.md#register_command)
 
 ### `plugin::command::builder` {#fn.builder}
 
@@ -93,7 +91,6 @@ Registers a static enum for a `ParamType::Enum` parameter to reference.
     - name : `&str`
     - values : `&[(&str, u64)]`
 - Return type: `Result<()>`
-- Slots: [`client_register_command_enum`](../cpp/client.md#client_register_command_enum), [`register_command_enum`](../cpp/commands.md#register_command_enum)
 
 ### `plugin::command::client_register_enum` {#fn.client_register_enum}
 
@@ -107,7 +104,6 @@ Registers a static enum for local client commands.
     - name : `&str`
     - values : `&[(&str, u64)]`
 - Return type: `Result<()>`
-- Slots: [`client_register_command_enum`](../cpp/client.md#client_register_command_enum), [`register_command_enum`](../cpp/commands.md#register_command_enum)
 
 ### `plugin::command::register_soft_enum` {#fn.register_soft_enum}
 
@@ -123,7 +119,6 @@ a conflicting definition or a name registered outside Pier is rejected.
     - name : `&str`
     - values : `&[&str]`
 - Return type: `Result<()>`
-- Slots: [`client_register_command_soft_enum`](../cpp/client.md#client_register_command_soft_enum), [`register_command_soft_enum`](../cpp/commands.md#register_command_soft_enum)
 
 ### `plugin::command::client_register_soft_enum` {#fn.client_register_soft_enum}
 
@@ -138,7 +133,6 @@ definition through Pier is safe; a conflicting definition or a name registered o
     - name : `&str`
     - values : `&[&str]`
 - Return type: `Result<()>`
-- Slots: [`client_register_command_soft_enum`](../cpp/client.md#client_register_command_soft_enum), [`register_command_soft_enum`](../cpp/commands.md#register_command_soft_enum)
 
 ### `plugin::command::update_soft_enum` {#fn.update_soft_enum}
 
@@ -155,7 +149,6 @@ Returns an error if the enum name has not been registered.
     - op : `SoftEnumOp`
     - values : `&[&str]`
 - Return type: `Result<()>`
-- Slots: [`client_update_command_soft_enum`](../cpp/client.md#client_update_command_soft_enum), [`update_command_soft_enum`](../cpp/commands.md#update_command_soft_enum)
 
 ### `plugin::command::client_update_soft_enum` {#fn.client_update_soft_enum}
 
@@ -170,7 +163,6 @@ Updates a mutable enum in the local client registry.
     - op : `SoftEnumOp`
     - values : `&[&str]`
 - Return type: `Result<()>`
-- Slots: [`client_update_command_soft_enum`](../cpp/client.md#client_update_command_soft_enum), [`update_command_soft_enum`](../cpp/commands.md#update_command_soft_enum)
 
 ## `Invocation` {#Invocation}
 
@@ -460,7 +452,6 @@ failure to be guessed at.
 - Parameters:
     - handler : `impl FnMut(&mut Invocation<'_>) + Send + 'static`
 - Return type: `Result<()>`
-- Slots: [`client_register_command_ex`](../cpp/client.md#client_register_command_ex), [`register_command_ex`](../cpp/commands.md#register_command_ex)
 
 ## `CommandOrigin` {#CommandOrigin}
 

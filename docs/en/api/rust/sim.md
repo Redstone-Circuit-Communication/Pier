@@ -32,7 +32,6 @@ Builds a simulated player. It fails when the name is taken by a real player.
     - y : `f64`
     - z : `f64`
 - Return type: `Result<SimPlayer>`
-- Slots: [`sim_spawn`](../cpp/sim.md#sim_spawn)
 
 ### `game::simulation::try_list` {#fn.try_list}
 
@@ -47,7 +46,6 @@ A simulated player survives a restart with the save while an in-memory handle do
 so this is how they are found again after a restart.
 
 - Return type: `Result<Vec<SimPlayer>>`
-- Slots: [`sim_list`](../cpp/sim.md#sim_list)
 
 ### `game::simulation::list` {#fn.list}
 
@@ -62,7 +60,6 @@ pub fn list() -> Vec<SimPlayer>
 The simulated players currently alive, and an empty list when the host cannot list them.
 
 - Return type: `Vec<SimPlayer>`
-- Slots: [`sim_list`](../cpp/sim.md#sim_list)
 
 ## `SimPlayer` {#SimPlayer}
 
@@ -119,7 +116,6 @@ Whether this name currently points at a live simulated player, and `Err` when th
 host cannot tell.
 
 - Return type: `Result<bool>`
-- Slots: [`sim_is`](../cpp/sim.md#sim_is)
 
 ### `SimPlayer::is_simulated` {#SimPlayer.is_simulated}
 
@@ -135,7 +131,6 @@ Whether this name currently points at a live simulated player, and `false` when 
 host cannot tell.
 
 - Return type: `bool`
-- Slots: [`sim_is`](../cpp/sim.md#sim_is)
 
 ### `SimPlayer::act` {#SimPlayer.act}
 
@@ -153,7 +148,6 @@ perform in its current state.
     - verb : `&str`
     - args_snbt : `&str`
 - Return type: `Result<()>`
-- Slots: [`sim_do`](../cpp/sim.md#sim_do)
 
 ### `SimPlayer::despawn` {#SimPlayer.despawn}
 
@@ -164,7 +158,6 @@ pub fn despawn(self) -> Result<()>
 Despawns the simulated player and consumes this handle.
 
 - Return type: `Result<()>`
-- Slots: [`sim_do`](../cpp/sim.md#sim_do)
 
 ### `SimPlayer::stop` {#SimPlayer.stop}
 
@@ -175,7 +168,6 @@ pub fn stop(&self) -> Result<()>
 Stops the simulated player's current action.
 
 - Return type: `Result<()>`
-- Slots: [`sim_do`](../cpp/sim.md#sim_do)
 
 ### `SimPlayer::jump` {#SimPlayer.jump}
 
@@ -186,7 +178,6 @@ pub fn jump(&self) -> Result<()>
 Attempts a jump. The engine can refuse while the player is airborne.
 
 - Return type: `Result<()>`
-- Slots: [`sim_do`](../cpp/sim.md#sim_do)
 
 ### `SimPlayer::attack` {#SimPlayer.attack}
 
@@ -197,7 +188,6 @@ pub fn attack(&self) -> Result<()>
 Makes the simulated player attack its current target.
 
 - Return type: `Result<()>`
-- Slots: [`sim_do`](../cpp/sim.md#sim_do)
 
 ### `SimPlayer::interact` {#SimPlayer.interact}
 
@@ -208,7 +198,6 @@ pub fn interact(&self) -> Result<()>
 Makes the simulated player interact with its current target.
 
 - Return type: `Result<()>`
-- Slots: [`sim_do`](../cpp/sim.md#sim_do)
 
 ### `SimPlayer::use_item` {#SimPlayer.use_item}
 
@@ -219,7 +208,6 @@ pub fn use_item(&self) -> Result<()>
 Makes the simulated player use the selected item.
 
 - Return type: `Result<()>`
-- Slots: [`sim_do`](../cpp/sim.md#sim_do)
 
 ### `SimPlayer::use_item_on` {#SimPlayer.use_item_on}
 
@@ -236,7 +224,6 @@ east, numbered 0 through 5. Returns an error when the host refuses the action.
     - z : `i32`
     - face : `i32`
 - Return type: `Result<()>`
-- Slots: [`sim_do`](../cpp/sim.md#sim_do)
 
 ### `SimPlayer::drop_selected` {#SimPlayer.drop_selected}
 
@@ -247,7 +234,6 @@ pub fn drop_selected(&self) -> Result<()>
 Makes the simulated player drop the selected item.
 
 - Return type: `Result<()>`
-- Slots: [`sim_do`](../cpp/sim.md#sim_do)
 
 ### `SimPlayer::respawn` {#SimPlayer.respawn}
 
@@ -258,7 +244,6 @@ pub fn respawn(&self) -> Result<()>
 Respawns the simulated player after death.
 
 - Return type: `Result<()>`
-- Slots: [`sim_do`](../cpp/sim.md#sim_do)
 
 ### `SimPlayer::stop_destroying` {#SimPlayer.stop_destroying}
 
@@ -269,7 +254,6 @@ pub fn stop_destroying(&self) -> Result<()>
 Stops the simulated player from destroying its current block.
 
 - Return type: `Result<()>`
-- Slots: [`sim_do`](../cpp/sim.md#sim_do)
 
 ### `SimPlayer::move_to` {#SimPlayer.move_to}
 
@@ -286,7 +270,6 @@ Walks straight there. `face_target` decides whether it faces the target while wa
     - speed : `f64`
     - face_target : `bool`
 - Return type: `Result<()>`
-- Slots: [`sim_do`](../cpp/sim.md#sim_do)
 
 ### `SimPlayer::navigate_to` {#SimPlayer.navigate_to}
 
@@ -302,7 +285,6 @@ Paths there. Unlike [`SimPlayer::move_to`](sim.md#SimPlayer.move_to) it goes aro
     - z : `f64`
     - speed : `f64`
 - Return type: `Result<()>`
-- Slots: [`sim_do`](../cpp/sim.md#sim_do)
 
 ### `SimPlayer::look_at` {#SimPlayer.look_at}
 
@@ -317,7 +299,6 @@ Turns the simulated player to look at the given world coordinate.
     - y : `f64`
     - z : `f64`
 - Return type: `Result<()>`
-- Slots: [`sim_do`](../cpp/sim.md#sim_do)
 
 ### `SimPlayer::destroy_block` {#SimPlayer.destroy_block}
 
@@ -333,7 +314,6 @@ Mines one block. `face` is the face, defaulting to 1, meaning up.
     - z : `i32`
     - face : `i32`
 - Return type: `Result<()>`
-- Slots: [`sim_do`](../cpp/sim.md#sim_do)
 
 ### `SimPlayer::destroy_look_at` {#SimPlayer.destroy_look_at}
 
@@ -346,7 +326,6 @@ Mines the one in the line of sight. `hand` is the reach, in blocks.
 - Parameters:
     - hand : `f64`
 - Return type: `Result<()>`
-- Slots: [`sim_do`](../cpp/sim.md#sim_do)
 
 ### `SimPlayer::interact_block` {#SimPlayer.interact_block}
 
@@ -362,7 +341,6 @@ Makes the simulated player interact with the specified block face.
     - z : `i32`
     - face : `i32`
 - Return type: `Result<()>`
-- Slots: [`sim_do`](../cpp/sim.md#sim_do)
 
 ### `SimPlayer::set_sneaking` {#SimPlayer.set_sneaking}
 
@@ -375,7 +353,6 @@ Starts or stops sneaking.
 - Parameters:
     - on : `bool`
 - Return type: `Result<()>`
-- Slots: [`sim_do`](../cpp/sim.md#sim_do)
 
 ### `SimPlayer::set_flying` {#SimPlayer.set_flying}
 
@@ -388,7 +365,6 @@ Starts or stops flying.
 - Parameters:
     - on : `bool`
 - Return type: `Result<()>`
-- Slots: [`sim_do`](../cpp/sim.md#sim_do)
 
 ### `SimPlayer::chat` {#SimPlayer.chat}
 
@@ -401,4 +377,3 @@ Sends a chat message as the simulated player.
 - Parameters:
     - msg : `&str`
 - Return type: `Result<()>`
-- Slots: [`sim_do`](../cpp/sim.md#sim_do)

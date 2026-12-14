@@ -25,9 +25,8 @@ bool (*sim_spawn)(PierStr name, int32_t dimension, double x, double y, double z)
     - z : `double`
 - Return type: `bool`
 - Section of abi.h: §I NBT binary, KvDb (thread-safe), system & server info
-- Position in the table: slot 85, counting from 0
+- Position in the table: slot 184, counting from 0
 - Callers in each binding:
-    - Rust: [`game::simulation::spawn`](../rust/sim.md#fn.spawn)
     - Go: [`SimSpawn`](../go/sim.md#SimSpawn), [`Raw.SimSpawn`](../go/raw.md#Raw.SimSpawn)
     - Zig: [`sim.SimPlayer.spawn`](../zig/sim.md#sim.SimPlayer.spawn)
 
@@ -48,9 +47,8 @@ bool (*sim_do)(PierPlayerSel sel, PierStr action, PierStr args_snbt);
     - args_snbt : `PierStr`
 - Return type: `bool`
 - Section of abi.h: §I NBT binary, KvDb (thread-safe), system & server info
-- Position in the table: slot 86, counting from 0
+- Position in the table: slot 185, counting from 0
 - Callers in each binding:
-    - Rust: [`SimPlayer::act`](../rust/sim.md#SimPlayer.act), [`SimPlayer::despawn`](../rust/sim.md#SimPlayer.despawn), [`SimPlayer::stop`](../rust/sim.md#SimPlayer.stop), [`SimPlayer::jump`](../rust/sim.md#SimPlayer.jump), [`SimPlayer::attack`](../rust/sim.md#SimPlayer.attack), [`SimPlayer::interact`](../rust/sim.md#SimPlayer.interact) and more, 20 in all
     - Go: [`SimDo`](../go/sim.md#SimDo), [`Raw.SimDo`](../go/raw.md#Raw.SimDo)
     - Zig: [`sim.SimPlayer.act`](../zig/sim.md#sim.SimPlayer.act), [`sim.SimPlayer.despawn`](../zig/sim.md#sim.SimPlayer.despawn), [`sim.SimPlayer.stop`](../zig/sim.md#sim.SimPlayer.stop), [`sim.SimPlayer.jump`](../zig/sim.md#sim.SimPlayer.jump), [`sim.SimPlayer.attack`](../zig/sim.md#sim.SimPlayer.attack), [`sim.SimPlayer.interact`](../zig/sim.md#sim.SimPlayer.interact) and more, 19 in all
 
@@ -71,9 +69,8 @@ True if the selector resolves to a live simulated player. Lets a mod re-validate
     - sel : `PierPlayerSel`
 - Return type: `bool`
 - Section of abi.h: §I NBT binary, KvDb (thread-safe), system & server info
-- Position in the table: slot 87, counting from 0
+- Position in the table: slot 186, counting from 0
 - Callers in each binding:
-    - Rust: [`SimPlayer::try_is_simulated`](../rust/sim.md#SimPlayer.try_is_simulated), [`SimPlayer::is_simulated`](../rust/sim.md#SimPlayer.is_simulated)
     - Go: [`IsSimulated`](../go/sim.md#IsSimulated), [`Raw.SimIs`](../go/raw.md#Raw.SimIs)
     - Zig: [`sim.SimPlayer.isSimulated`](../zig/sim.md#sim.SimPlayer.isSimulated)
 
@@ -94,8 +91,7 @@ Enumerate the names of all live simulated players (sink receives each name). Reb
     - ctx : `void*`
     - name_sink : `PierStrSink`
 - Section of abi.h: §I NBT binary, KvDb (thread-safe), system & server info
-- Position in the table: slot 88, counting from 0
+- Position in the table: slot 187, counting from 0
 - Callers in each binding:
-    - Rust: [`game::simulation::try_list`](../rust/sim.md#fn.try_list), [`game::simulation::list`](../rust/sim.md#fn.list)
     - Go: [`SimList`](../go/sim.md#SimList), [`Raw.SimList`](../go/raw.md#Raw.SimList)
     - Zig: [`sim.list`](../zig/sim.md#sim.list)

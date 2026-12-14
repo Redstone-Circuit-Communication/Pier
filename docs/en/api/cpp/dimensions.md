@@ -30,6 +30,10 @@
 
     The three vanilla generators and the void are the engine's own, and this host serves them because they cost it nothing to serve. Everything past that -- a layer stack, a grid of plots, a noise field, a binary terrain format and the code that reads it -- is a mod's, and this host does not want to know its shape. These two slots are the whole of what it needs to know.
 
+    **Host information. Thread-safe.**
+
+    World snapshots. Server thread. A successful call sinks one UTF-8 JSON value. False indicates an unavailable world or chunk, or invalid arguments. Chunk queries never load a chunk. The snapshot is independent of later world changes.
+
 ## Slots {#slots}
 
 ### `md_is_available` {#md_is_available}
@@ -43,9 +47,8 @@ Whether this host can register custom dimensions. NULL when pier-dimensions was 
 - Call: `api->md_is_available()`
 - Return type: `bool`
 - Section of abi.h: Capability group: custom dimensions (md\_\*). All NULL when pier-dimensions
-- Position in the table: slot 146, counting from 0
+- Position in the table: slot 245, counting from 0
 - Callers in each binding:
-    - Rust: [`game::dimensions::is_available`](../rust/dimensions.md#fn.is_available), [`game::dimensions::is_available`](../rust/dimensions.md#fn.is_available)
     - Go: [`DimensionsAvailable`](../go/dimensions.md#DimensionsAvailable), [`Raw.MdIsAvailable`](../go/raw.md#Raw.MdIsAvailable)
     - Zig: [`dimensions.isAvailable`](../zig/dimensions.md#dimensions.isAvailable)
 
@@ -69,9 +72,8 @@ Dimensions with no entry are left completely alone: the hooks fall through to or
     - rule : `int32_t`
     - allow : `bool`
 - Section of abi.h: Capability group: custom dimensions (md\_\*). All NULL when pier-dimensions
-- Position in the table: slot 147, counting from 0
+- Position in the table: slot 246, counting from 0
 - Callers in each binding:
-    - Rust: [`game::dimensions::set_rule`](../rust/dimensions.md#fn.set_rule)
     - Go: [`SetDimensionRule`](../go/dimensions.md#SetDimensionRule), [`Raw.MdSetDimensionRule`](../go/raw.md#Raw.MdSetDimensionRule)
     - Zig: [`dimensions.setRule`](../zig/dimensions.md#dimensions.setRule)
 
@@ -90,9 +92,8 @@ Read back a rule. `outAllow` is only written when the dimension has an explicit 
     - outAllow : `bool*`
 - Return type: `bool`
 - Section of abi.h: Capability group: custom dimensions (md\_\*). All NULL when pier-dimensions
-- Position in the table: slot 148, counting from 0
+- Position in the table: slot 247, counting from 0
 - Callers in each binding:
-    - Rust: [`game::dimensions::rule`](../rust/dimensions.md#fn.rule)
     - Go: [`DimensionRule`](../go/dimensions.md#DimensionRule), [`Raw.MdGetDimensionRule`](../go/raw.md#Raw.MdGetDimensionRule)
     - Zig: [`dimensions.rule`](../zig/dimensions.md#dimensions.rule)
 
@@ -108,9 +109,8 @@ Drop every rule for a dimension (used when a world is deleted).
 - Parameters:
     - dimension : `int32_t`
 - Section of abi.h: Capability group: custom dimensions (md\_\*). All NULL when pier-dimensions
-- Position in the table: slot 149, counting from 0
+- Position in the table: slot 248, counting from 0
 - Callers in each binding:
-    - Rust: [`game::dimensions::clear_rules`](../rust/dimensions.md#fn.clear_rules)
     - Go: [`ClearDimensionRules`](../go/dimensions.md#ClearDimensionRules), [`Raw.MdClearDimensionRules`](../go/raw.md#Raw.MdClearDimensionRules)
     - Zig: [`dimensions.clearRules`](../zig/dimensions.md#dimensions.clearRules)
 
@@ -131,9 +131,8 @@ This is rarely the right call. `md_add_dimension` and `md_add_dimension_generate
     - name : `PierStr`
 - Return type: `int32_t`
 - Section of abi.h: Capability group: custom dimensions (md\_\*). All NULL when pier-dimensions
-- Position in the table: slot 150, counting from 0
+- Position in the table: slot 249, counting from 0
 - Callers in each binding:
-    - Rust: [`game::dimensions::dimension_id`](../rust/dimensions.md#fn.dimension_id), [`game::dimensions::dimension_id`](../rust/dimensions.md#fn.dimension_id)
     - Go: [`DimensionID`](../go/dimensions.md#DimensionID), [`Raw.MdGetDimensionId`](../go/raw.md#Raw.MdGetDimensionId)
     - Zig: [`dimensions.dimensionId`](../zig/dimensions.md#dimensions.dimensionId)
 
@@ -153,9 +152,8 @@ Wholesale, not incremental: incremental requires both sides to agree forever on 
     - entries : `int32_t const*`
     - count : `int32_t`
 - Section of abi.h: Plot-boundary confinement
-- Position in the table: slot 162, counting from 0
+- Position in the table: slot 261, counting from 0
 - Callers in each binding:
-    - Rust: [`game::dimensions::set_plot_merges`](../rust/dimensions.md#fn.set_plot_merges)
     - Go: [`SetPlotMerges`](../go/dimensions.md#SetPlotMerges), [`Raw.MdSetPlotMerges`](../go/raw.md#Raw.MdSetPlotMerges)
     - Zig: [`dimensions.setPlotMerges`](../zig/dimensions.md#dimensions.setPlotMerges)
 
@@ -180,9 +178,8 @@ The callback is not invoked at all when `md_is_available()` is false.
     - ctx : `void*`
     - sink : `PierStrSink`
 - Section of abi.h: Same-toolchain fast lane, appended and struct\_size-gated.
-- Position in the table: slot 177, counting from 0
+- Position in the table: slot 276, counting from 0
 - Callers in each binding:
-    - Rust: [`game::dimensions::list`](../rust/dimensions.md#fn.list), [`game::dimensions::list`](../rust/dimensions.md#fn.list), [`game::selector::dimension_selector`](../rust/player.md#fn.dimension_selector), [`World::fill_blocks`](../rust/world.md#World.fill_blocks), [`World::add_ticking_area`](../rust/world.md#World.add_ticking_area), [`World::remove_ticking_area`](../rust/world.md#World.remove_ticking_area) and more, 7 in all
     - Go: [`ListDimensions`](../go/dimensions.md#ListDimensions), [`ExistingDimensions`](../go/dimensions.md#ExistingDimensions), [`Raw.MdListDimensions`](../go/raw.md#Raw.MdListDimensions)
     - Zig: [`dimensions.list`](../zig/dimensions.md#dimensions.list)
 
@@ -223,16 +220,15 @@ Idempotent by name. Returns dim id (&gt;=3) or -1.
     - spec_snbt : `PierStr`
 - Return type: `int32_t`
 - Section of abi.h: Appended: bulk block reads and writes
-- Position in the table: slot 193, counting from 0
+- Position in the table: slot 292, counting from 0
 - Callers in each binding:
-    - Rust: [`game::dimensions::add_dimension`](../rust/dimensions.md#fn.add_dimension)
     - Go: [`AddDimension`](../go/dimensions.md#AddDimension), [`Raw.MdAddDimension`](../go/raw.md#Raw.MdAddDimension)
     - Zig: [`dimensions.addDimension`](../zig/dimensions.md#dimensions.addDimension)
 
 ### `md_retire_dimension` {#md_retire_dimension}
 
 ```c
-bool (*md_retire_dimension)(PierStr name);
+int32_t (*md_retire_dimension)(PierStr name);
 ```
 
 Retire a custom dimension: drop it from `dimension_config`.json, from the host's own tables and from the dimension factory, so nothing registers it on the next boot and it stops appearing in `md_list_dimensions`.
@@ -241,16 +237,15 @@ This is not a delete. The chunks the dimension wrote are still in the save, the 
 
 The id is not returned to the pool. A retired name registered again is a new dimension and gets a fresh id, which leaves the old chunks orphaned on disk and costs space. Handing the number back instead would point the new dimension at the terrain of the old one, and nothing about that is recoverable, so the cheaper mistake is the one this makes.
 
-True while the name was known and has been retired, false when the host had no such dimension, which is also what a second call reports.
+Returns one of PIER\_RETIRE\_\*. Only `PIER_RETIRE_OK` changed anything; every other answer leaves the config, the tables and the factory as they were, so a caller that owns data about the dimension keeps it.
 
 - Call: `api->md_retire_dimension(name)`
 - Parameters:
     - name : `PierStr`
-- Return type: `bool`
+- Return type: `int32_t`
 - Section of abi.h: Appended: bulk block reads and writes
-- Position in the table: slot 194, counting from 0
+- Position in the table: slot 293, counting from 0
 - Callers in each binding:
-    - Rust: [`game::dimensions::retire_dimension`](../rust/dimensions.md#fn.retire_dimension)
     - Go: [`RetireDimension`](../go/dimensions.md#RetireDimension), [`Raw.MdRetireDimension`](../go/raw.md#Raw.MdRetireDimension)
     - Zig: [`dimensions.retireDimension`](../zig/dimensions.md#dimensions.retireDimension)
 
@@ -297,9 +292,8 @@ Idempotent by name. Returns dim id (&gt;=3) or -1.
     - release : `PierReleaseFn`
 - Return type: `int32_t`
 - Section of abi.h: Dimensions whose terrain belongs to the mod
-- Position in the table: slot 196, counting from 0
+- Position in the table: slot 295, counting from 0
 - Callers in each binding:
-    - Rust: [`game::dimensions::add_dimension_with_structures`](../rust/dimensions.md#fn.add_dimension_with_structures), [`game::dimensions::add_dimension_with_seeded_chests`](../rust/dimensions.md#fn.add_dimension_with_seeded_chests), [`game::dimensions::add_dimension_generated`](../rust/dimensions.md#fn.add_dimension_generated)
     - Go: [`AddGeneratedDimension`](../go/dimensions.md#AddGeneratedDimension)
     - Zig: [`dimensions.addDimensionGenerated`](../zig/dimensions.md#dimensions.addDimensionGenerated)
 
@@ -322,11 +316,46 @@ Returns false when the id is not a dimension this host registered.
     - gap : `int32_t`
 - Return type: `bool`
 - Section of abi.h: Dimensions whose terrain belongs to the mod
-- Position in the table: slot 197, counting from 0
+- Position in the table: slot 296, counting from 0
 - Callers in each binding:
-    - Rust: [`game::dimensions::set_dimension_cells`](../rust/dimensions.md#fn.set_dimension_cells)
     - Go: [`SetDimensionCells`](../go/dimensions.md#SetDimensionCells), [`Raw.MdSetDimensionCells`](../go/raw.md#Raw.MdSetDimensionCells)
     - Zig: [`dimensions.setDimensionCells`](../zig/dimensions.md#dimensions.setDimensionCells)
+
+### `md_set_dimension_suspended` {#md_set_dimension_suspended}
+
+```c
+bool (*md_set_dimension_suspended)(PierModHandle mod, int32_t dim, bool suspended);
+```
+
+Suspends or resumes a custom dimension. A suspended dimension is not ticked: `Dimension::tick` and `Dimension::tickRedstone` return before the engine runs them, so nothing in it moves, grows, spawns or computes a circuit, and the chunks nobody holds go to the chunk garbage collector. The dimension object, its saved data and its id stay, and resuming clears the flag. A player inside stands in a frozen world: keeping players out, and resuming before one enters, is the caller's job. A suspension belongs to the mod that set it, another mod cannot lift it, and it is lifted when that mod unloads. Returns false when dim is not a custom dimension of this host, when another mod holds the suspension, or when the hooks cannot be installed. Server thread only.
+
+- Call: `api->md_set_dimension_suspended(mod, dim, suspended)`
+- Parameters:
+    - mod : `PierModHandle`
+    - dim : `int32_t`
+    - suspended : `bool`
+- Return type: `bool`
+- Section of abi.h: Host information. Thread-safe.
+- Position in the table: slot 394, counting from 0
+- Callers in each binding:
+    - Go: [`Raw.MdSetDimensionSuspended`](../go/raw.md#Raw.MdSetDimensionSuspended)
+
+### `md_dimension_suspended` {#md_dimension_suspended}
+
+```c
+int32_t (*md_dimension_suspended)(int32_t dim);
+```
+
+1 when the custom dimension is suspended, 0 when it runs, -1 when dim is not a custom dimension of this host.
+
+- Call: `api->md_dimension_suspended(dim)`
+- Parameters:
+    - dim : `int32_t`
+- Return type: `int32_t`
+- Section of abi.h: Host information. Thread-safe.
+- Position in the table: slot 395, counting from 0
+- Callers in each binding:
+    - Go: [`Raw.MdDimensionSuspended`](../go/raw.md#Raw.MdDimensionSuspended)
 
 ## Types {#types}
 
@@ -449,3 +478,15 @@ These are deliberately NOT a mirror of any engine enum: they name things the loa
 | <span id="PIER_DIMRULE_PISTON_CROSS_PLOT"></span>`PIER_DIMRULE_PISTON_CROSS_PLOT` | `11` | RETIRED since 26.20.3, use `PIER_DIMRULE_PISTON_CROSS_CELL` |
 | <span id="PIER_DIMRULE_ENTITY_CROSS_CELL"></span>`PIER_DIMRULE_ENTITY_CROSS_CELL` | `12` |  |
 | <span id="PIER_DIMRULE_ENTITY_CROSS_PLOT"></span>`PIER_DIMRULE_ENTITY_CROSS_PLOT` | `12` | RETIRED since 26.20.3, use `PIER_DIMRULE_ENTITY_CROSS_CELL` |
+
+## `PIER_RETIRE_*` {#PIER_RETIRE_OK-group}
+
+native\_\* return codes.
+
+| Name | Value | Description |
+|---|---|---|
+| <span id="PIER_RETIRE_OK"></span>`PIER_RETIRE_OK` | `0` | retired: dropped from the config, the tables and the factory |
+| <span id="PIER_RETIRE_NOT_FOUND"></span>`PIER_RETIRE_NOT_FOUND` | `1` | the host has no dimension of this name; also a second call |
+| <span id="PIER_RETIRE_UNVERIFIED"></span>`PIER_RETIRE_UNVERIFIED` | `2` | its id could not be confirmed against the config |
+| <span id="PIER_RETIRE_SAVE_FAILED"></span>`PIER_RETIRE_SAVE_FAILED` | `3` | `dimension_config`.json could not be written |
+| <span id="PIER_RETIRE_UNAVAILABLE"></span>`PIER_RETIRE_UNAVAILABLE` | `4` | this host was built without the dimension capability |

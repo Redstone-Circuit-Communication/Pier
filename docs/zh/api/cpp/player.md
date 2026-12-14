@@ -12,17 +12,23 @@
 
     **标题（`Titles`）**
 
-    `PACT_SET_TITLE`（`player_action` 的第 6 号操作）是通过执行控制台命令 `title "<name>" title <text>` 送到客户端的。这样做有三个问题，三个都会真的发生：
+    旧的玩家标题动作是通过执行控制台命令 `title "<name>" title <text>` 到达客户端的。这样做有三个
+    问题，而且都不是假设：
+      - 文本未加引号就拼进命令行，名为 `He said "hi"` 的地块会截断命令；
+      - `title` 的文本参数类型是 `message`，会展开选择器——名为 `@e` 的地块是命令注入，不是名字；
+      - `/title` 无法在同一次调用里设置淡入淡出和停留时间，时间只能沿用客户端上一次存下的值。
+    这个槽位改为构造真正的 SetTitlePacket。没有线上格式跨越 FFI（数据包在这一侧逐字段构造），
+    所以它能像 `spawn_particle_for` 一样扛过协议升级。
 
-    - 文本不加引号就拼进命令行，名叫 `He said "hi"` 的地皮会把命令截断；
-    - `title` 的文本参数类型是 `message`，会展开选择器，名叫 `@e` 的地皮就成了一次命令注入；
-    - `/title` 没法在同一次调用里设置淡入和停留时间，计时用的是客户端上一次存下的值。
+    `type` 是 SetTitlePacketPayload::TitleType：
+      0 Clear · 1 Reset · 2 Title · 3 Subtitle · 4 Actionbar · 5 Times
+    TextObject 系列（6..8）需要 ResolvedTextObject，会被拒绝。
+    Clear/Reset/Times 忽略 `text`。
 
-    这个槽位改为构造一个真正的 `SetTitlePacket`。没有任何线上格式跨过 FFI（数据包在这一侧逐个字段构造），所以它和 `spawn_particle_for` 一样，协议升级以后照样能用。
-
-    `type` 是 `SetTitlePacketPayload::TitleType`：0 Clear · 1 Reset · 2 Title · 3 Subtitle · 4 Actionbar · 5 Times。TextObject 的几种变体（6 到 8）需要 `ResolvedTextObject`，会被拒绝。Clear、Reset、Times 忽略 `text`。
-
-    时长的单位是**刻**。对 2、3、4，三个时长都 >= 0 时会先发一个 Times 包，计时是确定的，不沿用客户端上一次存下的值；三个都传 -1 则保留客户端当前的计时。混着传（有的是 -1，有的 >= 0）会被拒绝，不去猜：只指定一部分的时长没有合理的含义。只能在服务器线程调用。
+    时长单位是 **tick**。对 2/3/4，三个值都 >= 0 时会先发一个 Times 包，让时间是确定的，而不是沿用
+    客户端上一次存下的值；三个都传 -1 则保留客户端当前的时间。混用（-1 与 >=0）会被拒绝，不去猜——
+    只指定一半的时长没有合理含义。
+    只能在服务器线程调用。
 
     **同工具链快速通道，追加的槽位，受 `struct_size` 约束（`Same-toolchain fast lane, appended and struct_size-gated.`）**
 
@@ -40,7 +46,11 @@
 
     **宿主信息。线程安全。（`Host information. Thread-safe.`）**
 
-    在服务器线程读取世界快照。成功时回调一次，返回一个 UTF-8 JSON 值；世界或区块不可用、参数无效或回调为空时返回假。区块查询不会触发加载，快照独立于后续世界变化。
+    世界快照。服务器线程。成功的调用向 sink 写入一个 UTF-8 JSON 值。
+    返回 false 表示世界或区块不可用，或参数无效。
+    区块查询从不加载区块。快照与之后的世界变化无关。
+
+    **调用方 mod 自己的目录。线程安全。（`The calling mod's own directories. Thread-safe.`）**
 
 ## 槽位 {#slots}
 
@@ -59,7 +69,6 @@ PierPlayerPos (*get_player_position)(PierStr name);
 - 所在分节：追加（`Appended`）
 - 表内序号：第 14 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Player::position`](../rust/player.md#Player.position)
     - Go：[`PositionOf`](../go/player.md#PositionOf)、[`Player.Position`](../go/player.md#Player.Position)、[`Raw.GetPlayerPosition`](../go/raw.md#Raw.GetPlayerPosition)
     - Zig：[`Player.position`](../zig/player.md#Player.position)、[`world.playerPosition`](../zig/world.md#world.playerPosition)
 
@@ -78,7 +87,6 @@ void (*list_players)(void* ctx, PierStrSink snbt_sink);
 - 所在分节：§B 玩家管理（`§B player management`）
 - 表内序号：第 21 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Player::list`](../rust/player.md#Player.list)、[`Player::list`](../rust/player.md#Player.list)
     - Go：[`ListPlayers`](../go/player.md#ListPlayers)、[`Raw.ListPlayers`](../go/raw.md#Raw.ListPlayers)
     - Zig：[`server.listPlayers`](../zig/server.md#server.listPlayers)
 
@@ -98,7 +106,6 @@ bool (*player_resolve)(PierPlayerSel sel, PierActorId* out);
 - 所在分节：§B 玩家管理（`§B player management`）
 - 表内序号：第 22 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Player::is_online`](../rust/player.md#Player.is_online)、[`Player::as_entity`](../rust/player.md#Player.as_entity)、[`Player::display_selected_item_nbt`](../rust/player.md#Player.display_selected_item_nbt)
     - Go：[`Player.Resolve`](../go/player.md#Player.Resolve)、[`Player.IsOnline`](../go/player.md#Player.IsOnline)、[`Raw.PlayerResolve`](../go/raw.md#Raw.PlayerResolve)
     - Zig：[`Player.asEntity`](../zig/player.md#Player.asEntity)、[`Player.isOnline`](../zig/player.md#Player.isOnline)
 
@@ -116,7 +123,6 @@ bool (*player_send_message)(PierPlayerSel sel, PierStr msg);
 - 所在分节：§B 玩家管理（`§B player management`）
 - 表内序号：第 23 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Player::send_message`](../rust/player.md#Player.send_message)
     - Go：[`Player.SendMessage`](../go/player.md#Player.SendMessage)、[`Raw.PlayerSendMessage`](../go/raw.md#Raw.PlayerSendMessage)
     - Zig：[`Player.sendMessage`](../zig/player.md#Player.sendMessage)
 
@@ -134,7 +140,6 @@ bool (*player_disconnect)(PierPlayerSel sel, PierStr reason);
 - 所在分节：§B 玩家管理（`§B player management`）
 - 表内序号：第 24 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Player::disconnect`](../rust/player.md#Player.disconnect)
     - Go：[`Player.Disconnect`](../go/player.md#Player.Disconnect)、[`Raw.PlayerDisconnect`](../go/raw.md#Raw.PlayerDisconnect)
     - Zig：[`Player.disconnect`](../zig/player.md#Player.disconnect)
 
@@ -152,7 +157,6 @@ void (*broadcast_message)(PierStr msg);
 - 所在分节：§B 玩家管理（`§B player management`）
 - 表内序号：第 25 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Player::broadcast`](../rust/player.md#Player.broadcast)
     - Go：[`Broadcast`](../go/player.md#Broadcast)、[`Raw.BroadcastMessage`](../go/raw.md#Raw.BroadcastMessage)
     - Zig：[`server.broadcast`](../zig/server.md#server.broadcast)
 
@@ -172,7 +176,6 @@ bool (*player_set_gamemode)(PierPlayerSel sel, int32_t mode);
 - 所在分节：§B 玩家管理（`§B player management`）
 - 表内序号：第 26 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Player::set_gamemode`](../rust/player.md#Player.set_gamemode)
     - Go：[`Player.SetGameType`](../go/player.md#Player.SetGameType)、[`Raw.PlayerSetGamemode`](../go/raw.md#Raw.PlayerSetGamemode)
     - Zig：[`Player.setGameMode`](../zig/player.md#Player.setGameMode)
 
@@ -195,7 +198,6 @@ bool (*player_teleport)(PierPlayerSel sel, int32_t dim, double x, double y, doub
 - 所在分节：§B 玩家管理（`§B player management`）
 - 表内序号：第 27 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Player::teleport`](../rust/player.md#Player.teleport)
     - Go：[`Player.Teleport`](../go/player.md#Player.Teleport)、[`Raw.PlayerTeleport`](../go/raw.md#Raw.PlayerTeleport)
     - Zig：[`Player.teleport`](../zig/player.md#Player.teleport)
 
@@ -218,7 +220,6 @@ false 和「值为零」是两种结果，调用方不能把它们合成一种�
 - 所在分节：§B 玩家管理（`§B player management`）
 - 表内序号：第 28 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Player::num`](../rust/player.md#Player.num)、[`Player::game_type`](../rust/player.md#Player.game_type)、[`Player::permission_level`](../rust/player.md#Player.permission_level)、[`Player::dimension`](../rust/player.md#Player.dimension)、[`Player::level`](../rust/player.md#Player.level)、[`Player::experience`](../rust/player.md#Player.experience) 等，共 42 个
     - Go：[`Player.GameType`](../go/player.md#Player.GameType)、[`Player.Level`](../go/player.md#Player.Level)、[`Player.Experience`](../go/player.md#Player.Experience)、[`Player.Hunger`](../go/player.md#Player.Hunger)、[`Player.Saturation`](../go/player.md#Player.Saturation)、[`Player.Exhaustion`](../go/player.md#Player.Exhaustion) 等，共 43 个
     - Zig：[`Player.gameType`](../zig/player.md#Player.gameType)、[`Player.level`](../zig/player.md#Player.level)、[`Player.experience`](../zig/player.md#Player.experience)、[`Player.hunger`](../zig/player.md#Player.hunger)、[`Player.saturation`](../zig/player.md#Player.saturation)、[`Player.exhaustion`](../zig/player.md#Player.exhaustion) 等，共 42 个
 
@@ -238,9 +239,8 @@ bool (*player_get_str)(PierPlayerSel sel, int32_t prop, void* ctx, PierStrSink s
 - 所在分节：§B 玩家管理（`§B player management`）
 - 表内序号：第 29 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Player::text`](../rust/player.md#Player.text)、[`Player::last_death_pos`](../rust/player.md#Player.last_death_pos)、[`Player::position`](../rust/player.md#Player.position)、[`Player::real_name`](../rust/player.md#Player.real_name)、[`Player::uuid`](../rust/player.md#Player.uuid)、[`Player::xuid`](../rust/player.md#Player.xuid) 等，共 13 个
-    - Go：[`Player.Position`](../go/player.md#Player.Position)、[`Player.RealName`](../go/player.md#Player.RealName)、[`Player.Uuid`](../go/player.md#Player.Uuid)、[`Player.Xuid`](../go/player.md#Player.Xuid)、[`Player.IpAndPort`](../go/player.md#Player.IpAndPort)、[`Player.LocaleCode`](../go/player.md#Player.LocaleCode) 等，共 15 个
-    - Zig：[`Player.realName`](../zig/player.md#Player.realName)、[`Player.uuid`](../zig/player.md#Player.uuid)、[`Player.xuid`](../zig/player.md#Player.xuid)、[`Player.ipAndPort`](../zig/player.md#Player.ipAndPort)、[`Player.localeCode`](../zig/player.md#Player.localeCode)、[`Player.nameTag`](../zig/player.md#Player.nameTag) 等，共 14 个
+    - Go：[`Player.Position`](../go/player.md#Player.Position)、[`Player.RealName`](../go/player.md#Player.RealName)、[`Player.Uuid`](../go/player.md#Player.Uuid)、[`Player.Xuid`](../go/player.md#Player.Xuid)、[`Player.IpAndPort`](../go/player.md#Player.IpAndPort)、[`Player.LocaleCode`](../go/player.md#Player.LocaleCode) 等，共 16 个
+    - Zig：[`Player.realName`](../zig/player.md#Player.realName)、[`Player.uuid`](../zig/player.md#Player.uuid)、[`Player.xuid`](../zig/player.md#Player.xuid)、[`Player.ipAndPort`](../zig/player.md#Player.ipAndPort)、[`Player.localeCode`](../zig/player.md#Player.localeCode)、[`Player.nameTag`](../zig/player.md#Player.nameTag) 等，共 15 个
 
 ### `player_set_num` {#player_set_num}
 
@@ -257,42 +257,733 @@ bool (*player_set_num)(PierPlayerSel sel, int32_t prop, double v);
 - 所在分节：§B 玩家管理（`§B player management`）
 - 表内序号：第 30 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Player::set_num`](../rust/player.md#Player.set_num)、[`Player::set_level`](../rust/player.md#Player.set_level)、[`Player::set_experience`](../rust/player.md#Player.set_experience)、[`Player::set_hunger`](../rust/player.md#Player.set_hunger)、[`Player::set_saturation`](../rust/player.md#Player.set_saturation)、[`Player::set_exhaustion`](../rust/player.md#Player.set_exhaustion)
     - Go：[`Player.SetLevel`](../go/player.md#Player.SetLevel)、[`Player.SetExperience`](../go/player.md#Player.SetExperience)、[`Player.SetHunger`](../go/player.md#Player.SetHunger)、[`Player.SetSaturation`](../go/player.md#Player.SetSaturation)、[`Player.SetExhaustion`](../go/player.md#Player.SetExhaustion)、[`Raw.PlayerSetNum`](../go/raw.md#Raw.PlayerSetNum)
     - Zig：[`Player.setLevel`](../zig/player.md#Player.setLevel)、[`Player.setExperience`](../zig/player.md#Player.setExperience)、[`Player.setHunger`](../zig/player.md#Player.setHunger)、[`Player.setSaturation`](../zig/player.md#Player.setSaturation)、[`Player.setExhaustion`](../zig/player.md#Player.setExhaustion)
 
-### `player_action` {#player_action}
+### `player_set_ability` {#player_set_ability}
 
 ```c
-bool (*player_action)(
-    PierPlayerSel sel,
-    int32_t action,
-    PierStr sarg,
-    double a,
-    double b,
-    double c,
-    void* ctx,
-    PierStrSink out
-);
+bool (*player_set_ability)(PierPlayerSel sel, int32_t ability, double value);
 ```
 
-- 调用形式：`api->player_action(sel, action, sarg, a, b, c, ctx, out)`
+把能力 `ability`（一个 AbilitiesIndex）设为 `value`：开关类能力写 0 或 1，FlySpeed 等数值类写数值。引擎的 LayeredAbilities::setAbility 会把玩家切到 Custom 权限等级，这个等级随能力层一起发给客户端，所以写完会把等级放回原来的值；改等级用 player_set_permission_level。玩家处在加载画面时（进服或换维度之后），引擎会在服务端挂一个只在服务端生效的 LoadingScreen 层，禁止建造、挖掘、门和开关、容器以及两种攻击；这时写这几位会先存下，等引擎撤掉这一层后生效，在那之前 player_can_use_ability 按这一层回答。专用服务器任何时候都可以写。客户端构建在玩家完成进入（Player::isPlayerInitialized）之前拒绝写入；模拟玩家不受限制。
+
+- 调用形式：`api->player_set_ability(sel, ability, value)`
 - 参数：
     - sel : `PierPlayerSel`
-    - action : `int32_t`
-    - sarg : `PierStr`
-    - a : `double`
-    - b : `double`
-    - c : `double`
-    - ctx : `void*`
-    - out : `PierStrSink`
+    - ability : `int32_t`
+    - value : `double`
 - 返回值类型：`bool`
 - 所在分节：§B 玩家管理（`§B player management`）
 - 表内序号：第 31 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Player::act`](../rust/player.md#Player.act)、[`Player::set_ability`](../rust/player.md#Player.set_ability)、[`Player::set_ability_raw`](../rust/player.md#Player.set_ability_raw)、[`Player::can_use_ability`](../rust/player.md#Player.can_use_ability)、[`Player::set_permission_level`](../rust/player.md#Player.set_permission_level)、[`Player::stop_sleeping`](../rust/player.md#Player.stop_sleeping) 等，共 30 个
-    - Go：[`Player.SetAbility`](../go/player.md#Player.SetAbility)、[`Player.CanUseAbilityAction`](../go/player.md#Player.CanUseAbilityAction)、[`Player.SetSelectedSlot`](../go/player.md#Player.SetSelectedSlot)、[`Player.GiveItem`](../go/player.md#Player.GiveItem)、[`Player.SetSpawnPoint`](../go/player.md#Player.SetSpawnPoint)、[`Player.ClearTitle`](../go/player.md#Player.ClearTitle) 等，共 34 个
-    - Zig：[`Player.setAbility`](../zig/player.md#Player.setAbility)、[`Player.canUseAbilityAction`](../zig/player.md#Player.canUseAbilityAction)、[`Player.setSelectedSlot`](../zig/player.md#Player.setSelectedSlot)、[`Player.giveItem`](../zig/player.md#Player.giveItem)、[`Player.setSpawnPoint`](../zig/player.md#Player.setSpawnPoint)、[`Player.clearTitle`](../zig/player.md#Player.clearTitle) 等，共 33 个
+    - Go：[`Player.SetAbility`](../go/player.md#Player.SetAbility)、[`Raw.PlayerSetAbility`](../go/raw.md#Raw.PlayerSetAbility)
+    - Zig：[`Player.setAbility`](../zig/player.md#Player.setAbility)
+
+### `player_can_use_ability` {#player_can_use_ability}
+
+```c
+bool (*player_can_use_ability)(PierPlayerSel sel, int32_t ability, void* ctx, PierStrSink out);
+```
+
+玩家可以使用能力 `ability`（一个 AbilitiesIndex）时写入 "1"，否则写入 "0"。Player::canUseAbility。
+
+- 调用形式：`api->player_can_use_ability(sel, ability, ctx, out)`
+- 参数：
+    - sel : `PierPlayerSel`
+    - ability : `int32_t`
+    - ctx : `void*`
+    - out : `PierStrSink`
+- 返回值类型：`bool`
+- 所在分节：§B 玩家管理（`§B player management`）
+- 表内序号：第 32 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Player.CanUseAbilityAction`](../go/player.md#Player.CanUseAbilityAction)、[`Raw.PlayerCanUseAbility`](../go/raw.md#Raw.PlayerCanUseAbility)
+    - Zig：[`Player.canUseAbilityAction`](../zig/player.md#Player.canUseAbilityAction)
+
+### `player_set_selected_slot` {#player_set_selected_slot}
+
+```c
+bool (*player_set_selected_slot)(PierPlayerSel sel, int32_t slot);
+```
+
+选中快捷栏槽位 `slot`。Player::setSelectedSlot。
+
+- 调用形式：`api->player_set_selected_slot(sel, slot)`
+- 参数：
+    - sel : `PierPlayerSel`
+    - slot : `int32_t`
+- 返回值类型：`bool`
+- 所在分节：§B 玩家管理（`§B player management`）
+- 表内序号：第 33 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Player.SetSelectedSlot`](../go/player.md#Player.SetSelectedSlot)、[`Raw.PlayerSetSelectedSlot`](../go/raw.md#Raw.PlayerSetSelectedSlot)
+    - Zig：[`Player.setSelectedSlot`](../zig/player.md#Player.setSelectedSlot)
+
+### `player_swap_inventory_slots` {#player_swap_inventory_slots}
+
+```c
+bool (*player_swap_inventory_slots)(PierPlayerSel sel, int32_t from, int32_t to);
+```
+
+在服务器上交换主物品栏的槽位 `from` 和 `to`；刷新物品栏才会把内容发给玩家。
+
+- 调用形式：`api->player_swap_inventory_slots(sel, from, to)`
+- 参数：
+    - sel : `PierPlayerSel`
+    - from : `int32_t`
+    - to : `int32_t`
+- 返回值类型：`bool`
+- 所在分节：§B 玩家管理（`§B player management`）
+- 表内序号：第 34 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Player.SwapInventorySlots`](../go/player.md#Player.SwapInventorySlots)、[`Raw.PlayerSwapInventorySlots`](../go/raw.md#Raw.PlayerSwapInventorySlots)
+    - Zig：[`Player.swapInventorySlots`](../zig/player.md#Player.swapInventorySlots)
+
+### `player_request_inventory_swap` {#player_request_inventory_swap}
+
+```c
+bool (*player_request_inventory_swap)(PierPlayerSel sel, int32_t from, int32_t to);
+```
+
+在客户端宿主上，通过一次正常的物品栏事务，请求服务器交换本地玩家主物品栏的槽位 `from` 和 `to`。
+ 没有本地玩家，或 `sel` 是其他玩家时返回 false。
+
+- 调用形式：`api->player_request_inventory_swap(sel, from, to)`
+- 参数：
+    - sel : `PierPlayerSel`
+    - from : `int32_t`
+    - to : `int32_t`
+- 返回值类型：`bool`
+- 所在分节：§B 玩家管理（`§B player management`）
+- 表内序号：第 35 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Player.RequestInventorySwap`](../go/player.md#Player.RequestInventorySwap)、[`Raw.PlayerRequestInventorySwap`](../go/raw.md#Raw.PlayerRequestInventorySwap)
+    - Zig：[`Player.requestInventorySwap`](../zig/player.md#Player.requestInventorySwap)
+
+### `player_give_item` {#player_give_item}
+
+```c
+bool (*player_give_item)(PierPlayerSel sel, PierStr item_snbt);
+```
+
+把物品 `item_snbt` 给玩家。先 ItemStack::fromTag，再 Player::addAndRefresh。
+
+- 调用形式：`api->player_give_item(sel, item_snbt)`
+- 参数：
+    - sel : `PierPlayerSel`
+    - item_snbt : `PierStr`
+- 返回值类型：`bool`
+- 所在分节：§B 玩家管理（`§B player management`）
+- 表内序号：第 36 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Player.GiveItem`](../go/player.md#Player.GiveItem)、[`Raw.PlayerGiveItem`](../go/raw.md#Raw.PlayerGiveItem)
+    - Zig：[`Player.giveItem`](../zig/player.md#Player.giveItem)
+
+### `player_set_spawn_point` {#player_set_spawn_point}
+
+```c
+bool (*player_set_spawn_point)(PierPlayerSel sel, int32_t dim, int32_t x, int32_t y, int32_t z);
+```
+
+把玩家的重生点设为维度 `dim`（任何已注册维度）中的 x, y, z。Player::setRespawnPosition。
+
+- 调用形式：`api->player_set_spawn_point(sel, dim, x, y, z)`
+- 参数：
+    - sel : `PierPlayerSel`
+    - dim : `int32_t`
+    - x : `int32_t`
+    - y : `int32_t`
+    - z : `int32_t`
+- 返回值类型：`bool`
+- 所在分节：§B 玩家管理（`§B player management`）
+- 表内序号：第 37 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Player.SetSpawnPoint`](../go/player.md#Player.SetSpawnPoint)、[`Raw.PlayerSetSpawnPoint`](../go/raw.md#Raw.PlayerSetSpawnPoint)
+    - Zig：[`Player.setSpawnPoint`](../zig/player.md#Player.setSpawnPoint)
+
+### `player_clear_spawn_point` {#player_clear_spawn_point}
+
+```c
+bool (*player_clear_spawn_point)(PierPlayerSel sel);
+```
+
+清除玩家自己的重生点（床、重生锚或命令设置的），改用世界的出生点。
+
+- 调用形式：`api->player_clear_spawn_point(sel)`
+- 参数：
+    - sel : `PierPlayerSel`
+- 返回值类型：`bool`
+- 所在分节：§B 玩家管理（`§B player management`）
+- 表内序号：第 38 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Player.ClearSpawnPoint`](../go/player.md#Player.ClearSpawnPoint)、[`Raw.PlayerClearSpawnPoint`](../go/raw.md#Raw.PlayerClearSpawnPoint)
+    - Zig：[`Player.clearSpawnPoint`](../zig/player.md#Player.clearSpawnPoint)
+
+### `player_set_personal_spawn` {#player_set_personal_spawn}
+
+```c
+bool (*player_set_personal_spawn)(PierPlayerSel sel, PierStr spawn_snbt);
+```
+
+从 `spawn_snbt` 恢复精确的个人重生点，格式为 PIER_PSTR_PERSONAL_SPAWN 读出的 `{dim,x,y,z,bx,by,bz}`。
+
+- 调用形式：`api->player_set_personal_spawn(sel, spawn_snbt)`
+- 参数：
+    - sel : `PierPlayerSel`
+    - spawn_snbt : `PierStr`
+- 返回值类型：`bool`
+- 所在分节：§B 玩家管理（`§B player management`）
+- 表内序号：第 39 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Player.SetPersonalSpawn`](../go/player.md#Player.SetPersonalSpawn)、[`Raw.PlayerSetPersonalSpawn`](../go/raw.md#Raw.PlayerSetPersonalSpawn)
+    - Zig：[`Player.setPersonalSpawn`](../zig/player.md#Player.setPersonalSpawn)
+
+### `player_inventory_quiescent` {#player_inventory_quiescent}
+
+```c
+bool (*player_inventory_quiescent)(PierPlayerSel sel);
+```
+
+玩家没有打开外部容器、临时 UI 槽位（例如光标）里也没有物品时为 true。不做任何改动。
+
+- 调用形式：`api->player_inventory_quiescent(sel)`
+- 参数：
+    - sel : `PierPlayerSel`
+- 返回值类型：`bool`
+- 所在分节：§B 玩家管理（`§B player management`）
+- 表内序号：第 40 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Player.InventoryQuiescent`](../go/player.md#Player.InventoryQuiescent)、[`Raw.PlayerInventoryQuiescent`](../go/raw.md#Raw.PlayerInventoryQuiescent)
+    - Zig：[`Player.inventoryQuiescent`](../zig/player.md#Player.inventoryQuiescent)
+
+### `player_checkpoint_stable` {#player_checkpoint_stable}
+
+```c
+bool (*player_checkpoint_stable)(PierPlayerSel sel);
+```
+
+引擎没有因为维度转移而暂缓保存这名玩家时为 true。
+
+- 调用形式：`api->player_checkpoint_stable(sel)`
+- 参数：
+    - sel : `PierPlayerSel`
+- 返回值类型：`bool`
+- 所在分节：§B 玩家管理（`§B player management`）
+- 表内序号：第 41 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Player.CheckpointStable`](../go/player.md#Player.CheckpointStable)、[`Raw.PlayerCheckpointStable`](../go/raw.md#Raw.PlayerCheckpointStable)
+    - Zig：[`Player.checkpointStable`](../zig/player.md#Player.checkpointStable)
+
+### `player_checkpoint_ready` {#player_checkpoint_ready}
+
+```c
+bool (*player_checkpoint_ready)(PierPlayerSel sel);
+```
+
+player_checkpoint 现在能为这名玩家执行时为 true：已认证的玩家，且服务器的关卡存储已打开。
+ 不做任何改动。
+
+- 调用形式：`api->player_checkpoint_ready(sel)`
+- 参数：
+    - sel : `PierPlayerSel`
+- 返回值类型：`bool`
+- 所在分节：§B 玩家管理（`§B player management`）
+- 表内序号：第 42 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Player.CheckpointReady`](../go/player.md#Player.CheckpointReady)、[`Raw.PlayerCheckpointReady`](../go/raw.md#Raw.PlayerCheckpointReady)
+    - Zig：[`Player.checkpointReady`](../zig/player.md#Player.checkpointReady)
+
+### `player_checkpoint` {#player_checkpoint}
+
+```c
+bool (*player_checkpoint)(PierPlayerSel sel, PierStr tag);
+```
+
+保存这名在线玩家，并确认保存的记录带有实体标签 `tag`。只能在服务器线程调用。
+
+- 调用形式：`api->player_checkpoint(sel, tag)`
+- 参数：
+    - sel : `PierPlayerSel`
+    - tag : `PierStr`
+- 返回值类型：`bool`
+- 所在分节：§B 玩家管理（`§B player management`）
+- 表内序号：第 43 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Player.Checkpoint`](../go/player.md#Player.Checkpoint)、[`Raw.PlayerCheckpoint`](../go/raw.md#Raw.PlayerCheckpoint)
+    - Zig：[`Player.checkpoint`](../zig/player.md#Player.checkpoint)
+
+### `player_clear_title` {#player_clear_title}
+
+```c
+bool (*player_clear_title)(PierPlayerSel sel);
+```
+
+用 SetTitlePacket 清除玩家屏幕上的标题。
+
+- 调用形式：`api->player_clear_title(sel)`
+- 参数：
+    - sel : `PierPlayerSel`
+- 返回值类型：`bool`
+- 所在分节：§B 玩家管理（`§B player management`）
+- 表内序号：第 44 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Player.ClearTitle`](../go/player.md#Player.ClearTitle)、[`Raw.PlayerClearTitle`](../go/raw.md#Raw.PlayerClearTitle)
+    - Zig：[`Player.clearTitle`](../zig/player.md#Player.clearTitle)
+
+### `player_set_title` {#player_set_title}
+
+```c
+bool (*player_set_title)(PierPlayerSel sel, PierStr text, int32_t slot);
+```
+
+在标题槽位 `slot` 显示 `text`：0 标题，1 副标题，2 动作栏。文本原样放进 SetTitlePacket。
+
+- 调用形式：`api->player_set_title(sel, text, slot)`
+- 参数：
+    - sel : `PierPlayerSel`
+    - text : `PierStr`
+    - slot : `int32_t`
+- 返回值类型：`bool`
+- 所在分节：§B 玩家管理（`§B player management`）
+- 表内序号：第 45 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Player.SetTitle`](../go/player.md#Player.SetTitle)、[`Raw.PlayerSetTitle`](../go/raw.md#Raw.PlayerSetTitle)
+    - Zig：[`Player.setTitle`](../zig/player.md#Player.setTitle)
+
+### `player_add_experience` {#player_add_experience}
+
+```c
+bool (*player_add_experience)(PierPlayerSel sel, int32_t xp);
+```
+
+增加 `xp` 点经验。Player::addExperience。
+
+- 调用形式：`api->player_add_experience(sel, xp)`
+- 参数：
+    - sel : `PierPlayerSel`
+    - xp : `int32_t`
+- 返回值类型：`bool`
+- 所在分节：§B 玩家管理（`§B player management`）
+- 表内序号：第 46 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Player.AddExperience`](../go/player.md#Player.AddExperience)、[`Raw.PlayerAddExperience`](../go/raw.md#Raw.PlayerAddExperience)
+    - Zig：[`Player.addExperience`](../zig/player.md#Player.addExperience)
+
+### `player_add_levels` {#player_add_levels}
+
+```c
+bool (*player_add_levels)(PierPlayerSel sel, int32_t levels);
+```
+
+增加 `levels` 级经验等级；负数则扣除。Player::addLevels。
+
+- 调用形式：`api->player_add_levels(sel, levels)`
+- 参数：
+    - sel : `PierPlayerSel`
+    - levels : `int32_t`
+- 返回值类型：`bool`
+- 所在分节：§B 玩家管理（`§B player management`）
+- 表内序号：第 47 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Player.AddLevels`](../go/player.md#Player.AddLevels)、[`Raw.PlayerAddLevels`](../go/raw.md#Raw.PlayerAddLevels)
+    - Zig：[`Player.addLevels`](../zig/player.md#Player.addLevels)
+
+### `player_start_riding` {#player_start_riding}
+
+```c
+bool (*player_start_riding)(PierPlayerSel sel, PierActorId vehicle);
+```
+
+让玩家骑上实体 `vehicle`。Player::startRiding。
+
+- 调用形式：`api->player_start_riding(sel, vehicle)`
+- 参数：
+    - sel : `PierPlayerSel`
+    - vehicle : `PierActorId`
+- 返回值类型：`bool`
+- 所在分节：§B 玩家管理（`§B player management`）
+- 表内序号：第 48 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Player.StartRiding`](../go/player.md#Player.StartRiding)、[`Raw.PlayerStartRiding`](../go/raw.md#Raw.PlayerStartRiding)
+    - Zig：[`Player.startRiding`](../zig/player.md#Player.startRiding)
+
+### `player_stop_riding` {#player_stop_riding}
+
+```c
+bool (*player_stop_riding)(PierPlayerSel sel);
+```
+
+让玩家下坐骑。Player::stopRiding。
+
+- 调用形式：`api->player_stop_riding(sel)`
+- 参数：
+    - sel : `PierPlayerSel`
+- 返回值类型：`bool`
+- 所在分节：§B 玩家管理（`§B player management`）
+- 表内序号：第 49 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Player.StopRiding`](../go/player.md#Player.StopRiding)、[`Raw.PlayerStopRiding`](../go/raw.md#Raw.PlayerStopRiding)
+    - Zig：[`Player.stopRiding`](../zig/player.md#Player.stopRiding)
+
+### `player_attack` {#player_attack}
+
+```c
+bool (*player_attack)(PierPlayerSel sel, PierActorId target);
+```
+
+让玩家攻击实体 `target`。Player::attack。
+
+- 调用形式：`api->player_attack(sel, target)`
+- 参数：
+    - sel : `PierPlayerSel`
+    - target : `PierActorId`
+- 返回值类型：`bool`
+- 所在分节：§B 玩家管理（`§B player management`）
+- 表内序号：第 50 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Player.Attack`](../go/player.md#Player.Attack)、[`Raw.PlayerAttack`](../go/raw.md#Raw.PlayerAttack)
+    - Zig：[`Player.attack`](../zig/player.md#Player.attack)
+
+### `player_drop` {#player_drop}
+
+```c
+bool (*player_drop)(PierPlayerSel sel, PierStr item_snbt, bool randomly);
+```
+
+让玩家丢出物品 `item_snbt`，`randomly` 时朝随机方向抛出。Player::drop。
+
+- 调用形式：`api->player_drop(sel, item_snbt, randomly)`
+- 参数：
+    - sel : `PierPlayerSel`
+    - item_snbt : `PierStr`
+    - randomly : `bool`
+- 返回值类型：`bool`
+- 所在分节：§B 玩家管理（`§B player management`）
+- 表内序号：第 51 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Player.Drop`](../go/player.md#Player.Drop)、[`Raw.PlayerDrop`](../go/raw.md#Raw.PlayerDrop)
+    - Zig：[`Player.drop`](../zig/player.md#Player.drop)
+
+### `player_interact` {#player_interact}
+
+```c
+bool (*player_interact)(PierPlayerSel sel, PierActorId target);
+```
+
+让玩家与实体 `target` 交互，相当于右键。Player::interact。
+
+- 调用形式：`api->player_interact(sel, target)`
+- 参数：
+    - sel : `PierPlayerSel`
+    - target : `PierActorId`
+- 返回值类型：`bool`
+- 所在分节：§B 玩家管理（`§B player management`）
+- 表内序号：第 52 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Player.Interact`](../go/player.md#Player.Interact)、[`Raw.PlayerInteract`](../go/raw.md#Raw.PlayerInteract)
+    - Zig：[`Player.interact`](../zig/player.md#Player.interact)
+
+### `player_start_using_item` {#player_start_using_item}
+
+```c
+bool (*player_start_using_item)(PierPlayerSel sel, PierStr item_snbt, int32_t duration);
+```
+
+开始使用物品 `item_snbt`，持续 `duration` tick。Player::startUsingItem。
+
+- 调用形式：`api->player_start_using_item(sel, item_snbt, duration)`
+- 参数：
+    - sel : `PierPlayerSel`
+    - item_snbt : `PierStr`
+    - duration : `int32_t`
+- 返回值类型：`bool`
+- 所在分节：§B 玩家管理（`§B player management`）
+- 表内序号：第 53 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Player.StartUsingItem`](../go/player.md#Player.StartUsingItem)、[`Raw.PlayerStartUsingItem`](../go/raw.md#Raw.PlayerStartUsingItem)
+    - Zig：[`Player.startUsingItem`](../zig/player.md#Player.startUsingItem)
+
+### `player_stop_using_item` {#player_stop_using_item}
+
+```c
+bool (*player_stop_using_item)(PierPlayerSel sel);
+```
+
+停止使用正在使用的物品。Player::stopUsingItem。
+
+- 调用形式：`api->player_stop_using_item(sel)`
+- 参数：
+    - sel : `PierPlayerSel`
+- 返回值类型：`bool`
+- 所在分节：§B 玩家管理（`§B player management`）
+- 表内序号：第 54 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Player.StopUsingItem`](../go/player.md#Player.StopUsingItem)、[`Raw.PlayerStopUsingItem`](../go/raw.md#Raw.PlayerStopUsingItem)
+    - Zig：[`Player.stopUsingItem`](../zig/player.md#Player.stopUsingItem)
+
+### `player_set_chunk_radius` {#player_set_chunk_radius}
+
+```c
+bool (*player_set_chunk_radius)(PierPlayerSel sel, int32_t radius);
+```
+
+把玩家的区块视距设为 `radius`。Player::setChunkRadius。
+
+- 调用形式：`api->player_set_chunk_radius(sel, radius)`
+- 参数：
+    - sel : `PierPlayerSel`
+    - radius : `int32_t`
+- 返回值类型：`bool`
+- 所在分节：§B 玩家管理（`§B player management`）
+- 表内序号：第 55 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Player.SetChunkRadius`](../go/player.md#Player.SetChunkRadius)、[`Raw.PlayerSetChunkRadius`](../go/raw.md#Raw.PlayerSetChunkRadius)
+    - Zig：[`Player.setChunkRadius`](../zig/player.md#Player.setChunkRadius)
+
+### `player_set_enchantment_seed` {#player_set_enchantment_seed}
+
+```c
+bool (*player_set_enchantment_seed)(PierPlayerSel sel, int32_t seed);
+```
+
+设置玩家附魔台选项的种子。Player::setEnchantmentSeed。
+
+- 调用形式：`api->player_set_enchantment_seed(sel, seed)`
+- 参数：
+    - sel : `PierPlayerSel`
+    - seed : `int32_t`
+- 返回值类型：`bool`
+- 所在分节：§B 玩家管理（`§B player management`）
+- 表内序号：第 56 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Player.SetEnchantmentSeed`](../go/player.md#Player.SetEnchantmentSeed)、[`Raw.PlayerSetEnchantmentSeed`](../go/raw.md#Raw.PlayerSetEnchantmentSeed)
+    - Zig：[`Player.setEnchantmentSeed`](../zig/player.md#Player.setEnchantmentSeed)
+
+### `player_register_tracked_boss` {#player_register_tracked_boss}
+
+```c
+bool (*player_register_tracked_boss)(PierPlayerSel sel, PierActorId boss);
+```
+
+向玩家显示实体 `boss` 的 Boss 血条。Player::registerTrackedBoss。
+
+- 调用形式：`api->player_register_tracked_boss(sel, boss)`
+- 参数：
+    - sel : `PierPlayerSel`
+    - boss : `PierActorId`
+- 返回值类型：`bool`
+- 所在分节：§B 玩家管理（`§B player management`）
+- 表内序号：第 57 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Player.RegisterTrackedBoss`](../go/player.md#Player.RegisterTrackedBoss)、[`Raw.PlayerRegisterTrackedBoss`](../go/raw.md#Raw.PlayerRegisterTrackedBoss)
+    - Zig：[`Player.registerTrackedBoss`](../zig/player.md#Player.registerTrackedBoss)
+
+### `player_unregister_tracked_boss` {#player_unregister_tracked_boss}
+
+```c
+bool (*player_unregister_tracked_boss)(PierPlayerSel sel, PierActorId boss);
+```
+
+对玩家隐藏实体 `boss` 的 Boss 血条。Player::unRegisterTrackedBoss。
+
+- 调用形式：`api->player_unregister_tracked_boss(sel, boss)`
+- 参数：
+    - sel : `PierPlayerSel`
+    - boss : `PierActorId`
+- 返回值类型：`bool`
+- 所在分节：§B 玩家管理（`§B player management`）
+- 表内序号：第 58 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Player.UnregisterTrackedBoss`](../go/player.md#Player.UnregisterTrackedBoss)、[`Raw.PlayerUnregisterTrackedBoss`](../go/raw.md#Raw.PlayerUnregisterTrackedBoss)
+    - Zig：[`Player.unregisterTrackedBoss`](../zig/player.md#Player.unregisterTrackedBoss)
+
+### `player_play_emote` {#player_play_emote}
+
+```c
+bool (*player_play_emote)(PierPlayerSel sel, PierStr piece_id);
+```
+
+播放部件 id 为 `piece_id` 的表情。Player::playEmote。
+
+- 调用形式：`api->player_play_emote(sel, piece_id)`
+- 参数：
+    - sel : `PierPlayerSel`
+    - piece_id : `PierStr`
+- 返回值类型：`bool`
+- 所在分节：§B 玩家管理（`§B player management`）
+- 表内序号：第 59 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Player.PlayEmote`](../go/player.md#Player.PlayEmote)、[`Raw.PlayerPlayEmote`](../go/raw.md#Raw.PlayerPlayEmote)
+    - Zig：[`Player.playEmote`](../zig/player.md#Player.playEmote)
+
+### `player_resend_all_chunks` {#player_resend_all_chunks}
+
+```c
+bool (*player_resend_all_chunks)(PierPlayerSel sel);
+```
+
+把玩家周围的所有区块重新发送一遍。Player::resendAllChunks。
+
+- 调用形式：`api->player_resend_all_chunks(sel)`
+- 参数：
+    - sel : `PierPlayerSel`
+- 返回值类型：`bool`
+- 所在分节：§B 玩家管理（`§B player management`）
+- 表内序号：第 60 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Player.ResendAllChunks`](../go/player.md#Player.ResendAllChunks)、[`Raw.PlayerResendAllChunks`](../go/raw.md#Raw.PlayerResendAllChunks)
+    - Zig：[`Player.resendAllChunks`](../zig/player.md#Player.resendAllChunks)
+
+### `player_open_inventory` {#player_open_inventory}
+
+```c
+bool (*player_open_inventory)(PierPlayerSel sel);
+```
+
+打开玩家的物品栏界面。Player::openInventory。
+
+- 调用形式：`api->player_open_inventory(sel)`
+- 参数：
+    - sel : `PierPlayerSel`
+- 返回值类型：`bool`
+- 所在分节：§B 玩家管理（`§B player management`）
+- 表内序号：第 61 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Player.OpenInventory`](../go/player.md#Player.OpenInventory)、[`Raw.PlayerOpenInventory`](../go/raw.md#Raw.PlayerOpenInventory)
+    - Zig：[`Player.openInventory`](../zig/player.md#Player.openInventory)
+
+### `player_sidebar_set` {#player_sidebar_set}
+
+```c
+bool (*player_sidebar_set)(PierPlayerSel sel, PierStr spec);
+```
+
+只向这名玩家显示一个侧边栏。`spec` 依次是计分项名、标题，然后每行一条，用换行分隔。
+
+- 调用形式：`api->player_sidebar_set(sel, spec)`
+- 参数：
+    - sel : `PierPlayerSel`
+    - spec : `PierStr`
+- 返回值类型：`bool`
+- 所在分节：§B 玩家管理（`§B player management`）
+- 表内序号：第 62 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Player.SidebarSet`](../go/player.md#Player.SidebarSet)、[`Raw.PlayerSidebarSet`](../go/raw.md#Raw.PlayerSidebarSet)
+    - Zig：[`Player.sidebarSet`](../zig/player.md#Player.sidebarSet)
+
+### `player_sidebar_clear` {#player_sidebar_clear}
+
+```c
+bool (*player_sidebar_clear)(PierPlayerSel sel, PierStr objective);
+```
+
+移除 player_sidebar_set 向这名玩家显示的侧边栏计分项 `objective`。
+
+- 调用形式：`api->player_sidebar_clear(sel, objective)`
+- 参数：
+    - sel : `PierPlayerSel`
+    - objective : `PierStr`
+- 返回值类型：`bool`
+- 所在分节：§B 玩家管理（`§B player management`）
+- 表内序号：第 63 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Player.SidebarClear`](../go/player.md#Player.SidebarClear)、[`Raw.PlayerSidebarClear`](../go/raw.md#Raw.PlayerSidebarClear)
+    - Zig：[`Player.sidebarClear`](../zig/player.md#Player.sidebarClear)
+
+### `player_stop_sleeping` {#player_stop_sleeping}
+
+```c
+bool (*player_stop_sleeping)(PierPlayerSel sel, bool forceful);
+```
+
+叫醒玩家，`forceful` 时强制叫醒；玩家没在睡觉时返回 false。Player::stopSleepInBed。
+
+- 调用形式：`api->player_stop_sleeping(sel, forceful)`
+- 参数：
+    - sel : `PierPlayerSel`
+    - forceful : `bool`
+- 返回值类型：`bool`
+- 所在分节：§B 玩家管理（`§B player management`）
+- 表内序号：第 64 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Player.StopSleeping`](../go/player.md#Player.StopSleeping)、[`Raw.PlayerStopSleeping`](../go/raw.md#Raw.PlayerStopSleeping)
+    - Zig：[`Player.stopSleeping`](../zig/player.md#Player.stopSleeping)
+
+### `player_cause_exhaustion` {#player_cause_exhaustion}
+
+```c
+bool (*player_cause_exhaustion)(PierPlayerSel sel, double amount);
+```
+
+增加 `amount` 点饥饿消耗，`amount` 为正数。Player::causeFoodExhaustion。
+
+- 调用形式：`api->player_cause_exhaustion(sel, amount)`
+- 参数：
+    - sel : `PierPlayerSel`
+    - amount : `double`
+- 返回值类型：`bool`
+- 所在分节：§B 玩家管理（`§B player management`）
+- 表内序号：第 65 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Player.CauseExhaustion`](../go/player.md#Player.CauseExhaustion)、[`Raw.PlayerCauseExhaustion`](../go/raw.md#Raw.PlayerCauseExhaustion)
+    - Zig：[`Player.causeExhaustion`](../zig/player.md#Player.causeExhaustion)
+
+### `player_sync_abilities` {#player_sync_abilities}
+
+```c
+bool (*player_sync_abilities)(PierPlayerSel sel);
+```
+
+向此玩家同步当前的能力层和权限。
+
+- 调用形式：`api->player_sync_abilities(sel)`
+- 参数：
+    - sel : `PierPlayerSel`
+- 返回值类型：`bool`
+- 所在分节：§B 玩家管理（`§B player management`）
+- 表内序号：第 66 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Player.SyncAbilities`](../go/player.md#Player.SyncAbilities)、[`Raw.PlayerSyncAbilities`](../go/raw.md#Raw.PlayerSyncAbilities)
+    - Zig：[`Player.syncAbilities`](../zig/player.md#Player.syncAbilities)
+
+### `player_eat` {#player_eat}
+
+```c
+bool (*player_eat)(PierPlayerSel sel, PierStr item_snbt);
+```
+
+让玩家获得物品 `item_snbt` 的食物值。Player::eat。
+
+- 调用形式：`api->player_eat(sel, item_snbt)`
+- 参数：
+    - sel : `PierPlayerSel`
+    - item_snbt : `PierStr`
+- 返回值类型：`bool`
+- 所在分节：§B 玩家管理（`§B player management`）
+- 表内序号：第 67 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Player.Eat`](../go/player.md#Player.Eat)、[`Raw.PlayerEat`](../go/raw.md#Raw.PlayerEat)
+    - Zig：[`Player.eat`](../zig/player.md#Player.eat)
+
+### `player_set_permission_level` {#player_set_permission_level}
+
+```c
+bool (*player_set_permission_level)(PierPlayerSel sel, int32_t level);
+```
+
+设置权限等级：0 Visitor、1 Member、2 Operator、3 Custom。先 LayeredAbilities::setPlayerPermissions，再发一个 UpdateAbilitiesPacket；PIER_PPROP_PERMISSION_LEVEL 读取它。客户端构建在玩家完成进入之前拒绝，和 player_set_ability 一样。
+
+- 调用形式：`api->player_set_permission_level(sel, level)`
+- 参数：
+    - sel : `PierPlayerSel`
+    - level : `int32_t`
+- 返回值类型：`bool`
+- 所在分节：§B 玩家管理（`§B player management`）
+- 表内序号：第 68 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Player.SetPermissionLevel`](../go/player.md#Player.SetPermissionLevel)、[`Raw.PlayerSetPermissionLevel`](../go/raw.md#Raw.PlayerSetPermissionLevel)
+    - Zig：[`Player.setPermissionLevel`](../zig/player.md#Player.setPermissionLevel)
 
 ### `player_send_message_typed` {#player_send_message_typed}
 
@@ -311,9 +1002,8 @@ bool (*player_send_message_typed)(PierPlayerSel sel, PierStr msg, int32_t type);
     - type : `int32_t`
 - 返回值类型：`bool`
 - 所在分节：§I 二进制 NBT、KvDb（线程安全）、系统与服务器信息（`§I NBT binary, KvDb (thread-safe), system & server info`）
-- 表内序号：第 91 个槽位（从 0 数起）
+- 表内序号：第 190 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Player::tell`](../rust/player.md#Player.tell)
     - Go：[`Player.SendMessageTyped`](../go/player.md#Player.SendMessageTyped)、[`Raw.PlayerSendMessageTyped`](../go/raw.md#Raw.PlayerSendMessageTyped)
     - Zig：[`Player.tell`](../zig/player.md#Player.tell)
 
@@ -330,9 +1020,8 @@ bool (*player_get_carried_item)(PierPlayerSel sel, void* ctx, PierStrSink sink);
     - sink : `PierStrSink`
 - 返回值类型：`bool`
 - 所在分节：玩家：装备、冷却、网络（专用函数）（`Player: equipment, cooldown, network (dedicated fns)`）
-- 表内序号：第 102 个槽位（从 0 数起）
+- 表内序号：第 201 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Player::carried_item`](../rust/player.md#Player.carried_item)
     - Go：[`Player.CarriedItem`](../go/player.md#Player.CarriedItem)、[`Raw.PlayerGetCarriedItem`](../go/raw.md#Raw.PlayerGetCarriedItem)
     - Zig：[`Player.carriedItem`](../zig/player.md#Player.carriedItem)
 
@@ -350,9 +1039,8 @@ bool (*player_get_item)(PierPlayerSel sel, int32_t slot, void* ctx, PierStrSink 
     - sink : `PierStrSink`
 - 返回值类型：`bool`
 - 所在分节：玩家：装备、冷却、网络（专用函数）（`Player: equipment, cooldown, network (dedicated fns)`）
-- 表内序号：第 103 个槽位（从 0 数起）
+- 表内序号：第 202 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Player::item`](../rust/player.md#Player.item)
     - Go：[`Player.InventoryItem`](../go/player.md#Player.InventoryItem)、[`Raw.PlayerGetItem`](../go/raw.md#Raw.PlayerGetItem)
     - Zig：[`Player.item`](../zig/player.md#Player.item)
 
@@ -369,9 +1057,8 @@ bool (*player_set_item)(PierPlayerSel sel, int32_t slot, PierStr item_snbt);
     - item_snbt : `PierStr`
 - 返回值类型：`bool`
 - 所在分节：玩家：装备、冷却、网络（专用函数）（`Player: equipment, cooldown, network (dedicated fns)`）
-- 表内序号：第 104 个槽位（从 0 数起）
+- 表内序号：第 203 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Player::set_item`](../rust/player.md#Player.set_item)
     - Go：[`Player.SetInventoryItem`](../go/player.md#Player.SetInventoryItem)、[`Raw.PlayerSetItem`](../go/raw.md#Raw.PlayerSetItem)
     - Zig：[`Player.setItem`](../zig/player.md#Player.setItem)
 
@@ -390,9 +1077,8 @@ bool (*player_get_equipment)(PierPlayerSel sel, void* ctx, PierStrSink sink);
     - sink : `PierStrSink`
 - 返回值类型：`bool`
 - 所在分节：玩家：装备、冷却、网络（专用函数）（`Player: equipment, cooldown, network (dedicated fns)`）
-- 表内序号：第 105 个槽位（从 0 数起）
+- 表内序号：第 204 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Player::equipment`](../rust/player.md#Player.equipment)
     - Go：[`Player.Equipment`](../go/player.md#Player.Equipment)、[`Raw.PlayerGetEquipment`](../go/raw.md#Raw.PlayerGetEquipment)
     - Zig：[`Player.equipment`](../zig/player.md#Player.equipment)
 
@@ -410,9 +1096,8 @@ int32_t (*player_get_cooldown)(PierPlayerSel sel, PierStr item_name);
     - item_name : `PierStr`
 - 返回值类型：`int32_t`
 - 所在分节：玩家：装备、冷却、网络（专用函数）（`Player: equipment, cooldown, network (dedicated fns)`）
-- 表内序号：第 106 个槽位（从 0 数起）
+- 表内序号：第 205 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Player::cooldown`](../rust/player.md#Player.cooldown)
     - Go：[`Player.Cooldown`](../go/player.md#Player.Cooldown)、[`Raw.PlayerGetCooldown`](../go/raw.md#Raw.PlayerGetCooldown)
     - Zig：[`Player.cooldown`](../zig/player.md#Player.cooldown)
 
@@ -429,11 +1114,10 @@ bool (*player_start_cooldown)(PierPlayerSel sel, PierStr item_name, int32_t tick
     - ticks : `int32_t`
 - 返回值类型：`bool`
 - 所在分节：玩家：装备、冷却、网络（专用函数）（`Player: equipment, cooldown, network (dedicated fns)`）
-- 表内序号：第 107 个槽位（从 0 数起）
+- 表内序号：第 206 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Player::start_cooldown`](../rust/player.md#Player.start_cooldown)
-    - Go：[`Player.SetCooldown`](../go/player.md#Player.SetCooldown)、[`Raw.PlayerStartCooldown`](../go/raw.md#Raw.PlayerStartCooldown)
-    - Zig：[`Player.setCooldown`](../zig/player.md#Player.setCooldown)
+    - Go：[`Player.SetCooldown`](../go/player.md#Player.SetCooldown)、[`Player.StartCooldown`](../go/player.md#Player.StartCooldown)、[`Raw.PlayerStartCooldown`](../go/raw.md#Raw.PlayerStartCooldown)
+    - Zig：[`Player.startCooldown`](../zig/player.md#Player.startCooldown)、[`Player.setCooldown`](../zig/player.md#Player.setCooldown)
 
 ### `player_get_network_status` {#player_get_network_status}
 
@@ -448,9 +1132,8 @@ bool (*player_get_network_status)(PierPlayerSel sel, void* ctx, PierStrSink sink
     - sink : `PierStrSink`
 - 返回值类型：`bool`
 - 所在分节：玩家：装备、冷却、网络（专用函数）（`Player: equipment, cooldown, network (dedicated fns)`）
-- 表内序号：第 108 个槽位（从 0 数起）
+- 表内序号：第 207 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Player::network_status`](../rust/player.md#Player.network_status)
     - Go：[`Player.NetworkDetail`](../go/player.md#Player.NetworkDetail)、[`Raw.PlayerGetNetworkStatus`](../go/raw.md#Raw.PlayerGetNetworkStatus)
     - Zig：[`Player.networkDetail`](../zig/player.md#Player.networkDetail)
 
@@ -472,9 +1155,8 @@ bool (*player_send_title)(
     - fade_out_ticks : `int32_t`
 - 返回值类型：`bool`
 - 所在分节：标题（`Titles`）
-- 表内序号：第 156 个槽位（从 0 数起）
+- 表内序号：第 255 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Player::send_title`](../rust/player.md#Player.send_title)、[`Player::set_title`](../rust/player.md#Player.set_title)、[`Player::set_subtitle`](../rust/player.md#Player.set_subtitle)、[`Player::set_actionbar`](../rust/player.md#Player.set_actionbar)、[`Player::clear_title`](../rust/player.md#Player.clear_title)
     - Go：[`Player.SendTitle`](../go/player.md#Player.SendTitle)、[`Raw.PlayerSendTitle`](../go/raw.md#Raw.PlayerSendTitle)
     - Zig：[`Player.sendTitle`](../zig/player.md#Player.sendTitle)
 
@@ -499,9 +1181,8 @@ uint64_t (*player_conn_id)(PierPlayerSel who);
     - who : `PierPlayerSel`
 - 返回值类型：`uint64_t`
 - 所在分节：同工具链快速通道，追加的槽位，受 `struct_size` 约束（`Same-toolchain fast lane, appended and struct_size-gated.`）
-- 表内序号：第 180 个槽位（从 0 数起）
+- 表内序号：第 279 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Player::conn_id`](../rust/player.md#Player.conn_id)
     - Go：[`Player.ConnID`](../go/player.md#Player.ConnID)、[`Raw.PlayerConnId`](../go/raw.md#Raw.PlayerConnId)
     - Zig：[`Player.connId`](../zig/player.md#Player.connId)
 
@@ -526,9 +1207,8 @@ bool (*player_execute_command)(PierPlayerSel sel, PierStr cmd, void* ctx,
     - sink : `PierCmdOutputSink`
 - 返回值类型：`bool`
 - 所在分节：以玩家身份执行命令（`Commands as a player`）
-- 表内序号：第 199 个槽位（从 0 数起）
+- 表内序号：第 298 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Player::execute_command`](../rust/player.md#Player.execute_command)
     - Go：[`Player.ExecuteCommand`](../go/player.md#Player.ExecuteCommand)
     - Zig：[`Player.executeCommand`](../zig/player.md#Player.executeCommand)
 
@@ -546,9 +1226,8 @@ bool (*player_send_time_scale)(PierPlayerSel player, float scale);
     - scale : `float`
 - 返回值类型：`bool`
 - 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
-- 表内序号：第 231 个槽位（从 0 数起）
+- 表内序号：第 350 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Player::send_time_scale`](../rust/player.md#Player.send_time_scale)
     - Go：[`Raw.PlayerSendTimeScale`](../go/raw.md#Raw.PlayerSendTimeScale)
 
 ### `player_view_mode` {#player_view_mode}
@@ -565,9 +1244,8 @@ bool (*player_view_mode)(PierPlayerSel player, int32_t mode);
     - mode : `int32_t`
 - 返回值类型：`bool`
 - 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
-- 表内序号：第 242 个槽位（从 0 数起）
+- 表内序号：第 361 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Player::set_view_mode`](../rust/player.md#Player.set_view_mode)
     - Go：[`Raw.PlayerViewMode`](../go/raw.md#Raw.PlayerViewMode)
 
 ### `player_create_replica` {#player_create_replica}
@@ -585,9 +1263,8 @@ uint64_t (*player_create_replica)(PierModHandle mod, PierPlayerSel viewer, PierP
     - source : `PierPlayerSel`
 - 返回值类型：`uint64_t`
 - 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
-- 表内序号：第 243 个槽位（从 0 数起）
+- 表内序号：第 362 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Player::show_replica`](../rust/player.md#Player.show_replica)
     - Go：[`Raw.PlayerCreateReplica`](../go/raw.md#Raw.PlayerCreateReplica)
 
 ### `player_remove_replica` {#player_remove_replica}
@@ -604,10 +1281,33 @@ bool (*player_remove_replica)(PierModHandle mod, uint64_t id);
     - id : `uint64_t`
 - 返回值类型：`bool`
 - 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
-- 表内序号：第 244 个槽位（从 0 数起）
+- 表内序号：第 363 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`PlayerReplica::remove`](../rust/player.md#PlayerReplica.remove)
     - Go：[`Raw.PlayerRemoveReplica`](../go/raw.md#Raw.PlayerRemoveReplica)
+
+### `player_show_block` {#player_show_block}
+
+```c
+bool (*player_show_block)(PierPlayerSel sel, int32_t x, int32_t y, int32_t z, PierStr block);
+```
+
+只对这个玩家，在他所在维度的 x y z 处显示方块 `block`（如 "minecraft:barrier" 这样的 id）；世界本身和其他玩家
+ 看到的仍是真实方块。`block` 为空时重新显示真实方块。客户端会一直显示收到的方块，直到那个方块变化或所在区块
+ 被重新发送，所以挪动显示位置的调用方要把旧位置恢复回来。玩家不在线、id 未知、或本版本构造的数据包格式不同时
+ 返回 false。仅限服务器线程。
+
+- 调用形式：`api->player_show_block(sel, x, y, z, block)`
+- 参数：
+    - sel : `PierPlayerSel`
+    - x : `int32_t`
+    - y : `int32_t`
+    - z : `int32_t`
+    - block : `PierStr`
+- 返回值类型：`bool`
+- 所在分节：调用方 mod 自己的目录。线程安全。（`The calling mod's own directories. Thread-safe.`）
+- 表内序号：第 397 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Raw.PlayerShowBlock`](../go/raw.md#Raw.PlayerShowBlock)
 
 ## `PierPlayerNumProp` {#PierPlayerNumProp}
 
@@ -623,7 +1323,7 @@ bool (*player_remove_replica)(PierModHandle mod, uint64_t id);
 | <span id="PIER_PPROP_EXHAUSTION"></span>`PIER_PPROP_EXHAUSTION` | `5` | (S) 属性 `Player::EXHAUSTION()` |
 | <span id="PIER_PPROP_XP_NEEDED_NEXT_LEVEL"></span>`PIER_PPROP_XP_NEEDED_NEXT_LEVEL` | `6` | (G) `Player::getXpNeededForNextLevel` |
 | <span id="PIER_PPROP_LUCK"></span>`PIER_PPROP_LUCK` | `7` | (G) `Player::getLuck` |
-| <span id="PIER_PPROP_SELECTED_SLOT"></span>`PIER_PPROP_SELECTED_SLOT` | `8` | (G) `Player::getSelectedItemSlot`；设置用 `PIER_PACT_SET_SELECTED_SLOT` |
+| <span id="PIER_PPROP_SELECTED_SLOT"></span>`PIER_PPROP_SELECTED_SLOT` | `8` | （G）Player::getSelectedItemSlot；写入用 player_set_selected_slot。 |
 | <span id="PIER_PPROP_IS_OPERATOR"></span>`PIER_PPROP_IS_OPERATOR` | `9` | (G) `Player::isOperator` |
 | <span id="PIER_PPROP_CAN_USE_OPERATOR_BLOCKS"></span>`PIER_PPROP_CAN_USE_OPERATOR_BLOCKS` | `10` | (G) `Player::canUseOperatorBlocks` |
 | <span id="PIER_PPROP_IS_FLYING"></span>`PIER_PPROP_IS_FLYING` | `11` | (G) `Player::isFlying` |
@@ -635,7 +1335,7 @@ bool (*player_remove_replica)(PierModHandle mod, uint64_t id);
 | <span id="PIER_PPROP_CAN_SLEEP"></span>`PIER_PPROP_CAN_SLEEP` | `17` | (G) `Player::canSleep` |
 | <span id="PIER_PPROP_HAS_RESPAWN_POSITION"></span>`PIER_PPROP_HAS_RESPAWN_POSITION` | `18` | (G) `Player::hasRespawnPosition` |
 | <span id="PIER_PPROP_CLIENT_SUB_ID"></span>`PIER_PPROP_CLIENT_SUB_ID` | `19` | (G) `Player::getClientSubId` |
-| <span id="PIER_PPROP_CAN_USE_ABILITY"></span>`PIER_PPROP_CAN_USE_ABILITY` | `20` | (G) `Player::canUseAbility`；能力编号要经 `player_action` 的读取路径传入，见 `PIER_PACT_CAN_USE_ABILITY` |
+| <span id="PIER_PPROP_CAN_USE_ABILITY"></span>`PIER_PPROP_CAN_USE_ABILITY` | `20` | （G）Player::canUseAbility 需要能力编号：请用 player_can_use_ability。 |
 | <span id="PIER_PPROP_DIRECTION"></span>`PIER_PPROP_DIRECTION` | `21` | (G) `Player::getDirection`（0=南，1=西，2=北，3=东） |
 | <span id="PIER_PPROP_CHUNK_RADIUS"></span>`PIER_PPROP_CHUNK_RADIUS` | `22` | (G) `Player::getChunkRadius` |
 | <span id="PIER_PPROP_NETWORK_RTT"></span>`PIER_PPROP_NETWORK_RTT` | `23` | (G) `getNetworkStatus().mPing`（毫秒） |
@@ -677,43 +1377,4 @@ bool (*player_remove_replica)(PierModHandle mod, uint64_t id);
 | <span id="PIER_PSTR_RESPAWN_POS"></span>`PIER_PSTR_RESPAWN_POS` | `10` | 以 SNBT `{x,y,z,dim}` 返回预计重生位置。玩家未设置个人重生点时使用世界出生点，见 `PIER_PPROP_HAS_RESPAWN_POSITION`。 |
 | <span id="PIER_PSTR_SELECTED_ITEM"></span>`PIER_PSTR_SELECTED_ITEM` | `11` | `Player::getSelectedItem`，物品 SNBT |
 | <span id="PIER_PSTR_DEVICE_MODEL"></span>`PIER_PSTR_DEVICE_MODEL` | `12` | `ConnectionRequest::getDeviceModel`；没有连接请求的玩家读取失败 |
-
-## `PierPlayerAction` {#PierPlayerAction}
-
-`player_action` 的动作。参数是 (sarg, a, b, c)，用不到的参数会被忽略。注明了有结果的动作，`out`（不为 NULL 时）会收到一个结果字符串。
-
-| 名称 | 值 | 说明 |
-|---|---|---|
-| <span id="PIER_PACT_SET_ABILITY"></span>`PIER_PACT_SET_ABILITY` | `0` | `a` 为 `AbilitiesIndex`，`b` 为 0 或 1（布尔类的能力）或者浮点数（`FlySpeed` 等）。写完以后会把 `PlayerPermissionLevel` 恢复成写之前的值：引擎的 `LayeredAbilities::setAbility` 走的是「切换到自定义权限」那条路，会把玩家推到 Custom，而这个等级会和能力层一起放进 `UpdateAbilitiesPacket` 发给客户端。要改权限等级，用 `PIER_PACT_SET_PERMISSION_LEVEL`。玩家加入完成之前（`Player::isPlayerInitialized`）调用会被拒绝，返回 false：客户端还在加载时写入的能力会一直不同步，直到玩家重新进入。模拟玩家不受这个限制。 |
-| <span id="PIER_PACT_CAN_USE_ABILITY"></span>`PIER_PACT_CAN_USE_ABILITY` | `1` | `a` 为 `AbilitiesIndex`，输出 `"0"` 或 `"1"`，调用 `Player::canUseAbility` |
-| <span id="PIER_PACT_SET_SELECTED_SLOT"></span>`PIER_PACT_SET_SELECTED_SLOT` | `2` | `a` 为槽位，调用 `Player::setSelectedSlot` |
-| <span id="PIER_PACT_GIVE_ITEM"></span>`PIER_PACT_GIVE_ITEM` | `3` | `sarg` 为物品 SNBT，经 `ItemStack::fromTag` 和 `Player::addAndRefresh` 给出 |
-| <span id="PIER_PACT_SET_SPAWN_POINT"></span>`PIER_PACT_SET_SPAWN_POINT` | `4` | `a`、`b`、`c` 为坐标，`sarg` 为维度 id（任何已注册的维度都可以）；原生调用 `Player::setRespawnPosition` |
-| <span id="PIER_PACT_CLEAR_TITLE"></span>`PIER_PACT_CLEAR_TITLE` | `5` | 原生发送 `SetTitlePacket(Clear)` |
-| <span id="PIER_PACT_SET_TITLE"></span>`PIER_PACT_SET_TITLE` | `6` | `sarg` 为文本，`a` 为位置（0 主标题，1 副标题，2 动作栏）；原生发送 `SetTitlePacket`，文本原样发送 |
-| <span id="PIER_PACT_ADD_EXPERIENCE"></span>`PIER_PACT_ADD_EXPERIENCE` | `7` | `a` 为经验值，调用 `Player::addExperience` |
-| <span id="PIER_PACT_ADD_LEVELS"></span>`PIER_PACT_ADD_LEVELS` | `8` | `a` 为等级数，调用 `Player::addLevels` |
-| <span id="PIER_PACT_START_COOLDOWN"></span>`PIER_PACT_START_COOLDOWN` | `9` | `sarg` 为物品名，`a` 为刻数，调用 `Player::startItemCooldown` |
-| <span id="PIER_PACT_START_RIDING"></span>`PIER_PACT_START_RIDING` | `10` | `a` 为坐骑的 `ActorUniqueID`（低 64 位），调用 `Player::startRiding` |
-| <span id="PIER_PACT_STOP_RIDING"></span>`PIER_PACT_STOP_RIDING` | `11` | 调用 `Player::stopRiding` |
-| <span id="PIER_PACT_ATTACK"></span>`PIER_PACT_ATTACK` | `12` | `a` 为目标的 `ActorUniqueID`（低 64 位），调用 `Player::attack` |
-| <span id="PIER_PACT_DROP"></span>`PIER_PACT_DROP` | `13` | `sarg` 为物品 SNBT，`a` 为是否随机抛出（0 或 1），调用 `Player::drop` |
-| <span id="PIER_PACT_INTERACT"></span>`PIER_PACT_INTERACT` | `14` | `a` 为目标的 `ActorUniqueID`，调用 `Player::interact` |
-| <span id="PIER_PACT_START_USING_ITEM"></span>`PIER_PACT_START_USING_ITEM` | `15` | `sarg` 为物品 SNBT，`a` 为持续时间，调用 `Player::startUsingItem` |
-| <span id="PIER_PACT_STOP_USING_ITEM"></span>`PIER_PACT_STOP_USING_ITEM` | `16` | 调用 `Player::stopUsingItem` |
-| <span id="PIER_PACT_SET_CHUNK_RADIUS"></span>`PIER_PACT_SET_CHUNK_RADIUS` | `17` | `a` 为半径，调用 `Player::setChunkRadius` |
-| <span id="PIER_PACT_SET_ENCHANTMENT_SEED"></span>`PIER_PACT_SET_ENCHANTMENT_SEED` | `18` | `a` 为种子，调用 `Player::setEnchantmentSeed` |
-| <span id="PIER_PACT_REGISTER_TRACKED_BOSS"></span>`PIER_PACT_REGISTER_TRACKED_BOSS` | `19` | `a` 为 Boss 的 `ActorUniqueID`，调用 `Player::registerTrackedBoss` |
-| <span id="PIER_PACT_UNREGISTER_TRACKED_BOSS"></span>`PIER_PACT_UNREGISTER_TRACKED_BOSS` | `20` | `a` 为 Boss 的 `ActorUniqueID`，调用 `Player::unRegisterTrackedBoss` |
-| <span id="PIER_PACT_PLAY_EMOTE"></span>`PIER_PACT_PLAY_EMOTE` | `21` | `sarg` 为表情的 id，调用 `Player::playEmote` |
-| <span id="PIER_PACT_RESEND_ALL_CHUNKS"></span>`PIER_PACT_RESEND_ALL_CHUNKS` | `22` | 调用 `Player::resendAllChunks` |
-| <span id="PIER_PACT_OPEN_INVENTORY"></span>`PIER_PACT_OPEN_INVENTORY` | `23` | 调用 `Player::openInventory` |
-| <span id="PIER_PACT_SIDEBAR_SET"></span>`PIER_PACT_SIDEBAR_SET` | `24` | `sarg` 为 `"obj\ntitle\nline…"`，只对这名玩家显示的侧边栏 |
-| <span id="PIER_PACT_SIDEBAR_CLEAR"></span>`PIER_PACT_SIDEBAR_CLEAR` | `25` | `sarg` 为计分项，发送 `RemoveObjectivePacket` |
-| <span id="PIER_PACT_SET_PERMISSION_LEVEL"></span>`PIER_PACT_SET_PERMISSION_LEVEL` | `26` | `a` 为 `PlayerPermissionLevel`（0 Visitor，1 Member，2 Operator，3 Custom）。调用 `LayeredAbilities::setPlayerPermissions` 并发送 `UpdateAbilitiesPacket`。读取一侧是 `PIER_PPROP_PERMISSION_LEVEL`。和 `PIER_PACT_SET_ABILITY` 一样，玩家加入完成之前调用会被拒绝。 |
-| <span id="PIER_PACT_STOP_SLEEPING"></span>`PIER_PACT_STOP_SLEEPING` | `27` | a：非零时强制唤醒。`Player::stopSleepInBed`；没在睡觉时返回 false |
-| <span id="PIER_PACT_CAUSE_EXHAUSTION"></span>`PIER_PACT_CAUSE_EXHAUSTION` | `28` | a：数量，必须为正。`Player::causeFoodExhaustion` |
-| <span id="PIER_PACT_EAT"></span>`PIER_PACT_EAT` | `29` | sarg：物品 SNBT。`Player::eat`，按这个物品的食物值进食 |
-| <span id="PIER_PACT_SYNC_ABILITIES"></span>`PIER_PACT_SYNC_ABILITIES` | `30` | 向此玩家同步当前的能力层和权限。 |
-| <span id="PIER_PACT_SWAP_INVENTORY_SLOTS"></span>`PIER_PACT_SWAP_INVENTORY_SLOTS` | `31` | a 和 b 是主库存槽位的整数下标。在服务端执行原生交换。刷新库存后，其所有者会收到新内容。 |
-| <span id="PIER_PACT_REQUEST_INVENTORY_SWAP"></span>`PIER_PACT_REQUEST_INVENTORY_SWAP` | `32` | a 和 b 是主库存槽位的整数下标。在客户端宿主上，读取选定玩家的两个槽位，为本地玩家发送普通库存事务。找不到本地玩家或选定了其他玩家时返回 false。 |
+| <span id="PIER_PSTR_PERSONAL_SPAWN"></span>`PIER_PSTR_PERSONAL_SPAWN` | `13` | 玩家自己的原始重生点，没有时为空；不是世界的后备出生点。 |

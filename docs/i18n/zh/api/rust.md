@@ -687,35 +687,6 @@
 
 生成 `pier_main_v3` 入口。每个插件调用一次，例如 `levilamina::register_mod!(MyMod);`。
 
-## 43c7d19f9c
-
->  Both gates. Missing either returns an `Err` that says what is missing.
->
->  Usage: at the top of a function body,
->  `require_slot!(md_add_dimension, "creating a dimension");`
->
->  The message carries no historical product name (contract §7). An earlier one read
->  "...Update levilamina-rust-loader" while no mod of that name exists any more, so anyone
->  following it finds nothing, which is exactly the shape §5.3 opposes when it says a log
->  line has to answer what to do about it.
-
-两道关卡都检查。缺任何一道，都返回一个说明缺了什么的 `Err`。
-
-用法：写在函数体开头，`require_slot!(md_add_dimension, "creating a dimension");`
-
-消息里不带任何历史产品名（契约 §7）。以前有一版写着「...Update levilamina-rust-loader」，而这个名字的模组早就不存在了，照着去找的人什么都找不到；§5.3 要求日志回答「该怎么办」，反对的正是这种写法。
-
-## 1ec9aaaf9c
-
->  Only asks whether it exists and returns no `Err`. For code that uses it when present
->  and degrades otherwise.
->
->  Both gates again: long enough and non-null counts as present.
-
-只问槽位在不在，不返回 `Err`。用于有就用、没有就降级的代码。
-
-同样检查两道关卡：表够长并且不为空，才算存在。
-
 ## 9120af6e55
 
 >  Players: addressed by selector and resolved again on every call.
@@ -972,12 +943,6 @@
 
 传送。id 为 3 及以上的自定义维度也走这里；维度桥接构造不出对得上的实例时，宿主会让调用失败，不会把人丢进一个对不上的维度。
 
-## 554cf2320a
-
->  Runs a `PIER_PACT_*` action and returns its output.
-
-执行一个 `PIER_PACT_*` 动作，返回它的输出。
-
 ## 3f43e74ab8
 
 >  Sets one ability bit.
@@ -1043,6 +1008,52 @@
 >  Sets the player respawn point in the specified dimension.
 
 在指定维度设置玩家的重生点。
+
+## feb4fa4295
+
+>  Removes a personal respawn point so normal world spawn selection applies.
+
+删除个人重生点，让重生位置回到世界的常规选择。
+
+## f5072a179d
+
+>  Restores an exact personal bed, anchor, or command spawn from [`Self::personal_spawn_pos`].
+
+恢复由 [`Self::personal_spawn_pos`] 读出的精确个人重生点（床、重生锚或命令设置的）。
+
+## 7f66f98fe4
+
+>  Checks that temporary UI slots are empty and no external container is open.
+>  Does not close a container, discard a cursor item, or modify any slot.
+
+检查临时 UI 槽位为空且没有打开外部容器。
+ 不会关闭容器、丢弃光标上的物品或修改任何槽位。
+
+## 330d73898e
+
+>  Checks whether this host provides the player-state checkpoint operations.
+
+检查此宿主是否提供玩家状态检查点的操作。
+
+## 93c0ccd96a
+
+>  Checks that the engine is no longer suspending this player's saves for a transfer.
+
+检查引擎是否已不再因维度转移而暂停此玩家的存档。
+
+## 75fe702b19
+
+>  Checks that the server can checkpoint this authenticated player without mutating the saved record.
+
+检查服务器能否为这名已认证玩家做检查点，而不改动已保存的记录。
+
+## 7dda1df46c
+
+>  Persists this player and verifies an existing actor tag in the saved player record.
+>  Server thread only. A refusal leaves the caller responsible for any pending write.
+
+保存此玩家，并在已保存的玩家记录里核对一个已有的实体标签。
+ 只能在服务器线程调用。被拒绝时，挂起的写入由调用方负责。
 
 ## ff58f20a13
 
@@ -1207,6 +1218,17 @@
 把一个原始数据包推到这名玩家的连接上。
 
 这是一个逃生口：`body` 是当前游戏版本的线上格式，每次版本变化都要跟着改，这由调用方负责。有命名的接口时，请优先用那些。
+
+## fa76fef9db
+
+>  Shows `block` (an id such as `"minecraft:barrier"`) at `x y z` of the player's dimension
+>  to this player alone, or the real block again with `None`. The world and every other
+>  player keep the real block. The client keeps what it was shown until that block changes
+>  or its chunk is sent again, so a caller that moves a shown block restores the old place.
+
+只对这个玩家，在他所在维度的 `x y z` 处显示 `block`（如 `"minecraft:barrier"` 这样的 id），传 `None` 则重新显示真实方块。
+ 世界本身和其他玩家看到的仍是真实方块。客户端会一直显示收到的方块，直到那个方块变化或所在区块被重新发送，
+ 所以挪动显示位置的调用方要把旧位置恢复回来。
 
 ## ca7cfd640f
 
@@ -1447,14 +1469,13 @@
 
 在这个存档里至少死过一次。
 
-## 14e23e5433
+## 0cfd8aeda7
 
->  The client has finished joining. An ability written before that reaches a client that
->  has not built its ability layers yet, and the write is refused. A timer that reaches
->  players who may still be loading asks this first. A simulated player has no client
->  and always answers true.
+>  The client has finished joining. On the client build an ability write is refused until
+>  then; a dedicated server takes it at any time. A simulated player has no client and
+>  always answers true.
 
-客户端已经完成加入。在这之前写能力，会写到一个还没建好能力层的客户端上，这次写入会被拒绝。定时器如果会碰到可能还在加载的玩家，应该先问这一项。模拟玩家没有客户端，永远答复为真。
+客户端已经完成进入。客户端构建在此之前拒绝写能力；专用服务器任何时候都接受写入。模拟玩家没有客户端，总是回答 true。
 
 ## 154505e5cb
 
@@ -1467,6 +1488,12 @@
 >  The device model the client reported when it connected.
 
 客户端连接时报告的设备型号。
+
+## d6edd299ce
+
+>  Exact personal respawn point as SNBT `{dim,x,y,z,bx,by,bz}`. Empty if unset.
+
+精确的个人重生点，SNBT 形式 `{dim,x,y,z,bx,by,bz}`；未设置时为空。
 
 ## 8e80b1ee30
 
@@ -1714,13 +1741,6 @@
 
 `(pitch, yaw)`，即俯仰角和偏航角。
 
-## 6d32ce26e4
-
->  Runs one `PIER_AACT_*` action and returns its output, which is an empty string for most
->  actions.
-
-执行一个 `PIER_AACT_*` 动作，返回它的输出；大多数动作的输出是空字符串。
-
 ## 38a51fc579
 
 >  Kills this entity.
@@ -1781,12 +1801,14 @@
 
 在同一个维度内传送到别处。
 
-## bf047c778d
+## ada9bc3fa6
 
 >  Teleports into a given dimension. A custom dimension, with an id of 3 or above, goes
->  through here too.
+>  through here too. A cross-dimension move can be asynchronous; `Ok` acknowledges
+>  submission. Re-resolve the actor and read its actual dimension and position to confirm arrival.
 
-传送到指定的维度。id 为 3 及以上的自定义维度也走这里。
+传送到指定维度。自定义维度（id 为 3 及以上）也走这里。跨维度移动可能是异步的，
+ `Ok` 只表示已提交。要确认到达，请重新解析实体并读取它实际所在的维度和位置。
 
 ## 6bf7149550
 
@@ -3087,12 +3109,6 @@
 
 方块的标签。
 
-## d807a858ec
-
->  Runs a `PIER_BACT_*` action.
-
-执行一个 `PIER_BACT_*` 动作。
-
 ## ee333bb04d
 
 >  Checks whether the block has `tag`.
@@ -3113,11 +3129,11 @@
 
 返回引擎执行选取方块操作时给出的物品堆，可选择是否包含方块实体数据。
 
-## d73d238a38
+## 4797184b41
 
->  Drops one item at this cell.
+>  Breaks the block with its drops, as `/setblock ... destroy` does.
 
-在这一格掉落一个物品。
+连同掉落物破坏方块，和 `/setblock ... destroy` 一样。
 
 ## 1d3fd803a5
 
@@ -3785,23 +3801,6 @@
 
 返回引擎计算的物品颜色，红、绿、蓝各通道范围均为 `0..=255`。
 
-## 18ad3a9084
-
->  Runs one `PIER_IOP_*` transform and replaces itself with the result.
->
->  On failure it stays unchanged: with no new SNBT from the host there is nothing to write
->  back, and writing half a result in is harder to diagnose than doing nothing.
-
-执行一个 `PIER_IOP_*` 变换，用结果替换自己。
-
-失败时保持不变：宿主没有给出新的 SNBT，也就没有东西可以写回；写进去半个结果，比什么都不做更难排查。
-
-## 150b78198c
-
->  As above, returning a new item and leaving this one unchanged.
-
-同上，但返回一个新物品，这个物品保持不变。
-
 ## 31c36aa53f
 
 >  Sets the custom display name on this snapshot.
@@ -4126,12 +4125,13 @@ let l = event::subscribe(names::PLAYER_CHAT, |ev| {
 
 事件名拼错时，读一读它比去猜强。
 
-## 4fcd8e70f0
+## 8bfb4f15e0
 
->  Lists registered IDs, or returns an error if the host lacks the enumeration slot.
->  Multiple emitters may register the same ID.
+>  Lists registered IDs only when the host confirms that the registry and all providers
+>  were visited. A missing checked capability or partial callback stream is not an empty list.
 
-列出已注册的 ID；宿主没有注册表枚举槽位时返回错误。多个事件源可能注册同一个 ID。
+只有在宿主确认注册表和所有提供方都遍历过之后才列出已注册的 ID。缺少已检查的能力，
+ 或回调流不完整，都不等于空列表。
 
 ## 9127a4ef35
 
@@ -4612,6 +4612,14 @@ let wiring = Wiring::new("plots")
 
 每项都说明是否可以取消。对不可取消的事件调用 `Event::cancel()` 会返回错误，并指出应该拦截哪个事件，防止监听器把观察结果当作成功的否决。
 
+## e7fc645442
+
+>  The namespaces in the LL headers, not a suffix match on arbitrary provider IDs.
+>  Only remove an inline namespace when the class is actually declared in it.
+
+LL 头文件中的命名空间，而不是对任意提供方 ID 做后缀匹配。
+ 只有当类确实声明在某个内联命名空间里时，才去掉这个命名空间。
+
 ## 306eee805c
 
 >  Whether this event can be cancelled.
@@ -4945,27 +4953,35 @@ LeviLamina 在服务器子刻开始时发布此事件。
 
 可以取消。修改一块已经放好的告示牌上的文字。放告示牌属于放方块，早就覆盖了；改文字既不是放置也不是交互。
 
-## c6f8bd6fe1
+## 8af0f52536
 
 >  Cancellable. A player's client asks the server to move a stack between slots, to remove
 >  one, or to consume the ingredients of a craft, as item stack requests applied one action
 >  at a time. Cancelling returns the engine's own error result, which makes the client put
 >  its screen back the way the server has it.
->  Payload: `action` `amount` `srcContainer` `srcSlot` `dstContainer` `dstSlot` `x` `y` `z`
->  `dim` `_player`. `action` is the engine's action type number and the containers are its
+>  Payload: `action` `actionName` `amount` `srcContainer` `srcSlot` `dstContainer` `dstSlot`
+>  `x` `y` `z` `dim` `_player`. `action` is the engine's action type number, `actionName` the
+>  same as a lowercase word (`take`, `place`, `consume`, …), and the containers are its
 >  container enum numbers. A removal or a consume has no destination worth reading, and its
 >  `dst` fields are only what the client sent.
 
-可取消。玩家的客户端请求服务端在格子之间移动一叠物品、移除一叠物品，或者消耗合成的材料，这些都是逐个动作执行的物品栈请求。取消会返回引擎自己的错误结果，让客户端把界面恢复成服务端手里的样子。
-载荷：`action` `amount` `srcContainer` `srcSlot` `dstContainer` `dstSlot` `x` `y` `z` `dim` `_player`。`action` 是引擎的动作类型编号，容器是引擎的容器枚举编号。移除或消耗没有值得读的目标，它的 `dst` 字段只是客户端发来的内容。
+可取消。玩家的客户端请求服务器在槽位间移动一叠物品、移除一叠，或消耗合成材料；这些作为
+ 物品堆请求逐个动作执行。取消时返回引擎自己的错误结果，客户端会把界面恢复成服务器上的样子。
+ 载荷：`action` `actionName` `amount` `srcContainer` `srcSlot` `dstContainer` `dstSlot`
+ `x` `y` `z` `dim` `_player`。`action` 是引擎的动作类型编号，`actionName` 是同一动作的小写
+ 单词（`take`、`place`、`consume` 等），容器是引擎容器枚举的编号。移除和消耗没有值得读的目标，
+ 它们的 `dst` 字段只是客户端发来的内容。
 
-## dc975b87ae
+## c702b75d74
 
 >  Cancellable. A player attacks a target. The payload carries `targetIsPlayer`, which is
 >  how the pvp flag tells attacking a player from attacking a mob, and `targetKnown`: when
 >  the target could not be read it is 0 and `targetIsPlayer` is 1, so a pvp rule refuses.
+>  Updated hosts also supply `targetId` (an SNBT long) for a known target. Never infer it from a cell.
 
-可以取消。玩家攻击一个目标。载荷里有 `targetIsPlayer`，pvp 开关靠它区分攻击玩家和攻击生物；还有 `targetKnown`：目标读不出来时它为 0，同时 `targetIsPlayer` 为 1，于是 pvp 规则会拒绝。
+可取消。玩家攻击一个目标。载荷带 `targetIsPlayer`，PvP 开关靠它区分攻击玩家和攻击生物；
+ 还有 `targetKnown`：目标读不出来时它为 0，同时 `targetIsPlayer` 为 1，于是 PvP 规则会拒绝。
+ 更新过的宿主还会为已知目标提供 `targetId`（SNBT long）。不要从格子位置去推断它。
 
 ## 2549d51966
 
@@ -4981,11 +4997,13 @@ LeviLamina 在服务器子刻开始时发布此事件。
 
 可以取消。丢出物品，手动丢弃和从物品栏界面拖出去都算。
 
-## 4720767e53
+## 4b61ae80a7
 
 >  Cancellable. Right-clicking an actor: villager trading, feeding an animal, shearing.
+>  Updated hosts supply `targetId` (an SNBT long) for a known target, independent of position.
 
-可以取消。右键点实体：和村民交易、喂动物、剪羊毛。
+可取消。右键实体：村民交易、喂动物、剪羊毛。
+ 更新过的宿主会为已知目标提供 `targetId`（SNBT long），与位置无关。
 
 ## 53f112fb27
 
@@ -5047,12 +5065,12 @@ LeviLamina 在服务器子刻开始时发布此事件。
 
 只能观察，在原函数之前发出，用于记录是谁开始挖哪一格。
 
-## f270d1b73e
+## 15fd038bfc
 
 >  Cancellable, and the target can be rewritten. A player changes dimension, from any
 >  cause: a portal, a teleport, `/execute in`, a respawn.
 >
->  Payload: `from` `to` `to_x` `to_y` `to_z` `use_portal` `respawn` `_player`.
+>  Payload: `from` `from_x` `from_y` `from_z` `to` `to_x` `to_y` `to_z` `use_portal` `respawn` `_player`.
 >  `use_portal` is what separates walking into a portal from being teleported, and a rule
 >  that treats the two alike will surprise whoever wrote it.
 >
@@ -5060,11 +5078,51 @@ LeviLamina 在服务器子刻开始时发布此事件。
 >  the engine then performs it itself. Teleporting from the callback instead re-enters
 >  this event while the player still stands in the portal, and repeats every tick.
 
-可以取消，目标也可以改写。玩家切换维度，任何原因都算：传送门、传送、`/execute in`、重生。
+可取消，且可以改写目标。玩家因任何原因更换维度：传送门、传送、`/execute in`、重生。
 
-载荷：`from` `to` `to_x` `to_y` `to_z` `use_portal` `respawn` `_player`。`use_portal` 用来区分走进传送门和被传送，把两者一视同仁的规则，会让写它的人吃惊。
+ 载荷：`from` `from_x` `from_y` `from_z` `to` `to_x` `to_y` `to_z` `use_portal` `respawn` `_player`。
+ `use_portal` 区分走进传送门和被传送；把两者一样对待的规则会让写它的人吃惊。
 
-回答 `to`，或者同时回答 `to_x` `to_y` `to_z` 三个，就能给这次转移改道，之后由引擎自己完成。如果改为在回调里传送，玩家还站在传送门里时会再次进入这个事件，每刻都重复一遍。
+ 回答 `to`，或同时回答 `to_x` `to_y` `to_z` 三者，就会改道这次转移，随后由引擎自己完成。
+ 如果改在回调里直接传送，玩家还站在传送门里时会再次进入这个事件，并且每刻重复。
+
+## f8a6741386
+
+>  Observation of the engine's completed dimension change. Payload: `from`, `to`, `_player`.
+
+观察引擎已完成的维度变更。载荷：`from`、`to`、`_player`。
+
+## eb60ab5a02
+
+>  Cancellable final admission after all redirects, before submitting a transfer to the engine.
+>  Same payload as [`PLAYER_CHANGE_DIMENSION`]; a reply cannot redirect this event.
+
+可取消。所有改道都处理完之后、把转移提交给引擎之前的最终准入。
+ 载荷与 [`PLAYER_CHANGE_DIMENSION`] 相同；对这个事件的回答不能再改道。
+
+## 17e566f7e0
+
+>  A request reached Bedrock's transfer manager. Read-only; a successful arrival is separate.
+
+请求已到达 Bedrock 的转移管理器。只读；是否成功到达是另一回事。
+
+## 2b757a14cb
+
+>  Cancellable gameplay packets from an identified player, before vanilla processes them.
+>  Login, loading, respawn and container-close acknowledgements are not covered.
+>  Payload: `dim`, `packet`, `_player`.
+
+已识别玩家发来的可取消游戏数据包，在原版处理之前。
+ 不包括登录、加载、重生和关闭容器的确认包。
+ 载荷：`dim`、`packet`、`_player`。
+
+## 09230a28c6
+
+>  Before Bedrock settles a player death. Choose `keep` to apply keep inventory to this death.
+>  Payload: `dim`, `_player`. The save's gamerule is unchanged.
+
+在 Bedrock 结算玩家死亡之前。选择 `keep` 即对这次死亡应用保留物品栏。
+ 载荷：`dim`、`_player`。存档的游戏规则不变。
 
 ## b373442ccc
 
@@ -5165,15 +5223,18 @@ LeviLamina 在服务器子刻开始时发布此事件。
 
 可取消。玩家在下界右键一个已充能的重生锚，它会成为玩家的重生点。载荷和 [`RESPAWN_ANCHOR_EXPLODE`] 相同。
 
-## d5987c08c5
+## 28daf007a2
 
 >  Cancellable. A player starts hitting a block. It hooks the handler of the start-destroy
 >  request, which runs earlier than [`PLAYER_START_DESTROY_BLOCK`], so cancelling it stops the
 >  mining before the game mode hears of it.
->  Payload: `x` `y` `z` `dim` `face` `_player`.
+>  Payload: `x` `y` `z` `dim` `face` `block` `_player`, where `block` is the type name of the
+>  block hit, empty when it could not be read.
 
-可取消。玩家开始击打一个方块。它钩的是“开始破坏”请求的处理函数，比 [`PLAYER_START_DESTROY_BLOCK`] 更早，所以取消它能在游戏模式得知之前就停住挖掘。
-载荷：`x` `y` `z` `dim` `face` `_player`。
+可取消。玩家开始敲击一个方块。它挂在“开始破坏”请求的处理函数上，比
+ [`PLAYER_START_DESTROY_BLOCK`] 更早运行，所以取消它能在游戏模式得知之前就停止挖掘。
+ 载荷：`x` `y` `z` `dim` `face` `block` `_player`，其中 `block` 是被击中方块的类型名，
+ 读不出来时为空。
 
 ## 1808fca8ff
 
@@ -5314,15 +5375,17 @@ LeviLamina 在服务器子刻开始时发布此事件。
 可取消。玩家打开自己的背包界面。[`PLAYER_OPEN_CONTAINER`] 管的是容器方块，看不到这个。
 载荷：`x` `y` `z` `dim` `_player`。
 
-## 206d6ed693
+## 818d05d7de
 
 >  Cancellable. A container screen is about to open for a player, whoever owns it: a
 >  container block, a minecart chest, a horse. Cancelling means the screen does not open.
 >  Payload: `x` `y` `z` `dim` `owner` `_player`, with `owner` one of `block`, `actor` and
->  `none`, and `ownerX` `ownerY` `ownerZ` for a block or `ownerId` for an actor.
+>  `none`, and `ownerX` `ownerY` `ownerZ` for a block or `ownerId` and `ownerType` (its type
+>  name) for an actor.
 
-可取消。一个容器界面即将为玩家打开，不管它属于谁：容器方块、运输矿车里的箱子、马。取消就是界面不打开。
-载荷：`x` `y` `z` `dim` `owner` `_player`，`owner` 是 `block`、`actor`、`none` 之一，方块还带 `ownerX` `ownerY` `ownerZ`，实体还带 `ownerId`。
+可取消。容器界面即将为玩家打开，不管属于谁：容器方块、运输矿车、马。取消即界面不打开。
+ 载荷：`x` `y` `z` `dim` `owner` `_player`，`owner` 为 `block`、`actor`、`none` 之一；
+ 属于方块时带 `ownerX` `ownerY` `ownerZ`，属于实体时带 `ownerId` 和 `ownerType`（其类型名）。
 
 ## 8718d4fd7b
 
@@ -5650,6 +5713,20 @@ Pier 可以使用自身的 hook，也可以复用已启用的 iListenAttentively
 >  Frozen frames produce no event. Stepping or running extra ticks produces one event per tick.
 
 每次世界模拟完成一刻后，在服务端线程触发。`tick` 是当前世界的刻号。冻结且没有步进的帧不触发事件。单步或一帧内执行多刻时，每个实际完成的刻各触发一次。
+
+## 820f0d640d
+
+>  The player and the actual block permutation at the gameplay coordinator, before placement.
+>  Payload: `_player`, `block`, `dim`, `x`, `y`, `z`, `face`.
+
+放置之前，游戏协调器上的玩家和实际的方块变体。
+ 载荷：`_player`、`block`、`dim`、`x`、`y`、`z`、`face`。
+
+## 6029a6ec69
+
+>  Canonical registry IDs declared by this SDK, independent of host capability packages.
+
+本 SDK 声明的规范注册表 ID，与宿主的能力包无关。
 
 ## 23412f2b2d
 
@@ -6876,18 +6953,16 @@ ABI 上的写法。宿主按这个字符串分派，拼错会让整个重载被�
 
 ABI 那一侧用毫秒，所以这里换算一次。超过 `u64` 毫秒的时长会被截断到最大值，不会回绕成一个小数字，否则「一年后运行」就成了「立刻运行」。
 
-## aba0fcb620
+## 8b17e6120a
 
 >  Cancels a task that has not run yet. A ticket that already ran, was already cancelled,
 >  or does not belong to this mod returns `false`.
 >
->  Note that cancelling only voids the ticket. The closure itself is neither called nor
->  freed when the host tears down and is reclaimed when the process ends. Avoiding a leak
->  means not scheduling and cancelling in bulk on a hot path.
+>  A cancelled closure is dropped without being called, before this returns.
 
-取消一个还没运行的任务。已经运行过、已经取消过，或者不属于这个模组的票据返回 `false`。
+取消一个尚未运行的任务。票据已经运行过、已经取消过或不属于本 mod 时返回 `false`。
 
-注意取消只是作废票据。闭包本身既不会被调用，也不会在宿主拆除时被释放，要等进程结束才回收。想避免泄漏，就不要在热路径上大量地排任务再取消。
+ 被取消的闭包不会被调用，在本函数返回之前就会被释放。
 
 ## 2b43df493a
 
@@ -6953,6 +7028,15 @@ ABI 那一侧用毫秒，所以这里换算一次。超过 `u64` 毫秒的时长
 返回 LeviLamina 加载模组所使用的 mods 根目录路径。
 
  Windows 通常为 `C:\BDS\mods`，Linux 通常为 `/path/to/server/mods`。模组可据此动态拼出自己的目录，避免硬编码 `plugins/` 或 `mods/`。
+
+## 9b3bd7a3ad
+
+>  One of this mod's own directories. The path comes from LeviLamina, which decides where
+>  a mod lives, so a mod never builds it from a folder name; the directory may not exist
+>  yet, and the mod creates what it writes into.
+
+本 mod 自己的某个目录。路径来自 LeviLamina，由它决定 mod 放在哪里，所以 mod 从不按文件夹名拼路径；
+ 目录可能还不存在，mod 要自己创建写入的目录。
 
 ## a3759748b4
 
@@ -7145,6 +7229,12 @@ BDS 的版本字符串，取自 `Common::getGameVersionString`。
 
 服务器的运行阶段，对应 `ll::GamingStatus`。
 
+## e5b88e0a7c
+
+>  One of this mod's own directories, as LeviLamina keeps them for it.
+
+本 mod 自己的某个目录，按 LeviLamina 为它保存的位置。
+
 ## e4a4bced0c
 
 >  Information about a loaded Pier mod.
@@ -7282,6 +7372,14 @@ BDS 的版本字符串，取自 `Common::getGameVersionString`。
 
 调用一个服务，返回原始的回答文本。
 
+## ba3e95dc96
+
+>  Calls the exact provider registration recorded by [`list`]. A replacement,
+>  even by the same mod, cannot receive an in-flight caller's request.
+
+调用 [`list`] 记录下的那一次提供方注册。即使是同一个 mod 重新注册的替代者，也收不到
+ 正在进行中的调用方的请求。
+
 ## 221493aac3
 
 >  Calls a service and deserializes the reply from JSON into `T`.
@@ -7354,7 +7452,7 @@ let worlds: Vec<World> = service::call_json("plot:worlds", "{}")?;
 
 当前已注册的所有服务。
 
-## 16b3470af0
+## 53f0d5ee02
 
 >  Who is calling the service callback that is running right now; see `service_caller`
 >  in `abi.h`.
@@ -7364,16 +7462,18 @@ let worlds: Vec<World> = service::call_json("plot:worlds", "{}")?;
 >  the sender's word; this asks the host, which knows whose `service::call` is on the
 >  stack. Nested calls report the innermost one.
 >
->  `None` outside a callback, when the call came without a mod handle, or on a host too
->  old to have the slot. The last case matters: a provider that wants attribution must
->  decide what to do when there is none, and "attribute to nobody" and "refuse" are both
->  defensible while "attribute to the empty name" is not.
+>  `None` outside a callback, or when the call came without a mod handle. A provider that wants
+>  attribution must decide what to do when there is none: "attribute to nobody" and "refuse"
+>  are both defensible while "attribute to the empty name" is not.
 
-正在运行的这个服务回调，是谁调用的；见 `abi.h` 里的 `service_caller`。
+当前正在运行的服务回调是谁调用的；见 `abi.h` 中的 `service_caller`。
 
-这是提供方对一个请求唯一能信任的东西。请求体想写谁就写谁，按它判断所有者或执行操作的玩家，凭的只是发送方的一面之词；这个函数去问宿主，宿主知道调用栈上是谁的 `service::call`。嵌套调用时，报告最内层的那一次。
+ 这是提供方对一个请求唯一可以信任的东西。请求体想写谁就写谁，提供方若按它来认定所有者或
+ 代行的玩家，凭的只是发送方的一面之词；这个函数问的是宿主，宿主知道栈上是谁的
+ `service::call`。嵌套调用时报告最内层的那个。
 
-在回调之外、调用没有带模组句柄，或者宿主太旧、没有这个槽位时，返回 `None`。最后一种情况很重要：想要归属的提供方必须决定拿不到归属时怎么办，「不算到任何人头上」和「拒绝」都说得过去，「算到空名字头上」就说不过去了。
+ 不在回调中，或调用时没有带 mod 句柄，则为 `None`。需要归属的提供方必须决定没有归属时怎么办：
+ “不归属给任何人”和“拒绝”都说得过去，“归属给空名字”则不行。
 
 ## 79c439244c
 
@@ -7500,6 +7600,19 @@ let _reg = service::register("plot:worlds", |_name, _req| {
 
 获取 `C` 所声明快速通道的类型化租约。通道不可用、缺失、拒绝访问或构建指纹不同时返回错误。
 
+## ccccd8016e
+
+>  Acquires a lane of contract `C` published under `name` rather than `C::NAME`.
+>
+>  One contract can be published many times under different names: every mod that supplies a
+>  world generator publishes the same generator contract under its own name, and the consumer
+>  learns the names at run time. The fingerprint check is the same as for [`acquire`].
+
+获取以 `name` 而非 `C::NAME` 发布的契约 `C` 的通道。
+
+ 同一个契约可以用不同名字发布多次：每个提供世界生成器的 mod 都用自己的名字发布同一个
+ 生成器契约，消费方在运行时才知道这些名字。指纹检查与 [`acquire`] 相同。
+
 ## 5067fac84c
 
 >  Catches a panic inside a lane callback.
@@ -7545,6 +7658,20 @@ let _reg = service::register("plot:worlds", |_name, _req| {
 - `vtable` 确实指向按 C 布局的表 `C::Table`，它的形状和 `C::FINGERPRINT` 一致；
 - `retain` 和 `release` 不回头调用任何 `lane_*` 槽位，否则会自己锁死自己。
 
+## 110ed54472
+
+>  Publishes a lane of contract `C` under `name` rather than `C::NAME`; see [`acquire_named`].
+>
+>  # Safety
+>
+>  As for [`publish`].
+
+以 `name` 而非 `C::NAME` 发布契约 `C` 的通道；见 [`acquire_named`]。
+
+ # Safety
+
+ 与 [`publish`] 相同。
+
 ## 2d35ed5fb5
 
 >  Every lane. It passes no pointer at all, so it suits looking at what exists first.
@@ -7573,11 +7700,24 @@ let _reg = service::register("plot:worlds", |_name, _req| {
 
 用于 [`list`] 解析不了，或者宿主加了这一层不认识的字段的时候。
 
-## 6fcc58518e
+## c78b85732b
 
 >  An acquired lane. Dropping it returns the lease.
+>
+>  A lane is `Send + Sync`, so one lease can be shared with threads the host does not run
+>  callbacks on, such as the chunk worker threads that call a generated dimension's terrain
+>  source. [`Lane::with`] touches only the host's liveness flag and busy count, both atomic,
+>  and the table itself; [`Drop`] calls `lane_release`, which the host serializes behind its
+>  own lock and allows on any thread. What the table functions may do on another thread is
+>  the contract's business: a contract shared across threads states that its functions are
+>  thread-safe.
 
-一个已获取的快速通道。丢弃它就会归还租约。
+一个已获取的通道。释放它即归还租约。
+
+ 通道是 `Send + Sync`，所以一份租约可以与宿主不在其上执行回调的线程共享，例如调用生成维度
+ 地形源的区块工作线程。[`Lane::with`] 只碰宿主的存活标志和忙计数（都是原子量）以及表本身；
+ [`Drop`] 调用 `lane_release`，宿主会在自己的锁后串行化它，并允许在任何线程上调用。
+ 表里的函数在其他线程上能做什么由契约决定：跨线程共享的契约要声明它的函数是线程安全的。
 
 ## 9f8e3c1085
 
@@ -8914,7 +9054,29 @@ assert_eq!(tag.get_i32("rules.y"), Ok(8));
 
 用原版生成器注册自定义维度。SNBT 由宿主解释；需要插件回调时请使用 `add_dimension_generated`。
 
-## edc5a24f6d
+## 2056eb8c16
+
+>  Suspends or resumes a custom dimension; see `md_set_dimension_suspended` in `abi.h`.
+>
+>  A suspended dimension is not ticked: nothing in it moves, grows, spawns or computes a
+>  circuit, and the chunks nobody holds are unloaded. Its data and id stay. A player inside
+>  stands in a frozen world, so the caller keeps players out and resumes first. The
+>  suspension belongs to this mod and is lifted when it unloads.
+
+暂停或恢复一个自定义维度；见 `abi.h` 中的 `md_set_dimension_suspended`。
+
+ 暂停的维度不会被 tick：里面什么都不动、不生长、不刷怪、不计算红石电路，没人持有的区块会被
+ 卸载。它的数据和 id 保留。里面的玩家会站在一个冻结的世界里，所以调用方要先把玩家挡在外面，
+ 恢复之后再放进来。暂停属于这个 mod，mod 卸载时解除。
+
+## 7ceb8c8a43
+
+>  Whether a custom dimension is suspended; `None` when it is not a custom dimension of this
+>  host.
+
+一个自定义维度是否处于暂停状态；不是此宿主的自定义维度时为 `None`。
+
+## 3ce571d9a1
 
 >  Retires a custom dimension; see `md_retire_dimension` in `abi.h`.
 >
@@ -8923,20 +9085,22 @@ assert_eq!(tag.get_i32("rules.y"), Ok(8));
 >  running engine is undone: the dimension built for this session stays and a player
 >  inside it is not moved.
 >
->  The chunks stay in the save and the id is not handed out again. Registering the same
->  name afterwards is a new dimension with a new id, so the old terrain is orphaned
->  rather than inherited.
+>  The chunks stay in the save and the id is not handed out again: the same name registered
+>  afterwards is a new dimension with a new id.
 >
->  `Ok(false)` when the host had no dimension of that name, which is also the answer to a
->  second call.
+>  `Ok(Retired::NotFound)` is a name the host does not have, also the answer to a second
+>  call. An `Err` changed nothing on the host, so a caller keeps what it holds about the
+>  dimension on everything but `Ok(Retired::Done)`.
 
-让一个自定义维度退役；见 `abi.h` 里的 `md_retire_dimension`。
+注销一个自定义维度；见 `abi.h` 中的 `md_retire_dimension`。
 
-宿主把这个名字从 `dimension_config.json`、自己的表和维度工厂里去掉，下次启动时不会再注册它。正在运行的引擎里什么都不会撤销：这次会话里构造的维度仍然在，里面的玩家也不会被移走。
+ 宿主把这个名字从 `dimension_config.json`、自己的表和维度工厂中去掉，下次启动不会再注册它。
+ 运行中的引擎不会被撤回任何东西：本次会话构建的维度仍在，里面的玩家也不会被移走。
 
-区块留在存档里，id 也不会再分出去。之后用同一个名字注册的是一个新维度，有新的 id，旧的地形不会被它继承，只是留在磁盘上。
+ 区块留在存档里，id 也不会再分配：之后再注册同一个名字，是一个拿到新 id 的新维度。
 
-宿主没有这个名字的维度时返回 `Ok(false)`，第二次调用的回答也是这个。
+ `Ok(Retired::NotFound)` 表示宿主没有这个名字，第二次调用也是这个结果。`Err` 表示宿主什么都没改，
+ 所以除了 `Ok(Retired::Done)` 以外，调用方都应保留自己持有的该维度的数据。
 
 ## 2de4d2b7bd
 
@@ -9301,6 +9465,12 @@ GeneratedDimension {
 
 一个已经注册的自定义维度。
 
+## 24f82ce18a
+
+>  What [`retire_dimension`] did when the host could answer.
+
+宿主能够回答时，[`retire_dimension`] 做了什么。
+
 ## dcdb463d51
 
 >  Original data available during a native overlay. Block states and entities return SNBT.
@@ -9377,12 +9547,12 @@ assert_eq!(Ground::NAMES[Ground::Air as usize], "minecraft:air");
 
 不在服务器线程上。热键回调不能碰服务器的状态。回调要求实现 `Fn + Send + Sync`；需要可变捕获状态时使用 `Mutex` 或原子类型。
 
-## aed6edb20d
+## 3459dd79d3
 
 >  Whether this host was built for the client target, meaning whether the `client_*` slots
->  are filled.
+>  reach a client rather than the stubs of a server.
 
-这个宿主是不是为客户端目标构建的，也就是 `client_*` 槽位有没有填上。
+此宿主是否为客户端目标构建，即 `client_*` 槽位通到的是客户端，而不是服务器上的桩函数。
 
 ## f052e1f19b
 
@@ -9503,29 +9673,11 @@ assert_eq!(Ground::NAMES[Ground::Air as usize], "minecraft:air");
 
 在这个客户端的聊天栏里显示 `text`，不会发送给服务器。
 
-## 774faa2e8e
-
->  Shows `text` as the title on this client.
-
-在这个客户端上把 `text` 显示为标题。
-
-## e8d4d8ee13
-
->  Shows `text` as the subtitle on this client.
-
-在这个客户端上把 `text` 显示为副标题。
-
 ## d555d23ed0
 
 >  Shows `text` above the hotbar on this client.
 
 在这个客户端的快捷栏上方显示 `text`。
-
-## ce5337e72f
-
->  Shows `text` as a tip on this client.
-
-在这个客户端上把 `text` 显示为提示。
 
 ## 2cc5e63143
 
@@ -9568,18 +9720,6 @@ assert_eq!(Ground::NAMES[Ground::Air as usize], "minecraft:air");
 >  Whether a key binding of this name is registered.
 
 是否注册了这个名字的按键绑定。
-
-## 7b41c8294d
-
->  Shows a popup with an optional subtitle on this client.
-
-在这个客户端上显示一个弹出提示，副标题可以为空。
-
-## 0034ed9660
-
->  Writes `text` to the client's developer console.
-
-把 `text` 写入客户端的开发者控制台。
 
 ## 3844e989e4
 
@@ -10280,3 +10420,4 @@ assert_eq!(Ground::NAMES[Ground::Air as usize], "minecraft:air");
 >  One attribute of an entity as `Entity::attribute_info` reads it.
 
 实体的一个属性，即 `Entity::attribute_info` 读到的内容。
+

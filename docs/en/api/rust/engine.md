@@ -128,7 +128,6 @@ pub fn chunk_cache_limits() -> Result<ChunkCacheLimits>
 Reads both entry limits from this engine build.
 
 - Return type: `Result<ChunkCacheLimits>`
-- Slots: [`chunk_cache_limits`](../cpp/server.md#chunk_cache_limits)
 
 ### `game::engine::worker_backlog` {#fn.worker_backlog}
 
@@ -139,7 +138,6 @@ pub fn worker_backlog() -> Result<Duration>
 Reads the async worker pool's current backlog threshold.
 
 - Return type: `Result<Duration>`
-- Slots: [`worker_backlog`](../cpp/server.md#worker_backlog)
 
 ### `game::engine::override_chunk_cache_limits` {#fn.override_chunk_cache_limits}
 
@@ -152,7 +150,6 @@ Applies positive entry limits to both chunk caches until the guard is released.
 - Parameters:
     - limits : `ChunkCacheLimits`
 - Return type: `Result<SettingOverride>`
-- Slots: [`chunk_cache_override`](../cpp/server.md#chunk_cache_override)
 
 ### `game::engine::override_worker_backlog` {#fn.override_worker_backlog}
 
@@ -165,7 +162,6 @@ Sets the async worker backlog threshold until the guard is released. Zero is val
 - Parameters:
     - wait : `Duration`
 - Return type: `Result<SettingOverride>`
-- Slots: [`worker_backlog_override`](../cpp/server.md#worker_backlog_override)
 
 ### `game::engine::map_trackers` {#fn.map_trackers}
 
@@ -176,7 +172,6 @@ pub fn map_trackers() -> Result<Vec<MapTracker>>
 Lists entity trackers across saved maps; an empty world returns an empty list.
 
 - Return type: `Result<Vec<MapTracker>>`
-- Slots: [`map_entity_trackers`](../cpp/server.md#map_entity_trackers)
 
 ### `game::engine::remove_map_trackers` {#fn.remove_map_trackers}
 
@@ -190,7 +185,6 @@ Removes this actor's trackers from one map, or from all maps when map is None.
     - actor : `i64`
     - map : `Option<i64>`
 - Return type: `Result<u64>`
-- Slots: [`map_remove_entity_trackers`](../cpp/server.md#map_remove_entity_trackers)
 
 ### `game::engine::filter_pushes` {#fn.filter_pushes}
 
@@ -520,7 +514,6 @@ pub fn close(mut self) -> Result<()>
 Releases the registration. A callback already in progress may finish.
 
 - Return type: `Result<()>`
-- Slots: [`engine_unlisten`](../cpp/server.md#engine_unlisten)
 
 ## `SettingOverride` {#SettingOverride}
 
@@ -543,7 +536,6 @@ pub fn restore(mut self) -> Result<()>
 Restores the owned setting. Fails if another writer changed it or the pool disappeared.
 
 - Return type: `Result<()>`
-- Slots: [`chunk_cache_override`](../cpp/server.md#chunk_cache_override), [`worker_backlog_override`](../cpp/server.md#worker_backlog_override)
 
 ## `ChunkPosition` {#ChunkPosition}
 

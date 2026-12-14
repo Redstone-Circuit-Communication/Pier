@@ -497,6 +497,19 @@ pub fn listEvents(allocator: Allocator) core.Error![][]u8
 - 返回值类型：`core.Error![][]u8`
 - 对应槽位：[`list_events`](../cpp/events.md#list_events)
 
+### `server.listEventsChecked` {#server.listEventsChecked}
+
+```zig
+pub fn listEventsChecked(allocator: Allocator) core.Error![][]u8
+```
+
+结果包含提供方 ID。宿主报告失败时，丢弃已收到的不完整列表。
+
+- 参数：
+    - allocator : `Allocator`
+- 返回值类型：`core.Error![][]u8`
+- 对应槽位：[`list_events_checked`](../cpp/events.md#list_events_checked)
+
 ### `server.listPlayers` {#server.listPlayers}
 
 ```zig

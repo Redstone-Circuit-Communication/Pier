@@ -962,722 +962,523 @@ OwnerId reads `PIER_ASTR_OWNER_ID`: `Actor::getOwnerId` as a decimal actor id, -
 ### `Entity.Kill` {#Entity.Kill}
 
 ```go
-func (e Entity) Kill(sarg string, a, b, c float64) (string, error)
+func (e Entity) Kill() error
 ```
 
-Kill runs `PIER_AACT_KILL`: `Actor::kill`
+Kill calls the `actor_kill` slot.
 
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `(string, error)`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
+- Return type: `error`
+- Slots: [`actor_kill`](../cpp/entity.md#actor_kill)
 
 ### `Entity.Despawn` {#Entity.Despawn}
 
 ```go
-func (e Entity) Despawn(sarg string, a, b, c float64) (string, error)
+func (e Entity) Despawn() error
 ```
 
-Despawn runs `PIER_AACT_DESPAWN`: `Actor::despawn`
+Despawn calls the `actor_despawn` slot.
 
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `(string, error)`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
+- Return type: `error`
+- Slots: [`actor_despawn`](../cpp/entity.md#actor_despawn)
 
 ### `Entity.Heal` {#Entity.Heal}
 
 ```go
-func (e Entity) Heal(sarg string, a, b, c float64) (string, error)
+func (e Entity) Heal(amount int32) error
 ```
 
-Heal runs `PIER_AACT_HEAL`: a=amount `Actor::heal`
-
-The output, when the verb has one, is returned; abi.h names each argument.
+Heal calls the `actor_heal` slot.
 
 - Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `(string, error)`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
+    - amount : `int32`
+- Return type: `error`
+- Slots: [`actor_heal`](../cpp/entity.md#actor_heal)
 
 ### `Entity.SetOnFire` {#Entity.SetOnFire}
 
 ```go
-func (e Entity) SetOnFire(sarg string, a, b, c float64) (string, error)
+func (e Entity) SetOnFire(seconds int32) error
 ```
 
-SetOnFire runs `PIER_AACT_SET_ON_FIRE`: a=seconds `Actor::setOnFire`
-
-The output, when the verb has one, is returned; abi.h names each argument.
+SetOnFire calls the `actor_set_on_fire` slot.
 
 - Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `(string, error)`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
+    - seconds : `int32`
+- Return type: `error`
+- Slots: [`actor_set_on_fire`](../cpp/entity.md#actor_set_on_fire)
 
 ### `Entity.Teleport` {#Entity.Teleport}
 
 ```go
-func (e Entity) Teleport(sarg string, a, b, c float64) (string, error)
+func (e Entity) Teleport(dim int32, x float64, y float64, z float64) error
 ```
 
-Teleport runs `PIER_AACT_TELEPORT`: a,b,c=pos, sarg=dim ("0".."2") `Actor::teleport`
-
-The output, when the verb has one, is returned; abi.h names each argument.
+Teleport calls the `actor_teleport` slot.
 
 - Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `(string, error)`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
+    - dim : `int32`
+    - x : `float64`
+    - y : `float64`
+    - z : `float64`
+- Return type: `error`
+- Slots: [`actor_teleport`](../cpp/entity.md#actor_teleport)
 
 ### `Entity.SetNameTag` {#Entity.SetNameTag}
 
 ```go
-func (e Entity) SetNameTag(sarg string, a, b, c float64) (string, error)
+func (e Entity) SetNameTag(name string) error
 ```
 
-SetNameTag runs `PIER_AACT_SET_NAME_TAG`: sarg=name `Actor::setNameTag`
-
-The output, when the verb has one, is returned; abi.h names each argument.
+SetNameTag calls the `actor_set_name_tag` slot.
 
 - Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `(string, error)`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
+    - name : `string`
+- Return type: `error`
+- Slots: [`actor_set_name_tag`](../cpp/entity.md#actor_set_name_tag)
 
 ### `Entity.AddTag` {#Entity.AddTag}
 
 ```go
-func (e Entity) AddTag(sarg string, a, b, c float64) (string, error)
+func (e Entity) AddTag(tag string) (string, error)
 ```
 
-AddTag runs `PIER_AACT_ADD_TAG`: sarg=tag → out "0"/"1" `Actor::addTag`
-
-The output, when the verb has one, is returned; abi.h names each argument.
+AddTag calls the `actor_add_tag` slot.
 
 - Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
+    - tag : `string`
 - Return type: `(string, error)`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
+- Slots: [`actor_add_tag`](../cpp/entity.md#actor_add_tag)
 
 ### `Entity.RemoveTag` {#Entity.RemoveTag}
 
 ```go
-func (e Entity) RemoveTag(sarg string, a, b, c float64) (string, error)
+func (e Entity) RemoveTag(tag string) (string, error)
 ```
 
-RemoveTag runs `PIER_AACT_REMOVE_TAG`: sarg=tag → out "0"/"1" `Actor::removeTag`
-
-The output, when the verb has one, is returned; abi.h names each argument.
+RemoveTag calls the `actor_remove_tag` slot.
 
 - Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
+    - tag : `string`
 - Return type: `(string, error)`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
+- Slots: [`actor_remove_tag`](../cpp/entity.md#actor_remove_tag)
 
 ### `Entity.HasTag` {#Entity.HasTag}
 
 ```go
-func (e Entity) HasTag(sarg string, a, b, c float64) (string, error)
+func (e Entity) HasTag(tag string) (string, error)
 ```
 
-HasTag runs `PIER_AACT_HAS_TAG`: sarg=tag → out "0"/"1" `Actor::hasTag`
-
-The output, when the verb has one, is returned; abi.h names each argument.
+HasTag calls the `actor_has_tag` slot.
 
 - Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
+    - tag : `string`
 - Return type: `(string, error)`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
+- Slots: [`actor_has_tag`](../cpp/entity.md#actor_has_tag)
 
 ### `Entity.AddEffect` {#Entity.AddEffect}
 
 ```go
-func (e Entity) AddEffect(sarg string, a, b, c float64) (string, error)
+func (e Entity) AddEffect(effect string, ticks int32, amplifier int32, visible bool) error
 ```
 
-AddEffect runs `PIER_AACT_ADD_EFFECT`: sarg=effect name, a=ticks, b=amplifier, c=visible(0/1) `MobEffect::getByName` + `Actor::addEffect`
-
-The output, when the verb has one, is returned; abi.h names each argument.
+AddEffect calls the `actor_add_effect` slot.
 
 - Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `(string, error)`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
+    - effect : `string`
+    - ticks : `int32`
+    - amplifier : `int32`
+    - visible : `bool`
+- Return type: `error`
+- Slots: [`actor_add_effect`](../cpp/entity.md#actor_add_effect)
 
 ### `Entity.RemoveEffect` {#Entity.RemoveEffect}
 
 ```go
-func (e Entity) RemoveEffect(sarg string, a, b, c float64) (string, error)
+func (e Entity) RemoveEffect(effect string) error
 ```
 
-RemoveEffect runs `PIER_AACT_REMOVE_EFFECT`: sarg=effect name `Actor::removeEffect`(id)
-
-The output, when the verb has one, is returned; abi.h names each argument.
+RemoveEffect calls the `actor_remove_effect` slot.
 
 - Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `(string, error)`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
+    - effect : `string`
+- Return type: `error`
+- Slots: [`actor_remove_effect`](../cpp/entity.md#actor_remove_effect)
 
 ### `Entity.ClearEffects` {#Entity.ClearEffects}
 
 ```go
-func (e Entity) ClearEffects(sarg string, a, b, c float64) (string, error)
+func (e Entity) ClearEffects() error
 ```
 
-ClearEffects runs `PIER_AACT_CLEAR_EFFECTS`: `Actor::removeAllEffects`
+ClearEffects calls the `actor_clear_effects` slot.
 
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `(string, error)`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
+- Return type: `error`
+- Slots: [`actor_clear_effects`](../cpp/entity.md#actor_clear_effects)
 
 ### `Entity.Hurt` {#Entity.Hurt}
 
 ```go
-func (e Entity) Hurt(sarg string, a, b, c float64) (string, error)
+func (e Entity) Hurt(damage float32) error
 ```
 
-Hurt runs `PIER_AACT_HURT`: a=damage (generic damage source) `Actor::hurt`
-
-The output, when the verb has one, is returned; abi.h names each argument.
+Hurt calls the `actor_hurt` slot.
 
 - Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `(string, error)`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
+    - damage : `float32`
+- Return type: `error`
+- Slots: [`actor_hurt`](../cpp/entity.md#actor_hurt)
 
 ### `Entity.AttributeGet` {#Entity.AttributeGet}
 
 ```go
-func (e Entity) AttributeGet(sarg string, a, b, c float64) (string, error)
+func (e Entity) AttributeGet(name string) (string, error)
 ```
 
-AttributeGet runs `PIER_AACT_ATTRIBUTE_GET`: sarg=attribute name ("minecraft:health"…) → out value
-
-The output, when the verb has one, is returned; abi.h names each argument.
+AttributeGet calls the `actor_attribute_get` slot.
 
 - Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
+    - name : `string`
 - Return type: `(string, error)`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.SetVariant` {#Entity.SetVariant}
-
-```go
-func (e Entity) SetVariant(sarg string, a, b, c float64) (string, error)
-```
-
-SetVariant runs `PIER_AACT_SET_VARIANT`: a=variant `Actor::setVariant`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `(string, error)`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.SetMarkVariant` {#Entity.SetMarkVariant}
-
-```go
-func (e Entity) SetMarkVariant(sarg string, a, b, c float64) (string, error)
-```
-
-SetMarkVariant runs `PIER_AACT_SET_MARK_VARIANT`: a=variant `Actor::setMarkVariant`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `(string, error)`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.SetPersistent` {#Entity.SetPersistent}
-
-```go
-func (e Entity) SetPersistent(sarg string, a, b, c float64) (string, error)
-```
-
-SetPersistent runs `PIER_AACT_SET_PERSISTENT`: `Actor::setPersistent`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `(string, error)`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.SetLeashHolder` {#Entity.SetLeashHolder}
-
-```go
-func (e Entity) SetLeashHolder(sarg string, a, b, c float64) (string, error)
-```
-
-SetLeashHolder runs `PIER_AACT_SET_LEASH_HOLDER`: a=holder ActorUniqueID `Actor::setLeashHolder`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `(string, error)`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.SetInvisible` {#Entity.SetInvisible}
-
-```go
-func (e Entity) SetInvisible(sarg string, a, b, c float64) (string, error)
-```
-
-SetInvisible runs `PIER_AACT_SET_INVISIBLE`: a=0/1 `Actor::setInvisible`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `(string, error)`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.SetSneaking` {#Entity.SetSneaking}
-
-```go
-func (e Entity) SetSneaking(sarg string, a, b, c float64) (string, error)
-```
-
-SetSneaking runs `PIER_AACT_SET_SNEAKING`: a=0/1 `Actor::setSneaking`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `(string, error)`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.SetNameTagVisible` {#Entity.SetNameTagVisible}
-
-```go
-func (e Entity) SetNameTagVisible(sarg string, a, b, c float64) (string, error)
-```
-
-SetNameTagVisible runs `PIER_AACT_SET_NAME_TAG_VISIBLE`: a=0/1 `Actor::setNameTagVisible`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `(string, error)`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.SetTarget` {#Entity.SetTarget}
-
-```go
-func (e Entity) SetTarget(sarg string, a, b, c float64) (string, error)
-```
-
-SetTarget runs `PIER_AACT_SET_TARGET`: a=target ActorUniqueID `Actor::setTarget`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `(string, error)`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.SetOwner` {#Entity.SetOwner}
-
-```go
-func (e Entity) SetOwner(sarg string, a, b, c float64) (string, error)
-```
-
-SetOwner runs `PIER_AACT_SET_OWNER`: a=owner ActorUniqueID `Actor::setOwner`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `(string, error)`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.Burn` {#Entity.Burn}
-
-```go
-func (e Entity) Burn(sarg string, a, b, c float64) (string, error)
-```
-
-Burn runs `PIER_AACT_BURN`: a=damage `Actor::burn`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `(string, error)`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.StopFire` {#Entity.StopFire}
-
-```go
-func (e Entity) StopFire(sarg string, a, b, c float64) (string, error)
-```
-
-StopFire runs `PIER_AACT_STOP_FIRE`: `Actor::extinguishFire`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `(string, error)`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.SetVelocity` {#Entity.SetVelocity}
-
-```go
-func (e Entity) SetVelocity(sarg string, a, b, c float64) (string, error)
-```
-
-SetVelocity runs `PIER_AACT_SET_VELOCITY`: a,b,c=vel `Actor::setVelocity`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `(string, error)`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.ApplyImpulse` {#Entity.ApplyImpulse}
-
-```go
-func (e Entity) ApplyImpulse(sarg string, a, b, c float64) (string, error)
-```
-
-ApplyImpulse runs `PIER_AACT_APPLY_IMPULSE`: a,b,c=impulse `Actor::applyImpulse`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `(string, error)`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.SetScoreTag` {#Entity.SetScoreTag}
-
-```go
-func (e Entity) SetScoreTag(sarg string, a, b, c float64) (string, error)
-```
-
-SetScoreTag runs `PIER_AACT_SET_SCORE_TAG`: sarg=text; fails if the actor has no Score field
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `(string, error)`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.SetSkinId` {#Entity.SetSkinId}
-
-```go
-func (e Entity) SetSkinId(sarg string, a, b, c float64) (string, error)
-```
-
-SetSkinId runs `PIER_AACT_SET_SKIN_ID`: a=skin id `Actor::setSkinID`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `(string, error)`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.SetStrength` {#Entity.SetStrength}
-
-```go
-func (e Entity) SetStrength(sarg string, a, b, c float64) (string, error)
-```
-
-SetStrength runs `PIER_AACT_SET_STRENGTH`: a=strength `Actor::setStrength`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `(string, error)`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.RemoveAllPassengers` {#Entity.RemoveAllPassengers}
-
-```go
-func (e Entity) RemoveAllPassengers(sarg string, a, b, c float64) (string, error)
-```
-
-RemoveAllPassengers runs `PIER_AACT_REMOVE_ALL_PASSENGERS`: `Actor::removeAllPassengers`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `(string, error)`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.ExecuteEvent` {#Entity.ExecuteEvent}
-
-```go
-func (e Entity) ExecuteEvent(sarg string, a, b, c float64) (string, error)
-```
-
-ExecuteEvent runs `PIER_AACT_EXECUTE_EVENT`: sarg=event name `Actor::executeEvent`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `(string, error)`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.SetRotation` {#Entity.SetRotation}
-
-```go
-func (e Entity) SetRotation(sarg string, a, b, c float64) (string, error)
-```
-
-SetRotation runs `PIER_AACT_SET_ROTATION`: a=pitch b=yaw `Actor::setRotationWrapped`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `(string, error)`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.SetSitting` {#Entity.SetSitting}
-
-```go
-func (e Entity) SetSitting(sarg string, a, b, c float64) (string, error)
-```
-
-SetSitting runs `PIER_AACT_SET_SITTING`: a: non-zero sits. `Actor::setSitting`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `(string, error)`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.StartRiding` {#Entity.StartRiding}
-
-```go
-func (e Entity) StartRiding(sarg string, a, b, c float64) (string, error)
-```
-
-StartRiding runs `PIER_AACT_START_RIDING`: sarg: the vehicle actor id in decimal, a: non-zero forces. `Actor::startRiding`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `(string, error)`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.AttributeSet` {#Entity.AttributeSet}
-
-```go
-func (e Entity) AttributeSet(sarg string, a, b, c float64) (string, error)
-```
-
-AttributeSet runs `PIER_AACT_ATTRIBUTE_SET`: sarg: attribute name, a: value. `BaseAttributeMap::setCurrentValue`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `(string, error)`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.AttributeSetMax` {#Entity.AttributeSetMax}
-
-```go
-func (e Entity) AttributeSetMax(sarg string, a, b, c float64) (string, error)
-```
-
-AttributeSetMax runs `PIER_AACT_ATTRIBUTE_SET_MAX`: sarg: attribute name, a: maximum. `BaseAttributeMap::setMaxValue`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `(string, error)`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.AttributeSetDefault` {#Entity.AttributeSetDefault}
-
-```go
-func (e Entity) AttributeSetDefault(sarg string, a, b, c float64) (string, error)
-```
-
-AttributeSetDefault runs `PIER_AACT_ATTRIBUTE_SET_DEFAULT`: sarg: attribute name, a: default. `BaseAttributeMap::setDefaultValue`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `(string, error)`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.AttributeList` {#Entity.AttributeList}
-
-```go
-func (e Entity) AttributeList(sarg string, a, b, c float64) (string, error)
-```
-
-AttributeList runs `PIER_AACT_ATTRIBUTE_LIST`: out: a JSON array of the attribute names this actor has, of the ones the attribute verbs know
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `(string, error)`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
+- Slots: [`actor_attribute_get`](../cpp/entity.md#actor_attribute_get)
 
 ### `Entity.AttributeInfo` {#Entity.AttributeInfo}
 
 ```go
-func (e Entity) AttributeInfo(sarg string, a, b, c float64) (string, error)
+func (e Entity) AttributeInfo(name string) (string, error)
 ```
 
-AttributeInfo runs `PIER_AACT_ATTRIBUTE_INFO`: sarg: attribute name; out: JSON {current, min, max, default}
-
-The output, when the verb has one, is returned; abi.h names each argument.
+AttributeInfo calls the `actor_attribute_info` slot.
 
 - Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
+    - name : `string`
 - Return type: `(string, error)`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
+- Slots: [`actor_attribute_info`](../cpp/entity.md#actor_attribute_info)
+
+### `Entity.SetVariant` {#Entity.SetVariant}
+
+```go
+func (e Entity) SetVariant(variant float64) error
+```
+
+SetVariant calls the `actor_set_variant` slot.
+
+- Parameters:
+    - variant : `float64`
+- Return type: `error`
+- Slots: [`actor_set_variant`](../cpp/entity.md#actor_set_variant)
+
+### `Entity.SetMarkVariant` {#Entity.SetMarkVariant}
+
+```go
+func (e Entity) SetMarkVariant(variant float64) error
+```
+
+SetMarkVariant calls the `actor_set_mark_variant` slot.
+
+- Parameters:
+    - variant : `float64`
+- Return type: `error`
+- Slots: [`actor_set_mark_variant`](../cpp/entity.md#actor_set_mark_variant)
+
+### `Entity.SetPersistent` {#Entity.SetPersistent}
+
+```go
+func (e Entity) SetPersistent() error
+```
+
+SetPersistent calls the `actor_set_persistent` slot.
+
+- Return type: `error`
+- Slots: [`actor_set_persistent`](../cpp/entity.md#actor_set_persistent)
+
+### `Entity.SetLeashHolder` {#Entity.SetLeashHolder}
+
+```go
+func (e Entity) SetLeashHolder(holder ActorID) error
+```
+
+SetLeashHolder calls the `actor_set_leash_holder` slot.
+
+- Parameters:
+    - holder : `ActorID`
+- Return type: `error`
+- Slots: [`actor_set_leash_holder`](../cpp/entity.md#actor_set_leash_holder)
+
+### `Entity.SetInvisible` {#Entity.SetInvisible}
+
+```go
+func (e Entity) SetInvisible(value bool) error
+```
+
+SetInvisible calls the `actor_set_invisible` slot.
+
+- Parameters:
+    - value : `bool`
+- Return type: `error`
+- Slots: [`actor_set_invisible`](../cpp/entity.md#actor_set_invisible)
+
+### `Entity.SetSneaking` {#Entity.SetSneaking}
+
+```go
+func (e Entity) SetSneaking(value bool) error
+```
+
+SetSneaking calls the `actor_set_sneaking` slot.
+
+- Parameters:
+    - value : `bool`
+- Return type: `error`
+- Slots: [`actor_set_sneaking`](../cpp/entity.md#actor_set_sneaking)
+
+### `Entity.SetNameTagVisible` {#Entity.SetNameTagVisible}
+
+```go
+func (e Entity) SetNameTagVisible(value bool) error
+```
+
+SetNameTagVisible calls the `actor_set_name_tag_visible` slot.
+
+- Parameters:
+    - value : `bool`
+- Return type: `error`
+- Slots: [`actor_set_name_tag_visible`](../cpp/entity.md#actor_set_name_tag_visible)
+
+### `Entity.SetTarget` {#Entity.SetTarget}
+
+```go
+func (e Entity) SetTarget(target ActorID) error
+```
+
+SetTarget calls the `actor_set_target` slot.
+
+- Parameters:
+    - target : `ActorID`
+- Return type: `error`
+- Slots: [`actor_set_target`](../cpp/entity.md#actor_set_target)
+
+### `Entity.SetOwner` {#Entity.SetOwner}
+
+```go
+func (e Entity) SetOwner(owner ActorID) error
+```
+
+SetOwner calls the `actor_set_owner` slot.
+
+- Parameters:
+    - owner : `ActorID`
+- Return type: `error`
+- Slots: [`actor_set_owner`](../cpp/entity.md#actor_set_owner)
+
+### `Entity.Burn` {#Entity.Burn}
+
+```go
+func (e Entity) Burn(damage int32) error
+```
+
+Burn calls the `actor_burn` slot.
+
+- Parameters:
+    - damage : `int32`
+- Return type: `error`
+- Slots: [`actor_burn`](../cpp/entity.md#actor_burn)
+
+### `Entity.StopFire` {#Entity.StopFire}
+
+```go
+func (e Entity) StopFire() error
+```
+
+StopFire calls the `actor_stop_fire` slot.
+
+- Return type: `error`
+- Slots: [`actor_stop_fire`](../cpp/entity.md#actor_stop_fire)
+
+### `Entity.SetVelocity` {#Entity.SetVelocity}
+
+```go
+func (e Entity) SetVelocity(x float32, y float32, z float32) error
+```
+
+SetVelocity calls the `actor_set_velocity` slot.
+
+- Parameters:
+    - x : `float32`
+    - y : `float32`
+    - z : `float32`
+- Return type: `error`
+- Slots: [`actor_set_velocity`](../cpp/entity.md#actor_set_velocity)
+
+### `Entity.ApplyImpulse` {#Entity.ApplyImpulse}
+
+```go
+func (e Entity) ApplyImpulse(x float32, y float32, z float32) error
+```
+
+ApplyImpulse calls the `actor_apply_impulse` slot.
+
+- Parameters:
+    - x : `float32`
+    - y : `float32`
+    - z : `float32`
+- Return type: `error`
+- Slots: [`actor_apply_impulse`](../cpp/entity.md#actor_apply_impulse)
+
+### `Entity.SetScoreTag` {#Entity.SetScoreTag}
+
+```go
+func (e Entity) SetScoreTag(text string) error
+```
+
+SetScoreTag calls the `actor_set_score_tag` slot.
+
+- Parameters:
+    - text : `string`
+- Return type: `error`
+- Slots: [`actor_set_score_tag`](../cpp/entity.md#actor_set_score_tag)
+
+### `Entity.SetSkinId` {#Entity.SetSkinId}
+
+```go
+func (e Entity) SetSkinId(skin int32) error
+```
+
+SetSkinId calls the `actor_set_skin_id` slot.
+
+- Parameters:
+    - skin : `int32`
+- Return type: `error`
+- Slots: [`actor_set_skin_id`](../cpp/entity.md#actor_set_skin_id)
+
+### `Entity.SetStrength` {#Entity.SetStrength}
+
+```go
+func (e Entity) SetStrength(strength int32) error
+```
+
+SetStrength calls the `actor_set_strength` slot.
+
+- Parameters:
+    - strength : `int32`
+- Return type: `error`
+- Slots: [`actor_set_strength`](../cpp/entity.md#actor_set_strength)
+
+### `Entity.RemoveAllPassengers` {#Entity.RemoveAllPassengers}
+
+```go
+func (e Entity) RemoveAllPassengers() error
+```
+
+RemoveAllPassengers calls the `actor_remove_all_passengers` slot.
+
+- Return type: `error`
+- Slots: [`actor_remove_all_passengers`](../cpp/entity.md#actor_remove_all_passengers)
+
+### `Entity.ExecuteEvent` {#Entity.ExecuteEvent}
+
+```go
+func (e Entity) ExecuteEvent(event string) error
+```
+
+ExecuteEvent calls the `actor_execute_event` slot.
+
+- Parameters:
+    - event : `string`
+- Return type: `error`
+- Slots: [`actor_execute_event`](../cpp/entity.md#actor_execute_event)
+
+### `Entity.SetSitting` {#Entity.SetSitting}
+
+```go
+func (e Entity) SetSitting(value bool) error
+```
+
+SetSitting calls the `actor_set_sitting` slot.
+
+- Parameters:
+    - value : `bool`
+- Return type: `error`
+- Slots: [`actor_set_sitting`](../cpp/entity.md#actor_set_sitting)
+
+### `Entity.StartRiding` {#Entity.StartRiding}
+
+```go
+func (e Entity) StartRiding(vehicleId ActorID, force bool) error
+```
+
+StartRiding calls the `actor_start_riding` slot.
+
+- Parameters:
+    - vehicleId : `ActorID`
+    - force : `bool`
+- Return type: `error`
+- Slots: [`actor_start_riding`](../cpp/entity.md#actor_start_riding)
+
+### `Entity.AttributeSet` {#Entity.AttributeSet}
+
+```go
+func (e Entity) AttributeSet(name string, amount float32) error
+```
+
+AttributeSet calls the `actor_attribute_set` slot.
+
+- Parameters:
+    - name : `string`
+    - amount : `float32`
+- Return type: `error`
+- Slots: [`actor_attribute_set`](../cpp/entity.md#actor_attribute_set)
+
+### `Entity.AttributeSetMax` {#Entity.AttributeSetMax}
+
+```go
+func (e Entity) AttributeSetMax(name string, amount float32) error
+```
+
+AttributeSetMax calls the `actor_attribute_set_max` slot.
+
+- Parameters:
+    - name : `string`
+    - amount : `float32`
+- Return type: `error`
+- Slots: [`actor_attribute_set_max`](../cpp/entity.md#actor_attribute_set_max)
+
+### `Entity.AttributeSetDefault` {#Entity.AttributeSetDefault}
+
+```go
+func (e Entity) AttributeSetDefault(name string, amount float32) error
+```
+
+AttributeSetDefault calls the `actor_attribute_set_default` slot.
+
+- Parameters:
+    - name : `string`
+    - amount : `float32`
+- Return type: `error`
+- Slots: [`actor_attribute_set_default`](../cpp/entity.md#actor_attribute_set_default)
+
+### `Entity.AttributeList` {#Entity.AttributeList}
+
+```go
+func (e Entity) AttributeList() (string, error)
+```
+
+AttributeList calls the `actor_attribute_list` slot.
+
+- Return type: `(string, error)`
+- Slots: [`actor_attribute_list`](../cpp/entity.md#actor_attribute_list)
+
+### `Entity.SetRotation` {#Entity.SetRotation}
+
+```go
+func (e Entity) SetRotation(pitch float64, yaw float64) error
+```
+
+SetRotation calls the `actor_set_rotation` slot.
+
+- Parameters:
+    - pitch : `float64`
+    - yaw : `float64`
+- Return type: `error`
+- Slots: [`actor_set_rotation`](../cpp/entity.md#actor_set_rotation)
 
 ## `ActorInfo` {#ActorInfo}
 
@@ -1840,48 +1641,3 @@ The equipment slots of EquippedItem and SetEquippedItem.
 | <span id="AStrFilteredName"></span>`AStrFilteredName` | `3` | AStrFilteredName is `PIER_ASTR_FILTERED_NAME`: `Actor::getFilteredNameTag` |
 | <span id="AStrTags"></span>`AStrTags` | `4` | AStrTags is `PIER_ASTR_TAGS`: `Actor::getTags` as a JSON array of strings |
 | <span id="AStrOwnerId"></span>`AStrOwnerId` | `5` | AStrOwnerId is `PIER_ASTR_OWNER_ID`: `Actor::getOwnerId` as a decimal actor id, -1 when it has none |
-
-## `AAct*` {#AAct}
-
-| Name | Value | Description |
-|---|---|---|
-| <span id="AActKill"></span>`AActKill` | `0` | AActKill is `PIER_AACT_KILL`: `Actor::kill` |
-| <span id="AActDespawn"></span>`AActDespawn` | `1` | AActDespawn is `PIER_AACT_DESPAWN`: `Actor::despawn` |
-| <span id="AActHeal"></span>`AActHeal` | `2` | AActHeal is `PIER_AACT_HEAL`: a=amount `Actor::heal` |
-| <span id="AActSetOnFire"></span>`AActSetOnFire` | `3` | AActSetOnFire is `PIER_AACT_SET_ON_FIRE`: a=seconds `Actor::setOnFire` |
-| <span id="AActTeleport"></span>`AActTeleport` | `4` | AActTeleport is `PIER_AACT_TELEPORT`: a,b,c=pos, sarg=dim ("0".."2") `Actor::teleport` |
-| <span id="AActSetNameTag"></span>`AActSetNameTag` | `5` | AActSetNameTag is `PIER_AACT_SET_NAME_TAG`: sarg=name `Actor::setNameTag` |
-| <span id="AActAddTag"></span>`AActAddTag` | `6` | AActAddTag is `PIER_AACT_ADD_TAG`: sarg=tag → out "0"/"1" `Actor::addTag` |
-| <span id="AActRemoveTag"></span>`AActRemoveTag` | `7` | AActRemoveTag is `PIER_AACT_REMOVE_TAG`: sarg=tag → out "0"/"1" `Actor::removeTag` |
-| <span id="AActHasTag"></span>`AActHasTag` | `8` | AActHasTag is `PIER_AACT_HAS_TAG`: sarg=tag → out "0"/"1" `Actor::hasTag` |
-| <span id="AActAddEffect"></span>`AActAddEffect` | `9` | AActAddEffect is `PIER_AACT_ADD_EFFECT`: sarg=effect name, a=ticks, b=amplifier, c=visible(0/1) `MobEffect::getByName` + `Actor::addEffect` |
-| <span id="AActRemoveEffect"></span>`AActRemoveEffect` | `10` | AActRemoveEffect is `PIER_AACT_REMOVE_EFFECT`: sarg=effect name `Actor::removeEffect`(id) |
-| <span id="AActClearEffects"></span>`AActClearEffects` | `11` | AActClearEffects is `PIER_AACT_CLEAR_EFFECTS`: `Actor::removeAllEffects` |
-| <span id="AActHurt"></span>`AActHurt` | `12` | AActHurt is `PIER_AACT_HURT`: a=damage (generic damage source) `Actor::hurt` |
-| <span id="AActAttributeGet"></span>`AActAttributeGet` | `13` | AActAttributeGet is `PIER_AACT_ATTRIBUTE_GET`: sarg=attribute name ("minecraft:health"…) → out value |
-| <span id="AActSetVariant"></span>`AActSetVariant` | `14` | AActSetVariant is `PIER_AACT_SET_VARIANT`: a=variant `Actor::setVariant` |
-| <span id="AActSetMarkVariant"></span>`AActSetMarkVariant` | `15` | AActSetMarkVariant is `PIER_AACT_SET_MARK_VARIANT`: a=variant `Actor::setMarkVariant` |
-| <span id="AActSetPersistent"></span>`AActSetPersistent` | `16` | AActSetPersistent is `PIER_AACT_SET_PERSISTENT`: `Actor::setPersistent` |
-| <span id="AActSetLeashHolder"></span>`AActSetLeashHolder` | `17` | AActSetLeashHolder is `PIER_AACT_SET_LEASH_HOLDER`: a=holder ActorUniqueID `Actor::setLeashHolder` |
-| <span id="AActSetInvisible"></span>`AActSetInvisible` | `18` | AActSetInvisible is `PIER_AACT_SET_INVISIBLE`: a=0/1 `Actor::setInvisible` |
-| <span id="AActSetSneaking"></span>`AActSetSneaking` | `19` | AActSetSneaking is `PIER_AACT_SET_SNEAKING`: a=0/1 `Actor::setSneaking` |
-| <span id="AActSetNameTagVisible"></span>`AActSetNameTagVisible` | `20` | AActSetNameTagVisible is `PIER_AACT_SET_NAME_TAG_VISIBLE`: a=0/1 `Actor::setNameTagVisible` |
-| <span id="AActSetTarget"></span>`AActSetTarget` | `21` | AActSetTarget is `PIER_AACT_SET_TARGET`: a=target ActorUniqueID `Actor::setTarget` |
-| <span id="AActSetOwner"></span>`AActSetOwner` | `22` | AActSetOwner is `PIER_AACT_SET_OWNER`: a=owner ActorUniqueID `Actor::setOwner` |
-| <span id="AActBurn"></span>`AActBurn` | `23` | AActBurn is `PIER_AACT_BURN`: a=damage `Actor::burn` |
-| <span id="AActStopFire"></span>`AActStopFire` | `24` | AActStopFire is `PIER_AACT_STOP_FIRE`: `Actor::extinguishFire` |
-| <span id="AActSetVelocity"></span>`AActSetVelocity` | `25` | AActSetVelocity is `PIER_AACT_SET_VELOCITY`: a,b,c=vel `Actor::setVelocity` |
-| <span id="AActApplyImpulse"></span>`AActApplyImpulse` | `26` | AActApplyImpulse is `PIER_AACT_APPLY_IMPULSE`: a,b,c=impulse `Actor::applyImpulse` |
-| <span id="AActSetScoreTag"></span>`AActSetScoreTag` | `27` | AActSetScoreTag is `PIER_AACT_SET_SCORE_TAG`: sarg=text; fails if the actor has no Score field |
-| <span id="AActSetSkinId"></span>`AActSetSkinId` | `28` | AActSetSkinId is `PIER_AACT_SET_SKIN_ID`: a=skin id `Actor::setSkinID` |
-| <span id="AActSetStrength"></span>`AActSetStrength` | `29` | AActSetStrength is `PIER_AACT_SET_STRENGTH`: a=strength `Actor::setStrength` |
-| <span id="AActRemoveAllPassengers"></span>`AActRemoveAllPassengers` | `30` | AActRemoveAllPassengers is `PIER_AACT_REMOVE_ALL_PASSENGERS`: `Actor::removeAllPassengers` |
-| <span id="AActExecuteEvent"></span>`AActExecuteEvent` | `31` | AActExecuteEvent is `PIER_AACT_EXECUTE_EVENT`: sarg=event name `Actor::executeEvent` |
-| <span id="AActSetRotation"></span>`AActSetRotation` | `32` | AActSetRotation is `PIER_AACT_SET_ROTATION`: a=pitch b=yaw `Actor::setRotationWrapped` |
-| <span id="AActSetSitting"></span>`AActSetSitting` | `33` | AActSetSitting is `PIER_AACT_SET_SITTING`: a: non-zero sits. `Actor::setSitting` |
-| <span id="AActStartRiding"></span>`AActStartRiding` | `34` | AActStartRiding is `PIER_AACT_START_RIDING`: sarg: the vehicle actor id in decimal, a: non-zero forces. `Actor::startRiding` |
-| <span id="AActAttributeSet"></span>`AActAttributeSet` | `35` | AActAttributeSet is `PIER_AACT_ATTRIBUTE_SET`: sarg: attribute name, a: value. `BaseAttributeMap::setCurrentValue` |
-| <span id="AActAttributeSetMax"></span>`AActAttributeSetMax` | `36` | AActAttributeSetMax is `PIER_AACT_ATTRIBUTE_SET_MAX`: sarg: attribute name, a: maximum. `BaseAttributeMap::setMaxValue` |
-| <span id="AActAttributeSetDefault"></span>`AActAttributeSetDefault` | `37` | AActAttributeSetDefault is `PIER_AACT_ATTRIBUTE_SET_DEFAULT`: sarg: attribute name, a: default. `BaseAttributeMap::setDefaultValue` |
-| <span id="AActAttributeList"></span>`AActAttributeList` | `38` | AActAttributeList is `PIER_AACT_ATTRIBUTE_LIST`: out: a JSON array of the attribute names this actor has, of the ones the attribute verbs know |
-| <span id="AActAttributeInfo"></span>`AActAttributeInfo` | `39` | AActAttributeInfo is `PIER_AACT_ATTRIBUTE_INFO`: sarg: attribute name; out: JSON {current, min, max, default} |

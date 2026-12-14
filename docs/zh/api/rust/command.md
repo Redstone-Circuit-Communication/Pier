@@ -35,7 +35,6 @@ pub fn register(
     - permission : `CommandPermission`
     - handler : `impl FnMut(&mut Invocation<'_>) + Send + 'static`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`client_register_command`](../cpp/client.md#client_register_command)、[`register_command`](../cpp/commands.md#register_command)
 
 ### `plugin::command::client_register` {#fn.client_register}
 
@@ -56,7 +55,6 @@ pub fn client_register(
     - permission : `CommandPermission`
     - handler : `impl FnMut(&mut Invocation<'_>) + Send + 'static`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`client_register_command`](../cpp/client.md#client_register_command)、[`register_command`](../cpp/commands.md#register_command)
 
 ### `plugin::command::builder` {#fn.builder}
 
@@ -88,7 +86,6 @@ pub fn register_enum(name: &str, values: &[(&str, u64)]) -> Result<()>
     - name : `&str`
     - values : `&[(&str, u64)]`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`client_register_command_enum`](../cpp/client.md#client_register_command_enum)、[`register_command_enum`](../cpp/commands.md#register_command_enum)
 
 ### `plugin::command::client_register_enum` {#fn.client_register_enum}
 
@@ -102,7 +99,6 @@ pub fn client_register_enum(name: &str, values: &[(&str, u64)]) -> Result<()>
     - name : `&str`
     - values : `&[(&str, u64)]`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`client_register_command_enum`](../cpp/client.md#client_register_command_enum)、[`register_command_enum`](../cpp/commands.md#register_command_enum)
 
 ### `plugin::command::register_soft_enum` {#fn.register_soft_enum}
 
@@ -116,7 +112,6 @@ pub fn register_soft_enum(name: &str, values: &[&str]) -> Result<()>
     - name : `&str`
     - values : `&[&str]`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`client_register_command_soft_enum`](../cpp/client.md#client_register_command_soft_enum)、[`register_command_soft_enum`](../cpp/commands.md#register_command_soft_enum)
 
 ### `plugin::command::client_register_soft_enum` {#fn.client_register_soft_enum}
 
@@ -130,7 +125,6 @@ pub fn client_register_soft_enum(name: &str, values: &[&str]) -> Result<()>
     - name : `&str`
     - values : `&[&str]`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`client_register_command_soft_enum`](../cpp/client.md#client_register_command_soft_enum)、[`register_command_soft_enum`](../cpp/commands.md#register_command_soft_enum)
 
 ### `plugin::command::update_soft_enum` {#fn.update_soft_enum}
 
@@ -145,7 +139,6 @@ pub fn update_soft_enum(name: &str, op: SoftEnumOp, values: &[&str]) -> Result<(
     - op : `SoftEnumOp`
     - values : `&[&str]`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`client_update_command_soft_enum`](../cpp/client.md#client_update_command_soft_enum)、[`update_command_soft_enum`](../cpp/commands.md#update_command_soft_enum)
 
 ### `plugin::command::client_update_soft_enum` {#fn.client_update_soft_enum}
 
@@ -160,7 +153,6 @@ pub fn client_update_soft_enum(name: &str, op: SoftEnumOp, values: &[&str]) -> R
     - op : `SoftEnumOp`
     - values : `&[&str]`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`client_update_command_soft_enum`](../cpp/client.md#client_update_command_soft_enum)、[`update_command_soft_enum`](../cpp/commands.md#update_command_soft_enum)
 
 ## `Invocation` {#Invocation}
 
@@ -433,7 +425,6 @@ pub fn register(self, handler: impl FnMut(&mut Invocation<'_>) + Send + 'static)
 - 参数：
     - handler : `impl FnMut(&mut Invocation<'_>) + Send + 'static`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`client_register_command_ex`](../cpp/client.md#client_register_command_ex)、[`register_command_ex`](../cpp/commands.md#register_command_ex)
 
 ## `CommandOrigin` {#CommandOrigin}
 

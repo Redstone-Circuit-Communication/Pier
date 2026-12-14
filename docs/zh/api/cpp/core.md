@@ -14,7 +14,9 @@
 
     **宿主信息。线程安全。（`Host information. Thread-safe.`）**
 
-    在服务器线程读取世界快照。成功时回调一次，返回一个 UTF-8 JSON 值；世界或区块不可用、参数无效或回调为空时返回假。区块查询不会触发加载，快照独立于后续世界变化。
+    世界快照。服务器线程。成功的调用向 sink 写入一个 UTF-8 JSON 值。
+    返回 false 表示世界或区块不可用，或参数无效。
+    区块查询从不加载区块。快照与之后的世界变化无关。
 
 ## PierApi：表头字段 {#PierApi-header}
 
@@ -42,13 +44,13 @@ uint32_t host_flags;
 
 `PIER_FLAG_*` 的按位或。第 0 位表示客户端构建。
 
-### `PierApi._reserved0` {#PierApi._reserved0}
+### `PierApi.layout` {#PierApi.layout}
 
 ```c
-uint32_t _reserved0;
+uint32_t layout;
 ```
 
-保留，始终为 0。它把表头凑成 16 字节，也为以后的表头标量留出位置。
+宿主的 PIER_ABI_LAYOUT。mod 加载时拿它和自己的比较。
 
 ## 槽位 {#slots}
 
@@ -84,7 +86,6 @@ int32_t (*gaming_status)(void);
 - 所在分节：核心槽位，从 ABI v1 起就有（`the core slots, present since ABI v1`）
 - 表内序号：第 1 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Host::gaming_status`](../rust/host.md#Host.gaming_status)
     - Go：[`Status`](../go/core.md#Status)、[`Raw.GamingStatus`](../go/raw.md#Raw.GamingStatus)
     - Zig：[`server.gamingStatus`](../zig/server.md#server.gamingStatus)
 
@@ -122,43 +123,47 @@ void (*schedule_after)(PierTaskCb cb, void* user, uint64_t delay_ms);
 ### `schedule_for` {#schedule_for}
 
 ```c
-uint64_t (*schedule_for)(PierModHandle mod, PierTaskCb cb, void* user);
+uint64_t (*schedule_for)(PierModHandle mod, PierTaskCb cb, void* user, PierReleaseFn release);
 ```
 
-在服务器（或客户端）线程上尽快运行 `cb(user)`，任务归 `mod` 所有。线程安全。返回任务 id（大于 0），任务被拒绝时返回 0。如果 `mod` 在任务运行之前卸载，任务会被丢弃，`cb` 永远不会被调用；这时 `user` 会泄漏，这是有意的，因为唯一能释放它的代码就在刚刚离开的那个 dylib 里。
+在服务器（或客户端）线程上尽快运行 `cb(user)`，归属 `mod`。线程安全。返回任务 id（>0）；
+ 任务被拒绝时返回 0，此时两个函数都不会被调用，`user` 仍归调用方所有。
+ 被接受的任务会在 mod 仍然加载时、以 `user` 恰好调用 `cb` 或 `release` 之一一次：任务被取消、
+ 因 mod 已禁用而被静音、或在卸载时被丢弃时调用 `release`，都发生在动态库卸下之前。`release` 可以为 NULL。
 
-- 调用形式：`api->schedule_for(mod, cb, user)`
+- 调用形式：`api->schedule_for(mod, cb, user, release)`
 - 参数：
     - mod : `PierModHandle`
     - cb : `PierTaskCb`
     - user : `void*`
+    - release : `PierReleaseFn`
 - 返回值类型：`uint64_t`
 - 所在分节：末尾追加区，受 `struct_size` 约束（`Append tail, struct_size-gated.`）
-- 表内序号：第 151 个槽位（从 0 数起）
+- 表内序号：第 250 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Host::schedule`](../rust/host.md#Host.schedule)
     - Go：[`Schedule`](../go/core.md#Schedule)
     - Zig：[`schedule`](../zig/core.md#schedule)
 
 ### `schedule_after_for` {#schedule_after_for}
 
 ```c
-uint64_t (*schedule_after_for)(PierModHandle mod, PierTaskCb cb, void* user, uint64_t delay_ms);
+uint64_t (*schedule_after_for)(PierModHandle mod, PierTaskCb cb, void* user, uint64_t delay_ms,
+                               PierReleaseFn release);
 ```
 
-同上，延迟 `delay_ms` 毫秒。线程安全。返回任务 id（大于 0），被拒绝时返回 0。卸载时计时器本身不会取消，它照样会到期，但到期时任务被丢弃，所以不会有调用进入已释放的 dylib。
+与上面相同，但延迟 `delay_ms`。线程安全。返回任务 id（>0），被拒绝时返回 0。
 
-- 调用形式：`api->schedule_after_for(mod, cb, user, delay_ms)`
+- 调用形式：`api->schedule_after_for(mod, cb, user, delay_ms, release)`
 - 参数：
     - mod : `PierModHandle`
     - cb : `PierTaskCb`
     - user : `void*`
     - delay_ms : `uint64_t`
+    - release : `PierReleaseFn`
 - 返回值类型：`uint64_t`
 - 所在分节：末尾追加区，受 `struct_size` 约束（`Append tail, struct_size-gated.`）
-- 表内序号：第 152 个槽位（从 0 数起）
+- 表内序号：第 251 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Host::schedule_after`](../rust/host.md#Host.schedule_after)
     - Go：[`ScheduleAfter`](../go/core.md#ScheduleAfter)
     - Zig：[`scheduleAfter`](../zig/core.md#scheduleAfter)
 
@@ -168,7 +173,8 @@ uint64_t (*schedule_after_for)(PierModHandle mod, PierTaskCb cb, void* user, uin
 bool (*schedule_cancel)(PierModHandle mod, uint64_t task_id);
 ```
 
-这个模组排的某个任务如果还没运行，就把它丢掉。真的丢掉了一个待执行的任务时返回 true。可以从任何线程调用，也可以在另一个任务里调用。取消同样会泄漏 `user`，原因和上面一样，所以短任务最好让它跑完。
+丢弃本 mod 安排的、尚未运行的任务。确实丢弃了一个待运行任务时返回 true，
+ 并在返回之前调用它的 `release`。可以在任何线程、也可以在另一个任务内部调用。
 
 - 调用形式：`api->schedule_cancel(mod, task_id)`
 - 参数：
@@ -176,9 +182,8 @@ bool (*schedule_cancel)(PierModHandle mod, uint64_t task_id);
     - task_id : `uint64_t`
 - 返回值类型：`bool`
 - 所在分节：末尾追加区，受 `struct_size` 约束（`Append tail, struct_size-gated.`）
-- 表内序号：第 153 个槽位（从 0 数起）
+- 表内序号：第 252 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Host::cancel`](../rust/host.md#Host.cancel)
     - Go：[`Cancel`](../go/core.md#Cancel)、[`Raw.ScheduleCancel`](../go/raw.md#Raw.ScheduleCancel)
     - Zig：[`cancel`](../zig/core.md#cancel)
 
@@ -195,30 +200,29 @@ uint32_t (*schedule_pending_count)(PierModHandle mod);
     - mod : `PierModHandle`
 - 返回值类型：`uint32_t`
 - 所在分节：末尾追加区，受 `struct_size` 约束（`Append tail, struct_size-gated.`）
-- 表内序号：第 154 个槽位（从 0 数起）
+- 表内序号：第 253 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Host::try_pending_tasks`](../rust/host.md#Host.try_pending_tasks)、[`Host::pending_tasks`](../rust/host.md#Host.pending_tasks)
     - Go：[`PendingTasks`](../go/core.md#PendingTasks)、[`Raw.SchedulePendingCount`](../go/raw.md#Raw.SchedulePendingCount)
     - Zig：[`pendingTasks`](../zig/core.md#pendingTasks)
 
 ### `schedule_on_server_for` {#schedule_on_server_for}
 
 ```c
-uint64_t (*schedule_on_server_for)(PierModHandle mod, PierTaskCb cb, void* user);
+uint64_t (*schedule_on_server_for)(PierModHandle mod, PierTaskCb cb, void* user,
+                                   PierReleaseFn release);
 ```
 
 将属于模组的任务排入当前专用服务器或集成服务器的线程。客户端或服务端游戏线程均可调用。没有本地服务器时返回零。可用 schedule_cancel 取消任务。任务仅在提交时的服务器实例上执行。
 
-- 调用形式：`api->schedule_on_server_for(mod, cb, user)`
+- 调用形式：`api->schedule_on_server_for(mod, cb, user, release)`
 - 参数：
     - mod : `PierModHandle`
     - cb : `PierTaskCb`
     - user : `void*`
+    - release : `PierReleaseFn`
 - 返回值类型：`uint64_t`
 - 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
-- 表内序号：第 252 个槽位（从 0 数起）
-- 各绑定里的调用方：
-    - Rust：[`Host::schedule_on_server`](../rust/host.md#Host.schedule_on_server)
+- 表内序号：第 371 个槽位（从 0 数起）
 
 ## 宏 {#macros}
 
@@ -228,15 +232,13 @@ uint64_t (*schedule_on_server_for)(PierModHandle mod, PierTaskCb cb, void* user)
 #define PIER_ABI_VERSION 3u
 ```
 
-见文件头的「修改这个文件的规则」。追加槽位不改动它。
+见文件头的“修改本文件的规则”。mod 只能在版本完全相同的宿主上加载。
 
-### `PIER_ABI_MIN_SUPPORTED` {#PIER_ABI_MIN_SUPPORTED}
+### `PIER_ABI_LAYOUT` {#PIER_ABI_LAYOUT}
 
 ```c
-#define PIER_ABI_MIN_SUPPORTED 3u
+#define PIER_ABI_LAYOUT 0x6EDEE61Bu
 ```
-
-宿主接受的最旧的模组 ABI。只在非追加的改动时才变，而且变到和 `PIER_ABI_VERSION` 相同的数。它是「比这更旧的表已经不是我的前缀」的开关。
 
 ### `PIER_MAIN_SYMBOL` {#PIER_MAIN_SYMBOL}
 
@@ -308,8 +310,9 @@ typedef struct PierModVTable
     uint32_t abi_version;
     /** Bitwise OR of PIER_FLAG_*. Bit 0 means built for a client target. */
     uint32_t mod_flags;
-    /** Reserved, always 0. */
-    uint32_t _reserved0;
+    /** PIER_ABI_LAYOUT the mod was compiled against. The host refuses a mod whose value is
+     *  not its own. */
+    uint32_t layout;
     void* instance;
     bool (*on_enable)(void* instance);
     bool (*on_disable)(void* instance);

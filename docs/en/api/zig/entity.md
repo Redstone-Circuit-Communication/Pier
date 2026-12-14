@@ -751,762 +751,530 @@ pub fn ownerId(self: Entity, allocator: std.mem.Allocator) core.Error![]u8
 ### `Entity.kill` {#Entity.kill}
 
 ```zig
-pub fn kill(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
+pub fn kill(self: Entity) core.Error!void
 ```
 
-`PIER_AACT_KILL`: `Actor::kill`
+kill calls the `actor_kill` slot.
 
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- Return type: `core.Error![]u8`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
+- Return type: `core.Error!void`
+- Slots: [`actor_kill`](../cpp/entity.md#actor_kill)
 
 ### `Entity.despawn` {#Entity.despawn}
 
 ```zig
-pub fn despawn(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
+pub fn despawn(self: Entity) core.Error!void
 ```
 
-`PIER_AACT_DESPAWN`: `Actor::despawn`
+despawn calls the `actor_despawn` slot.
 
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- Return type: `core.Error![]u8`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
+- Return type: `core.Error!void`
+- Slots: [`actor_despawn`](../cpp/entity.md#actor_despawn)
 
 ### `Entity.heal` {#Entity.heal}
 
 ```zig
-pub fn heal(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
+pub fn heal(self: Entity, arg_amount: i32) core.Error!void
 ```
 
-`PIER_AACT_HEAL`: a=amount `Actor::heal`
-
-The output, when the verb has one, is returned; abi.h names each argument.
+heal calls the `actor_heal` slot.
 
 - Parameters:
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- Return type: `core.Error![]u8`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
+    - arg_amount : `i32`
+- Return type: `core.Error!void`
+- Slots: [`actor_heal`](../cpp/entity.md#actor_heal)
 
 ### `Entity.setOnFire` {#Entity.setOnFire}
 
 ```zig
-pub fn setOnFire(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
+pub fn setOnFire(self: Entity, arg_seconds: i32) core.Error!void
 ```
 
-`PIER_AACT_SET_ON_FIRE`: a=seconds `Actor::setOnFire`
-
-The output, when the verb has one, is returned; abi.h names each argument.
+setOnFire calls the `actor_set_on_fire` slot.
 
 - Parameters:
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- Return type: `core.Error![]u8`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
+    - arg_seconds : `i32`
+- Return type: `core.Error!void`
+- Slots: [`actor_set_on_fire`](../cpp/entity.md#actor_set_on_fire)
 
 ### `Entity.teleport` {#Entity.teleport}
 
 ```zig
-pub fn teleport(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
+pub fn teleport(self: Entity, arg_dim: i32, arg_x: f64, arg_y: f64, arg_z: f64) core.Error!void
 ```
 
-`PIER_AACT_TELEPORT`: a,b,c=pos, sarg=dim ("0".."2") `Actor::teleport`
-
-The output, when the verb has one, is returned; abi.h names each argument.
+teleport calls the `actor_teleport` slot.
 
 - Parameters:
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- Return type: `core.Error![]u8`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
+    - arg_dim : `i32`
+    - arg_x : `f64`
+    - arg_y : `f64`
+    - arg_z : `f64`
+- Return type: `core.Error!void`
+- Slots: [`actor_teleport`](../cpp/entity.md#actor_teleport)
 
 ### `Entity.setNameTag` {#Entity.setNameTag}
 
 ```zig
-pub fn setNameTag(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
+pub fn setNameTag(self: Entity, arg_name: []const u8) core.Error!void
 ```
 
-`PIER_AACT_SET_NAME_TAG`: sarg=name `Actor::setNameTag`
-
-The output, when the verb has one, is returned; abi.h names each argument.
+setNameTag calls the `actor_set_name_tag` slot.
 
 - Parameters:
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- Return type: `core.Error![]u8`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
+    - arg_name : `[]const u8`
+- Return type: `core.Error!void`
+- Slots: [`actor_set_name_tag`](../cpp/entity.md#actor_set_name_tag)
 
 ### `Entity.addTag` {#Entity.addTag}
 
 ```zig
-pub fn addTag(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
+pub fn addTag(self: Entity, allocator: std.mem.Allocator, arg_tag: []const u8) core.Error![]u8
 ```
 
-`PIER_AACT_ADD_TAG`: sarg=tag → out "0"/"1" `Actor::addTag`
-
-The output, when the verb has one, is returned; abi.h names each argument.
+addTag calls the `actor_add_tag` slot.
 
 - Parameters:
     - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
+    - arg_tag : `[]const u8`
 - Return type: `core.Error![]u8`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
+- Slots: [`actor_add_tag`](../cpp/entity.md#actor_add_tag)
 
 ### `Entity.removeTag` {#Entity.removeTag}
 
 ```zig
-pub fn removeTag(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
+pub fn removeTag(self: Entity, allocator: std.mem.Allocator, arg_tag: []const u8) core.Error![]u8
 ```
 
-`PIER_AACT_REMOVE_TAG`: sarg=tag → out "0"/"1" `Actor::removeTag`
-
-The output, when the verb has one, is returned; abi.h names each argument.
+removeTag calls the `actor_remove_tag` slot.
 
 - Parameters:
     - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
+    - arg_tag : `[]const u8`
 - Return type: `core.Error![]u8`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
+- Slots: [`actor_remove_tag`](../cpp/entity.md#actor_remove_tag)
 
 ### `Entity.hasTag` {#Entity.hasTag}
 
 ```zig
-pub fn hasTag(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
+pub fn hasTag(self: Entity, allocator: std.mem.Allocator, arg_tag: []const u8) core.Error![]u8
 ```
 
-`PIER_AACT_HAS_TAG`: sarg=tag → out "0"/"1" `Actor::hasTag`
-
-The output, when the verb has one, is returned; abi.h names each argument.
+hasTag calls the `actor_has_tag` slot.
 
 - Parameters:
     - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
+    - arg_tag : `[]const u8`
 - Return type: `core.Error![]u8`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
+- Slots: [`actor_has_tag`](../cpp/entity.md#actor_has_tag)
 
 ### `Entity.addEffect` {#Entity.addEffect}
 
 ```zig
-pub fn addEffect(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
+pub fn addEffect(self: Entity, arg_effect: []const u8, arg_ticks: i32, arg_amplifier: i32, arg_visible: bool) core.Error!void
 ```
 
-`PIER_AACT_ADD_EFFECT`: sarg=effect name, a=ticks, b=amplifier, c=visible(0/1) `MobEffect::getByName` + `Actor::addEffect`
-
-The output, when the verb has one, is returned; abi.h names each argument.
+addEffect calls the `actor_add_effect` slot.
 
 - Parameters:
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- Return type: `core.Error![]u8`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
+    - arg_effect : `[]const u8`
+    - arg_ticks : `i32`
+    - arg_amplifier : `i32`
+    - arg_visible : `bool`
+- Return type: `core.Error!void`
+- Slots: [`actor_add_effect`](../cpp/entity.md#actor_add_effect)
 
 ### `Entity.removeEffect` {#Entity.removeEffect}
 
 ```zig
-pub fn removeEffect(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
+pub fn removeEffect(self: Entity, arg_effect: []const u8) core.Error!void
 ```
 
-`PIER_AACT_REMOVE_EFFECT`: sarg=effect name `Actor::removeEffect`(id)
-
-The output, when the verb has one, is returned; abi.h names each argument.
+removeEffect calls the `actor_remove_effect` slot.
 
 - Parameters:
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- Return type: `core.Error![]u8`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
+    - arg_effect : `[]const u8`
+- Return type: `core.Error!void`
+- Slots: [`actor_remove_effect`](../cpp/entity.md#actor_remove_effect)
 
 ### `Entity.clearEffects` {#Entity.clearEffects}
 
 ```zig
-pub fn clearEffects(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
+pub fn clearEffects(self: Entity) core.Error!void
 ```
 
-`PIER_AACT_CLEAR_EFFECTS`: `Actor::removeAllEffects`
+clearEffects calls the `actor_clear_effects` slot.
 
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- Return type: `core.Error![]u8`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
+- Return type: `core.Error!void`
+- Slots: [`actor_clear_effects`](../cpp/entity.md#actor_clear_effects)
 
 ### `Entity.hurt` {#Entity.hurt}
 
 ```zig
-pub fn hurt(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
+pub fn hurt(self: Entity, arg_damage: f32) core.Error!void
 ```
 
-`PIER_AACT_HURT`: a=damage (generic damage source) `Actor::hurt`
-
-The output, when the verb has one, is returned; abi.h names each argument.
+hurt calls the `actor_hurt` slot.
 
 - Parameters:
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- Return type: `core.Error![]u8`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
+    - arg_damage : `f32`
+- Return type: `core.Error!void`
+- Slots: [`actor_hurt`](../cpp/entity.md#actor_hurt)
 
 ### `Entity.attributeGet` {#Entity.attributeGet}
 
 ```zig
-pub fn attributeGet(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
+pub fn attributeGet(self: Entity, allocator: std.mem.Allocator, arg_name: []const u8) core.Error![]u8
 ```
 
-`PIER_AACT_ATTRIBUTE_GET`: sarg=attribute name ("minecraft:health"…) → out value
-
-The output, when the verb has one, is returned; abi.h names each argument.
+attributeGet calls the `actor_attribute_get` slot.
 
 - Parameters:
     - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
+    - arg_name : `[]const u8`
 - Return type: `core.Error![]u8`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.setVariant` {#Entity.setVariant}
-
-```zig
-pub fn setVariant(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_AACT_SET_VARIANT`: a=variant `Actor::setVariant`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- Return type: `core.Error![]u8`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.setMarkVariant` {#Entity.setMarkVariant}
-
-```zig
-pub fn setMarkVariant(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_AACT_SET_MARK_VARIANT`: a=variant `Actor::setMarkVariant`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- Return type: `core.Error![]u8`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.setPersistent` {#Entity.setPersistent}
-
-```zig
-pub fn setPersistent(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_AACT_SET_PERSISTENT`: `Actor::setPersistent`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- Return type: `core.Error![]u8`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.setLeashHolder` {#Entity.setLeashHolder}
-
-```zig
-pub fn setLeashHolder(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_AACT_SET_LEASH_HOLDER`: a=holder ActorUniqueID `Actor::setLeashHolder`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- Return type: `core.Error![]u8`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.setInvisible` {#Entity.setInvisible}
-
-```zig
-pub fn setInvisible(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_AACT_SET_INVISIBLE`: a=0/1 `Actor::setInvisible`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- Return type: `core.Error![]u8`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.setSneaking` {#Entity.setSneaking}
-
-```zig
-pub fn setSneaking(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_AACT_SET_SNEAKING`: a=0/1 `Actor::setSneaking`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- Return type: `core.Error![]u8`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.setNameTagVisible` {#Entity.setNameTagVisible}
-
-```zig
-pub fn setNameTagVisible(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_AACT_SET_NAME_TAG_VISIBLE`: a=0/1 `Actor::setNameTagVisible`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- Return type: `core.Error![]u8`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.setTarget` {#Entity.setTarget}
-
-```zig
-pub fn setTarget(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_AACT_SET_TARGET`: a=target ActorUniqueID `Actor::setTarget`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- Return type: `core.Error![]u8`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.setOwner` {#Entity.setOwner}
-
-```zig
-pub fn setOwner(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_AACT_SET_OWNER`: a=owner ActorUniqueID `Actor::setOwner`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- Return type: `core.Error![]u8`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.burn` {#Entity.burn}
-
-```zig
-pub fn burn(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_AACT_BURN`: a=damage `Actor::burn`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- Return type: `core.Error![]u8`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.stopFire` {#Entity.stopFire}
-
-```zig
-pub fn stopFire(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_AACT_STOP_FIRE`: `Actor::extinguishFire`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- Return type: `core.Error![]u8`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.setVelocity` {#Entity.setVelocity}
-
-```zig
-pub fn setVelocity(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_AACT_SET_VELOCITY`: a,b,c=vel `Actor::setVelocity`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- Return type: `core.Error![]u8`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.applyImpulse` {#Entity.applyImpulse}
-
-```zig
-pub fn applyImpulse(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_AACT_APPLY_IMPULSE`: a,b,c=impulse `Actor::applyImpulse`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- Return type: `core.Error![]u8`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.setScoreTag` {#Entity.setScoreTag}
-
-```zig
-pub fn setScoreTag(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_AACT_SET_SCORE_TAG`: sarg=text; fails if the actor has no Score field
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- Return type: `core.Error![]u8`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.setSkinId` {#Entity.setSkinId}
-
-```zig
-pub fn setSkinId(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_AACT_SET_SKIN_ID`: a=skin id `Actor::setSkinID`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- Return type: `core.Error![]u8`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.setStrength` {#Entity.setStrength}
-
-```zig
-pub fn setStrength(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_AACT_SET_STRENGTH`: a=strength `Actor::setStrength`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- Return type: `core.Error![]u8`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.removeAllPassengers` {#Entity.removeAllPassengers}
-
-```zig
-pub fn removeAllPassengers(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_AACT_REMOVE_ALL_PASSENGERS`: `Actor::removeAllPassengers`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- Return type: `core.Error![]u8`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.executeEvent` {#Entity.executeEvent}
-
-```zig
-pub fn executeEvent(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_AACT_EXECUTE_EVENT`: sarg=event name `Actor::executeEvent`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- Return type: `core.Error![]u8`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.setRotation` {#Entity.setRotation}
-
-```zig
-pub fn setRotation(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_AACT_SET_ROTATION`: a=pitch b=yaw `Actor::setRotationWrapped`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- Return type: `core.Error![]u8`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.setSitting` {#Entity.setSitting}
-
-```zig
-pub fn setSitting(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_AACT_SET_SITTING`: a: non-zero sits. `Actor::setSitting`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- Return type: `core.Error![]u8`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.startRiding` {#Entity.startRiding}
-
-```zig
-pub fn startRiding(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_AACT_START_RIDING`: sarg: the vehicle actor id in decimal, a: non-zero forces. `Actor::startRiding`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- Return type: `core.Error![]u8`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.attributeSet` {#Entity.attributeSet}
-
-```zig
-pub fn attributeSet(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_AACT_ATTRIBUTE_SET`: sarg: attribute name, a: value. `BaseAttributeMap::setCurrentValue`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- Return type: `core.Error![]u8`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.attributeSetMax` {#Entity.attributeSetMax}
-
-```zig
-pub fn attributeSetMax(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_AACT_ATTRIBUTE_SET_MAX`: sarg: attribute name, a: maximum. `BaseAttributeMap::setMaxValue`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- Return type: `core.Error![]u8`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.attributeSetDefault` {#Entity.attributeSetDefault}
-
-```zig
-pub fn attributeSetDefault(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_AACT_ATTRIBUTE_SET_DEFAULT`: sarg: attribute name, a: default. `BaseAttributeMap::setDefaultValue`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- Return type: `core.Error![]u8`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.attributeList` {#Entity.attributeList}
-
-```zig
-pub fn attributeList(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_AACT_ATTRIBUTE_LIST`: out: a JSON array of the attribute names this actor has, of the ones the attribute verbs know
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- Return type: `core.Error![]u8`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
+- Slots: [`actor_attribute_get`](../cpp/entity.md#actor_attribute_get)
 
 ### `Entity.attributeInfo` {#Entity.attributeInfo}
 
 ```zig
-pub fn attributeInfo(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
+pub fn attributeInfo(self: Entity, allocator: std.mem.Allocator, arg_name: []const u8) core.Error![]u8
 ```
 
-`PIER_AACT_ATTRIBUTE_INFO`: sarg: attribute name; out: JSON {current, min, max, default}
-
-The output, when the verb has one, is returned; abi.h names each argument.
+attributeInfo calls the `actor_attribute_info` slot.
 
 - Parameters:
     - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
+    - arg_name : `[]const u8`
 - Return type: `core.Error![]u8`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
+- Slots: [`actor_attribute_info`](../cpp/entity.md#actor_attribute_info)
+
+### `Entity.setVariant` {#Entity.setVariant}
+
+```zig
+pub fn setVariant(self: Entity, arg_variant: f64) core.Error!void
+```
+
+setVariant calls the `actor_set_variant` slot.
+
+- Parameters:
+    - arg_variant : `f64`
+- Return type: `core.Error!void`
+- Slots: [`actor_set_variant`](../cpp/entity.md#actor_set_variant)
+
+### `Entity.setMarkVariant` {#Entity.setMarkVariant}
+
+```zig
+pub fn setMarkVariant(self: Entity, arg_variant: f64) core.Error!void
+```
+
+setMarkVariant calls the `actor_set_mark_variant` slot.
+
+- Parameters:
+    - arg_variant : `f64`
+- Return type: `core.Error!void`
+- Slots: [`actor_set_mark_variant`](../cpp/entity.md#actor_set_mark_variant)
+
+### `Entity.setPersistent` {#Entity.setPersistent}
+
+```zig
+pub fn setPersistent(self: Entity) core.Error!void
+```
+
+setPersistent calls the `actor_set_persistent` slot.
+
+- Return type: `core.Error!void`
+- Slots: [`actor_set_persistent`](../cpp/entity.md#actor_set_persistent)
+
+### `Entity.setLeashHolder` {#Entity.setLeashHolder}
+
+```zig
+pub fn setLeashHolder(self: Entity, arg_holder: i64) core.Error!void
+```
+
+setLeashHolder calls the `actor_set_leash_holder` slot.
+
+- Parameters:
+    - arg_holder : `i64`
+- Return type: `core.Error!void`
+- Slots: [`actor_set_leash_holder`](../cpp/entity.md#actor_set_leash_holder)
+
+### `Entity.setInvisible` {#Entity.setInvisible}
+
+```zig
+pub fn setInvisible(self: Entity, arg_value: bool) core.Error!void
+```
+
+setInvisible calls the `actor_set_invisible` slot.
+
+- Parameters:
+    - arg_value : `bool`
+- Return type: `core.Error!void`
+- Slots: [`actor_set_invisible`](../cpp/entity.md#actor_set_invisible)
+
+### `Entity.setSneaking` {#Entity.setSneaking}
+
+```zig
+pub fn setSneaking(self: Entity, arg_value: bool) core.Error!void
+```
+
+setSneaking calls the `actor_set_sneaking` slot.
+
+- Parameters:
+    - arg_value : `bool`
+- Return type: `core.Error!void`
+- Slots: [`actor_set_sneaking`](../cpp/entity.md#actor_set_sneaking)
+
+### `Entity.setNameTagVisible` {#Entity.setNameTagVisible}
+
+```zig
+pub fn setNameTagVisible(self: Entity, arg_value: bool) core.Error!void
+```
+
+setNameTagVisible calls the `actor_set_name_tag_visible` slot.
+
+- Parameters:
+    - arg_value : `bool`
+- Return type: `core.Error!void`
+- Slots: [`actor_set_name_tag_visible`](../cpp/entity.md#actor_set_name_tag_visible)
+
+### `Entity.setTarget` {#Entity.setTarget}
+
+```zig
+pub fn setTarget(self: Entity, arg_target: i64) core.Error!void
+```
+
+setTarget calls the `actor_set_target` slot.
+
+- Parameters:
+    - arg_target : `i64`
+- Return type: `core.Error!void`
+- Slots: [`actor_set_target`](../cpp/entity.md#actor_set_target)
+
+### `Entity.setOwner` {#Entity.setOwner}
+
+```zig
+pub fn setOwner(self: Entity, arg_owner: i64) core.Error!void
+```
+
+setOwner calls the `actor_set_owner` slot.
+
+- Parameters:
+    - arg_owner : `i64`
+- Return type: `core.Error!void`
+- Slots: [`actor_set_owner`](../cpp/entity.md#actor_set_owner)
+
+### `Entity.burn` {#Entity.burn}
+
+```zig
+pub fn burn(self: Entity, arg_damage: i32) core.Error!void
+```
+
+burn calls the `actor_burn` slot.
+
+- Parameters:
+    - arg_damage : `i32`
+- Return type: `core.Error!void`
+- Slots: [`actor_burn`](../cpp/entity.md#actor_burn)
+
+### `Entity.stopFire` {#Entity.stopFire}
+
+```zig
+pub fn stopFire(self: Entity) core.Error!void
+```
+
+stopFire calls the `actor_stop_fire` slot.
+
+- Return type: `core.Error!void`
+- Slots: [`actor_stop_fire`](../cpp/entity.md#actor_stop_fire)
+
+### `Entity.setVelocity` {#Entity.setVelocity}
+
+```zig
+pub fn setVelocity(self: Entity, arg_x: f32, arg_y: f32, arg_z: f32) core.Error!void
+```
+
+setVelocity calls the `actor_set_velocity` slot.
+
+- Parameters:
+    - arg_x : `f32`
+    - arg_y : `f32`
+    - arg_z : `f32`
+- Return type: `core.Error!void`
+- Slots: [`actor_set_velocity`](../cpp/entity.md#actor_set_velocity)
+
+### `Entity.applyImpulse` {#Entity.applyImpulse}
+
+```zig
+pub fn applyImpulse(self: Entity, arg_x: f32, arg_y: f32, arg_z: f32) core.Error!void
+```
+
+applyImpulse calls the `actor_apply_impulse` slot.
+
+- Parameters:
+    - arg_x : `f32`
+    - arg_y : `f32`
+    - arg_z : `f32`
+- Return type: `core.Error!void`
+- Slots: [`actor_apply_impulse`](../cpp/entity.md#actor_apply_impulse)
+
+### `Entity.setScoreTag` {#Entity.setScoreTag}
+
+```zig
+pub fn setScoreTag(self: Entity, arg_text: []const u8) core.Error!void
+```
+
+setScoreTag calls the `actor_set_score_tag` slot.
+
+- Parameters:
+    - arg_text : `[]const u8`
+- Return type: `core.Error!void`
+- Slots: [`actor_set_score_tag`](../cpp/entity.md#actor_set_score_tag)
+
+### `Entity.setSkinId` {#Entity.setSkinId}
+
+```zig
+pub fn setSkinId(self: Entity, arg_skin: i32) core.Error!void
+```
+
+setSkinId calls the `actor_set_skin_id` slot.
+
+- Parameters:
+    - arg_skin : `i32`
+- Return type: `core.Error!void`
+- Slots: [`actor_set_skin_id`](../cpp/entity.md#actor_set_skin_id)
+
+### `Entity.setStrength` {#Entity.setStrength}
+
+```zig
+pub fn setStrength(self: Entity, arg_strength: i32) core.Error!void
+```
+
+setStrength calls the `actor_set_strength` slot.
+
+- Parameters:
+    - arg_strength : `i32`
+- Return type: `core.Error!void`
+- Slots: [`actor_set_strength`](../cpp/entity.md#actor_set_strength)
+
+### `Entity.removeAllPassengers` {#Entity.removeAllPassengers}
+
+```zig
+pub fn removeAllPassengers(self: Entity) core.Error!void
+```
+
+removeAllPassengers calls the `actor_remove_all_passengers` slot.
+
+- Return type: `core.Error!void`
+- Slots: [`actor_remove_all_passengers`](../cpp/entity.md#actor_remove_all_passengers)
+
+### `Entity.executeEvent` {#Entity.executeEvent}
+
+```zig
+pub fn executeEvent(self: Entity, arg_event: []const u8) core.Error!void
+```
+
+executeEvent calls the `actor_execute_event` slot.
+
+- Parameters:
+    - arg_event : `[]const u8`
+- Return type: `core.Error!void`
+- Slots: [`actor_execute_event`](../cpp/entity.md#actor_execute_event)
+
+### `Entity.setSitting` {#Entity.setSitting}
+
+```zig
+pub fn setSitting(self: Entity, arg_value: bool) core.Error!void
+```
+
+setSitting calls the `actor_set_sitting` slot.
+
+- Parameters:
+    - arg_value : `bool`
+- Return type: `core.Error!void`
+- Slots: [`actor_set_sitting`](../cpp/entity.md#actor_set_sitting)
+
+### `Entity.startRiding` {#Entity.startRiding}
+
+```zig
+pub fn startRiding(self: Entity, arg_vehicle_id: i64, arg_force: bool) core.Error!void
+```
+
+startRiding calls the `actor_start_riding` slot.
+
+- Parameters:
+    - arg_vehicle_id : `i64`
+    - arg_force : `bool`
+- Return type: `core.Error!void`
+- Slots: [`actor_start_riding`](../cpp/entity.md#actor_start_riding)
+
+### `Entity.attributeSet` {#Entity.attributeSet}
+
+```zig
+pub fn attributeSet(self: Entity, arg_name: []const u8, arg_amount: f32) core.Error!void
+```
+
+attributeSet calls the `actor_attribute_set` slot.
+
+- Parameters:
+    - arg_name : `[]const u8`
+    - arg_amount : `f32`
+- Return type: `core.Error!void`
+- Slots: [`actor_attribute_set`](../cpp/entity.md#actor_attribute_set)
+
+### `Entity.attributeSetMax` {#Entity.attributeSetMax}
+
+```zig
+pub fn attributeSetMax(self: Entity, arg_name: []const u8, arg_amount: f32) core.Error!void
+```
+
+attributeSetMax calls the `actor_attribute_set_max` slot.
+
+- Parameters:
+    - arg_name : `[]const u8`
+    - arg_amount : `f32`
+- Return type: `core.Error!void`
+- Slots: [`actor_attribute_set_max`](../cpp/entity.md#actor_attribute_set_max)
+
+### `Entity.attributeSetDefault` {#Entity.attributeSetDefault}
+
+```zig
+pub fn attributeSetDefault(self: Entity, arg_name: []const u8, arg_amount: f32) core.Error!void
+```
+
+attributeSetDefault calls the `actor_attribute_set_default` slot.
+
+- Parameters:
+    - arg_name : `[]const u8`
+    - arg_amount : `f32`
+- Return type: `core.Error!void`
+- Slots: [`actor_attribute_set_default`](../cpp/entity.md#actor_attribute_set_default)
+
+### `Entity.attributeList` {#Entity.attributeList}
+
+```zig
+pub fn attributeList(self: Entity, allocator: std.mem.Allocator) core.Error![]u8
+```
+
+attributeList calls the `actor_attribute_list` slot.
+
+- Parameters:
+    - allocator : `std.mem.Allocator`
+- Return type: `core.Error![]u8`
+- Slots: [`actor_attribute_list`](../cpp/entity.md#actor_attribute_list)
+
+### `Entity.setRotation` {#Entity.setRotation}
+
+```zig
+pub fn setRotation(self: Entity, arg_pitch: f64, arg_yaw: f64) core.Error!void
+```
+
+setRotation calls the `actor_set_rotation` slot.
+
+- Parameters:
+    - arg_pitch : `f64`
+    - arg_yaw : `f64`
+- Return type: `core.Error!void`
+- Slots: [`actor_set_rotation`](../cpp/entity.md#actor_set_rotation)
 
 ### `Entity.snapshot` {#Entity.snapshot}
 

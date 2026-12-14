@@ -12,7 +12,7 @@
 
     **Titles**
 
-    `PACT_SET_TITLE` (`player_action` opcode 6) reaches the client by running the console command `title "<name>" title <text>`. Three things are wrong with that and none of them are theoretical:
+    The old title verb of the player reached the client by running the console command `title "<name>" title <text>`. Three things are wrong with that and none of them are theoretical:
 
     ```text
     - the text is pasted into a command line unquoted, so a plot named
@@ -51,7 +51,9 @@
 
     **Host information. Thread-safe.**
 
-    World snapshots. Server thread. A successful call sinks one UTF-8 JSON value. False indicates an unavailable world or chunk, invalid arguments, or a null sink. Chunk queries never load a chunk. The snapshot is independent of later world changes.
+    World snapshots. Server thread. A successful call sinks one UTF-8 JSON value. False indicates an unavailable world or chunk, or invalid arguments. Chunk queries never load a chunk. The snapshot is independent of later world changes.
+
+    **The calling mod's own directories. Thread-safe.**
 
 ## Slots {#slots}
 
@@ -70,7 +72,6 @@ Look up a connected player's feet position and dimension by name. Used to pick s
 - Section of abi.h: Appended
 - Position in the table: slot 14, counting from 0
 - Callers in each binding:
-    - Rust: [`Player::position`](../rust/player.md#Player.position)
     - Go: [`PositionOf`](../go/player.md#PositionOf), [`Player.Position`](../go/player.md#Player.Position), [`Raw.GetPlayerPosition`](../go/raw.md#Raw.GetPlayerPosition)
     - Zig: [`Player.position`](../zig/player.md#Player.position), [`world.playerPosition`](../zig/world.md#world.playerPosition)
 
@@ -89,7 +90,6 @@ One SNBT per online player: {name,xuid,uuid,dim,x,y,z}.
 - Section of abi.h: §B player management
 - Position in the table: slot 21, counting from 0
 - Callers in each binding:
-    - Rust: [`Player::list`](../rust/player.md#Player.list), [`Player::list`](../rust/player.md#Player.list)
     - Go: [`ListPlayers`](../go/player.md#ListPlayers), [`Raw.ListPlayers`](../go/raw.md#Raw.ListPlayers)
     - Zig: [`server.listPlayers`](../zig/server.md#server.listPlayers)
 
@@ -109,7 +109,6 @@ Resolve a player selector to their ActorUniqueID (bridges into the actor\_\* API
 - Section of abi.h: §B player management
 - Position in the table: slot 22, counting from 0
 - Callers in each binding:
-    - Rust: [`Player::is_online`](../rust/player.md#Player.is_online), [`Player::as_entity`](../rust/player.md#Player.as_entity), [`Player::display_selected_item_nbt`](../rust/player.md#Player.display_selected_item_nbt)
     - Go: [`Player.Resolve`](../go/player.md#Player.Resolve), [`Player.IsOnline`](../go/player.md#Player.IsOnline), [`Raw.PlayerResolve`](../go/raw.md#Raw.PlayerResolve)
     - Zig: [`Player.asEntity`](../zig/player.md#Player.asEntity), [`Player.isOnline`](../zig/player.md#Player.isOnline)
 
@@ -127,7 +126,6 @@ bool (*player_send_message)(PierPlayerSel sel, PierStr msg);
 - Section of abi.h: §B player management
 - Position in the table: slot 23, counting from 0
 - Callers in each binding:
-    - Rust: [`Player::send_message`](../rust/player.md#Player.send_message)
     - Go: [`Player.SendMessage`](../go/player.md#Player.SendMessage), [`Raw.PlayerSendMessage`](../go/raw.md#Raw.PlayerSendMessage)
     - Zig: [`Player.sendMessage`](../zig/player.md#Player.sendMessage)
 
@@ -145,7 +143,6 @@ bool (*player_disconnect)(PierPlayerSel sel, PierStr reason);
 - Section of abi.h: §B player management
 - Position in the table: slot 24, counting from 0
 - Callers in each binding:
-    - Rust: [`Player::disconnect`](../rust/player.md#Player.disconnect)
     - Go: [`Player.Disconnect`](../go/player.md#Player.Disconnect), [`Raw.PlayerDisconnect`](../go/raw.md#Raw.PlayerDisconnect)
     - Zig: [`Player.disconnect`](../zig/player.md#Player.disconnect)
 
@@ -163,7 +160,6 @@ sendMessage to every online player.
 - Section of abi.h: §B player management
 - Position in the table: slot 25, counting from 0
 - Callers in each binding:
-    - Rust: [`Player::broadcast`](../rust/player.md#Player.broadcast)
     - Go: [`Broadcast`](../go/player.md#Broadcast), [`Raw.BroadcastMessage`](../go/raw.md#Raw.BroadcastMessage)
     - Zig: [`server.broadcast`](../zig/server.md#server.broadcast)
 
@@ -183,7 +179,6 @@ bool (*player_set_gamemode)(PierPlayerSel sel, int32_t mode);
 - Section of abi.h: §B player management
 - Position in the table: slot 26, counting from 0
 - Callers in each binding:
-    - Rust: [`Player::set_gamemode`](../rust/player.md#Player.set_gamemode)
     - Go: [`Player.SetGameType`](../go/player.md#Player.SetGameType), [`Raw.PlayerSetGamemode`](../go/raw.md#Raw.PlayerSetGamemode)
     - Zig: [`Player.setGameMode`](../zig/player.md#Player.setGameMode)
 
@@ -206,7 +201,6 @@ Teleport natively (`Actor::teleport`). Custom dimensions (id &gt;= 3) are allowe
 - Section of abi.h: §B player management
 - Position in the table: slot 27, counting from 0
 - Callers in each binding:
-    - Rust: [`Player::teleport`](../rust/player.md#Player.teleport)
     - Go: [`Player.Teleport`](../go/player.md#Player.Teleport), [`Raw.PlayerTeleport`](../go/raw.md#Raw.PlayerTeleport)
     - Zig: [`Player.teleport`](../zig/player.md#Player.teleport)
 
@@ -229,7 +223,6 @@ False and "the value is zero" are different results and a caller must not collap
 - Section of abi.h: §B player management
 - Position in the table: slot 28, counting from 0
 - Callers in each binding:
-    - Rust: [`Player::num`](../rust/player.md#Player.num), [`Player::game_type`](../rust/player.md#Player.game_type), [`Player::permission_level`](../rust/player.md#Player.permission_level), [`Player::dimension`](../rust/player.md#Player.dimension), [`Player::level`](../rust/player.md#Player.level), [`Player::experience`](../rust/player.md#Player.experience) and more, 42 in all
     - Go: [`Player.GameType`](../go/player.md#Player.GameType), [`Player.Level`](../go/player.md#Player.Level), [`Player.Experience`](../go/player.md#Player.Experience), [`Player.Hunger`](../go/player.md#Player.Hunger), [`Player.Saturation`](../go/player.md#Player.Saturation), [`Player.Exhaustion`](../go/player.md#Player.Exhaustion) and more, 43 in all
     - Zig: [`Player.gameType`](../zig/player.md#Player.gameType), [`Player.level`](../zig/player.md#Player.level), [`Player.experience`](../zig/player.md#Player.experience), [`Player.hunger`](../zig/player.md#Player.hunger), [`Player.saturation`](../zig/player.md#Player.saturation), [`Player.exhaustion`](../zig/player.md#Player.exhaustion) and more, 42 in all
 
@@ -249,9 +242,8 @@ bool (*player_get_str)(PierPlayerSel sel, int32_t prop, void* ctx, PierStrSink s
 - Section of abi.h: §B player management
 - Position in the table: slot 29, counting from 0
 - Callers in each binding:
-    - Rust: [`Player::text`](../rust/player.md#Player.text), [`Player::last_death_pos`](../rust/player.md#Player.last_death_pos), [`Player::position`](../rust/player.md#Player.position), [`Player::real_name`](../rust/player.md#Player.real_name), [`Player::uuid`](../rust/player.md#Player.uuid), [`Player::xuid`](../rust/player.md#Player.xuid) and more, 13 in all
-    - Go: [`Player.Position`](../go/player.md#Player.Position), [`Player.RealName`](../go/player.md#Player.RealName), [`Player.Uuid`](../go/player.md#Player.Uuid), [`Player.Xuid`](../go/player.md#Player.Xuid), [`Player.IpAndPort`](../go/player.md#Player.IpAndPort), [`Player.LocaleCode`](../go/player.md#Player.LocaleCode) and more, 15 in all
-    - Zig: [`Player.realName`](../zig/player.md#Player.realName), [`Player.uuid`](../zig/player.md#Player.uuid), [`Player.xuid`](../zig/player.md#Player.xuid), [`Player.ipAndPort`](../zig/player.md#Player.ipAndPort), [`Player.localeCode`](../zig/player.md#Player.localeCode), [`Player.nameTag`](../zig/player.md#Player.nameTag) and more, 14 in all
+    - Go: [`Player.Position`](../go/player.md#Player.Position), [`Player.RealName`](../go/player.md#Player.RealName), [`Player.Uuid`](../go/player.md#Player.Uuid), [`Player.Xuid`](../go/player.md#Player.Xuid), [`Player.IpAndPort`](../go/player.md#Player.IpAndPort), [`Player.LocaleCode`](../go/player.md#Player.LocaleCode) and more, 16 in all
+    - Zig: [`Player.realName`](../zig/player.md#Player.realName), [`Player.uuid`](../zig/player.md#Player.uuid), [`Player.xuid`](../zig/player.md#Player.xuid), [`Player.ipAndPort`](../zig/player.md#Player.ipAndPort), [`Player.localeCode`](../zig/player.md#Player.localeCode), [`Player.nameTag`](../zig/player.md#Player.nameTag) and more, 15 in all
 
 ### `player_set_num` {#player_set_num}
 
@@ -268,42 +260,731 @@ bool (*player_set_num)(PierPlayerSel sel, int32_t prop, double v);
 - Section of abi.h: §B player management
 - Position in the table: slot 30, counting from 0
 - Callers in each binding:
-    - Rust: [`Player::set_num`](../rust/player.md#Player.set_num), [`Player::set_level`](../rust/player.md#Player.set_level), [`Player::set_experience`](../rust/player.md#Player.set_experience), [`Player::set_hunger`](../rust/player.md#Player.set_hunger), [`Player::set_saturation`](../rust/player.md#Player.set_saturation), [`Player::set_exhaustion`](../rust/player.md#Player.set_exhaustion)
     - Go: [`Player.SetLevel`](../go/player.md#Player.SetLevel), [`Player.SetExperience`](../go/player.md#Player.SetExperience), [`Player.SetHunger`](../go/player.md#Player.SetHunger), [`Player.SetSaturation`](../go/player.md#Player.SetSaturation), [`Player.SetExhaustion`](../go/player.md#Player.SetExhaustion), [`Raw.PlayerSetNum`](../go/raw.md#Raw.PlayerSetNum)
     - Zig: [`Player.setLevel`](../zig/player.md#Player.setLevel), [`Player.setExperience`](../zig/player.md#Player.setExperience), [`Player.setHunger`](../zig/player.md#Player.setHunger), [`Player.setSaturation`](../zig/player.md#Player.setSaturation), [`Player.setExhaustion`](../zig/player.md#Player.setExhaustion)
 
-### `player_action` {#player_action}
+### `player_set_ability` {#player_set_ability}
 
 ```c
-bool (*player_action)(
-    PierPlayerSel sel,
-    int32_t action,
-    PierStr sarg,
-    double a,
-    double b,
-    double c,
-    void* ctx,
-    PierStrSink out
-);
+bool (*player_set_ability)(PierPlayerSel sel, int32_t ability, double value);
 ```
 
-- Call: `api->player_action(sel, action, sarg, a, b, c, ctx, out)`
+Sets ability `ability` (an AbilitiesIndex) to `value`: 0 or 1 for an on/off ability, the number for FlySpeed and the other values. The engine's `LayeredAbilities::setAbility` moves the player to the Custom permission level, which ships to the client with the ability layer, so the level is put back to what it was; `player_set_permission_level` changes the level. While the player is in a loading screen, at join or after a dimension change, the engine sets a server-only LoadingScreen layer that denies build, mine, doors, containers and both attacks; a value written for one of those is stored and applies once the engine removes the layer, and `player_can_use_ability` answers from the layer until then. A dedicated server writes at any time. The client build refuses a write until the player has finished joining (`Player::isPlayerInitialized`); simulated players are exempt.
+
+- Call: `api->player_set_ability(sel, ability, value)`
 - Parameters:
     - sel : `PierPlayerSel`
-    - action : `int32_t`
-    - sarg : `PierStr`
-    - a : `double`
-    - b : `double`
-    - c : `double`
-    - ctx : `void*`
-    - out : `PierStrSink`
+    - ability : `int32_t`
+    - value : `double`
 - Return type: `bool`
 - Section of abi.h: §B player management
 - Position in the table: slot 31, counting from 0
 - Callers in each binding:
-    - Rust: [`Player::act`](../rust/player.md#Player.act), [`Player::set_ability`](../rust/player.md#Player.set_ability), [`Player::set_ability_raw`](../rust/player.md#Player.set_ability_raw), [`Player::can_use_ability`](../rust/player.md#Player.can_use_ability), [`Player::set_permission_level`](../rust/player.md#Player.set_permission_level), [`Player::stop_sleeping`](../rust/player.md#Player.stop_sleeping) and more, 30 in all
-    - Go: [`Player.SetAbility`](../go/player.md#Player.SetAbility), [`Player.CanUseAbilityAction`](../go/player.md#Player.CanUseAbilityAction), [`Player.SetSelectedSlot`](../go/player.md#Player.SetSelectedSlot), [`Player.GiveItem`](../go/player.md#Player.GiveItem), [`Player.SetSpawnPoint`](../go/player.md#Player.SetSpawnPoint), [`Player.ClearTitle`](../go/player.md#Player.ClearTitle) and more, 34 in all
-    - Zig: [`Player.setAbility`](../zig/player.md#Player.setAbility), [`Player.canUseAbilityAction`](../zig/player.md#Player.canUseAbilityAction), [`Player.setSelectedSlot`](../zig/player.md#Player.setSelectedSlot), [`Player.giveItem`](../zig/player.md#Player.giveItem), [`Player.setSpawnPoint`](../zig/player.md#Player.setSpawnPoint), [`Player.clearTitle`](../zig/player.md#Player.clearTitle) and more, 33 in all
+    - Go: [`Player.SetAbility`](../go/player.md#Player.SetAbility), [`Raw.PlayerSetAbility`](../go/raw.md#Raw.PlayerSetAbility)
+    - Zig: [`Player.setAbility`](../zig/player.md#Player.setAbility)
+
+### `player_can_use_ability` {#player_can_use_ability}
+
+```c
+bool (*player_can_use_ability)(PierPlayerSel sel, int32_t ability, void* ctx, PierStrSink out);
+```
+
+Writes "1" when the player may use ability `ability` (an AbilitiesIndex), else "0". `Player::canUseAbility`.
+
+- Call: `api->player_can_use_ability(sel, ability, ctx, out)`
+- Parameters:
+    - sel : `PierPlayerSel`
+    - ability : `int32_t`
+    - ctx : `void*`
+    - out : `PierStrSink`
+- Return type: `bool`
+- Section of abi.h: §B player management
+- Position in the table: slot 32, counting from 0
+- Callers in each binding:
+    - Go: [`Player.CanUseAbilityAction`](../go/player.md#Player.CanUseAbilityAction), [`Raw.PlayerCanUseAbility`](../go/raw.md#Raw.PlayerCanUseAbility)
+    - Zig: [`Player.canUseAbilityAction`](../zig/player.md#Player.canUseAbilityAction)
+
+### `player_set_selected_slot` {#player_set_selected_slot}
+
+```c
+bool (*player_set_selected_slot)(PierPlayerSel sel, int32_t slot);
+```
+
+Selects hotbar slot `slot`. `Player::setSelectedSlot`.
+
+- Call: `api->player_set_selected_slot(sel, slot)`
+- Parameters:
+    - sel : `PierPlayerSel`
+    - slot : `int32_t`
+- Return type: `bool`
+- Section of abi.h: §B player management
+- Position in the table: slot 33, counting from 0
+- Callers in each binding:
+    - Go: [`Player.SetSelectedSlot`](../go/player.md#Player.SetSelectedSlot), [`Raw.PlayerSetSelectedSlot`](../go/raw.md#Raw.PlayerSetSelectedSlot)
+    - Zig: [`Player.setSelectedSlot`](../zig/player.md#Player.setSelectedSlot)
+
+### `player_swap_inventory_slots` {#player_swap_inventory_slots}
+
+```c
+bool (*player_swap_inventory_slots)(PierPlayerSel sel, int32_t from, int32_t to);
+```
+
+Exchanges main inventory slots `from` and `to` on the server; refresh the inventory to send the contents to its owner.
+
+- Call: `api->player_swap_inventory_slots(sel, from, to)`
+- Parameters:
+    - sel : `PierPlayerSel`
+    - from : `int32_t`
+    - to : `int32_t`
+- Return type: `bool`
+- Section of abi.h: §B player management
+- Position in the table: slot 34, counting from 0
+- Callers in each binding:
+    - Go: [`Player.SwapInventorySlots`](../go/player.md#Player.SwapInventorySlots), [`Raw.PlayerSwapInventorySlots`](../go/raw.md#Raw.PlayerSwapInventorySlots)
+    - Zig: [`Player.swapInventorySlots`](../zig/player.md#Player.swapInventorySlots)
+
+### `player_request_inventory_swap` {#player_request_inventory_swap}
+
+```c
+bool (*player_request_inventory_swap)(PierPlayerSel sel, int32_t from, int32_t to);
+```
+
+On a client host, asks the server to exchange main inventory slots `from` and `to` of the local player through a normal inventory transaction. False without a local player, or when `sel` is another player.
+
+- Call: `api->player_request_inventory_swap(sel, from, to)`
+- Parameters:
+    - sel : `PierPlayerSel`
+    - from : `int32_t`
+    - to : `int32_t`
+- Return type: `bool`
+- Section of abi.h: §B player management
+- Position in the table: slot 35, counting from 0
+- Callers in each binding:
+    - Go: [`Player.RequestInventorySwap`](../go/player.md#Player.RequestInventorySwap), [`Raw.PlayerRequestInventorySwap`](../go/raw.md#Raw.PlayerRequestInventorySwap)
+    - Zig: [`Player.requestInventorySwap`](../zig/player.md#Player.requestInventorySwap)
+
+### `player_give_item` {#player_give_item}
+
+```c
+bool (*player_give_item)(PierPlayerSel sel, PierStr item_snbt);
+```
+
+Gives the item `item_snbt` to the player. `ItemStack::fromTag`, then `Player::addAndRefresh`.
+
+- Call: `api->player_give_item(sel, item_snbt)`
+- Parameters:
+    - sel : `PierPlayerSel`
+    - item_snbt : `PierStr`
+- Return type: `bool`
+- Section of abi.h: §B player management
+- Position in the table: slot 36, counting from 0
+- Callers in each binding:
+    - Go: [`Player.GiveItem`](../go/player.md#Player.GiveItem), [`Raw.PlayerGiveItem`](../go/raw.md#Raw.PlayerGiveItem)
+    - Zig: [`Player.giveItem`](../zig/player.md#Player.giveItem)
+
+### `player_set_spawn_point` {#player_set_spawn_point}
+
+```c
+bool (*player_set_spawn_point)(PierPlayerSel sel, int32_t dim, int32_t x, int32_t y, int32_t z);
+```
+
+Sets the player's respawn point to x, y, z in dimension `dim`, any registered dimension. `Player::setRespawnPosition`.
+
+- Call: `api->player_set_spawn_point(sel, dim, x, y, z)`
+- Parameters:
+    - sel : `PierPlayerSel`
+    - dim : `int32_t`
+    - x : `int32_t`
+    - y : `int32_t`
+    - z : `int32_t`
+- Return type: `bool`
+- Section of abi.h: §B player management
+- Position in the table: slot 37, counting from 0
+- Callers in each binding:
+    - Go: [`Player.SetSpawnPoint`](../go/player.md#Player.SetSpawnPoint), [`Raw.PlayerSetSpawnPoint`](../go/raw.md#Raw.PlayerSetSpawnPoint)
+    - Zig: [`Player.setSpawnPoint`](../zig/player.md#Player.setSpawnPoint)
+
+### `player_clear_spawn_point` {#player_clear_spawn_point}
+
+```c
+bool (*player_clear_spawn_point)(PierPlayerSel sel);
+```
+
+Clears the player's own respawn point (bed, anchor or command), so the world's spawn applies.
+
+- Call: `api->player_clear_spawn_point(sel)`
+- Parameters:
+    - sel : `PierPlayerSel`
+- Return type: `bool`
+- Section of abi.h: §B player management
+- Position in the table: slot 38, counting from 0
+- Callers in each binding:
+    - Go: [`Player.ClearSpawnPoint`](../go/player.md#Player.ClearSpawnPoint), [`Raw.PlayerClearSpawnPoint`](../go/raw.md#Raw.PlayerClearSpawnPoint)
+    - Zig: [`Player.clearSpawnPoint`](../zig/player.md#Player.clearSpawnPoint)
+
+### `player_set_personal_spawn` {#player_set_personal_spawn}
+
+```c
+bool (*player_set_personal_spawn)(PierPlayerSel sel, PierStr spawn_snbt);
+```
+
+Restores an exact personal respawn point from `spawn_snbt`, `{dim,x,y,z,bx,by,bz}` as `PIER_PSTR_PERSONAL_SPAWN` reads it.
+
+- Call: `api->player_set_personal_spawn(sel, spawn_snbt)`
+- Parameters:
+    - sel : `PierPlayerSel`
+    - spawn_snbt : `PierStr`
+- Return type: `bool`
+- Section of abi.h: §B player management
+- Position in the table: slot 39, counting from 0
+- Callers in each binding:
+    - Go: [`Player.SetPersonalSpawn`](../go/player.md#Player.SetPersonalSpawn), [`Raw.PlayerSetPersonalSpawn`](../go/raw.md#Raw.PlayerSetPersonalSpawn)
+    - Zig: [`Player.setPersonalSpawn`](../zig/player.md#Player.setPersonalSpawn)
+
+### `player_inventory_quiescent` {#player_inventory_quiescent}
+
+```c
+bool (*player_inventory_quiescent)(PierPlayerSel sel);
+```
+
+True when the player has no external container open and nothing in a temporary UI slot, such as the cursor. Changes nothing.
+
+- Call: `api->player_inventory_quiescent(sel)`
+- Parameters:
+    - sel : `PierPlayerSel`
+- Return type: `bool`
+- Section of abi.h: §B player management
+- Position in the table: slot 40, counting from 0
+- Callers in each binding:
+    - Go: [`Player.InventoryQuiescent`](../go/player.md#Player.InventoryQuiescent), [`Raw.PlayerInventoryQuiescent`](../go/raw.md#Raw.PlayerInventoryQuiescent)
+    - Zig: [`Player.inventoryQuiescent`](../zig/player.md#Player.inventoryQuiescent)
+
+### `player_checkpoint_stable` {#player_checkpoint_stable}
+
+```c
+bool (*player_checkpoint_stable)(PierPlayerSel sel);
+```
+
+True when the engine is not holding back this player's saves for a dimension transfer.
+
+- Call: `api->player_checkpoint_stable(sel)`
+- Parameters:
+    - sel : `PierPlayerSel`
+- Return type: `bool`
+- Section of abi.h: §B player management
+- Position in the table: slot 41, counting from 0
+- Callers in each binding:
+    - Go: [`Player.CheckpointStable`](../go/player.md#Player.CheckpointStable), [`Raw.PlayerCheckpointStable`](../go/raw.md#Raw.PlayerCheckpointStable)
+    - Zig: [`Player.checkpointStable`](../zig/player.md#Player.checkpointStable)
+
+### `player_checkpoint_ready` {#player_checkpoint_ready}
+
+```c
+bool (*player_checkpoint_ready)(PierPlayerSel sel);
+```
+
+True when `player_checkpoint` can run for this player now: an authenticated player on a server whose level storage is open. Changes nothing.
+
+- Call: `api->player_checkpoint_ready(sel)`
+- Parameters:
+    - sel : `PierPlayerSel`
+- Return type: `bool`
+- Section of abi.h: §B player management
+- Position in the table: slot 42, counting from 0
+- Callers in each binding:
+    - Go: [`Player.CheckpointReady`](../go/player.md#Player.CheckpointReady), [`Raw.PlayerCheckpointReady`](../go/raw.md#Raw.PlayerCheckpointReady)
+    - Zig: [`Player.checkpointReady`](../zig/player.md#Player.checkpointReady)
+
+### `player_checkpoint` {#player_checkpoint}
+
+```c
+bool (*player_checkpoint)(PierPlayerSel sel, PierStr tag);
+```
+
+Saves this online player and confirms that the saved record carries the actor tag `tag`. Server thread only.
+
+- Call: `api->player_checkpoint(sel, tag)`
+- Parameters:
+    - sel : `PierPlayerSel`
+    - tag : `PierStr`
+- Return type: `bool`
+- Section of abi.h: §B player management
+- Position in the table: slot 43, counting from 0
+- Callers in each binding:
+    - Go: [`Player.Checkpoint`](../go/player.md#Player.Checkpoint), [`Raw.PlayerCheckpoint`](../go/raw.md#Raw.PlayerCheckpoint)
+    - Zig: [`Player.checkpoint`](../zig/player.md#Player.checkpoint)
+
+### `player_clear_title` {#player_clear_title}
+
+```c
+bool (*player_clear_title)(PierPlayerSel sel);
+```
+
+Clears the title on the player's screen with a SetTitlePacket.
+
+- Call: `api->player_clear_title(sel)`
+- Parameters:
+    - sel : `PierPlayerSel`
+- Return type: `bool`
+- Section of abi.h: §B player management
+- Position in the table: slot 44, counting from 0
+- Callers in each binding:
+    - Go: [`Player.ClearTitle`](../go/player.md#Player.ClearTitle), [`Raw.PlayerClearTitle`](../go/raw.md#Raw.PlayerClearTitle)
+    - Zig: [`Player.clearTitle`](../zig/player.md#Player.clearTitle)
+
+### `player_set_title` {#player_set_title}
+
+```c
+bool (*player_set_title)(PierPlayerSel sel, PierStr text, int32_t slot);
+```
+
+Shows `text` in title slot `slot`: 0 title, 1 subtitle, 2 action bar. The text goes in a SetTitlePacket as written.
+
+- Call: `api->player_set_title(sel, text, slot)`
+- Parameters:
+    - sel : `PierPlayerSel`
+    - text : `PierStr`
+    - slot : `int32_t`
+- Return type: `bool`
+- Section of abi.h: §B player management
+- Position in the table: slot 45, counting from 0
+- Callers in each binding:
+    - Go: [`Player.SetTitle`](../go/player.md#Player.SetTitle), [`Raw.PlayerSetTitle`](../go/raw.md#Raw.PlayerSetTitle)
+    - Zig: [`Player.setTitle`](../zig/player.md#Player.setTitle)
+
+### `player_add_experience` {#player_add_experience}
+
+```c
+bool (*player_add_experience)(PierPlayerSel sel, int32_t xp);
+```
+
+Adds `xp` experience points. `Player::addExperience`.
+
+- Call: `api->player_add_experience(sel, xp)`
+- Parameters:
+    - sel : `PierPlayerSel`
+    - xp : `int32_t`
+- Return type: `bool`
+- Section of abi.h: §B player management
+- Position in the table: slot 46, counting from 0
+- Callers in each binding:
+    - Go: [`Player.AddExperience`](../go/player.md#Player.AddExperience), [`Raw.PlayerAddExperience`](../go/raw.md#Raw.PlayerAddExperience)
+    - Zig: [`Player.addExperience`](../zig/player.md#Player.addExperience)
+
+### `player_add_levels` {#player_add_levels}
+
+```c
+bool (*player_add_levels)(PierPlayerSel sel, int32_t levels);
+```
+
+Adds `levels` experience levels; a negative value takes them away. `Player::addLevels`.
+
+- Call: `api->player_add_levels(sel, levels)`
+- Parameters:
+    - sel : `PierPlayerSel`
+    - levels : `int32_t`
+- Return type: `bool`
+- Section of abi.h: §B player management
+- Position in the table: slot 47, counting from 0
+- Callers in each binding:
+    - Go: [`Player.AddLevels`](../go/player.md#Player.AddLevels), [`Raw.PlayerAddLevels`](../go/raw.md#Raw.PlayerAddLevels)
+    - Zig: [`Player.addLevels`](../zig/player.md#Player.addLevels)
+
+### `player_start_riding` {#player_start_riding}
+
+```c
+bool (*player_start_riding)(PierPlayerSel sel, PierActorId vehicle);
+```
+
+Mounts the player on actor `vehicle`. `Player::startRiding`.
+
+- Call: `api->player_start_riding(sel, vehicle)`
+- Parameters:
+    - sel : `PierPlayerSel`
+    - vehicle : `PierActorId`
+- Return type: `bool`
+- Section of abi.h: §B player management
+- Position in the table: slot 48, counting from 0
+- Callers in each binding:
+    - Go: [`Player.StartRiding`](../go/player.md#Player.StartRiding), [`Raw.PlayerStartRiding`](../go/raw.md#Raw.PlayerStartRiding)
+    - Zig: [`Player.startRiding`](../zig/player.md#Player.startRiding)
+
+### `player_stop_riding` {#player_stop_riding}
+
+```c
+bool (*player_stop_riding)(PierPlayerSel sel);
+```
+
+Dismounts the player. `Player::stopRiding`.
+
+- Call: `api->player_stop_riding(sel)`
+- Parameters:
+    - sel : `PierPlayerSel`
+- Return type: `bool`
+- Section of abi.h: §B player management
+- Position in the table: slot 49, counting from 0
+- Callers in each binding:
+    - Go: [`Player.StopRiding`](../go/player.md#Player.StopRiding), [`Raw.PlayerStopRiding`](../go/raw.md#Raw.PlayerStopRiding)
+    - Zig: [`Player.stopRiding`](../zig/player.md#Player.stopRiding)
+
+### `player_attack` {#player_attack}
+
+```c
+bool (*player_attack)(PierPlayerSel sel, PierActorId target);
+```
+
+Makes the player attack actor `target`. `Player::attack`.
+
+- Call: `api->player_attack(sel, target)`
+- Parameters:
+    - sel : `PierPlayerSel`
+    - target : `PierActorId`
+- Return type: `bool`
+- Section of abi.h: §B player management
+- Position in the table: slot 50, counting from 0
+- Callers in each binding:
+    - Go: [`Player.Attack`](../go/player.md#Player.Attack), [`Raw.PlayerAttack`](../go/raw.md#Raw.PlayerAttack)
+    - Zig: [`Player.attack`](../zig/player.md#Player.attack)
+
+### `player_drop` {#player_drop}
+
+```c
+bool (*player_drop)(PierPlayerSel sel, PierStr item_snbt, bool randomly);
+```
+
+Drops the item `item_snbt` from the player, thrown in a random direction when `randomly`. `Player::drop`.
+
+- Call: `api->player_drop(sel, item_snbt, randomly)`
+- Parameters:
+    - sel : `PierPlayerSel`
+    - item_snbt : `PierStr`
+    - randomly : `bool`
+- Return type: `bool`
+- Section of abi.h: §B player management
+- Position in the table: slot 51, counting from 0
+- Callers in each binding:
+    - Go: [`Player.Drop`](../go/player.md#Player.Drop), [`Raw.PlayerDrop`](../go/raw.md#Raw.PlayerDrop)
+    - Zig: [`Player.drop`](../zig/player.md#Player.drop)
+
+### `player_interact` {#player_interact}
+
+```c
+bool (*player_interact)(PierPlayerSel sel, PierActorId target);
+```
+
+Makes the player interact with actor `target`, as a right click does. `Player::interact`.
+
+- Call: `api->player_interact(sel, target)`
+- Parameters:
+    - sel : `PierPlayerSel`
+    - target : `PierActorId`
+- Return type: `bool`
+- Section of abi.h: §B player management
+- Position in the table: slot 52, counting from 0
+- Callers in each binding:
+    - Go: [`Player.Interact`](../go/player.md#Player.Interact), [`Raw.PlayerInteract`](../go/raw.md#Raw.PlayerInteract)
+    - Zig: [`Player.interact`](../zig/player.md#Player.interact)
+
+### `player_start_using_item` {#player_start_using_item}
+
+```c
+bool (*player_start_using_item)(PierPlayerSel sel, PierStr item_snbt, int32_t duration);
+```
+
+Starts using the item `item_snbt` for `duration` ticks. `Player::startUsingItem`.
+
+- Call: `api->player_start_using_item(sel, item_snbt, duration)`
+- Parameters:
+    - sel : `PierPlayerSel`
+    - item_snbt : `PierStr`
+    - duration : `int32_t`
+- Return type: `bool`
+- Section of abi.h: §B player management
+- Position in the table: slot 53, counting from 0
+- Callers in each binding:
+    - Go: [`Player.StartUsingItem`](../go/player.md#Player.StartUsingItem), [`Raw.PlayerStartUsingItem`](../go/raw.md#Raw.PlayerStartUsingItem)
+    - Zig: [`Player.startUsingItem`](../zig/player.md#Player.startUsingItem)
+
+### `player_stop_using_item` {#player_stop_using_item}
+
+```c
+bool (*player_stop_using_item)(PierPlayerSel sel);
+```
+
+Stops using the item in use. `Player::stopUsingItem`.
+
+- Call: `api->player_stop_using_item(sel)`
+- Parameters:
+    - sel : `PierPlayerSel`
+- Return type: `bool`
+- Section of abi.h: §B player management
+- Position in the table: slot 54, counting from 0
+- Callers in each binding:
+    - Go: [`Player.StopUsingItem`](../go/player.md#Player.StopUsingItem), [`Raw.PlayerStopUsingItem`](../go/raw.md#Raw.PlayerStopUsingItem)
+    - Zig: [`Player.stopUsingItem`](../zig/player.md#Player.stopUsingItem)
+
+### `player_set_chunk_radius` {#player_set_chunk_radius}
+
+```c
+bool (*player_set_chunk_radius)(PierPlayerSel sel, int32_t radius);
+```
+
+Sets the player's chunk view radius to `radius`. `Player::setChunkRadius`.
+
+- Call: `api->player_set_chunk_radius(sel, radius)`
+- Parameters:
+    - sel : `PierPlayerSel`
+    - radius : `int32_t`
+- Return type: `bool`
+- Section of abi.h: §B player management
+- Position in the table: slot 55, counting from 0
+- Callers in each binding:
+    - Go: [`Player.SetChunkRadius`](../go/player.md#Player.SetChunkRadius), [`Raw.PlayerSetChunkRadius`](../go/raw.md#Raw.PlayerSetChunkRadius)
+    - Zig: [`Player.setChunkRadius`](../zig/player.md#Player.setChunkRadius)
+
+### `player_set_enchantment_seed` {#player_set_enchantment_seed}
+
+```c
+bool (*player_set_enchantment_seed)(PierPlayerSel sel, int32_t seed);
+```
+
+Sets the seed of the player's enchanting table offers. `Player::setEnchantmentSeed`.
+
+- Call: `api->player_set_enchantment_seed(sel, seed)`
+- Parameters:
+    - sel : `PierPlayerSel`
+    - seed : `int32_t`
+- Return type: `bool`
+- Section of abi.h: §B player management
+- Position in the table: slot 56, counting from 0
+- Callers in each binding:
+    - Go: [`Player.SetEnchantmentSeed`](../go/player.md#Player.SetEnchantmentSeed), [`Raw.PlayerSetEnchantmentSeed`](../go/raw.md#Raw.PlayerSetEnchantmentSeed)
+    - Zig: [`Player.setEnchantmentSeed`](../zig/player.md#Player.setEnchantmentSeed)
+
+### `player_register_tracked_boss` {#player_register_tracked_boss}
+
+```c
+bool (*player_register_tracked_boss)(PierPlayerSel sel, PierActorId boss);
+```
+
+Shows the boss bar of actor `boss` to the player. `Player::registerTrackedBoss`.
+
+- Call: `api->player_register_tracked_boss(sel, boss)`
+- Parameters:
+    - sel : `PierPlayerSel`
+    - boss : `PierActorId`
+- Return type: `bool`
+- Section of abi.h: §B player management
+- Position in the table: slot 57, counting from 0
+- Callers in each binding:
+    - Go: [`Player.RegisterTrackedBoss`](../go/player.md#Player.RegisterTrackedBoss), [`Raw.PlayerRegisterTrackedBoss`](../go/raw.md#Raw.PlayerRegisterTrackedBoss)
+    - Zig: [`Player.registerTrackedBoss`](../zig/player.md#Player.registerTrackedBoss)
+
+### `player_unregister_tracked_boss` {#player_unregister_tracked_boss}
+
+```c
+bool (*player_unregister_tracked_boss)(PierPlayerSel sel, PierActorId boss);
+```
+
+Hides the boss bar of actor `boss` from the player. `Player::unRegisterTrackedBoss`.
+
+- Call: `api->player_unregister_tracked_boss(sel, boss)`
+- Parameters:
+    - sel : `PierPlayerSel`
+    - boss : `PierActorId`
+- Return type: `bool`
+- Section of abi.h: §B player management
+- Position in the table: slot 58, counting from 0
+- Callers in each binding:
+    - Go: [`Player.UnregisterTrackedBoss`](../go/player.md#Player.UnregisterTrackedBoss), [`Raw.PlayerUnregisterTrackedBoss`](../go/raw.md#Raw.PlayerUnregisterTrackedBoss)
+    - Zig: [`Player.unregisterTrackedBoss`](../zig/player.md#Player.unregisterTrackedBoss)
+
+### `player_play_emote` {#player_play_emote}
+
+```c
+bool (*player_play_emote)(PierPlayerSel sel, PierStr piece_id);
+```
+
+Plays the emote with piece id `piece_id`. `Player::playEmote`.
+
+- Call: `api->player_play_emote(sel, piece_id)`
+- Parameters:
+    - sel : `PierPlayerSel`
+    - piece_id : `PierStr`
+- Return type: `bool`
+- Section of abi.h: §B player management
+- Position in the table: slot 59, counting from 0
+- Callers in each binding:
+    - Go: [`Player.PlayEmote`](../go/player.md#Player.PlayEmote), [`Raw.PlayerPlayEmote`](../go/raw.md#Raw.PlayerPlayEmote)
+    - Zig: [`Player.playEmote`](../zig/player.md#Player.playEmote)
+
+### `player_resend_all_chunks` {#player_resend_all_chunks}
+
+```c
+bool (*player_resend_all_chunks)(PierPlayerSel sel);
+```
+
+Sends every chunk around the player again. `Player::resendAllChunks`.
+
+- Call: `api->player_resend_all_chunks(sel)`
+- Parameters:
+    - sel : `PierPlayerSel`
+- Return type: `bool`
+- Section of abi.h: §B player management
+- Position in the table: slot 60, counting from 0
+- Callers in each binding:
+    - Go: [`Player.ResendAllChunks`](../go/player.md#Player.ResendAllChunks), [`Raw.PlayerResendAllChunks`](../go/raw.md#Raw.PlayerResendAllChunks)
+    - Zig: [`Player.resendAllChunks`](../zig/player.md#Player.resendAllChunks)
+
+### `player_open_inventory` {#player_open_inventory}
+
+```c
+bool (*player_open_inventory)(PierPlayerSel sel);
+```
+
+Opens the player's inventory screen. `Player::openInventory`.
+
+- Call: `api->player_open_inventory(sel)`
+- Parameters:
+    - sel : `PierPlayerSel`
+- Return type: `bool`
+- Section of abi.h: §B player management
+- Position in the table: slot 61, counting from 0
+- Callers in each binding:
+    - Go: [`Player.OpenInventory`](../go/player.md#Player.OpenInventory), [`Raw.PlayerOpenInventory`](../go/raw.md#Raw.PlayerOpenInventory)
+    - Zig: [`Player.openInventory`](../zig/player.md#Player.openInventory)
+
+### `player_sidebar_set` {#player_sidebar_set}
+
+```c
+bool (*player_sidebar_set)(PierPlayerSel sel, PierStr spec);
+```
+
+Shows a sidebar to this player alone. `spec` is the objective name, the title and then one line per row, separated by line breaks.
+
+- Call: `api->player_sidebar_set(sel, spec)`
+- Parameters:
+    - sel : `PierPlayerSel`
+    - spec : `PierStr`
+- Return type: `bool`
+- Section of abi.h: §B player management
+- Position in the table: slot 62, counting from 0
+- Callers in each binding:
+    - Go: [`Player.SidebarSet`](../go/player.md#Player.SidebarSet), [`Raw.PlayerSidebarSet`](../go/raw.md#Raw.PlayerSidebarSet)
+    - Zig: [`Player.sidebarSet`](../zig/player.md#Player.sidebarSet)
+
+### `player_sidebar_clear` {#player_sidebar_clear}
+
+```c
+bool (*player_sidebar_clear)(PierPlayerSel sel, PierStr objective);
+```
+
+Removes the sidebar objective `objective` that `player_sidebar_set` showed to this player.
+
+- Call: `api->player_sidebar_clear(sel, objective)`
+- Parameters:
+    - sel : `PierPlayerSel`
+    - objective : `PierStr`
+- Return type: `bool`
+- Section of abi.h: §B player management
+- Position in the table: slot 63, counting from 0
+- Callers in each binding:
+    - Go: [`Player.SidebarClear`](../go/player.md#Player.SidebarClear), [`Raw.PlayerSidebarClear`](../go/raw.md#Raw.PlayerSidebarClear)
+    - Zig: [`Player.sidebarClear`](../zig/player.md#Player.sidebarClear)
+
+### `player_stop_sleeping` {#player_stop_sleeping}
+
+```c
+bool (*player_stop_sleeping)(PierPlayerSel sel, bool forceful);
+```
+
+Wakes the player, forcefully when `forceful`; false when the player is not asleep. `Player::stopSleepInBed`.
+
+- Call: `api->player_stop_sleeping(sel, forceful)`
+- Parameters:
+    - sel : `PierPlayerSel`
+    - forceful : `bool`
+- Return type: `bool`
+- Section of abi.h: §B player management
+- Position in the table: slot 64, counting from 0
+- Callers in each binding:
+    - Go: [`Player.StopSleeping`](../go/player.md#Player.StopSleeping), [`Raw.PlayerStopSleeping`](../go/raw.md#Raw.PlayerStopSleeping)
+    - Zig: [`Player.stopSleeping`](../zig/player.md#Player.stopSleeping)
+
+### `player_cause_exhaustion` {#player_cause_exhaustion}
+
+```c
+bool (*player_cause_exhaustion)(PierPlayerSel sel, double amount);
+```
+
+Adds `amount` food exhaustion; `amount` is positive. `Player::causeFoodExhaustion`.
+
+- Call: `api->player_cause_exhaustion(sel, amount)`
+- Parameters:
+    - sel : `PierPlayerSel`
+    - amount : `double`
+- Return type: `bool`
+- Section of abi.h: §B player management
+- Position in the table: slot 65, counting from 0
+- Callers in each binding:
+    - Go: [`Player.CauseExhaustion`](../go/player.md#Player.CauseExhaustion), [`Raw.PlayerCauseExhaustion`](../go/raw.md#Raw.PlayerCauseExhaustion)
+    - Zig: [`Player.causeExhaustion`](../zig/player.md#Player.causeExhaustion)
+
+### `player_sync_abilities` {#player_sync_abilities}
+
+```c
+bool (*player_sync_abilities)(PierPlayerSel sel);
+```
+
+Sends the current ability layers and permissions to this player.
+
+- Call: `api->player_sync_abilities(sel)`
+- Parameters:
+    - sel : `PierPlayerSel`
+- Return type: `bool`
+- Section of abi.h: §B player management
+- Position in the table: slot 66, counting from 0
+- Callers in each binding:
+    - Go: [`Player.SyncAbilities`](../go/player.md#Player.SyncAbilities), [`Raw.PlayerSyncAbilities`](../go/raw.md#Raw.PlayerSyncAbilities)
+    - Zig: [`Player.syncAbilities`](../zig/player.md#Player.syncAbilities)
+
+### `player_eat` {#player_eat}
+
+```c
+bool (*player_eat)(PierPlayerSel sel, PierStr item_snbt);
+```
+
+Feeds the player the food value of the item `item_snbt`. `Player::eat`.
+
+- Call: `api->player_eat(sel, item_snbt)`
+- Parameters:
+    - sel : `PierPlayerSel`
+    - item_snbt : `PierStr`
+- Return type: `bool`
+- Section of abi.h: §B player management
+- Position in the table: slot 67, counting from 0
+- Callers in each binding:
+    - Go: [`Player.Eat`](../go/player.md#Player.Eat), [`Raw.PlayerEat`](../go/raw.md#Raw.PlayerEat)
+    - Zig: [`Player.eat`](../zig/player.md#Player.eat)
+
+### `player_set_permission_level` {#player_set_permission_level}
+
+```c
+bool (*player_set_permission_level)(PierPlayerSel sel, int32_t level);
+```
+
+Sets the permission level: 0 Visitor, 1 Member, 2 Operator, 3 Custom. `LayeredAbilities::setPlayerPermissions`, then an UpdateAbilitiesPacket; `PIER_PPROP_PERMISSION_LEVEL` reads it. Refused on the client build until the player has finished joining, like `player_set_ability`.
+
+- Call: `api->player_set_permission_level(sel, level)`
+- Parameters:
+    - sel : `PierPlayerSel`
+    - level : `int32_t`
+- Return type: `bool`
+- Section of abi.h: §B player management
+- Position in the table: slot 68, counting from 0
+- Callers in each binding:
+    - Go: [`Player.SetPermissionLevel`](../go/player.md#Player.SetPermissionLevel), [`Raw.PlayerSetPermissionLevel`](../go/raw.md#Raw.PlayerSetPermissionLevel)
+    - Zig: [`Player.setPermissionLevel`](../zig/player.md#Player.setPermissionLevel)
 
 ### `player_send_message_typed` {#player_send_message_typed}
 
@@ -330,9 +1011,8 @@ bool (*player_send_message_typed)(PierPlayerSel sel, PierStr msg, int32_t type);
     - type : `int32_t`
 - Return type: `bool`
 - Section of abi.h: §I NBT binary, KvDb (thread-safe), system & server info
-- Position in the table: slot 91, counting from 0
+- Position in the table: slot 190, counting from 0
 - Callers in each binding:
-    - Rust: [`Player::tell`](../rust/player.md#Player.tell)
     - Go: [`Player.SendMessageTyped`](../go/player.md#Player.SendMessageTyped), [`Raw.PlayerSendMessageTyped`](../go/raw.md#Raw.PlayerSendMessageTyped)
     - Zig: [`Player.tell`](../zig/player.md#Player.tell)
 
@@ -349,9 +1029,8 @@ bool (*player_get_carried_item)(PierPlayerSel sel, void* ctx, PierStrSink sink);
     - sink : `PierStrSink`
 - Return type: `bool`
 - Section of abi.h: Player: equipment, cooldown, network (dedicated fns)
-- Position in the table: slot 102, counting from 0
+- Position in the table: slot 201, counting from 0
 - Callers in each binding:
-    - Rust: [`Player::carried_item`](../rust/player.md#Player.carried_item)
     - Go: [`Player.CarriedItem`](../go/player.md#Player.CarriedItem), [`Raw.PlayerGetCarriedItem`](../go/raw.md#Raw.PlayerGetCarriedItem)
     - Zig: [`Player.carriedItem`](../zig/player.md#Player.carriedItem)
 
@@ -369,9 +1048,8 @@ bool (*player_get_item)(PierPlayerSel sel, int32_t slot, void* ctx, PierStrSink 
     - sink : `PierStrSink`
 - Return type: `bool`
 - Section of abi.h: Player: equipment, cooldown, network (dedicated fns)
-- Position in the table: slot 103, counting from 0
+- Position in the table: slot 202, counting from 0
 - Callers in each binding:
-    - Rust: [`Player::item`](../rust/player.md#Player.item)
     - Go: [`Player.InventoryItem`](../go/player.md#Player.InventoryItem), [`Raw.PlayerGetItem`](../go/raw.md#Raw.PlayerGetItem)
     - Zig: [`Player.item`](../zig/player.md#Player.item)
 
@@ -388,9 +1066,8 @@ bool (*player_set_item)(PierPlayerSel sel, int32_t slot, PierStr item_snbt);
     - item_snbt : `PierStr`
 - Return type: `bool`
 - Section of abi.h: Player: equipment, cooldown, network (dedicated fns)
-- Position in the table: slot 104, counting from 0
+- Position in the table: slot 203, counting from 0
 - Callers in each binding:
-    - Rust: [`Player::set_item`](../rust/player.md#Player.set_item)
     - Go: [`Player.SetInventoryItem`](../go/player.md#Player.SetInventoryItem), [`Raw.PlayerSetItem`](../go/raw.md#Raw.PlayerSetItem)
     - Zig: [`Player.setItem`](../zig/player.md#Player.setItem)
 
@@ -409,9 +1086,8 @@ All equipment as SNBT: \[{slot, `item_snbt`},…\] slot: 0=mainhand 1=offhand 2-
     - sink : `PierStrSink`
 - Return type: `bool`
 - Section of abi.h: Player: equipment, cooldown, network (dedicated fns)
-- Position in the table: slot 105, counting from 0
+- Position in the table: slot 204, counting from 0
 - Callers in each binding:
-    - Rust: [`Player::equipment`](../rust/player.md#Player.equipment)
     - Go: [`Player.Equipment`](../go/player.md#Player.Equipment), [`Raw.PlayerGetEquipment`](../go/raw.md#Raw.PlayerGetEquipment)
     - Zig: [`Player.equipment`](../zig/player.md#Player.equipment)
 
@@ -429,9 +1105,8 @@ Ticks remaining for an item cooldown (-1 if not on cooldown / player offline).
     - item_name : `PierStr`
 - Return type: `int32_t`
 - Section of abi.h: Player: equipment, cooldown, network (dedicated fns)
-- Position in the table: slot 106, counting from 0
+- Position in the table: slot 205, counting from 0
 - Callers in each binding:
-    - Rust: [`Player::cooldown`](../rust/player.md#Player.cooldown)
     - Go: [`Player.Cooldown`](../go/player.md#Player.Cooldown), [`Raw.PlayerGetCooldown`](../go/raw.md#Raw.PlayerGetCooldown)
     - Zig: [`Player.cooldown`](../zig/player.md#Player.cooldown)
 
@@ -448,11 +1123,10 @@ bool (*player_start_cooldown)(PierPlayerSel sel, PierStr item_name, int32_t tick
     - ticks : `int32_t`
 - Return type: `bool`
 - Section of abi.h: Player: equipment, cooldown, network (dedicated fns)
-- Position in the table: slot 107, counting from 0
+- Position in the table: slot 206, counting from 0
 - Callers in each binding:
-    - Rust: [`Player::start_cooldown`](../rust/player.md#Player.start_cooldown)
-    - Go: [`Player.SetCooldown`](../go/player.md#Player.SetCooldown), [`Raw.PlayerStartCooldown`](../go/raw.md#Raw.PlayerStartCooldown)
-    - Zig: [`Player.setCooldown`](../zig/player.md#Player.setCooldown)
+    - Go: [`Player.SetCooldown`](../go/player.md#Player.SetCooldown), [`Player.StartCooldown`](../go/player.md#Player.StartCooldown), [`Raw.PlayerStartCooldown`](../go/raw.md#Raw.PlayerStartCooldown)
+    - Zig: [`Player.startCooldown`](../zig/player.md#Player.startCooldown), [`Player.setCooldown`](../zig/player.md#Player.setCooldown)
 
 ### `player_get_network_status` {#player_get_network_status}
 
@@ -467,9 +1141,8 @@ bool (*player_get_network_status)(PierPlayerSel sel, void* ctx, PierStrSink sink
     - sink : `PierStrSink`
 - Return type: `bool`
 - Section of abi.h: Player: equipment, cooldown, network (dedicated fns)
-- Position in the table: slot 108, counting from 0
+- Position in the table: slot 207, counting from 0
 - Callers in each binding:
-    - Rust: [`Player::network_status`](../rust/player.md#Player.network_status)
     - Go: [`Player.NetworkDetail`](../go/player.md#Player.NetworkDetail), [`Raw.PlayerGetNetworkStatus`](../go/raw.md#Raw.PlayerGetNetworkStatus)
     - Zig: [`Player.networkDetail`](../zig/player.md#Player.networkDetail)
 
@@ -491,9 +1164,8 @@ bool (*player_send_title)(
     - fade_out_ticks : `int32_t`
 - Return type: `bool`
 - Section of abi.h: Titles
-- Position in the table: slot 156, counting from 0
+- Position in the table: slot 255, counting from 0
 - Callers in each binding:
-    - Rust: [`Player::send_title`](../rust/player.md#Player.send_title), [`Player::set_title`](../rust/player.md#Player.set_title), [`Player::set_subtitle`](../rust/player.md#Player.set_subtitle), [`Player::set_actionbar`](../rust/player.md#Player.set_actionbar), [`Player::clear_title`](../rust/player.md#Player.clear_title)
     - Go: [`Player.SendTitle`](../go/player.md#Player.SendTitle), [`Raw.PlayerSendTitle`](../go/raw.md#Raw.PlayerSendTitle)
     - Zig: [`Player.sendTitle`](../zig/player.md#Player.sendTitle)
 
@@ -522,9 +1194,8 @@ Pure append: `PIER_ABI_VERSION` is unchanged, `struct_size` is the gate.
     - who : `PierPlayerSel`
 - Return type: `uint64_t`
 - Section of abi.h: Same-toolchain fast lane, appended and struct\_size-gated.
-- Position in the table: slot 180, counting from 0
+- Position in the table: slot 279, counting from 0
 - Callers in each binding:
-    - Rust: [`Player::conn_id`](../rust/player.md#Player.conn_id)
     - Go: [`Player.ConnID`](../go/player.md#Player.ConnID), [`Raw.PlayerConnId`](../go/raw.md#Raw.PlayerConnId)
     - Zig: [`Player.connId`](../zig/player.md#Player.connId)
 
@@ -549,9 +1220,8 @@ The player is the origin of the command: `@s` is the player, relative coordinate
     - sink : `PierCmdOutputSink`
 - Return type: `bool`
 - Section of abi.h: Commands as a player
-- Position in the table: slot 199, counting from 0
+- Position in the table: slot 298, counting from 0
 - Callers in each binding:
-    - Rust: [`Player::execute_command`](../rust/player.md#Player.execute_command)
     - Go: [`Player.ExecuteCommand`](../go/player.md#Player.ExecuteCommand)
     - Zig: [`Player.executeCommand`](../zig/player.md#Player.executeCommand)
 
@@ -569,9 +1239,8 @@ Sends one SimTimeScale level event to the selected player. The server timer and 
     - scale : `float`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 231, counting from 0
+- Position in the table: slot 350, counting from 0
 - Callers in each binding:
-    - Rust: [`Player::send_time_scale`](../rust/player.md#Player.send_time_scale)
     - Go: [`Raw.PlayerSendTimeScale`](../go/raw.md#Raw.PlayerSendTimeScale)
 
 ### `player_view_mode` {#player_view_mode}
@@ -588,9 +1257,8 @@ Sends a client-only game mode. Pass -1 to restore the authoritative mode and res
     - mode : `int32_t`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 242, counting from 0
+- Position in the table: slot 361, counting from 0
 - Callers in each binding:
-    - Rust: [`Player::set_view_mode`](../rust/player.md#Player.set_view_mode)
     - Go: [`Raw.PlayerViewMode`](../go/raw.md#Raw.PlayerViewMode)
 
 ### `player_create_replica` {#player_create_replica}
@@ -608,9 +1276,8 @@ Shows a client-only replica of the source to the viewer with fresh identities, c
     - source : `PierPlayerSel`
 - Return type: `uint64_t`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 243, counting from 0
+- Position in the table: slot 362, counting from 0
 - Callers in each binding:
-    - Rust: [`Player::show_replica`](../rust/player.md#Player.show_replica)
     - Go: [`Raw.PlayerCreateReplica`](../go/raw.md#Raw.PlayerCreateReplica)
 
 ### `player_remove_replica` {#player_remove_replica}
@@ -627,10 +1294,30 @@ Removes a replica created by this mod. A disconnected viewer also releases the h
     - id : `uint64_t`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 244, counting from 0
+- Position in the table: slot 363, counting from 0
 - Callers in each binding:
-    - Rust: [`PlayerReplica::remove`](../rust/player.md#PlayerReplica.remove)
     - Go: [`Raw.PlayerRemoveReplica`](../go/raw.md#Raw.PlayerRemoveReplica)
+
+### `player_show_block` {#player_show_block}
+
+```c
+bool (*player_show_block)(PierPlayerSel sel, int32_t x, int32_t y, int32_t z, PierStr block);
+```
+
+Shows block `block` (an id such as "minecraft:barrier") at x y z of the player's dimension to this player alone; the world and every other player keep the real block. An empty `block` shows the real block again. The client keeps what it was shown until that block changes or its chunk is sent again, so a caller that moves a shown block restores the old place. False for a player offline, an unknown id, or a packet this version builds differently. Server thread only.
+
+- Call: `api->player_show_block(sel, x, y, z, block)`
+- Parameters:
+    - sel : `PierPlayerSel`
+    - x : `int32_t`
+    - y : `int32_t`
+    - z : `int32_t`
+    - block : `PierStr`
+- Return type: `bool`
+- Section of abi.h: The calling mod's own directories. Thread-safe.
+- Position in the table: slot 397, counting from 0
+- Callers in each binding:
+    - Go: [`Raw.PlayerShowBlock`](../go/raw.md#Raw.PlayerShowBlock)
 
 ## `PierPlayerNumProp` {#PierPlayerNumProp}
 
@@ -646,7 +1333,7 @@ Removes a replica created by this mod. A disconnected viewer also releases the h
 | <span id="PIER_PPROP_EXHAUSTION"></span>`PIER_PPROP_EXHAUSTION` | `5` | (S) attribute `Player::EXHAUSTION()` |
 | <span id="PIER_PPROP_XP_NEEDED_NEXT_LEVEL"></span>`PIER_PPROP_XP_NEEDED_NEXT_LEVEL` | `6` | (G) `Player::getXpNeededForNextLevel` |
 | <span id="PIER_PPROP_LUCK"></span>`PIER_PPROP_LUCK` | `7` | (G) `Player::getLuck` |
-| <span id="PIER_PPROP_SELECTED_SLOT"></span>`PIER_PPROP_SELECTED_SLOT` | `8` | (G) `Player::getSelectedItemSlot`; set via `PIER_PACT_SET_SELECTED_SLOT` |
+| <span id="PIER_PPROP_SELECTED_SLOT"></span>`PIER_PPROP_SELECTED_SLOT` | `8` | (G) `Player::getSelectedItemSlot`; set via `player_set_selected_slot` |
 | <span id="PIER_PPROP_IS_OPERATOR"></span>`PIER_PPROP_IS_OPERATOR` | `9` | (G) `Player::isOperator` |
 | <span id="PIER_PPROP_CAN_USE_OPERATOR_BLOCKS"></span>`PIER_PPROP_CAN_USE_OPERATOR_BLOCKS` | `10` | (G) `Player::canUseOperatorBlocks` |
 | <span id="PIER_PPROP_IS_FLYING"></span>`PIER_PPROP_IS_FLYING` | `11` | (G) `Player::isFlying` |
@@ -658,7 +1345,7 @@ Removes a replica created by this mod. A disconnected viewer also releases the h
 | <span id="PIER_PPROP_CAN_SLEEP"></span>`PIER_PPROP_CAN_SLEEP` | `17` | (G) `Player::canSleep` |
 | <span id="PIER_PPROP_HAS_RESPAWN_POSITION"></span>`PIER_PPROP_HAS_RESPAWN_POSITION` | `18` | (G) `Player::hasRespawnPosition` |
 | <span id="PIER_PPROP_CLIENT_SUB_ID"></span>`PIER_PPROP_CLIENT_SUB_ID` | `19` | (G) `Player::getClientSubId` |
-| <span id="PIER_PPROP_CAN_USE_ABILITY"></span>`PIER_PPROP_CAN_USE_ABILITY` | `20` | (G) `Player::canUseAbility`; the ability index is passed through the `player_action` GET path, see `PIER_PACT_CAN_USE_ABILITY` |
+| <span id="PIER_PPROP_CAN_USE_ABILITY"></span>`PIER_PPROP_CAN_USE_ABILITY` | `20` | (G) `Player::canUseAbility` needs an ability index: use `player_can_use_ability` |
 | <span id="PIER_PPROP_DIRECTION"></span>`PIER_PPROP_DIRECTION` | `21` | (G) `Player::getDirection` (0=S,1=W,2=N,3=E) |
 | <span id="PIER_PPROP_CHUNK_RADIUS"></span>`PIER_PPROP_CHUNK_RADIUS` | `22` | (G) `Player::getChunkRadius` |
 | <span id="PIER_PPROP_NETWORK_RTT"></span>`PIER_PPROP_NETWORK_RTT` | `23` | (G) getNetworkStatus().mPing (ms) |
@@ -700,43 +1387,4 @@ Removes a replica created by this mod. A disconnected viewer also releases the h
 | <span id="PIER_PSTR_RESPAWN_POS"></span>`PIER_PSTR_RESPAWN_POS` | `10` | Expected respawn location as SNBT {x,y,z,dim}. Players without a personal respawn position use the world spawn. See `PIER_PPROP_HAS_RESPAWN_POSITION`. |
 | <span id="PIER_PSTR_SELECTED_ITEM"></span>`PIER_PSTR_SELECTED_ITEM` | `11` | `Player::getSelectedItem` as item SNBT |
 | <span id="PIER_PSTR_DEVICE_MODEL"></span>`PIER_PSTR_DEVICE_MODEL` | `12` | `ConnectionRequest::getDeviceModel`; fails for a player with no connection request |
-
-## `PierPlayerAction` {#PierPlayerAction}
-
-`player_action` verbs.  Args are (sarg, a, b, c); unused args are ignored. `out` (when non-NULL) receives a result string where noted.
-
-| Name | Value | Description |
-|---|---|---|
-| <span id="PIER_PACT_SET_ABILITY"></span>`PIER_PACT_SET_ABILITY` | `0` | a=AbilitiesIndex, b=0/1 (bool slots) or float (FlySpeed etc.). Restores PlayerPermissionLevel to its pre-write value afterwards: the engine's `LayeredAbilities::setAbility` is the "switch to custom permissions" path and pushes the player to Custom, and that level ships to the client inside UpdateAbilitiesPacket together with the ability layer. To change the level, use `PIER_PACT_SET_PERMISSION_LEVEL`. Refused (false) until the player has finished joining (`Player::isPlayerInitialized`): an ability written while the client is still loading desynchronizes until the player rejoins. Simulated players are exempt. |
-| <span id="PIER_PACT_CAN_USE_ABILITY"></span>`PIER_PACT_CAN_USE_ABILITY` | `1` | a=AbilitiesIndex → out "0"/"1" `Player::canUseAbility` |
-| <span id="PIER_PACT_SET_SELECTED_SLOT"></span>`PIER_PACT_SET_SELECTED_SLOT` | `2` | a=slot `Player::setSelectedSlot` |
-| <span id="PIER_PACT_GIVE_ITEM"></span>`PIER_PACT_GIVE_ITEM` | `3` | sarg=item SNBT `ItemStack::fromTag` + `Player::addAndRefresh` |
-| <span id="PIER_PACT_SET_SPAWN_POINT"></span>`PIER_PACT_SET_SPAWN_POINT` | `4` | a,b,c=pos, sarg=dim id (any registered dim); native `Player::setRespawnPosition` |
-| <span id="PIER_PACT_CLEAR_TITLE"></span>`PIER_PACT_CLEAR_TITLE` | `5` | native SetTitlePacket(Clear) |
-| <span id="PIER_PACT_SET_TITLE"></span>`PIER_PACT_SET_TITLE` | `6` | sarg=text, a=slot(0 title,1 subtitle,2 actionbar); native SetTitlePacket, text sent verbatim |
-| <span id="PIER_PACT_ADD_EXPERIENCE"></span>`PIER_PACT_ADD_EXPERIENCE` | `7` | a=xp `Player::addExperience` |
-| <span id="PIER_PACT_ADD_LEVELS"></span>`PIER_PACT_ADD_LEVELS` | `8` | a=levels `Player::addLevels` |
-| <span id="PIER_PACT_START_COOLDOWN"></span>`PIER_PACT_START_COOLDOWN` | `9` | sarg=item name, a=ticks `Player::startItemCooldown` |
-| <span id="PIER_PACT_START_RIDING"></span>`PIER_PACT_START_RIDING` | `10` | a=vehicle ActorUniqueID (lower 64b) `Player::startRiding` |
-| <span id="PIER_PACT_STOP_RIDING"></span>`PIER_PACT_STOP_RIDING` | `11` | `Player::stopRiding` |
-| <span id="PIER_PACT_ATTACK"></span>`PIER_PACT_ATTACK` | `12` | a=target ActorUniqueID (lower 64b) `Player::attack` |
-| <span id="PIER_PACT_DROP"></span>`PIER_PACT_DROP` | `13` | sarg=item SNBT, a=random(0/1) `Player::drop` |
-| <span id="PIER_PACT_INTERACT"></span>`PIER_PACT_INTERACT` | `14` | a=target ActorUniqueID `Player::interact` |
-| <span id="PIER_PACT_START_USING_ITEM"></span>`PIER_PACT_START_USING_ITEM` | `15` | sarg=item SNBT, a=duration `Player::startUsingItem` |
-| <span id="PIER_PACT_STOP_USING_ITEM"></span>`PIER_PACT_STOP_USING_ITEM` | `16` | `Player::stopUsingItem` |
-| <span id="PIER_PACT_SET_CHUNK_RADIUS"></span>`PIER_PACT_SET_CHUNK_RADIUS` | `17` | a=radius `Player::setChunkRadius` |
-| <span id="PIER_PACT_SET_ENCHANTMENT_SEED"></span>`PIER_PACT_SET_ENCHANTMENT_SEED` | `18` | a=seed `Player::setEnchantmentSeed` |
-| <span id="PIER_PACT_REGISTER_TRACKED_BOSS"></span>`PIER_PACT_REGISTER_TRACKED_BOSS` | `19` | a=boss ActorUniqueID `Player::registerTrackedBoss` |
-| <span id="PIER_PACT_UNREGISTER_TRACKED_BOSS"></span>`PIER_PACT_UNREGISTER_TRACKED_BOSS` | `20` | a=boss ActorUniqueID `Player::unRegisterTrackedBoss` |
-| <span id="PIER_PACT_PLAY_EMOTE"></span>`PIER_PACT_PLAY_EMOTE` | `21` | sarg=piece id `Player::playEmote` |
-| <span id="PIER_PACT_RESEND_ALL_CHUNKS"></span>`PIER_PACT_RESEND_ALL_CHUNKS` | `22` | `Player::resendAllChunks` |
-| <span id="PIER_PACT_OPEN_INVENTORY"></span>`PIER_PACT_OPEN_INVENTORY` | `23` | `Player::openInventory` |
-| <span id="PIER_PACT_SIDEBAR_SET"></span>`PIER_PACT_SIDEBAR_SET` | `24` | sarg="obj\\ntitle\\nline…" per-player sidebar |
-| <span id="PIER_PACT_SIDEBAR_CLEAR"></span>`PIER_PACT_SIDEBAR_CLEAR` | `25` | sarg=objective RemoveObjectivePacket |
-| <span id="PIER_PACT_SET_PERMISSION_LEVEL"></span>`PIER_PACT_SET_PERMISSION_LEVEL` | `26` | a=PlayerPermissionLevel (0 Visitor, 1 Member, 2 Operator, 3 Custom). `LayeredAbilities::setPlayerPermissions` plus UpdateAbilitiesPacket. The read side is `PIER_PPROP_PERMISSION_LEVEL`. Refused until the player has finished joining, like `PIER_PACT_SET_ABILITY`. |
-| <span id="PIER_PACT_STOP_SLEEPING"></span>`PIER_PACT_STOP_SLEEPING` | `27` | a: non-zero wakes forcefully. `Player::stopSleepInBed`; false when not asleep |
-| <span id="PIER_PACT_CAUSE_EXHAUSTION"></span>`PIER_PACT_CAUSE_EXHAUSTION` | `28` | a: amount, positive. `Player::causeFoodExhaustion` |
-| <span id="PIER_PACT_EAT"></span>`PIER_PACT_EAT` | `29` | sarg: item SNBT. `Player::eat`, the food value of that item |
-| <span id="PIER_PACT_SYNC_ABILITIES"></span>`PIER_PACT_SYNC_ABILITIES` | `30` | Sends the current ability layers and permissions to this player. |
-| <span id="PIER_PACT_SWAP_INVENTORY_SLOTS"></span>`PIER_PACT_SWAP_INVENTORY_SLOTS` | `31` | a, b: integral main inventory slots. Applies the native exchange on the server. Refresh the inventory to send the contents to its owner. |
-| <span id="PIER_PACT_REQUEST_INVENTORY_SWAP"></span>`PIER_PACT_REQUEST_INVENTORY_SWAP` | `32` | a, b: integral main inventory slots. On a client host, sends a normal inventory transaction for the local player, using these slots as read from the selected player. Returns false without a local player or for a different player. |
+| <span id="PIER_PSTR_PERSONAL_SPAWN"></span>`PIER_PSTR_PERSONAL_SPAWN` | `13` | raw player spawn point, empty if absent; not the world fallback |

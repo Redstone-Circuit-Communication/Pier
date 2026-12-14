@@ -4,6 +4,10 @@
 
     **the core slots, present since ABI v1**
 
+    **Host information. Thread-safe.**
+
+    World snapshots. Server thread. A successful call sinks one UTF-8 JSON value. False indicates an unavailable world or chunk, or invalid arguments. Chunk queries never load a chunk. The snapshot is independent of later world changes.
+
 ## Slots {#slots}
 
 ### `subscribe_event` {#subscribe_event}
@@ -41,7 +45,6 @@ Returns NULL on failure (unknown/ambiguous id).
 - Section of abi.h: the core slots, present since ABI v1
 - Position in the table: slot 4, counting from 0
 - Callers in each binding:
-    - Rust: [`plugin::event::subscribe`](../rust/event.md#fn.subscribe), [`plugin::event::subscribe_with`](../rust/event.md#fn.subscribe_with), [`Wiring::arm`](../rust/event.md#Wiring.arm), [`Wiring::arm_lenient`](../rust/event.md#Wiring.arm_lenient), [`IlaEvents::subscribe_if_present`](../rust/ila.md#IlaEvents.subscribe_if_present)
     - Go: [`Subscribe`](../go/events.md#Subscribe)
     - Zig: [`subscribe`](../zig/events.md#subscribe)
 
@@ -79,9 +82,27 @@ Enumerate all currently registered event ids. Server thread only.
 - Section of abi.h: the core slots, present since ABI v1
 - Position in the table: slot 6, counting from 0
 - Callers in each binding:
-    - Rust: [`plugin::event::list`](../rust/event.md#fn.list), [`plugin::event::try_list`](../rust/event.md#fn.try_list), [`plugin::event::exists`](../rust/event.md#fn.exists), [`Host::list_events`](../rust/host.md#Host.list_events), [`integrations::ila::events`](../rust/ila.md#fn.events)
     - Go: [`ListEvents`](../go/events.md#ListEvents), [`Raw.ListEvents`](../go/raw.md#Raw.ListEvents)
     - Zig: [`server.listEvents`](../zig/server.md#server.listEvents)
+
+### `list_events_checked` {#list_events_checked}
+
+```c
+bool (*list_events_checked)(void* ctx, PierStrSink sink);
+```
+
+Enumerate event IDs on the server thread. False means enumeration did not finish; discard even IDs already delivered to the sink. An empty successful list is valid.
+
+- Call: `api->list_events_checked(ctx, sink)`
+- Parameters:
+    - ctx : `void*`
+    - sink : `PierStrSink`
+- Return type: `bool`
+- Section of abi.h: Host information. Thread-safe.
+- Position in the table: slot 393, counting from 0
+- Callers in each binding:
+    - Go: [`Raw.ListEventsChecked`](../go/raw.md#Raw.ListEventsChecked)
+    - Zig: [`server.listEventsChecked`](../zig/server.md#server.listEventsChecked)
 
 ## Types {#types}
 

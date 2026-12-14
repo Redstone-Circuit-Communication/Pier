@@ -125,7 +125,6 @@ pub fn chunk_cache_limits() -> Result<ChunkCacheLimits>
 读取当前引擎中的两种区块缓存容量。
 
 - 返回值类型：`Result<ChunkCacheLimits>`
-- 对应槽位：[`chunk_cache_limits`](../cpp/server.md#chunk_cache_limits)
 
 ### `game::engine::worker_backlog` {#fn.worker_backlog}
 
@@ -136,7 +135,6 @@ pub fn worker_backlog() -> Result<Duration>
 读取异步工作池的积压等待阈值。
 
 - 返回值类型：`Result<Duration>`
-- 对应槽位：[`worker_backlog`](../cpp/server.md#worker_backlog)
 
 ### `game::engine::override_chunk_cache_limits` {#fn.override_chunk_cache_limits}
 
@@ -149,7 +147,6 @@ pub fn override_chunk_cache_limits(limits: ChunkCacheLimits) -> Result<SettingOv
 - 参数：
     - limits : `ChunkCacheLimits`
 - 返回值类型：`Result<SettingOverride>`
-- 对应槽位：[`chunk_cache_override`](../cpp/server.md#chunk_cache_override)
 
 ### `game::engine::override_worker_backlog` {#fn.override_worker_backlog}
 
@@ -162,7 +159,6 @@ pub fn override_worker_backlog(wait: Duration) -> Result<SettingOverride>
 - 参数：
     - wait : `Duration`
 - 返回值类型：`Result<SettingOverride>`
-- 对应槽位：[`worker_backlog_override`](../cpp/server.md#worker_backlog_override)
 
 ### `game::engine::map_trackers` {#fn.map_trackers}
 
@@ -173,7 +169,6 @@ pub fn map_trackers() -> Result<Vec<MapTracker>>
 列出存档地图中的实体追踪器。没有记录时返回空列表。
 
 - 返回值类型：`Result<Vec<MapTracker>>`
-- 对应槽位：[`map_entity_trackers`](../cpp/server.md#map_entity_trackers)
 
 ### `game::engine::remove_map_trackers` {#fn.remove_map_trackers}
 
@@ -187,7 +182,6 @@ pub fn remove_map_trackers(actor: i64, map: Option<i64>) -> Result<u64>
     - actor : `i64`
     - map : `Option<i64>`
 - 返回值类型：`Result<u64>`
-- 对应槽位：[`map_remove_entity_trackers`](../cpp/server.md#map_remove_entity_trackers)
 
 ### `game::engine::filter_pushes` {#fn.filter_pushes}
 
@@ -515,7 +509,6 @@ pub fn close(mut self) -> Result<()>
 释放注册。已开始的回调可以执行完毕。
 
 - 返回值类型：`Result<()>`
-- 对应槽位：[`engine_unlisten`](../cpp/server.md#engine_unlisten)
 
 ## `SettingOverride` {#SettingOverride}
 
@@ -538,7 +531,6 @@ pub fn restore(mut self) -> Result<()>
 恢复设置。如果有其他写入者改动了它，或工作池已消失，则返回错误。
 
 - 返回值类型：`Result<()>`
-- 对应槽位：[`chunk_cache_override`](../cpp/server.md#chunk_cache_override)、[`worker_backlog_override`](../cpp/server.md#worker_backlog_override)
 
 ## `ChunkPosition` {#ChunkPosition}
 

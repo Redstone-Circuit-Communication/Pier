@@ -20,7 +20,6 @@ pub fn blocks() -> Result<Vec<BlockType>>
 Every block type.
 
 - Return type: `Result<Vec<BlockType>>`
-- Slots: [`registry_list`](../cpp/registry.md#registry_list)
 
 ### `game::registry::items` {#fn.items}
 
@@ -31,7 +30,6 @@ pub fn items() -> Result<Vec<ItemType>>
 Every item, each once under its own full name.
 
 - Return type: `Result<Vec<ItemType>>`
-- Slots: [`registry_list`](../cpp/registry.md#registry_list)
 
 ### `game::registry::entities` {#fn.entities}
 
@@ -42,7 +40,6 @@ pub fn entities() -> Result<Vec<EntityType>>
 Every entity the level knows.
 
 - Return type: `Result<Vec<EntityType>>`
-- Slots: [`registry_list`](../cpp/registry.md#registry_list)
 
 ### `game::registry::commands` {#fn.commands}
 
@@ -54,7 +51,6 @@ Every command the engine's registry holds, whichever mod registered it. The regi
 does not exist before the server has built it, and the call then answers with an error.
 
 - Return type: `Result<Vec<CommandType>>`
-- Slots: [`registry_list`](../cpp/registry.md#registry_list)
 
 ## `EntityType` {#EntityType}
 

@@ -29,7 +29,6 @@ pub fn spawn(name: &str, dim: i32, x: f64, y: f64, z: f64) -> Result<SimPlayer>
     - y : `f64`
     - z : `f64`
 - 返回值类型：`Result<SimPlayer>`
-- 对应槽位：[`sim_spawn`](../cpp/sim.md#sim_spawn)
 
 ### `game::simulation::try_list` {#fn.try_list}
 
@@ -42,7 +41,6 @@ pub fn try_list() -> Result<Vec<SimPlayer>>
 模拟玩家会随存档在重启后保留，内存里的句柄不会，所以重启后靠这个找回它们。
 
 - 返回值类型：`Result<Vec<SimPlayer>>`
-- 对应槽位：[`sim_list`](../cpp/sim.md#sim_list)
 
 ### `game::simulation::list` {#fn.list}
 
@@ -57,7 +55,6 @@ pub fn list() -> Vec<SimPlayer>
 当前活着的模拟玩家；宿主列不出来时返回空列表。
 
 - 返回值类型：`Vec<SimPlayer>`
-- 对应槽位：[`sim_list`](../cpp/sim.md#sim_list)
 
 ## `SimPlayer` {#SimPlayer}
 
@@ -112,7 +109,6 @@ pub fn try_is_simulated(&self) -> Result<bool>
 这个名字当前是否指向一个活着的模拟玩家；宿主分辨不出来时返回 `Err`。
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`sim_is`](../cpp/sim.md#sim_is)
 
 ### `SimPlayer::is_simulated` {#SimPlayer.is_simulated}
 
@@ -127,7 +123,6 @@ pub fn is_simulated(&self) -> bool
 这个名字当前是否指向一个活着的模拟玩家；宿主分辨不出来时返回 `false`。
 
 - 返回值类型：`bool`
-- 对应槽位：[`sim_is`](../cpp/sim.md#sim_is)
 
 ### `SimPlayer::act` {#SimPlayer.act}
 
@@ -141,7 +136,6 @@ pub fn act(&self, verb: &str, args_snbt: &str) -> Result<()>
     - verb : `&str`
     - args_snbt : `&str`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`sim_do`](../cpp/sim.md#sim_do)
 
 ### `SimPlayer::despawn` {#SimPlayer.despawn}
 
@@ -152,7 +146,6 @@ pub fn despawn(self) -> Result<()>
 移除模拟玩家并消耗此句柄。
 
 - 返回值类型：`Result<()>`
-- 对应槽位：[`sim_do`](../cpp/sim.md#sim_do)
 
 ### `SimPlayer::stop` {#SimPlayer.stop}
 
@@ -163,7 +156,6 @@ pub fn stop(&self) -> Result<()>
 停止模拟玩家的当前动作。
 
 - 返回值类型：`Result<()>`
-- 对应槽位：[`sim_do`](../cpp/sim.md#sim_do)
 
 ### `SimPlayer::jump` {#SimPlayer.jump}
 
@@ -174,7 +166,6 @@ pub fn jump(&self) -> Result<()>
 尝试跳跃。玩家在空中时引擎可以拒绝。
 
 - 返回值类型：`Result<()>`
-- 对应槽位：[`sim_do`](../cpp/sim.md#sim_do)
 
 ### `SimPlayer::attack` {#SimPlayer.attack}
 
@@ -185,7 +176,6 @@ pub fn attack(&self) -> Result<()>
 让模拟玩家攻击其当前目标。
 
 - 返回值类型：`Result<()>`
-- 对应槽位：[`sim_do`](../cpp/sim.md#sim_do)
 
 ### `SimPlayer::interact` {#SimPlayer.interact}
 
@@ -196,7 +186,6 @@ pub fn interact(&self) -> Result<()>
 让模拟玩家与其当前目标交互。
 
 - 返回值类型：`Result<()>`
-- 对应槽位：[`sim_do`](../cpp/sim.md#sim_do)
 
 ### `SimPlayer::use_item` {#SimPlayer.use_item}
 
@@ -207,7 +196,6 @@ pub fn use_item(&self) -> Result<()>
 让模拟玩家使用选中的物品。
 
 - 返回值类型：`Result<()>`
-- 对应槽位：[`sim_do`](../cpp/sim.md#sim_do)
 
 ### `SimPlayer::use_item_on` {#SimPlayer.use_item_on}
 
@@ -223,7 +211,6 @@ pub fn use_item_on(&self, x: i32, y: i32, z: i32, face: i32) -> Result<()>
     - z : `i32`
     - face : `i32`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`sim_do`](../cpp/sim.md#sim_do)
 
 ### `SimPlayer::drop_selected` {#SimPlayer.drop_selected}
 
@@ -234,7 +221,6 @@ pub fn drop_selected(&self) -> Result<()>
 让模拟玩家丢弃选中的物品。
 
 - 返回值类型：`Result<()>`
-- 对应槽位：[`sim_do`](../cpp/sim.md#sim_do)
 
 ### `SimPlayer::respawn` {#SimPlayer.respawn}
 
@@ -245,7 +231,6 @@ pub fn respawn(&self) -> Result<()>
 在模拟玩家死亡后使其重生。
 
 - 返回值类型：`Result<()>`
-- 对应槽位：[`sim_do`](../cpp/sim.md#sim_do)
 
 ### `SimPlayer::stop_destroying` {#SimPlayer.stop_destroying}
 
@@ -256,7 +241,6 @@ pub fn stop_destroying(&self) -> Result<()>
 让模拟玩家停止破坏当前方块。
 
 - 返回值类型：`Result<()>`
-- 对应槽位：[`sim_do`](../cpp/sim.md#sim_do)
 
 ### `SimPlayer::move_to` {#SimPlayer.move_to}
 
@@ -273,7 +257,6 @@ pub fn move_to(&self, x: f64, y: f64, z: f64, speed: f64, face_target: bool) -> 
     - speed : `f64`
     - face_target : `bool`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`sim_do`](../cpp/sim.md#sim_do)
 
 ### `SimPlayer::navigate_to` {#SimPlayer.navigate_to}
 
@@ -289,7 +272,6 @@ pub fn navigate_to(&self, x: f64, y: f64, z: f64, speed: f64) -> Result<()>
     - z : `f64`
     - speed : `f64`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`sim_do`](../cpp/sim.md#sim_do)
 
 ### `SimPlayer::look_at` {#SimPlayer.look_at}
 
@@ -304,7 +286,6 @@ pub fn look_at(&self, x: f64, y: f64, z: f64) -> Result<()>
     - y : `f64`
     - z : `f64`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`sim_do`](../cpp/sim.md#sim_do)
 
 ### `SimPlayer::destroy_block` {#SimPlayer.destroy_block}
 
@@ -320,7 +301,6 @@ pub fn destroy_block(&self, x: i32, y: i32, z: i32, face: i32) -> Result<()>
     - z : `i32`
     - face : `i32`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`sim_do`](../cpp/sim.md#sim_do)
 
 ### `SimPlayer::destroy_look_at` {#SimPlayer.destroy_look_at}
 
@@ -333,7 +313,6 @@ pub fn destroy_look_at(&self, hand: f64) -> Result<()>
 - 参数：
     - hand : `f64`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`sim_do`](../cpp/sim.md#sim_do)
 
 ### `SimPlayer::interact_block` {#SimPlayer.interact_block}
 
@@ -349,7 +328,6 @@ pub fn interact_block(&self, x: i32, y: i32, z: i32, face: i32) -> Result<()>
     - z : `i32`
     - face : `i32`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`sim_do`](../cpp/sim.md#sim_do)
 
 ### `SimPlayer::set_sneaking` {#SimPlayer.set_sneaking}
 
@@ -362,7 +340,6 @@ pub fn set_sneaking(&self, on: bool) -> Result<()>
 - 参数：
     - on : `bool`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`sim_do`](../cpp/sim.md#sim_do)
 
 ### `SimPlayer::set_flying` {#SimPlayer.set_flying}
 
@@ -375,7 +352,6 @@ pub fn set_flying(&self, on: bool) -> Result<()>
 - 参数：
     - on : `bool`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`sim_do`](../cpp/sim.md#sim_do)
 
 ### `SimPlayer::chat` {#SimPlayer.chat}
 
@@ -388,4 +364,3 @@ pub fn chat(&self, msg: &str) -> Result<()>
 - 参数：
     - msg : `&str`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`sim_do`](../cpp/sim.md#sim_do)

@@ -28,7 +28,6 @@ pub fn dimension_selector(dim: i32) -> Option<String>
 - 参数：
     - dim : `i32`
 - 返回值类型：`Option<String>`
-- 对应槽位：[`md_list_dimensions`](../cpp/dimensions.md#md_list_dimensions)
 
 ## `Player` {#Player}
 
@@ -111,7 +110,6 @@ pub fn list() -> Vec<PlayerInfo>
 宿主每个玩家输出一段 SNBT。解析不了的条目会被跳过并记一条警告，不会让整张表变空：一条坏数据不应该让「服务器上有谁」变得答不上来。每个 ABI v2 宿主都提供 `list_players`，服务器和客户端都一样，所以列表为空就表示没有人在线。
 
 - 返回值类型：`Vec<PlayerInfo>`
-- 对应槽位：[`list_players`](../cpp/player.md#list_players)、[`list_players`](../cpp/player.md#list_players)
 
 ### `Player::broadcast` {#Player.broadcast}
 
@@ -124,7 +122,6 @@ pub fn broadcast(msg: &str) -> Result<()>
 - 参数：
     - msg : `&str`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`broadcast_message`](../cpp/player.md#broadcast_message)
 
 ### `Player::is_online` {#Player.is_online}
 
@@ -135,7 +132,6 @@ pub fn is_online(&self) -> bool
 这个选择器当前能不能解析到某个人。每个 ABI v2 宿主都提供 `player_resolve`，服务器和客户端都一样，所以这里的 false 表示没有人对得上，不会是宿主分辨不出来。
 
 - 返回值类型：`bool`
-- 对应槽位：[`player_resolve`](../cpp/player.md#player_resolve)
 
 ### `Player::as_entity` {#Player.as_entity}
 
@@ -146,7 +142,6 @@ pub fn as_entity(&self) -> Result<Entity>
 把玩家当作实体使用，获得 [`Entity`](entity.md#Entity) 的全部能力。
 
 - 返回值类型：`Result<Entity>`
-- 对应槽位：[`player_resolve`](../cpp/player.md#player_resolve)
 
 ### `Player::num` {#Player.num}
 
@@ -159,7 +154,6 @@ pub fn num(&self, prop: i32) -> Result<f64>
 - 参数：
     - prop : `i32`
 - 返回值类型：`Result<f64>`
-- 对应槽位：[`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::set_num` {#Player.set_num}
 
@@ -173,7 +167,6 @@ pub fn set_num(&self, prop: i32, v: f64) -> Result<()>
     - prop : `i32`
     - v : `f64`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`player_set_num`](../cpp/player.md#player_set_num)
 
 ### `Player::text` {#Player.text}
 
@@ -186,7 +179,6 @@ pub fn text(&self, prop: i32) -> Result<String>
 - 参数：
     - prop : `i32`
 - 返回值类型：`Result<String>`
-- 对应槽位：[`player_get_str`](../cpp/player.md#player_get_str)
 
 ### `Player::last_death_pos` {#Player.last_death_pos}
 
@@ -197,7 +189,6 @@ pub fn last_death_pos(&self) -> Result<Option<(PositionF64, i32)>>
 上一次死亡的位置。从来没死过时返回 `Ok(None)`，因为宿主给的是空字符串。
 
 - 返回值类型：`Result<Option<(PositionF64, i32)>>`
-- 对应槽位：[`player_get_str`](../cpp/player.md#player_get_str)
 
 ### `Player::game_type` {#Player.game_type}
 
@@ -208,7 +199,6 @@ pub fn game_type(&self) -> Result<GameMode>
 返回玩家的游戏模式。
 
 - 返回值类型：`Result<GameMode>`
-- 对应槽位：[`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::permission_level` {#Player.permission_level}
 
@@ -219,7 +209,6 @@ pub fn permission_level(&self) -> Result<PlayerPermission>
 返回玩家的权限等级。
 
 - 返回值类型：`Result<PlayerPermission>`
-- 对应槽位：[`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::set_level` {#Player.set_level}
 
@@ -232,7 +221,6 @@ pub fn set_level(&self, level: i32) -> Result<()>
 - 参数：
     - level : `i32`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`player_set_num`](../cpp/player.md#player_set_num)
 
 ### `Player::set_experience` {#Player.set_experience}
 
@@ -245,7 +233,6 @@ pub fn set_experience(&self, progress: f64) -> Result<()>
 - 参数：
     - progress : `f64`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`player_set_num`](../cpp/player.md#player_set_num)
 
 ### `Player::set_hunger` {#Player.set_hunger}
 
@@ -258,7 +245,6 @@ pub fn set_hunger(&self, v: f64) -> Result<()>
 - 参数：
     - v : `f64`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`player_set_num`](../cpp/player.md#player_set_num)
 
 ### `Player::set_saturation` {#Player.set_saturation}
 
@@ -271,7 +257,6 @@ pub fn set_saturation(&self, v: f64) -> Result<()>
 - 参数：
     - v : `f64`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`player_set_num`](../cpp/player.md#player_set_num)
 
 ### `Player::set_exhaustion` {#Player.set_exhaustion}
 
@@ -284,7 +269,6 @@ pub fn set_exhaustion(&self, v: f64) -> Result<()>
 - 参数：
     - v : `f64`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`player_set_num`](../cpp/player.md#player_set_num)
 
 ### `Player::position` {#Player.position}
 
@@ -295,7 +279,6 @@ pub fn position(&self) -> Result<(PositionF64, i32)>
 位置。它走的是专用的槽位，没有用属性编号：一次调用就拿到三个坐标和维度，分三次读属性的话，玩家可能在两次调用之间移动了。
 
 - 返回值类型：`Result<(PositionF64, i32)>`
-- 对应槽位：[`get_player_position`](../cpp/player.md#get_player_position)、[`player_get_str`](../cpp/player.md#player_get_str)
 
 ### `Player::network_status` {#Player.network_status}
 
@@ -306,7 +289,6 @@ pub fn network_status(&self) -> Result<NetworkStatus>
 详细的网络状态。
 
 - 返回值类型：`Result<NetworkStatus>`
-- 对应槽位：[`player_get_network_status`](../cpp/player.md#player_get_network_status)
 
 ### `Player::conn_id` {#Player.conn_id}
 
@@ -319,7 +301,6 @@ pub fn conn_id(&self) -> Result<u64>
 0 表示不在线，或者拿不到网络标识。在 ABI 上 0 不是有效的连接 id，所以这里如实地把它报告成 `Err`，不交出一个 0。
 
 - 返回值类型：`Result<u64>`
-- 对应槽位：[`player_conn_id`](../cpp/player.md#player_conn_id)
 
 ### `Player::send_time_scale` {#Player.send_time_scale}
 
@@ -332,7 +313,6 @@ pub fn send_time_scale(&self, scale: f32) -> Result<()>
 - 参数：
     - scale : `f32`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`player_send_time_scale`](../cpp/player.md#player_send_time_scale)
 
 ### `Player::disconnect` {#Player.disconnect}
 
@@ -345,7 +325,6 @@ pub fn disconnect(&self, reason: &str) -> Result<()>
 - 参数：
     - reason : `&str`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`player_disconnect`](../cpp/player.md#player_disconnect)
 
 ### `Player::execute_command` {#Player.execute_command}
 
@@ -362,7 +341,6 @@ pub fn execute_command(&self, cmd: &str) -> Result<String>
 - 参数：
     - cmd : `&str`
 - 返回值类型：`Result<String>`
-- 对应槽位：[`player_execute_command`](../cpp/player.md#player_execute_command)
 
 ### `Player::set_gamemode` {#Player.set_gamemode}
 
@@ -375,7 +353,6 @@ pub fn set_gamemode(&self, mode: GameMode) -> Result<()>
 - 参数：
     - mode : `GameMode`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`player_set_gamemode`](../cpp/player.md#player_set_gamemode)
 
 ### `Player::teleport` {#Player.teleport}
 
@@ -391,24 +368,6 @@ pub fn teleport(&self, dim: i32, x: f64, y: f64, z: f64) -> Result<()>
     - y : `f64`
     - z : `f64`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`player_teleport`](../cpp/player.md#player_teleport)
-
-### `Player::act` {#Player.act}
-
-```rust
-pub fn act(&self, action: i32, sarg: &str, a: f64, b: f64, c: f64) -> Result<String>
-```
-
-执行一个 `PIER_PACT_*` 动作，返回它的输出。
-
-- 参数：
-    - action : `i32`
-    - sarg : `&str`
-    - a : `f64`
-    - b : `f64`
-    - c : `f64`
-- 返回值类型：`Result<String>`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
 
 ### `Player::set_ability` {#Player.set_ability}
 
@@ -424,7 +383,6 @@ pub fn set_ability<V: AbilityValue>(&self, ability: Ability, value: V) -> Result
     - ability : `Ability`
     - value : `V`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
 
 ### `Player::set_ability_raw` {#Player.set_ability_raw}
 
@@ -438,7 +396,6 @@ pub fn set_ability_raw(&self, index: i32, value: f64) -> Result<()>
     - index : `i32`
     - value : `f64`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
 
 ### `Player::can_use_ability` {#Player.can_use_ability}
 
@@ -451,7 +408,6 @@ pub fn can_use_ability(&self, ability: Ability) -> Result<bool>
 - 参数：
     - ability : `Ability`
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
 
 ### `Player::set_permission_level` {#Player.set_permission_level}
 
@@ -464,7 +420,6 @@ pub fn set_permission_level(&self, level: PlayerPermission) -> Result<()>
 - 参数：
     - level : `PlayerPermission`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
 
 ### `Player::stop_sleeping` {#Player.stop_sleeping}
 
@@ -477,7 +432,6 @@ pub fn stop_sleeping(&self, forceful: bool) -> Result<()>
 - 参数：
     - forceful : `bool`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
 
 ### `Player::cause_exhaustion` {#Player.cause_exhaustion}
 
@@ -490,7 +444,6 @@ pub fn cause_exhaustion(&self, amount: f32) -> Result<()>
 - 参数：
     - amount : `f32`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
 
 ### `Player::eat` {#Player.eat}
 
@@ -503,7 +456,6 @@ pub fn eat(&self, item_snbt: &str) -> Result<()>
 - 参数：
     - item_snbt : `&str`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
 
 ### `Player::set_selected_slot` {#Player.set_selected_slot}
 
@@ -516,7 +468,6 @@ pub fn set_selected_slot(&self, slot: i32) -> Result<()>
 - 参数：
     - slot : `i32`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
 
 ### `Player::give_item` {#Player.give_item}
 
@@ -529,7 +480,6 @@ pub fn give_item(&self, item: &ItemStack) -> Result<()>
 - 参数：
     - item : `&ItemStack`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
 
 ### `Player::set_spawn_point` {#Player.set_spawn_point}
 
@@ -545,7 +495,82 @@ pub fn set_spawn_point(&self, dim: i32, x: i32, y: i32, z: i32) -> Result<()>
     - y : `i32`
     - z : `i32`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
+
+### `Player::clear_spawn_point` {#Player.clear_spawn_point}
+
+```rust
+pub fn clear_spawn_point(&self) -> Result<()>
+```
+
+删除个人重生点，让重生位置回到世界的常规选择。
+
+- 返回值类型：`Result<()>`
+
+### `Player::set_personal_spawn_pos` {#Player.set_personal_spawn_pos}
+
+```rust
+pub fn set_personal_spawn_pos(&self, spawn_snbt: &str) -> Result<()>
+```
+
+恢复由 `Self::personal_spawn_pos` 读出的精确个人重生点（床、重生锚或命令设置的）。
+
+- 参数：
+    - spawn_snbt : `&str`
+- 返回值类型：`Result<()>`
+
+### `Player::inventory_quiescent` {#Player.inventory_quiescent}
+
+```rust
+pub fn inventory_quiescent(&self) -> Result<()>
+```
+
+检查临时 UI 槽位为空且没有打开外部容器。
+ 不会关闭容器、丢弃光标上的物品或修改任何槽位。
+
+- 返回值类型：`Result<()>`
+
+### `Player::supports_state_checkpoints` {#Player.supports_state_checkpoints}
+
+```rust
+pub fn supports_state_checkpoints() -> bool
+```
+
+检查此宿主是否提供玩家状态检查点的操作。
+
+- 返回值类型：`bool`
+
+### `Player::checkpoint_stable` {#Player.checkpoint_stable}
+
+```rust
+pub fn checkpoint_stable(&self) -> Result<()>
+```
+
+检查引擎是否已不再因维度转移而暂停此玩家的存档。
+
+- 返回值类型：`Result<()>`
+
+### `Player::checkpoint_ready` {#Player.checkpoint_ready}
+
+```rust
+pub fn checkpoint_ready(&self) -> Result<()>
+```
+
+检查服务器能否为这名已认证玩家做检查点，而不改动已保存的记录。
+
+- 返回值类型：`Result<()>`
+
+### `Player::checkpoint` {#Player.checkpoint}
+
+```rust
+pub fn checkpoint(&self, marker: &str) -> Result<()>
+```
+
+保存此玩家，并在已保存的玩家记录里核对一个已有的实体标签。
+ 只能在服务器线程调用。被拒绝时，挂起的写入由调用方负责。
+
+- 参数：
+    - marker : `&str`
+- 返回值类型：`Result<()>`
 
 ### `Player::add_experience` {#Player.add_experience}
 
@@ -558,7 +583,6 @@ pub fn add_experience(&self, xp: i32) -> Result<()>
 - 参数：
     - xp : `i32`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
 
 ### `Player::add_levels` {#Player.add_levels}
 
@@ -571,7 +595,6 @@ pub fn add_levels(&self, levels: i32) -> Result<()>
 - 参数：
     - levels : `i32`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
 
 ### `Player::set_chunk_radius` {#Player.set_chunk_radius}
 
@@ -584,7 +607,6 @@ pub fn set_chunk_radius(&self, radius: i32) -> Result<()>
 - 参数：
     - radius : `i32`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
 
 ### `Player::set_enchantment_seed` {#Player.set_enchantment_seed}
 
@@ -597,7 +619,6 @@ pub fn set_enchantment_seed(&self, seed: i32) -> Result<()>
 - 参数：
     - seed : `i32`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
 
 ### `Player::play_emote` {#Player.play_emote}
 
@@ -610,7 +631,6 @@ pub fn play_emote(&self, piece_id: &str) -> Result<()>
 - 参数：
     - piece_id : `&str`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
 
 ### `Player::resend_all_chunks` {#Player.resend_all_chunks}
 
@@ -621,7 +641,6 @@ pub fn resend_all_chunks(&self) -> Result<()>
 请求向客户端重新发送当前可见的区块。
 
 - 返回值类型：`Result<()>`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
 
 ### `Player::open_inventory` {#Player.open_inventory}
 
@@ -632,7 +651,6 @@ pub fn open_inventory(&self) -> Result<()>
 在客户端打开玩家物品栏。
 
 - 返回值类型：`Result<()>`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
 
 ### `Player::start_riding` {#Player.start_riding}
 
@@ -645,7 +663,6 @@ pub fn start_riding(&self, vehicle: Entity) -> Result<()>
 - 参数：
     - vehicle : `Entity`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
 
 ### `Player::stop_riding` {#Player.stop_riding}
 
@@ -656,7 +673,6 @@ pub fn stop_riding(&self) -> Result<()>
 让玩家离开当前载具。
 
 - 返回值类型：`Result<()>`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
 
 ### `Player::attack` {#Player.attack}
 
@@ -669,7 +685,6 @@ pub fn attack(&self, target: Entity) -> Result<()>
 - 参数：
     - target : `Entity`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
 
 ### `Player::interact` {#Player.interact}
 
@@ -682,7 +697,6 @@ pub fn interact(&self, target: Entity) -> Result<()>
 - 参数：
     - target : `Entity`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
 
 ### `Player::drop_item` {#Player.drop_item}
 
@@ -696,7 +710,6 @@ pub fn drop_item(&self, item: &ItemStack, random: bool) -> Result<()>
     - item : `&ItemStack`
     - random : `bool`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
 
 ### `Player::set_sidebar` {#Player.set_sidebar}
 
@@ -711,7 +724,6 @@ pub fn set_sidebar(&self, objective: &str, title: &str, lines: &[String]) -> Res
     - title : `&str`
     - lines : `&[String]`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
 
 ### `Player::clear_sidebar` {#Player.clear_sidebar}
 
@@ -724,7 +736,6 @@ pub fn clear_sidebar(&self, objective: &str) -> Result<()>
 - 参数：
     - objective : `&str`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
 
 ### `Player::send_message` {#Player.send_message}
 
@@ -737,7 +748,6 @@ pub fn send_message(&self, msg: &str) -> Result<()>
 - 参数：
     - msg : `&str`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`player_send_message`](../cpp/player.md#player_send_message)
 
 ### `Player::tell` {#Player.tell}
 
@@ -751,7 +761,6 @@ pub fn tell(&self, msg: &str, kind: MessageType) -> Result<()>
     - msg : `&str`
     - kind : `MessageType`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`player_send_message_typed`](../cpp/player.md#player_send_message_typed)
 
 ### `Player::send_title` {#Player.send_title}
 
@@ -770,7 +779,6 @@ pub fn send_title(&self, kind: TitleKind, text: &str, times: Option<TitleTimes>)
     - text : `&str`
     - times : `Option<TitleTimes>`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`player_send_title`](../cpp/player.md#player_send_title)
 
 ### `Player::set_title` {#Player.set_title}
 
@@ -783,7 +791,6 @@ pub fn set_title(&self, text: &str) -> Result<()>
 - 参数：
     - text : `&str`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`player_send_title`](../cpp/player.md#player_send_title)
 
 ### `Player::set_subtitle` {#Player.set_subtitle}
 
@@ -796,7 +803,6 @@ pub fn set_subtitle(&self, text: &str) -> Result<()>
 - 参数：
     - text : `&str`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`player_send_title`](../cpp/player.md#player_send_title)
 
 ### `Player::set_actionbar` {#Player.set_actionbar}
 
@@ -809,7 +815,6 @@ pub fn set_actionbar(&self, text: &str) -> Result<()>
 - 参数：
     - text : `&str`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`player_send_title`](../cpp/player.md#player_send_title)
 
 ### `Player::clear_title` {#Player.clear_title}
 
@@ -820,7 +825,6 @@ pub fn clear_title(&self) -> Result<()>
 清除玩家当前的主标题和副标题。
 
 - 返回值类型：`Result<()>`
-- 对应槽位：[`player_send_title`](../cpp/player.md#player_send_title)
 
 ### `Player::spawn_particle` {#Player.spawn_particle}
 
@@ -839,7 +843,6 @@ pub fn spawn_particle(&self, dim: i32, effect: &str, x: f64, y: f64, z: f64) -> 
     - y : `f64`
     - z : `f64`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`spawn_particle_for`](../cpp/world.md#spawn_particle_for)
 
 ### `Player::send_packet` {#Player.send_packet}
 
@@ -855,7 +858,23 @@ pub fn send_packet(&self, packet_id: i32, body: &[u8]) -> Result<()>
     - packet_id : `i32`
     - body : `&[u8]`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`send_packet`](../cpp/packet.md#send_packet)
+
+### `Player::show_block` {#Player.show_block}
+
+```rust
+pub fn show_block(&self, x: i32, y: i32, z: i32, block: Option<&str>) -> Result<()>
+```
+
+只对这个玩家，在他所在维度的 `x y z` 处显示 `block`（如 `"minecraft:barrier"` 这样的 id），传 `None` 则重新显示真实方块。
+ 世界本身和其他玩家看到的仍是真实方块。客户端会一直显示收到的方块，直到那个方块变化或所在区块被重新发送，
+ 所以挪动显示位置的调用方要把旧位置恢复回来。
+
+- 参数：
+    - x : `i32`
+    - y : `i32`
+    - z : `i32`
+    - block : `Option<&str>`
+- 返回值类型：`Result<()>`
 
 ### `Player::inventory` {#Player.inventory}
 
@@ -930,7 +949,6 @@ pub fn display_selected_item_nbt(&self, path: &[NbtPathPart<'_>]) -> Result<Stri
 - 参数：
     - path : `&[NbtPathPart<'_>]`
 - 返回值类型：`Result<String>`
-- 对应槽位：[`player_resolve`](../cpp/player.md#player_resolve)
 
 ### `Player::carried_item` {#Player.carried_item}
 
@@ -941,7 +959,6 @@ pub fn carried_item(&self) -> Result<ItemStack>
 手里拿着的物品。
 
 - 返回值类型：`Result<ItemStack>`
-- 对应槽位：[`player_get_carried_item`](../cpp/player.md#player_get_carried_item)
 
 ### `Player::item` {#Player.item}
 
@@ -954,7 +971,6 @@ pub fn item(&self, slot: i32) -> Result<ItemStack>
 - 参数：
     - slot : `i32`
 - 返回值类型：`Result<ItemStack>`
-- 对应槽位：[`player_get_item`](../cpp/player.md#player_get_item)
 
 ### `Player::set_item` {#Player.set_item}
 
@@ -968,7 +984,6 @@ pub fn set_item(&self, slot: i32, item: &ItemStack) -> Result<()>
     - slot : `i32`
     - item : `&ItemStack`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`player_set_item`](../cpp/player.md#player_set_item)
 
 ### `Player::swap_inventory_slots` {#Player.swap_inventory_slots}
 
@@ -982,7 +997,6 @@ pub fn swap_inventory_slots(&self, from: i32, to: i32) -> Result<()>
     - from : `i32`
     - to : `i32`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
 
 ### `Player::request_inventory_swap` {#Player.request_inventory_swap}
 
@@ -996,7 +1010,6 @@ pub fn request_inventory_swap(&self, from: i32, to: i32) -> Result<()>
     - from : `i32`
     - to : `i32`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
 
 ### `Player::equipment` {#Player.equipment}
 
@@ -1007,7 +1020,6 @@ pub fn equipment(&self) -> Result<Vec<(i32, ItemStack)>>
 完整的装备集合。`slot` 的编号见 [`crate::data::types::EquipSlot`](types.md#EquipSlot)。
 
 - 返回值类型：`Result<Vec<(i32, ItemStack)>>`
-- 对应槽位：[`player_get_equipment`](../cpp/player.md#player_get_equipment)
 
 ### `Player::cooldown` {#Player.cooldown}
 
@@ -1022,7 +1034,6 @@ pub fn cooldown(&self, item_name: &str) -> Result<i32>
 - 参数：
     - item_name : `&str`
 - 返回值类型：`Result<i32>`
-- 对应槽位：[`player_get_cooldown`](../cpp/player.md#player_get_cooldown)
 
 ### `Player::start_using_item` {#Player.start_using_item}
 
@@ -1036,7 +1047,6 @@ pub fn start_using_item(&self, item: &ItemStack, duration_ticks: i32) -> Result<
     - item : `&ItemStack`
     - duration_ticks : `i32`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
 
 ### `Player::stop_using_item` {#Player.stop_using_item}
 
@@ -1047,7 +1057,6 @@ pub fn stop_using_item(&self) -> Result<()>
 松开玩家当前正在使用的物品。
 
 - 返回值类型：`Result<()>`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
 
 ### `Player::start_cooldown` {#Player.start_cooldown}
 
@@ -1061,7 +1070,6 @@ pub fn start_cooldown(&self, item_name: &str, ticks: i32) -> Result<()>
     - item_name : `&str`
     - ticks : `i32`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`player_start_cooldown`](../cpp/player.md#player_start_cooldown)
 
 ### `Player::real_name` {#Player.real_name}
 
@@ -1072,7 +1080,6 @@ pub fn real_name(&self) -> Result<String>
 账号名。
 
 - 返回值类型：`Result<String>`
-- 对应槽位：[`player_get_str`](../cpp/player.md#player_get_str)
 
 ### `Player::uuid` {#Player.uuid}
 
@@ -1081,7 +1088,6 @@ pub fn uuid(&self) -> Result<String>
 ```
 
 - 返回值类型：`Result<String>`
-- 对应槽位：[`player_get_str`](../cpp/player.md#player_get_str)
 
 ### `Player::xuid` {#Player.xuid}
 
@@ -1090,7 +1096,6 @@ pub fn xuid(&self) -> Result<String>
 ```
 
 - 返回值类型：`Result<String>`
-- 对应槽位：[`player_get_str`](../cpp/player.md#player_get_str)
 
 ### `Player::ip_and_port` {#Player.ip_and_port}
 
@@ -1101,7 +1106,6 @@ pub fn ip_and_port(&self) -> Result<String>
 `地址:端口`。IPv6 也是这个形状，所以不能按最后一个冒号去切分。
 
 - 返回值类型：`Result<String>`
-- 对应槽位：[`player_get_str`](../cpp/player.md#player_get_str)
 
 ### `Player::locale_code` {#Player.locale_code}
 
@@ -1110,7 +1114,6 @@ pub fn locale_code(&self) -> Result<String>
 ```
 
 - 返回值类型：`Result<String>`
-- 对应槽位：[`player_get_str`](../cpp/player.md#player_get_str)
 
 ### `Player::respawn_pos` {#Player.respawn_pos}
 
@@ -1121,7 +1124,6 @@ pub fn respawn_pos(&self) -> Result<String>
 以含 `x`、`y`、`z`、`dim` 字段的 SNBT 返回预计重生位置。玩家未设置个人重生点时返回世界出生点。参见 [`Player::has_respawn_position`](player.md#Player.has_respawn_position)。
 
 - 返回值类型：`Result<String>`
-- 对应槽位：[`player_get_str`](../cpp/player.md#player_get_str)
 
 ### `Player::name_tag` {#Player.name_tag}
 
@@ -1132,7 +1134,6 @@ pub fn name_tag(&self) -> Result<String>
 显示在头顶上的名字，可以被修改。认人要用 [`Player::xuid`](player.md#Player.xuid)。
 
 - 返回值类型：`Result<String>`
-- 对应槽位：[`player_get_str`](../cpp/player.md#player_get_str)
 
 ### `Player::platform_online_id` {#Player.platform_online_id}
 
@@ -1141,7 +1142,6 @@ pub fn platform_online_id(&self) -> Result<String>
 ```
 
 - 返回值类型：`Result<String>`
-- 对应槽位：[`player_get_str`](../cpp/player.md#player_get_str)
 
 ### `Player::dimension` {#Player.dimension}
 
@@ -1150,7 +1150,6 @@ pub fn dimension(&self) -> Result<i32>
 ```
 
 - 返回值类型：`Result<i32>`
-- 对应槽位：[`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::level` {#Player.level}
 
@@ -1161,7 +1160,6 @@ pub fn level(&self) -> Result<i32>
 经验等级。
 
 - 返回值类型：`Result<i32>`
-- 对应槽位：[`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::experience` {#Player.experience}
 
@@ -1172,7 +1170,6 @@ pub fn experience(&self) -> Result<f64>
 经验条的进度，从 0 到 1。它表示的并非累计的经验值。
 
 - 返回值类型：`Result<f64>`
-- 对应槽位：[`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::hunger` {#Player.hunger}
 
@@ -1181,7 +1178,6 @@ pub fn hunger(&self) -> Result<f64>
 ```
 
 - 返回值类型：`Result<f64>`
-- 对应槽位：[`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::saturation` {#Player.saturation}
 
@@ -1192,7 +1188,6 @@ pub fn saturation(&self) -> Result<f64>
 饱和度；它耗尽以后饥饿值才开始下降。
 
 - 返回值类型：`Result<f64>`
-- 对应槽位：[`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::exhaustion` {#Player.exhaustion}
 
@@ -1203,7 +1198,6 @@ pub fn exhaustion(&self) -> Result<f64>
 消耗度；每攒满一个单位，扣掉一点饱和度。
 
 - 返回值类型：`Result<f64>`
-- 对应槽位：[`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::xp_needed_for_next_level` {#Player.xp_needed_for_next_level}
 
@@ -1214,7 +1208,6 @@ pub fn xp_needed_for_next_level(&self) -> Result<i32>
 距离下一级还差多少经验。
 
 - 返回值类型：`Result<i32>`
-- 对应槽位：[`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::luck` {#Player.luck}
 
@@ -1223,7 +1216,6 @@ pub fn luck(&self) -> Result<f64>
 ```
 
 - 返回值类型：`Result<f64>`
-- 对应槽位：[`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::selected_slot` {#Player.selected_slot}
 
@@ -1232,7 +1224,6 @@ pub fn selected_slot(&self) -> Result<i32>
 ```
 
 - 返回值类型：`Result<i32>`
-- 对应槽位：[`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::score` {#Player.score}
 
@@ -1243,7 +1234,6 @@ pub fn score(&self) -> Result<i32>
 计分板上的 `score` 伪计分项，和任何自定义的计分项无关。
 
 - 返回值类型：`Result<i32>`
-- 对应槽位：[`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::chunk_radius` {#Player.chunk_radius}
 
@@ -1254,7 +1244,6 @@ pub fn chunk_radius(&self) -> Result<i32>
 客户端请求的视距，单位是区块。
 
 - 返回值类型：`Result<i32>`
-- 对应槽位：[`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::enchantment_seed` {#Player.enchantment_seed}
 
@@ -1263,7 +1252,6 @@ pub fn enchantment_seed(&self) -> Result<i32>
 ```
 
 - 返回值类型：`Result<i32>`
-- 对应槽位：[`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::platform` {#Player.platform}
 
@@ -1274,7 +1262,6 @@ pub fn platform(&self) -> Result<i32>
 `BuildPlatform` 的值，并非操作系统的名字。
 
 - 返回值类型：`Result<i32>`
-- 对应槽位：[`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::direction` {#Player.direction}
 
@@ -1285,7 +1272,6 @@ pub fn direction(&self) -> Result<i32>
 朝向：0 南，1 西，2 北，3 东。
 
 - 返回值类型：`Result<i32>`
-- 对应槽位：[`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::ping` {#Player.ping}
 
@@ -1296,7 +1282,6 @@ pub fn ping(&self) -> Result<i32>
 往返延迟，单位毫秒。详细情况见 [`Player::network_status`](player.md#Player.network_status)。
 
 - 返回值类型：`Result<i32>`
-- 对应槽位：[`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::client_sub_id` {#Player.client_sub_id}
 
@@ -1305,7 +1290,6 @@ pub fn client_sub_id(&self) -> Result<i32>
 ```
 
 - 返回值类型：`Result<i32>`
-- 对应槽位：[`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::fall_distance` {#Player.fall_distance}
 
@@ -1314,7 +1298,6 @@ pub fn fall_distance(&self) -> Result<f64>
 ```
 
 - 返回值类型：`Result<f64>`
-- 对应槽位：[`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::is_operator` {#Player.is_operator}
 
@@ -1325,7 +1308,6 @@ pub fn is_operator(&self) -> Result<bool>
 在 `permissions.json` 里被列为管理员。它和 [`Player::permission_level`](player.md#Player.permission_level) 是两回事，后者在运行时可能改变。
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::can_use_operator_blocks` {#Player.can_use_operator_blocks}
 
@@ -1334,7 +1316,6 @@ pub fn can_use_operator_blocks(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::is_flying` {#Player.is_flying}
 
@@ -1343,7 +1324,6 @@ pub fn is_flying(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::can_jump` {#Player.can_jump}
 
@@ -1352,7 +1332,6 @@ pub fn can_jump(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::is_emoting` {#Player.is_emoting}
 
@@ -1361,7 +1340,6 @@ pub fn is_emoting(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::is_in_raid` {#Player.is_in_raid}
 
@@ -1372,7 +1350,6 @@ pub fn is_in_raid(&self) -> Result<bool>
 判断玩家的脚下位置是否落在当前维度一场进行中的村庄袭击范围内。
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::is_hurt` {#Player.is_hurt}
 
@@ -1383,7 +1360,6 @@ pub fn is_hurt(&self) -> Result<bool>
 正处在受伤后的无敌帧里。
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::is_scoping` {#Player.is_scoping}
 
@@ -1394,7 +1370,6 @@ pub fn is_scoping(&self) -> Result<bool>
 返回玩家当前使用的物品是否正在播放望远镜使用动画。
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::can_sleep` {#Player.can_sleep}
 
@@ -1403,7 +1378,6 @@ pub fn can_sleep(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::has_respawn_position` {#Player.has_respawn_position}
 
@@ -1414,7 +1388,6 @@ pub fn has_respawn_position(&self) -> Result<bool>
 返回玩家是否设置了个人重生点。
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::is_using_item` {#Player.is_using_item}
 
@@ -1423,7 +1396,6 @@ pub fn is_using_item(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::is_blocking` {#Player.is_blocking}
 
@@ -1432,7 +1404,6 @@ pub fn is_blocking(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::is_gliding` {#Player.is_gliding}
 
@@ -1441,7 +1412,6 @@ pub fn is_gliding(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::is_swimming` {#Player.is_swimming}
 
@@ -1450,7 +1420,6 @@ pub fn is_swimming(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::is_dead` {#Player.is_dead}
 
@@ -1459,7 +1428,6 @@ pub fn is_dead(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::has_died_before` {#Player.has_died_before}
 
@@ -1470,7 +1438,6 @@ pub fn has_died_before(&self) -> Result<bool>
 在这个存档里至少死过一次。
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::is_initialized` {#Player.is_initialized}
 
@@ -1478,10 +1445,9 @@ pub fn has_died_before(&self) -> Result<bool>
 pub fn is_initialized(&self) -> Result<bool>
 ```
 
-客户端已经完成加入。在这之前写能力，会写到一个还没建好能力层的客户端上，这次写入会被拒绝。定时器如果会碰到可能还在加载的玩家，应该先问这一项。模拟玩家没有客户端，永远答复为真。
+客户端已经完成进入。客户端构建在此之前拒绝写能力；专用服务器任何时候都接受写入。模拟玩家没有客户端，总是回答 true。
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::is_sleeping` {#Player.is_sleeping}
 
@@ -1490,7 +1456,6 @@ pub fn is_sleeping(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::is_simulated_player` {#Player.is_simulated_player}
 
@@ -1499,7 +1464,6 @@ pub fn is_simulated_player(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::item_use_duration` {#Player.item_use_duration}
 
@@ -1508,7 +1472,6 @@ pub fn item_use_duration(&self) -> Result<i32>
 ```
 
 - 返回值类型：`Result<i32>`
-- 对应槽位：[`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::xp_earned_at_level` {#Player.xp_earned_at_level}
 
@@ -1517,7 +1480,6 @@ pub fn xp_earned_at_level(&self) -> Result<i32>
 ```
 
 - 返回值类型：`Result<i32>`
-- 对应槽位：[`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::can_fly` {#Player.can_fly}
 
@@ -1526,7 +1488,6 @@ pub fn can_fly(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::selected_item_snbt` {#Player.selected_item_snbt}
 
@@ -1537,7 +1498,6 @@ pub fn selected_item_snbt(&self) -> Result<String>
 快捷栏中选中的那一格里的物品，物品 SNBT 形式。
 
 - 返回值类型：`Result<String>`
-- 对应槽位：[`player_get_str`](../cpp/player.md#player_get_str)
 
 ### `Player::device_model` {#Player.device_model}
 
@@ -1548,7 +1508,16 @@ pub fn device_model(&self) -> Result<String>
 客户端连接时报告的设备型号。
 
 - 返回值类型：`Result<String>`
-- 对应槽位：[`player_get_str`](../cpp/player.md#player_get_str)
+
+### `Player::personal_spawn_pos` {#Player.personal_spawn_pos}
+
+```rust
+pub fn personal_spawn_pos(&self) -> Result<String>
+```
+
+精确的个人重生点，SNBT 形式 `{dim,x,y,z,bx,by,bz}`；未设置时为空。
+
+- 返回值类型：`Result<String>`
 
 ### `Player::set_view_mode` {#Player.set_view_mode}
 
@@ -1561,7 +1530,6 @@ pub fn set_view_mode(&self, mode: Option<GameMode>) -> Result<()>
 - 参数：
     - mode : `Option<GameMode>`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`player_view_mode`](../cpp/player.md#player_view_mode)
 
 ### `Player::sync_abilities` {#Player.sync_abilities}
 
@@ -1572,7 +1540,6 @@ pub fn sync_abilities(&self) -> Result<()>
 向此客户端同步玩家当前在服务端的能力层和权限。
 
 - 返回值类型：`Result<()>`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
 
 ### `Player::show_replica` {#Player.show_replica}
 
@@ -1585,7 +1552,6 @@ pub fn show_replica(&self, source: &Player) -> Result<PlayerReplica>
 - 参数：
     - source : `&Player`
 - 返回值类型：`Result<PlayerReplica>`
-- 对应槽位：[`player_create_replica`](../cpp/player.md#player_create_replica)
 
 ## `PlayerSel` {#PlayerSel}
 
@@ -1741,7 +1707,6 @@ pub fn remove(&mut self) -> Result<()>
 立即移除替身。宿主报告失败时可重试。
 
 - 返回值类型：`Result<()>`
-- 对应槽位：[`player_remove_replica`](../cpp/player.md#player_remove_replica)
 
 ## `NetworkStatus` {#NetworkStatus}
 

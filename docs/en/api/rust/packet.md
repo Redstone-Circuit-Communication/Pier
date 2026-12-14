@@ -187,7 +187,6 @@ once.
     - dirs : `Directions`
     - f : `F`
 - Return type: `Result<PacketHook>`
-- Slots: [`packet_hook_register`](../cpp/packet.md#packet_hook_register), [`packet_hook_unregister`](../cpp/packet.md#packet_hook_unregister)
 
 ### `Packets::intercept_ids` {#Packets.intercept_ids}
 
@@ -214,7 +213,6 @@ cost of one callback per packet.
     - ids : `&[i32]`
     - f : `F`
 - Return type: `Result<PacketHook>`
-- Slots: [`packet_hook_unregister`](../cpp/packet.md#packet_hook_unregister), [`packet_hook_register_ids`](../cpp/packet.md#packet_hook_register_ids), [`packet_hook_register`](../cpp/packet.md#packet_hook_register)
 
 ### `Packets::on_connection` {#Packets.on_connection}
 
@@ -229,7 +227,6 @@ Registers an observer of connection opens and closes.
 - Parameters:
     - f : `F`
 - Return type: `Result<PacketHook>`
-- Slots: [`packet_conn_hook_register`](../cpp/packet.md#packet_conn_hook_register), [`packet_conn_hook_unregister`](../cpp/packet.md#packet_conn_hook_unregister)
 
 ## `PacketHook` {#PacketHook}
 

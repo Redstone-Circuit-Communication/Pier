@@ -348,26 +348,3 @@ register_mod! ($ty:ty)
 ```
 
 生成 `pier_main_v3` 入口。每个插件调用一次，例如 `levilamina::register_mod!(MyMod);`。
-
-### `require_slot!` {#macro.require_slot}
-
-```rust
-require_slot! ($field:ident, $what:expr)
-require_slot! (f)
-```
-
-两道关卡都检查。缺任何一道，都返回一个说明缺了什么的 `Err`。
-
-用法：写在函数体开头，`require_slot!(md_add_dimension, "creating a dimension");`
-
-消息里不带任何历史产品名（契约 §7）。以前有一版写着「...Update levilamina-rust-loader」，而这个名字的模组早就不存在了，照着去找的人什么都找不到；§5.3 要求日志回答「该怎么办」，反对的正是这种写法。
-
-### `has_slot!` {#macro.has_slot}
-
-```rust
-has_slot! ($field:ident)
-```
-
-只问槽位在不在，不返回 `Err`。用于有就用、没有就降级的代码。
-
-同样检查两道关卡：表够长并且不为空，才算存在。

@@ -73,7 +73,6 @@ pub fn time(&self) -> Result<i64>
 Returns the current world time in engine ticks.
 
 - Return type: `Result<i64>`
-- Slots: [`get_time`](../cpp/world.md#get_time)
 
 ### `World::set_time` {#World.set_time}
 
@@ -86,7 +85,6 @@ Sets the world time in engine ticks.
 - Parameters:
     - t : `i64`
 - Return type: `Result<()>`
-- Slots: [`set_time`](../cpp/world.md#set_time)
 
 ### `World::set_weather` {#World.set_weather}
 
@@ -99,7 +97,6 @@ Sets the world weather.
 - Parameters:
     - weather : `Weather`
 - Return type: `Result<()>`
-- Slots: [`set_weather`](../cpp/world.md#set_weather)
 
 ### `World::update_weather` {#World.update_weather}
 
@@ -125,7 +122,6 @@ three minutes.
     - lightning_level : `f32`
     - lightning_ticks : `i32`
 - Return type: `Result<()>`
-- Slots: [`level_update_weather`](../cpp/world.md#level_update_weather)
 
 ### `World::difficulty` {#World.difficulty}
 
@@ -136,7 +132,6 @@ pub fn difficulty(&self) -> Result<Difficulty>
 Returns the current world difficulty.
 
 - Return type: `Result<Difficulty>`
-- Slots: [`get_difficulty`](../cpp/world.md#get_difficulty)
 
 ### `World::set_difficulty` {#World.set_difficulty}
 
@@ -149,7 +144,6 @@ Sets the world difficulty.
 - Parameters:
     - d : `Difficulty`
 - Return type: `Result<()>`
-- Slots: [`set_difficulty`](../cpp/world.md#set_difficulty)
 
 ### `World::seed` {#World.seed}
 
@@ -160,7 +154,6 @@ pub fn seed(&self) -> Result<i64>
 Returns the world seed.
 
 - Return type: `Result<i64>`
-- Slots: [`get_seed`](../cpp/world.md#get_seed)
 
 ### `World::game_rule` {#World.game_rule}
 
@@ -173,7 +166,6 @@ Reads one game rule. An unrecognized rule name is an `Err` and not some default 
 - Parameters:
     - name : `&str`
 - Return type: `Result<GameRuleValue>`
-- Slots: [`game_rule_get`](../cpp/world.md#game_rule_get)
 
 ### `World::set_game_rule` {#World.set_game_rule}
 
@@ -187,7 +179,6 @@ Sets a game rule by its engine name and textual value. The value must match that
     - name : `&str`
     - value : `&str`
 - Return type: `Result<()>`
-- Slots: [`game_rule_set`](../cpp/world.md#game_rule_set)
 
 ### `World::default_spawn` {#World.default_spawn}
 
@@ -198,7 +189,6 @@ pub fn default_spawn(&self) -> Result<PositionI32>
 Returns the world's default spawn block coordinate.
 
 - Return type: `Result<PositionI32>`
-- Slots: [`level_get_default_spawn`](../cpp/world.md#level_get_default_spawn)
 
 ### `World::set_default_spawn` {#World.set_default_spawn}
 
@@ -213,7 +203,6 @@ Sets the world's default spawn block coordinate.
     - y : `i32`
     - z : `i32`
 - Return type: `Result<()>`
-- Slots: [`level_set_default_spawn`](../cpp/world.md#level_set_default_spawn)
 
 ### `World::save` {#World.save}
 
@@ -224,7 +213,6 @@ pub fn save(&self) -> Result<()>
 Saves to disk immediately.
 
 - Return type: `Result<()>`
-- Slots: [`level_save`](../cpp/world.md#level_save)
 
 ### `World::sleep_status` {#World.sleep_status}
 
@@ -235,7 +223,6 @@ pub fn sleep_status(&self) -> Result<SleepStatus>
 Returns the current player counts used by the world sleep check.
 
 - Return type: `Result<SleepStatus>`
-- Slots: [`level_get_sleep_status`](../cpp/world.md#level_get_sleep_status)
 
 ### `World::biome` {#World.biome}
 
@@ -251,7 +238,6 @@ Returns the biome identifier at a block coordinate in the given dimension.
     - y : `i32`
     - z : `i32`
 - Return type: `Result<String>`
-- Slots: [`level_get_biome`](../cpp/world.md#level_get_biome)
 
 ### `World::set_biome` {#World.set_biome}
 
@@ -278,7 +264,6 @@ unrecognized, rather than being set with nothing changing.
     - to : `(i32, i32)`
     - biome : `&str`
 - Return type: `Result<i32>`
-- Slots: [`level_set_biome`](../cpp/world.md#level_set_biome)
 
 ### `World::try_villages` {#World.try_villages}
 
@@ -292,7 +277,6 @@ an empty list would hide.
 - Parameters:
     - dim : `i32`
 - Return type: `Result<Vec<VillageInfo>>`
-- Slots: [`villages`](../cpp/world.md#villages)
 
 ### `World::villages` {#World.villages}
 
@@ -309,7 +293,6 @@ The villages in one dimension, and an empty list when the host cannot list them.
 - Parameters:
     - dim : `i32`
 - Return type: `Vec<VillageInfo>`
-- Slots: [`villages`](../cpp/world.md#villages)
 
 ### `World::try_structures_near` {#World.try_structures_near}
 
@@ -337,7 +320,6 @@ nearby chunks are not loaded; a host without the slot is an `Err`.
     - z : `i32`
     - radius : `i32`
 - Return type: `Result<Vec<StructureInfo>>`
-- Slots: [`structures_near`](../cpp/world.md#structures_near)
 
 ### `World::structures_near` {#World.structures_near}
 
@@ -365,7 +347,6 @@ As `Self::try_structures_near`, with an empty list when the host cannot answer.
     - z : `i32`
     - radius : `i32`
 - Return type: `Vec<StructureInfo>`
-- Slots: [`structures_near`](../cpp/world.md#structures_near)
 
 ### `World::chunks_loaded` {#World.chunks_loaded}
 
@@ -393,7 +374,6 @@ succeeded and reported a positive number.
     - max_x : `i32`
     - max_z : `i32`
 - Return type: `Result<bool>`
-- Slots: [`level_chunks_loaded`](../cpp/world.md#level_chunks_loaded)
 
 ### `World::delete_chunk_keys` {#World.delete_chunk_keys}
 
@@ -416,7 +396,6 @@ never generated.
     - chunk_x : `i32`
     - chunk_z : `i32`
 - Return type: `Result<i32>`
-- Slots: [`level_delete_chunk_keys`](../cpp/world.md#level_delete_chunk_keys)
 
 ### `World::chunk_keys` {#World.chunk_keys}
 
@@ -434,7 +413,6 @@ UTF-8 conversion would corrupt it into a key that cannot be deleted.
     - chunk_x : `i32`
     - chunk_z : `i32`
 - Return type: `Result<Vec<Vec<u8>>>`
-- Slots: [`level_chunk_keys`](../cpp/world.md#level_chunk_keys)
 
 ### `World::delete_key` {#World.delete_key}
 
@@ -448,7 +426,6 @@ is what is deleted.
 - Parameters:
     - key : `&[u8]`
 - Return type: `Result<()>`
-- Slots: [`level_delete_key`](../cpp/world.md#level_delete_key)
 
 ### `World::weather_value` {#World.weather_value}
 
@@ -462,7 +439,6 @@ One weather value of a dimension by its `PIER_WPROP_*` key.
     - dim : `i32`
     - prop : `i32`
 - Return type: `crate::Result<f64>`
-- Slots: [`world_get_num`](../cpp/world.md#world_get_num)
 
 ### `World::rain_level` {#World.rain_level}
 
@@ -475,7 +451,6 @@ The rain level of a dimension, 0 for none to 1 for full rain.
 - Parameters:
     - dim : `i32`
 - Return type: `crate::Result<f64>`
-- Slots: [`world_get_num`](../cpp/world.md#world_get_num)
 
 ### `World::target_rain_level` {#World.target_rain_level}
 
@@ -488,7 +463,6 @@ Returns the target rain intensity for the given dimension.
 - Parameters:
     - dim : `i32`
 - Return type: `crate::Result<f64>`
-- Slots: [`world_get_num`](../cpp/world.md#world_get_num)
 
 ### `World::lightning_level` {#World.lightning_level}
 
@@ -501,7 +475,6 @@ The lightning level of a dimension, 0 for none to 1 for a storm.
 - Parameters:
     - dim : `i32`
 - Return type: `crate::Result<f64>`
-- Slots: [`world_get_num`](../cpp/world.md#world_get_num)
 
 ### `World::target_lightning_level` {#World.target_lightning_level}
 
@@ -514,7 +487,6 @@ Returns the target lightning intensity for the given dimension.
 - Parameters:
     - dim : `i32`
 - Return type: `crate::Result<f64>`
-- Slots: [`world_get_num`](../cpp/world.md#world_get_num)
 
 ### `World::fog_level` {#World.fog_level}
 
@@ -527,7 +499,6 @@ Returns the current fog intensity for the given dimension.
 - Parameters:
     - dim : `i32`
 - Return type: `crate::Result<f64>`
-- Slots: [`world_get_num`](../cpp/world.md#world_get_num)
 
 ### `World::sky_flash_time` {#World.sky_flash_time}
 
@@ -540,7 +511,6 @@ Returns the remaining sky-flash time for the given dimension.
 - Parameters:
     - dim : `i32`
 - Return type: `crate::Result<i32>`
-- Slots: [`world_get_num`](../cpp/world.md#world_get_num)
 
 ### `World::fill_blocks` {#World.fill_blocks}
 
@@ -566,7 +536,6 @@ value does not say how far it got.
     - to : `PositionI32`
     - block : `&str`
 - Return type: `Result<usize>`
-- Slots: [`md_list_dimensions`](../cpp/dimensions.md#md_list_dimensions)
 
 ### `World::add_ticking_area` {#World.add_ticking_area}
 
@@ -592,7 +561,6 @@ not removed automatically when a mod unloads and needs
     - to : `(i32, i32)`
     - name : `&str`
 - Return type: `Result<()>`
-- Slots: [`md_list_dimensions`](../cpp/dimensions.md#md_list_dimensions)
 
 ### `World::remove_ticking_area` {#World.remove_ticking_area}
 
@@ -608,7 +576,6 @@ Names must be non-empty ASCII letters, digits, or underscores.
     - dim : `i32`
     - name : `&str`
 - Return type: `Result<()>`
-- Slots: [`md_list_dimensions`](../cpp/dimensions.md#md_list_dimensions)
 
 ### `World::list_ticking_areas` {#World.list_ticking_areas}
 
@@ -625,7 +592,6 @@ error, and the raw output is in the log.
 - Parameters:
     - dim : `i32`
 - Return type: `Result<Vec<String>>`
-- Slots: [`md_list_dimensions`](../cpp/dimensions.md#md_list_dimensions)
 
 ### `World::is_chunk_saved` {#World.is_chunk_saved}
 
@@ -640,7 +606,6 @@ Reads whether chunk storage has a saved record, including for unloaded chunks.
     - cx : `i32`
     - cz : `i32`
 - Return type: `Result<bool>`
-- Slots: [`chunk_saved`](../cpp/world.md#chunk_saved)
 
 ### `World::scan` {#World.scan}
 
@@ -657,7 +622,6 @@ is proportional to the cell count.
     - dim : `i32`
     - bounds : `Bounds`
 - Return type: `Result<Scan>`
-- Slots: [`scan_region`](../cpp/world.md#scan_region)
 
 ### `World::scan_with` {#World.scan_with}
 
@@ -684,7 +648,6 @@ invalid the moment it returns, and a callback therefore receives an already copi
     - on_block : `&mut dyn FnMut(BlockInfo)`
     - on_entity : `&mut dyn FnMut(EntityInfo)`
 - Return type: `Result<()>`
-- Slots: [`scan_region`](../cpp/world.md#scan_region)
 
 ### `World::scan_indexed` {#World.scan_indexed}
 
@@ -703,7 +666,6 @@ form for copying, saving and diffing regions. Entities are not included; use
     - dim : `i32`
     - bounds : `Bounds`
 - Return type: `Result<IndexedScan>`
-- Slots: [`scan_region_indexed`](../cpp/world.md#scan_region_indexed)
 
 ### `World::fill_region` {#World.fill_region}
 
@@ -731,7 +693,6 @@ and a spec parse per cell.
     - spec : `&str`
     - update : `BlockUpdate`
 - Return type: `Result<u64>`
-- Slots: [`edit_fill_region`](../cpp/edit.md#edit_fill_region)
 
 ### `World::set_blocks` {#World.set_blocks}
 
@@ -758,7 +719,6 @@ Pasting an [`IndexedScan`](world.md#IndexedScan) is `set_blocks(dim, &scan.palet
     - cells : `&[BlockCell]`
     - update : `BlockUpdate`
 - Return type: `Result<u64>`
-- Slots: [`edit_set_blocks`](../cpp/edit.md#edit_set_blocks)
 
 ### `World::spawn_mob` {#World.spawn_mob}
 
@@ -778,7 +738,6 @@ unavailable.
     - y : `f64`
     - z : `f64`
 - Return type: `Result<Entity>`
-- Slots: [`spawn_mob`](../cpp/entity.md#spawn_mob)
 
 ### `World::spawn_entity_nbt` {#World.spawn_entity_nbt}
 
@@ -801,7 +760,6 @@ so the id from the save is not reused.
     - snbt : `&str`
     - pos : `Option<(f64, f64, f64)>`
 - Return type: `Result<Entity>`
-- Slots: [`edit_spawn_entity_nbt`](../cpp/edit.md#edit_spawn_entity_nbt)
 
 ### `World::explode` {#World.explode}
 
@@ -835,7 +793,6 @@ Detonates. A `source` of `None` means there is no source actor.
     - breaks_blocks : `bool`
     - allow_underwater : `bool`
 - Return type: `Result<()>`
-- Slots: [`explode`](../cpp/world.md#explode)
 
 ### `World::spawn_particle` {#World.spawn_particle}
 
@@ -853,7 +810,6 @@ A particle visible across the whole dimension. Showing it to one person only use
     - y : `f64`
     - z : `f64`
 - Return type: `Result<()>`
-- Slots: [`spawn_particle`](../cpp/world.md#spawn_particle)
 
 ### `World::find_path` {#World.find_path}
 
@@ -871,7 +827,6 @@ Actors without navigation return an error.
     - y : `i32`
     - z : `i32`
 - Return type: `Result<NbtValue>`
-- Slots: [`level_find_path`](../cpp/world.md#level_find_path)
 
 ### `World::block_entities_in` {#World.block_entities_in}
 
@@ -887,7 +842,6 @@ Returns an empty list for no matches, or an error for invalid bounds or an unloa
     - dim : `i32`
     - bounds : `Aabb`
 - Return type: `Result<Vec<PositionI32>>`
-- Slots: [`block_entities_in_box`](../cpp/world.md#block_entities_in_box)
 
 ### `World::chunk_ticks` {#World.chunk_ticks}
 
@@ -909,7 +863,6 @@ Reads the next-tick heap without advancing it. Sort by `(due, priority)` for dis
     - cz : `i32`
     - queue : `TickQueue`
 - Return type: `Result<Vec<BlockTick>>`
-- Slots: [`chunk_ticks`](../cpp/world.md#chunk_ticks)
 
 ### `World::chunk_structures` {#World.chunk_structures}
 
@@ -924,7 +877,6 @@ Reads hardcoded spawn positions and structure-piece boxes without loading the ch
     - cx : `i32`
     - cz : `i32`
 - Return type: `Result<ChunkStructures>`
-- Slots: [`chunk_structures`](../cpp/world.md#chunk_structures)
 
 ### `World::chunk_circuits` {#World.chunk_circuits}
 
@@ -939,7 +891,6 @@ Lists positions of active redstone components in a loaded chunk.
     - cx : `i32`
     - cz : `i32`
 - Return type: `Result<Vec<PositionI32>>`
-- Slots: [`chunk_circuits`](../cpp/world.md#chunk_circuits)
 
 ### `World::circuit_component` {#World.circuit_component}
 
@@ -957,7 +908,6 @@ Reads a component and its graph links. A loaded block without a component yields
     - dim : `i32`
     - pos : `PositionI32`
 - Return type: `Result<Option<CircuitComponent>>`
-- Slots: [`circuit_component`](../cpp/world.md#circuit_component)
 
 ### `World::village_summaries` {#World.village_summaries}
 
@@ -970,7 +920,6 @@ Reads village centers and bounds at engine precision, including on hosts with on
 - Parameters:
     - dim : `i32`
 - Return type: `Result<Vec<VillageSummary>>`
-- Slots: [`villages`](../cpp/world.md#villages)
 
 ### `World::village_details` {#World.village_details}
 
@@ -984,7 +933,6 @@ Reads residents, POI bindings and raid bounds. A village that has disappeared yi
     - dim : `i32`
     - uuid : `&str`
 - Return type: `Result<Option<VillageDetails>>`
-- Slots: [`village_details`](../cpp/world.md#village_details)
 
 ### `World::portal_records` {#World.portal_records}
 
@@ -995,7 +943,6 @@ pub fn portal_records(&self) -> Result<Vec<PortalRecord>>
 Lists the live portal manager records across all dimensions.
 
 - Return type: `Result<Vec<PortalRecord>>`
-- Slots: [`portal_records`](../cpp/world.md#portal_records)
 
 ### `World::set_global_spawn_cap` {#World.set_global_spawn_cap}
 
@@ -1008,7 +955,6 @@ Overrides the global natural spawn budget. `None` restores vanilla. The host rel
 - Parameters:
     - cap : `Option<u32>`
 - Return type: `Result<()>`
-- Slots: [`spawn_set_global_cap`](../cpp/world.md#spawn_set_global_cap)
 
 ### `World::set_native_spawn_profile` {#World.set_native_spawn_profile}
 
@@ -1032,7 +978,6 @@ this API does not construct unavailable Bedrock `MobSpawnRules` objects in Rust.
     - dim : `i32`
     - profile_snbt : `&str`
 - Return type: `Result<()>`
-- Slots: [`spawn_set_native_profile`](../cpp/world.md#spawn_set_native_profile)
 
 ### `World::spawn_natural_mob` {#World.spawn_natural_mob}
 
@@ -1053,7 +998,6 @@ Bedrock offsets land mobs towards the block center and places aquatic mobs at th
     - type_name : `&str`
     - floor : `PositionI32`
 - Return type: `Result<crate::game::entity::Entity>`
-- Slots: [`spawn_natural_mob`](../cpp/world.md#spawn_natural_mob)
 
 ### `World::spawn_cluster` {#World.spawn_cluster}
 
@@ -1074,7 +1018,6 @@ Attempts a natural herd at an explicit floor or below an air block. Empty means 
     - pos : `PositionI32`
     - global_cap : `u32`
 - Return type: `Result<Vec<String>>`
-- Slots: [`spawn_cluster`](../cpp/world.md#spawn_cluster)
 
 ### `World::spawn_density` {#World.spawn_density}
 
@@ -1089,7 +1032,6 @@ Refreshes and reads both natural spawning pools around a loaded chunk.
     - cx : `i32`
     - cz : `i32`
 - Return type: `Result<SpawnDensity>`
-- Slots: [`spawn_density`](../cpp/world.md#spawn_density)
 
 ### `World::spawn_conditions` {#World.spawn_conditions}
 
@@ -1103,7 +1045,6 @@ Evaluates natural spawning rules at a ground block. `None` means it is not a spa
     - dim : `i32`
     - pos : `PositionI32`
 - Return type: `Result<Option<SpawnConditions>>`
-- Slots: [`spawn_conditions`](../cpp/world.md#spawn_conditions)
 
 ### `World::override_spawn_caps` {#World.override_spawn_caps}
 
@@ -1124,7 +1065,6 @@ A `None` entry keeps the original category limit. Removing all overrides or unlo
     - surface : `bool`
     - limits : `[Option<f32>; 7]`
 - Return type: `Result<()>`
-- Slots: [`spawn_override_caps`](../cpp/world.md#spawn_override_caps)
 
 ### `World::set_spawn_density_caps` {#World.set_spawn_density_caps}
 
@@ -1139,7 +1079,6 @@ Replaces one dimension's seven category caps. Read the previous caps through `Se
     - surface : `bool`
     - caps : `[f32; 7]`
 - Return type: `Result<()>`
-- Slots: [`spawn_set_density_caps`](../cpp/world.md#spawn_set_density_caps)
 
 ## `IndexedScan` {#IndexedScan}
 
@@ -1259,7 +1198,6 @@ pub fn start() -> Result<Self>
 Starts an independent stream. One stream per mod can be active.
 
 - Return type: `Result<Self>`
-- Slots: [`decoration_watch`](../cpp/world.md#decoration_watch)
 
 ### `DecorationWatch::start_lossless` {#DecorationWatch.start_lossless}
 
@@ -1271,7 +1209,6 @@ Retains all completed passes until `Self::take` or drop, including large generat
 Drain on the server thread each tick to release the memory held by unread passes.
 
 - Return type: `Result<Self>`
-- Slots: [`decoration_watch_all`](../cpp/world.md#decoration_watch_all)
 
 ### `DecorationWatch::take` {#DecorationWatch.take}
 
@@ -1284,7 +1221,6 @@ A watch created with `Self::start` reports an error and resets its window after 
 passes are exceeded. `Self::start_lossless` retains them all.
 
 - Return type: `Result<Vec<Decoration>>`
-- Slots: [`decoration_take`](../cpp/world.md#decoration_take)
 
 ## `EntityInfo` {#EntityInfo}
 

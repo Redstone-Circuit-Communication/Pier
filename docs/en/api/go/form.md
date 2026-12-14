@@ -8,7 +8,7 @@
 func SendForm(player PlayerSel, kind int32, formSNBT string, fn func(result string)) error
 ```
 
-SendForm shows a form to a player. fn runs once, on the server thread, with the result SNBT, including when the player closes the form; abi.h documents the result's shape.
+SendForm shows a form to a player. fn runs on the server thread with the result SNBT, including when the player closes the form, unless the mod is disabled or unloaded first.
 
 - Parameters:
     - player : `PlayerSel`

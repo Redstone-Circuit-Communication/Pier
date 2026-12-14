@@ -39,6 +39,10 @@
 
     **Appended: bulk block reads and writes**
 
+    **Host information. Thread-safe.**
+
+    World snapshots. Server thread. A successful call sinks one UTF-8 JSON value. False indicates an unavailable world or chunk, or invalid arguments. Chunk queries never load a chunk. The snapshot is independent of later world changes.
+
 ## Slots {#slots}
 
 ### `bus_subscribe` {#bus_subscribe}
@@ -57,9 +61,8 @@ Subscribe `mod` to `topic`. Returns a subscription id (&gt;0), or 0 if the topic
     - user : `void*`
 - Return type: `uint64_t`
 - Section of abi.h: Cross-mod event bus
-- Position in the table: slot 157, counting from 0
+- Position in the table: slot 256, counting from 0
 - Callers in each binding:
-    - Rust: [`integrations::bus::subscribe`](../rust/bus.md#fn.subscribe)
     - Go: [`BusSubscribe`](../go/crossmod.md#BusSubscribe)
     - Zig: [`busSubscribe`](../zig/crossmod.md#busSubscribe)
 
@@ -77,7 +80,7 @@ Drop one of this mod's subscriptions. Scoped to the caller — a mod cannot unsu
     - sub_id : `uint64_t`
 - Return type: `bool`
 - Section of abi.h: Cross-mod event bus
-- Position in the table: slot 158, counting from 0
+- Position in the table: slot 257, counting from 0
 - Callers in each binding:
     - Go: [`Subscription.Unsubscribe`](../go/crossmod.md#Subscription.Unsubscribe), [`Raw.BusUnsubscribe`](../go/raw.md#Raw.BusUnsubscribe)
     - Zig: [`Subscription.unsubscribe`](../zig/crossmod.md#Subscription.unsubscribe)
@@ -97,9 +100,8 @@ Deliver `payload` to every \*other\* mod subscribed to `topic`. Returns how many
     - payload : `PierStr`
 - Return type: `uint32_t`
 - Section of abi.h: Cross-mod event bus
-- Position in the table: slot 159, counting from 0
+- Position in the table: slot 258, counting from 0
 - Callers in each binding:
-    - Rust: [`integrations::bus::publish`](../rust/bus.md#fn.publish)
     - Go: [`BusPublish`](../go/crossmod.md#BusPublish), [`Raw.BusPublish`](../go/raw.md#Raw.BusPublish)
     - Zig: [`busPublish`](../zig/crossmod.md#busPublish)
 
@@ -120,9 +122,8 @@ As above, but collects the veto bit: returns true when any subscriber returned t
     - out_delivered : `uint32_t*`
 - Return type: `bool`
 - Section of abi.h: Cross-mod event bus
-- Position in the table: slot 160, counting from 0
+- Position in the table: slot 259, counting from 0
 - Callers in each binding:
-    - Rust: [`integrations::bus::publish_vetoable`](../rust/bus.md#fn.publish_vetoable)
     - Go: [`BusPublishVetoable`](../go/crossmod.md#BusPublishVetoable), [`Raw.BusPublishVetoable`](../go/raw.md#Raw.BusPublishVetoable)
     - Zig: [`busPublishVetoable`](../zig/crossmod.md#busPublishVetoable)
 
@@ -139,9 +140,8 @@ How many subscribers a topic has right now, across all mods. Intended for skippi
     - topic : `PierStr`
 - Return type: `uint32_t`
 - Section of abi.h: Cross-mod event bus
-- Position in the table: slot 161, counting from 0
+- Position in the table: slot 260, counting from 0
 - Callers in each binding:
-    - Rust: [`integrations::bus::subscriber_count`](../rust/bus.md#fn.subscriber_count), [`integrations::bus::subscriber_count`](../rust/bus.md#fn.subscriber_count)
     - Go: [`BusSubscriberCount`](../go/crossmod.md#BusSubscriberCount), [`Raw.BusSubscriberCount`](../go/raw.md#Raw.BusSubscriberCount)
     - Zig: [`busSubscriberCount`](../zig/crossmod.md#busSubscriberCount)
 
@@ -162,9 +162,8 @@ Register `mod` as the provider of `name`. Returns a registration id (&gt;0), or 
     - user : `void*`
 - Return type: `uint64_t`
 - Section of abi.h: Cross-mod service registry (query-style calls)
-- Position in the table: slot 163, counting from 0
+- Position in the table: slot 262, counting from 0
 - Callers in each binding:
-    - Rust: [`integrations::service::register`](../rust/service.md#fn.register), [`integrations::service::register_json`](../rust/service.md#fn.register_json)
     - Go: [`RegisterService`](../go/crossmod.md#RegisterService)
     - Zig: [`registerService`](../zig/crossmod.md#registerService)
 
@@ -182,7 +181,7 @@ Drop one of this mod's registrations. Scoped to the caller — a mod cannot unre
     - reg_id : `uint64_t`
 - Return type: `bool`
 - Section of abi.h: Cross-mod service registry (query-style calls)
-- Position in the table: slot 164, counting from 0
+- Position in the table: slot 263, counting from 0
 - Callers in each binding:
     - Go: [`ServiceRegistration.Unregister`](../go/crossmod.md#ServiceRegistration.Unregister), [`Raw.ServiceUnregister`](../go/raw.md#Raw.ServiceUnregister)
     - Zig: [`ServiceRegistration.unregister`](../zig/crossmod.md#ServiceRegistration.unregister)
@@ -205,9 +204,8 @@ Call `name` with `request`; the provider's answer arrives through `reply`. Retur
     - reply : `PierStrSink`
 - Return type: `int32_t`
 - Section of abi.h: Cross-mod service registry (query-style calls)
-- Position in the table: slot 165, counting from 0
+- Position in the table: slot 264, counting from 0
 - Callers in each binding:
-    - Rust: [`integrations::service::call`](../rust/service.md#fn.call), [`integrations::service::call_json`](../rust/service.md#fn.call_json), [`integrations::service::call_with`](../rust/service.md#fn.call_with), [`integrations::service::call_optional`](../rust/service.md#fn.call_optional)
     - Go: [`CallService`](../go/crossmod.md#CallService), [`CallServiceOptional`](../go/crossmod.md#CallServiceOptional), [`Raw.ServiceCall`](../go/raw.md#Raw.ServiceCall)
     - Zig: [`callService`](../zig/crossmod.md#callService)
 
@@ -224,9 +222,8 @@ Every registered service as a JSON array of `{"name":…,"mod":…}`. For diagno
     - ctx : `void*`
     - sink : `PierStrSink`
 - Section of abi.h: Cross-mod service registry (query-style calls)
-- Position in the table: slot 166, counting from 0
+- Position in the table: slot 265, counting from 0
 - Callers in each binding:
-    - Rust: [`integrations::service::exists`](../rust/service.md#fn.exists), [`integrations::service::list_json`](../rust/service.md#fn.list_json), [`integrations::service::list`](../rust/service.md#fn.list)
     - Go: [`ListServices`](../go/crossmod.md#ListServices), [`ServiceExists`](../go/crossmod.md#ServiceExists), [`Raw.ServiceList`](../go/raw.md#Raw.ServiceList)
     - Zig: [`listServicesJson`](../zig/crossmod.md#listServicesJson)
 
@@ -245,9 +242,8 @@ Publish a lane. Exclusive, same discipline as `service_register`: if the name is
     - desc : `PierLaneDesc const*`
 - Return type: `uint64_t`
 - Section of abi.h: Same-toolchain fast lane, appended and struct\_size-gated.
-- Position in the table: slot 172, counting from 0
+- Position in the table: slot 271, counting from 0
 - Callers in each binding:
-    - Rust: [`integrations::lane::publish`](../rust/lane.md#fn.publish)
     - Go: [`PublishLane`](../go/crossmod.md#PublishLane)
     - Zig: [`lane.publish`](../zig/crossmod.md#lane.publish)
 
@@ -265,7 +261,7 @@ Withdraw a lane owned by this mod. Calls release for every outstanding lease and
     - pub_id : `uint64_t`
 - Return type: `bool`
 - Section of abi.h: Same-toolchain fast lane, appended and struct\_size-gated.
-- Position in the table: slot 173, counting from 0
+- Position in the table: slot 272, counting from 0
 - Callers in each binding:
     - Go: [`LanePublication.Withdraw`](../go/crossmod.md#LanePublication.Withdraw), [`Raw.LaneUnpublish`](../go/raw.md#Raw.LaneUnpublish)
     - Zig: [`lane.Publication.withdraw`](../zig/crossmod.md#lane.Publication.withdraw)
@@ -283,6 +279,8 @@ Acquire a lane. `want_fingerprint` must be the value the consumer computed itsel
 
 Returns a PIER\_LANE\_\* value. After a successful acquire, `lane_release` is mandatory, or the provider's state stays retained.
 
+Threading: callable from any thread. The loader serializes its lane table behind one lock, so a lease may be acquired on the server thread and used and returned from a chunk worker thread. The provider's retain and release hooks then run on that thread too.
+
 - Call: `api->lane_acquire(mod, name, want_fingerprint, out)`
 - Parameters:
     - mod : `PierModHandle`
@@ -291,9 +289,8 @@ Returns a PIER\_LANE\_\* value. After a successful acquire, `lane_release` is ma
     - out : `PierLaneRef*`
 - Return type: `int32_t`
 - Section of abi.h: Same-toolchain fast lane, appended and struct\_size-gated.
-- Position in the table: slot 174, counting from 0
+- Position in the table: slot 273, counting from 0
 - Callers in each binding:
-    - Rust: [`integrations::lane::acquire`](../rust/lane.md#fn.acquire), [`integrations::lane::acquire`](../rust/lane.md#fn.acquire)
     - Go: [`AcquireLane`](../go/crossmod.md#AcquireLane)
     - Zig: [`lane.acquire`](../zig/crossmod.md#lane.acquire)
 
@@ -303,7 +300,7 @@ Returns a PIER\_LANE\_\* value. After a successful acquire, `lane_release` is ma
 bool (*lane_release)(PierModHandle mod, uint64_t lease);
 ```
 
-Return a lease. Only a lease held by this mod. Returns false when the provider is already gone, since the loader has called release for it by then and calling again would be a double free.
+Return a lease. Only a lease held by this mod. Returns false when the provider is already gone, since the loader has called release for it by then and calling again would be a double free. Callable from any thread, like `lane_acquire`.
 
 - Call: `api->lane_release(mod, lease)`
 - Parameters:
@@ -311,7 +308,7 @@ Return a lease. Only a lease held by this mod. Returns false when the provider i
     - lease : `uint64_t`
 - Return type: `bool`
 - Section of abi.h: Same-toolchain fast lane, appended and struct\_size-gated.
-- Position in the table: slot 175, counting from 0
+- Position in the table: slot 274, counting from 0
 - Callers in each binding:
     - Go: [`LaneLease.Release`](../go/crossmod.md#LaneLease.Release), [`Raw.LaneRelease`](../go/raw.md#Raw.LaneRelease)
     - Zig: [`lane.Lease.release`](../zig/crossmod.md#lane.Lease.release)
@@ -329,9 +326,8 @@ Every lane, as a JSON array: \[{"name":…,"mod":…,"fingerprint":"0x…","prot
     - ctx : `void*`
     - sink : `PierStrSink`
 - Section of abi.h: Same-toolchain fast lane, appended and struct\_size-gated.
-- Position in the table: slot 176, counting from 0
+- Position in the table: slot 275, counting from 0
 - Callers in each binding:
-    - Rust: [`integrations::lane::list`](../rust/lane.md#fn.list), [`integrations::lane::list`](../rust/lane.md#fn.list), [`integrations::lane::list_json`](../rust/lane.md#fn.list_json), [`integrations::lane::list_json`](../rust/lane.md#fn.list_json)
     - Go: [`Lanes`](../go/crossmod.md#Lanes), [`Raw.LaneList`](../go/raw.md#Raw.LaneList)
     - Zig: [`lane.list`](../zig/crossmod.md#lane.list), [`lane.listJson`](../zig/crossmod.md#lane.listJson)
 
@@ -352,11 +348,34 @@ Outside a callback, or when the call came without a mod handle, the sink is not 
     - ctx : `void*`
     - sink : `PierStrSink`
 - Section of abi.h: Appended: bulk block reads and writes
-- Position in the table: slot 195, counting from 0
+- Position in the table: slot 294, counting from 0
 - Callers in each binding:
-    - Rust: [`integrations::service::caller`](../rust/service.md#fn.caller)
     - Go: [`ServiceCaller`](../go/crossmod.md#ServiceCaller), [`Raw.ServiceCaller`](../go/raw.md#Raw.ServiceCaller)
     - Zig: [`serviceCaller`](../zig/crossmod.md#serviceCaller)
+
+### `service_call_bound` {#service_call_bound}
+
+```c
+int32_t (*service_call_bound)(PierModHandle mod, PierStr name, PierStr owner, uint64_t registration,
+                             PierStr request, void* ctx, PierStrSink reply);
+```
+
+As `service_call`, but resolves name and checks the provider's manifest name and registration ID under the same lock. A stale or mismatched endpoint is `NOT_FOUND`.
+
+- Call: `api->service_call_bound(mod, name, owner, registration, request, ctx, reply)`
+- Parameters:
+    - mod : `PierModHandle`
+    - name : `PierStr`
+    - owner : `PierStr`
+    - registration : `uint64_t`
+    - request : `PierStr`
+    - ctx : `void*`
+    - reply : `PierStrSink`
+- Return type: `int32_t`
+- Section of abi.h: Host information. Thread-safe.
+- Position in the table: slot 392, counting from 0
+- Callers in each binding:
+    - Go: [`Raw.ServiceCallBound`](../go/raw.md#Raw.ServiceCallBound)
 
 ## Macros {#macros}
 
@@ -402,7 +421,7 @@ Write the answer through `reply(ctx, ...)` — exactly once — and return true.
 
 `request` and `reply` are opaque UTF-8 the two mods agree on out of band. The loader never looks inside either.
 
-Runs synchronously on the CALLING thread, inside `service_call`. Never called after the providing mod is unloaded. It IS still called while the provider is merely disabled: `service_call` deliberately does not consult isEnabled() (see Services.cpp) because LeviLamina enables mods only after every `on_load` has run, and a service that is unreachable during that window breaks every consumer that resolves it in its own `on_load`.
+Runs synchronously on the CALLING thread, inside `service_call`. A provider answers in two phases: while it loads, before it was first enabled, since LeviLamina enables mods only after every `on_load` has run and a consumer may resolve a service in its own `on_load`; and while it is enabled. Once it has been disabled, or is unloading, a call answers `PIER_SERVICE_NOT_FOUND` without calling it.
 
 ### `PierLaneRefFn` {#PierLaneRefFn}
 
@@ -414,7 +433,7 @@ Reference-count hooks, executed inside the provider's own dylib.
 
 The loader calls them from `lane_acquire` and `lane_release`, and calls release for every outstanding lease when the provider unloads or calls `lane_unpublish`. Publishing itself does not hold a count: the loader never calls release for the data handed to `lane_publish`, and the provider reclaims that itself after unpublishing.
 
-These must not call back into the loader (any lane\_\* slot); that self- deadlocks. A typical implementation is one atomic increment or decrement on the provider's own refcount, touching no lock.
+These must not call back into the loader (any lane\_\* slot); that self- deadlocks. A typical implementation is one atomic increment or decrement on the provider's own refcount, touching no lock. They may run on any thread: `lane_acquire` and `lane_release` are callable from any thread.
 
 ### `PierLaneDesc` {#PierLaneDesc}
 
@@ -504,7 +523,7 @@ What `lane_acquire` produces.
 | Name | Value | Description |
 |---|---|---|
 | <span id="PIER_SERVICE_OK"></span>`PIER_SERVICE_OK` | `0` | provider ran and wrote a reply |
-| <span id="PIER_SERVICE_NOT_FOUND"></span>`PIER_SERVICE_NOT_FOUND` | `1` | nobody provides this name (or is disabled/unloaded) |
+| <span id="PIER_SERVICE_NOT_FOUND"></span>`PIER_SERVICE_NOT_FOUND` | `1` | nobody provides it now: absent, disabled or unloading |
 | <span id="PIER_SERVICE_ERROR"></span>`PIER_SERVICE_ERROR` | `2` | provider returned false; reply holds its message |
 | <span id="PIER_SERVICE_REFUSED"></span>`PIER_SERVICE_REFUSED` | `3` | bad name, self-call, or call-depth limit |
 

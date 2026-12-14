@@ -4,12 +4,12 @@ Pier's API is listed binding by binding.
 
 | Binding | Brought in with | Functions and methods | Types | Constants |
 |---|---|---|---|---|
-| [Rust](rust/index.md) | `use levilamina::...` | 1119 | 188 | 145 |
-| [Go](go/index.md) | `import "github.com/Redstone-Circuit-Communication/pier/bindings/go/levilamina"` | 951 | 82 | 505 |
-| [Zig](zig/index.md) | `@import("levilamina")` | 839 | 109 | 24 |
-| [C++](cpp/index.md) | `#include "sdk/abi.h"` | 279 | 64 | 509 |
+| [Rust](rust/index.md) | `use levilamina::...` | 1123 | 190 | 152 |
+| [Go](go/index.md) | `import "github.com/Redstone-Circuit-Communication/pier/bindings/go/levilamina"` | 1078 | 82 | 403 |
+| [Zig](zig/index.md) | `@import("levilamina")` | 848 | 109 | 24 |
+| [C++](cpp/index.md) | `#include "sdk/abi.h"` | 404 | 64 | 393 |
 
-The C++ count is the 273 slots of abi.h plus 6 macros.
+The C++ count is the 398 slots of abi.h plus 6 macros.
 
 ## Reading an entry
 

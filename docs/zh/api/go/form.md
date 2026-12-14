@@ -8,7 +8,7 @@
 func SendForm(player PlayerSel, kind int32, formSNBT string, fn func(result string)) error
 ```
 
-向一名玩家显示一个表单。`fn` 在服务器线程上运行一次，收到结果的 SNBT，玩家关掉表单时也会运行；结果的形状写在 abi.h 里。
+向玩家显示表单。玩家作答或关闭表单时，`fn` 在服务端线程上收到 SNBT 格式的结果。如果模组已被禁用或卸载，宿主就不再调用 `fn`。
 
 - 参数：
     - player : `PlayerSel`

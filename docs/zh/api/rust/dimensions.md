@@ -13,7 +13,6 @@ pub fn is_available() -> bool
 这个宿主是否编入了自定义维度这项能力。
 
 - 返回值类型：`bool`
-- 对应槽位：[`md_is_available`](../cpp/dimensions.md#md_is_available)、[`md_is_available`](../cpp/dimensions.md#md_is_available)
 
 ### `game::dimensions::dimension_id` {#fn.dimension_id}
 
@@ -30,7 +29,6 @@ pub fn dimension_id(name: &str) -> Option<i32>
 - 参数：
     - name : `&str`
 - 返回值类型：`Option<i32>`
-- 对应槽位：[`md_get_dimension_id`](../cpp/dimensions.md#md_get_dimension_id)、[`md_get_dimension_id`](../cpp/dimensions.md#md_get_dimension_id)
 
 ### `game::dimensions::list` {#fn.list}
 
@@ -43,7 +41,6 @@ pub fn list() -> Vec<ExistingDimension>
 接管一个现有存档的世界管理器必须先问这个：以前的插件创建的维度活在存档里，玩家能传送进去，管理器的表里却没有它们。后果比少几行严重：这些维度不受任何规则约束，新建的世界还可能分到一个和它们冲突的维度 id。
 
 - 返回值类型：`Vec<ExistingDimension>`
-- 对应槽位：[`md_list_dimensions`](../cpp/dimensions.md#md_list_dimensions)、[`md_list_dimensions`](../cpp/dimensions.md#md_list_dimensions)
 
 ### `game::dimensions::set_rule` {#fn.set_rule}
 
@@ -58,7 +55,6 @@ pub fn set_rule(dimension: i32, rule: DimensionRule, allow: bool) -> Result<()>
     - rule : `DimensionRule`
     - allow : `bool`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`md_set_dimension_rule`](../cpp/dimensions.md#md_set_dimension_rule)
 
 ### `game::dimensions::rule` {#fn.rule}
 
@@ -72,7 +68,6 @@ pub fn rule(dimension: i32, rule: DimensionRule) -> Result<Option<bool>>
     - dimension : `i32`
     - rule : `DimensionRule`
 - 返回值类型：`Result<Option<bool>>`
-- 对应槽位：[`md_get_dimension_rule`](../cpp/dimensions.md#md_get_dimension_rule)
 
 ### `game::dimensions::clear_rules` {#fn.clear_rules}
 
@@ -85,7 +80,6 @@ pub fn clear_rules(dimension: i32) -> Result<()>
 - 参数：
     - dimension : `i32`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`md_clear_dimension_rules`](../cpp/dimensions.md#md_clear_dimension_rules)
 
 ### `game::dimensions::set_plot_merges` {#fn.set_plot_merges}
 
@@ -99,7 +93,6 @@ pub fn set_plot_merges(dimension: i32, merges: &[PlotMerge]) -> Result<()>
     - dimension : `i32`
     - merges : `&[PlotMerge]`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`md_set_plot_merges`](../cpp/dimensions.md#md_set_plot_merges)
 
 ### `game::dimensions::add_dimension` {#fn.add_dimension}
 
@@ -113,26 +106,55 @@ pub fn add_dimension(name: &str, spec_snbt: &str) -> Result<i32>
     - name : `&str`
     - spec_snbt : `&str`
 - 返回值类型：`Result<i32>`
-- 对应槽位：[`md_add_dimension`](../cpp/dimensions.md#md_add_dimension)
+
+### `game::dimensions::set_suspended` {#fn.set_suspended}
+
+```rust
+pub fn set_suspended(dimension: i32, suspended: bool) -> Result<()>
+```
+
+暂停或恢复一个自定义维度；见 `abi.h` 中的 `md_set_dimension_suspended`。
+
+ 暂停的维度不会被 tick：里面什么都不动、不生长、不刷怪、不计算红石电路，没人持有的区块会被
+ 卸载。它的数据和 id 保留。里面的玩家会站在一个冻结的世界里，所以调用方要先把玩家挡在外面，
+ 恢复之后再放进来。暂停属于这个 mod，mod 卸载时解除。
+
+- 参数：
+    - dimension : `i32`
+    - suspended : `bool`
+- 返回值类型：`Result<()>`
+
+### `game::dimensions::is_suspended` {#fn.is_suspended}
+
+```rust
+pub fn is_suspended(dimension: i32) -> Result<Option<bool>>
+```
+
+一个自定义维度是否处于暂停状态；不是此宿主的自定义维度时为 `None`。
+
+- 参数：
+    - dimension : `i32`
+- 返回值类型：`Result<Option<bool>>`
 
 ### `game::dimensions::retire_dimension` {#fn.retire_dimension}
 
 ```rust
-pub fn retire_dimension(name: &str) -> Result<bool>
+pub fn retire_dimension(name: &str) -> Result<Retired>
 ```
 
-让一个自定义维度退役；见 `abi.h` 里的 `md_retire_dimension`。
+注销一个自定义维度；见 `abi.h` 中的 `md_retire_dimension`。
 
-宿主把这个名字从 `dimension_config.json`、自己的表和维度工厂里去掉，下次启动时不会再注册它。正在运行的引擎里什么都不会撤销：这次会话里构造的维度仍然在，里面的玩家也不会被移走。
+ 宿主把这个名字从 `dimension_config.json`、自己的表和维度工厂中去掉，下次启动不会再注册它。
+ 运行中的引擎不会被撤回任何东西：本次会话构建的维度仍在，里面的玩家也不会被移走。
 
-区块留在存档里，id 也不会再分出去。之后用同一个名字注册的是一个新维度，有新的 id，旧的地形不会被它继承，只是留在磁盘上。
+ 区块留在存档里，id 也不会再分配：之后再注册同一个名字，是一个拿到新 id 的新维度。
 
-宿主没有这个名字的维度时返回 `Ok(false)`，第二次调用的回答也是这个。
+ `Ok(Retired::NotFound)` 表示宿主没有这个名字，第二次调用也是这个结果。`Err` 表示宿主什么都没改，
+ 所以除了 `Ok(Retired::Done)` 以外，调用方都应保留自己持有的该维度的数据。
 
 - 参数：
     - name : `&str`
-- 返回值类型：`Result<bool>`
-- 对应槽位：[`md_retire_dimension`](../cpp/dimensions.md#md_retire_dimension)
+- 返回值类型：`Result<Retired>`
 
 ### `game::dimensions::add_dimension_with_structures` {#fn.add_dimension_with_structures}
 
@@ -153,7 +175,6 @@ pub fn add_dimension_with_structures(
     - terrain : `Terrain`
     - structures : `Vec<NativeStructure>`
 - 返回值类型：`Result<i32>`
-- 对应槽位：[`md_add_dimension_generated`](../cpp/dimensions.md#md_add_dimension_generated)
 
 ### `game::dimensions::add_dimension_with_seeded_chests` {#fn.add_dimension_with_seeded_chests}
 
@@ -176,7 +197,6 @@ pub fn add_dimension_with_seeded_chests(
     - structures : `Vec<NativeStructure>`
     - base_seed : `i64`
 - 返回值类型：`Result<i32>`
-- 对应槽位：[`md_add_dimension_generated`](../cpp/dimensions.md#md_add_dimension_generated)
 
 ### `game::dimensions::add_dimension_generated` {#fn.add_dimension_generated}
 
@@ -191,7 +211,6 @@ pub fn add_dimension_generated(name: &str, spec_snbt: &str, terrain: Terrain) ->
     - spec_snbt : `&str`
     - terrain : `Terrain`
 - 返回值类型：`Result<i32>`
-- 对应槽位：[`md_add_dimension_generated`](../cpp/dimensions.md#md_add_dimension_generated)
 
 ### `game::dimensions::set_dimension_cells` {#fn.set_dimension_cells}
 
@@ -208,7 +227,6 @@ pub fn set_dimension_cells(dim_id: i32, cell: i32, gap: i32) -> Result<()>
     - cell : `i32`
     - gap : `i32`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`md_set_dimension_cells`](../cpp/dimensions.md#md_set_dimension_cells)
 
 ## `StructureBuilder` {#StructureBuilder}
 
@@ -762,6 +780,21 @@ pub struct ExistingDimension {
 一个已经注册的自定义维度。
 
 - 实现的 trait：`Debug`、`Clone`、`PartialEq`
+
+## `Retired` {#Retired}
+
+```rust
+pub enum Retired {
+        /// The name was dropped from the host's config, tables and factory.
+        Done,
+        /// The host had no dimension of that name.
+        NotFound,
+}
+```
+
+宿主能够回答时，[`retire_dimension`](dimensions.md#fn.retire_dimension) 做了什么。
+
+- 实现的 trait：`Debug`、`Clone`、`Copy`、`PartialEq`、`Eq`
 
 ## `OriginalCell` {#OriginalCell}
 

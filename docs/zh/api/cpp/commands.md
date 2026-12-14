@@ -25,7 +25,6 @@ bool (*execute_command)(PierStr cmd, void* ctx, PierCmdOutputSink sink);
 - 所在分节：核心槽位，从 ABI v1 起就有（`the core slots, present since ABI v1`）
 - 表内序号：第 7 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Host::execute_command`](../rust/host.md#Host.execute_command)
     - Go：[`ExecuteCommand`](../go/commands.md#ExecuteCommand)
     - Zig：[`executeCommand`](../zig/commands.md#executeCommand)
 
@@ -60,7 +59,6 @@ bool (*register_command)(
 - 所在分节：核心槽位，从 ABI v1 起就有（`the core slots, present since ABI v1`）
 - 表内序号：第 8 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`plugin::command::register`](../rust/command.md#fn.register)、[`plugin::command::client_register`](../rust/command.md#fn.client_register)
     - Go：[`RegisterCommand`](../go/commands.md#RegisterCommand)
     - Zig：[`registerCommand`](../zig/commands.md#registerCommand)
 
@@ -91,9 +89,8 @@ bool (*register_command_ex)(
     - user : `void*`
 - 返回值类型：`bool`
 - 所在分节：§H 带参数的命令与枚举（`§H parameterized commands & enums`）
-- 表内序号：第 54 个槽位（从 0 数起）
+- 表内序号：第 153 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`CommandBuilder::register`](../rust/command.md#CommandBuilder.register)
     - Go：[`CommandBuilder.Register`](../go/commands.md#CommandBuilder.Register)
     - Zig：[`command.Builder.register`](../zig/commands.md#command.Builder.register)
 
@@ -111,9 +108,8 @@ bool (*register_command_enum)(PierStr name, PierStr values_snbt);
     - values_snbt : `PierStr`
 - 返回值类型：`bool`
 - 所在分节：§H 带参数的命令与枚举（`§H parameterized commands & enums`）
-- 表内序号：第 55 个槽位（从 0 数起）
+- 表内序号：第 154 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`plugin::command::register_enum`](../rust/command.md#fn.register_enum)、[`plugin::command::client_register_enum`](../rust/command.md#fn.client_register_enum)
     - Go：[`RegisterCommandEnum`](../go/commands.md#RegisterCommandEnum)、[`Raw.RegisterCommandEnum`](../go/raw.md#Raw.RegisterCommandEnum)
     - Zig：[`command.registerEnum`](../zig/commands.md#command.registerEnum)
 
@@ -131,9 +127,8 @@ bool (*register_command_soft_enum)(PierStr name, PierStr values_snbt);
     - values_snbt : `PierStr`
 - 返回值类型：`bool`
 - 所在分节：§H 带参数的命令与枚举（`§H parameterized commands & enums`）
-- 表内序号：第 56 个槽位（从 0 数起）
+- 表内序号：第 155 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`plugin::command::register_soft_enum`](../rust/command.md#fn.register_soft_enum)、[`plugin::command::client_register_soft_enum`](../rust/command.md#fn.client_register_soft_enum)
     - Go：[`RegisterSoftEnum`](../go/commands.md#RegisterSoftEnum)、[`Raw.RegisterCommandSoftEnum`](../go/raw.md#Raw.RegisterCommandSoftEnum)
     - Zig：[`command.registerSoftEnum`](../zig/commands.md#command.registerSoftEnum)
 
@@ -152,9 +147,8 @@ bool (*update_command_soft_enum)(PierStr name, int32_t op, PierStr values_snbt);
     - values_snbt : `PierStr`
 - 返回值类型：`bool`
 - 所在分节：§H 带参数的命令与枚举（`§H parameterized commands & enums`）
-- 表内序号：第 57 个槽位（从 0 数起）
+- 表内序号：第 156 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`plugin::command::update_soft_enum`](../rust/command.md#fn.update_soft_enum)、[`plugin::command::client_update_soft_enum`](../rust/command.md#fn.client_update_soft_enum)
     - Go：[`UpdateSoftEnum`](../go/commands.md#UpdateSoftEnum)、[`Raw.UpdateCommandSoftEnum`](../go/raw.md#Raw.UpdateCommandSoftEnum)
     - Zig：[`command.updateSoftEnum`](../zig/commands.md#command.updateSoftEnum)
 

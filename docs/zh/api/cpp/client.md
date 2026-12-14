@@ -18,7 +18,9 @@
 
     **宿主信息。线程安全。（`Host information. Thread-safe.`）**
 
-    在服务器线程读取世界快照。成功时回调一次，返回一个 UTF-8 JSON 值；世界或区块不可用、参数无效或回调为空时返回假。区块查询不会触发加载，快照独立于后续世界变化。
+    世界快照。服务器线程。成功的调用向 sink 写入一个 UTF-8 JSON 值。
+    返回 false 表示世界或区块不可用，或参数无效。
+    区块查询从不加载区块。快照与之后的世界变化无关。
 
 ## 槽位 {#slots}
 
@@ -36,9 +38,8 @@ bool (*client_get_local_player)(void* ctx, PierStrSink sink);
     - sink : `PierStrSink`
 - 返回值类型：`bool`
 - 所在分节：能力组：客户端（`client_*`）。在服务器宿主上全部为 NULL（`Capability group: client (client_*). All NULL on a server host.`）
-- 表内序号：第 140 个槽位（从 0 数起）
+- 表内序号：第 239 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`plugin::client::local_player_name`](../rust/client.md#fn.local_player_name)
     - Go：[`ClientLocalPlayerName`](../go/client.md#ClientLocalPlayerName)、[`Raw.ClientGetLocalPlayer`](../go/raw.md#Raw.ClientGetLocalPlayer)
     - Zig：[`client.localPlayerName`](../zig/client.md#client.localPlayerName)
 
@@ -53,9 +54,8 @@ bool (*client_is_in_level)(void);
 - 调用形式：`api->client_is_in_level()`
 - 返回值类型：`bool`
 - 所在分节：能力组：客户端（`client_*`）。在服务器宿主上全部为 NULL（`Capability group: client (client_*). All NULL on a server host.`）
-- 表内序号：第 141 个槽位（从 0 数起）
+- 表内序号：第 240 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`plugin::client::is_available`](../rust/client.md#fn.is_available)、[`plugin::client::is_in_level`](../rust/client.md#fn.is_in_level)
     - Go：[`ClientIsInLevel`](../go/client.md#ClientIsInLevel)、[`Raw.ClientIsInLevel`](../go/raw.md#Raw.ClientIsInLevel)
     - Zig：[`client.isInLevel`](../zig/client.md#client.isInLevel)
 
@@ -73,9 +73,8 @@ bool (*client_get_screen_name)(void* ctx, PierStrSink sink);
     - sink : `PierStrSink`
 - 返回值类型：`bool`
 - 所在分节：能力组：客户端（`client_*`）。在服务器宿主上全部为 NULL（`Capability group: client (client_*). All NULL on a server host.`）
-- 表内序号：第 142 个槽位（从 0 数起）
+- 表内序号：第 241 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`plugin::client::screen_name`](../rust/client.md#fn.screen_name)
     - Go：[`Raw.ClientGetScreenName`](../go/raw.md#Raw.ClientGetScreenName)
 
 ### `client_register_key` {#client_register_key}
@@ -107,9 +106,8 @@ PierKeyHandle (*client_register_key)(
     - user : `void*`
 - 返回值类型：`PierKeyHandle`
 - 所在分节：能力组：客户端（`client_*`）。在服务器宿主上全部为 NULL（`Capability group: client (client_*). All NULL on a server host.`）
-- 表内序号：第 143 个槽位（从 0 数起）
+- 表内序号：第 242 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`plugin::client::register_key`](../rust/client.md#fn.register_key)
     - Go：[`RegisterKey`](../go/client.md#RegisterKey)
     - Zig：[`client.registerKey`](../zig/client.md#client.registerKey)
 
@@ -126,7 +124,7 @@ bool (*client_unregister_key)(PierKeyHandle handle);
     - handle : `PierKeyHandle`
 - 返回值类型：`bool`
 - 所在分节：能力组：客户端（`client_*`）。在服务器宿主上全部为 NULL（`Capability group: client (client_*). All NULL on a server host.`）
-- 表内序号：第 144 个槽位（从 0 数起）
+- 表内序号：第 243 个槽位（从 0 数起）
 - 各绑定里的调用方：
     - Go：[`KeyBinding.Unregister`](../go/client.md#KeyBinding.Unregister)、[`Raw.ClientUnregisterKey`](../go/raw.md#Raw.ClientUnregisterKey)
     - Zig：[`client.KeyBinding.unregister`](../zig/client.md#client.KeyBinding.unregister)
@@ -146,9 +144,8 @@ bool (*client_get_key_codes)(PierKeyHandle handle, void* ctx, PierStrSink sink);
     - sink : `PierStrSink`
 - 返回值类型：`bool`
 - 所在分节：能力组：客户端（`client_*`）。在服务器宿主上全部为 NULL（`Capability group: client (client_*). All NULL on a server host.`）
-- 表内序号：第 145 个槽位（从 0 数起）
+- 表内序号：第 244 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`KeyBinding::key_codes`](../rust/client.md#KeyBinding.key_codes)
     - Go：[`KeyBinding.KeyCodes`](../go/client.md#KeyBinding.KeyCodes)、[`Raw.ClientGetKeyCodes`](../go/raw.md#Raw.ClientGetKeyCodes)
     - Zig：[`client.KeyBinding.keyCodes`](../zig/client.md#client.KeyBinding.keyCodes)
 
@@ -158,7 +155,8 @@ bool (*client_get_key_codes)(PierKeyHandle handle, void* ctx, PierStrSink sink);
 bool (*client_get_num)(int32_t prop, double* out);
 ```
 
-把一个 PIER_CPROP_* 值读入 *out。键未知、`out` 为空、客户端还没有实例、或者客户端不在世界里时读取关于本地玩家的键，都返回 false，*out 保持不变。布尔类的值读出 1 或 0。
+把一个 PIER_CPROP_* 值读进 *out。键未知、客户端还没有实例，或者询问本地玩家相关的键而客户端不在世界里
+ 时，返回 false，*out 不变。标志读为 1 或 0。
 
 - 调用形式：`api->client_get_num(prop, out)`
 - 参数：
@@ -166,9 +164,8 @@ bool (*client_get_num)(int32_t prop, double* out);
     - out : `double*`
 - 返回值类型：`bool`
 - 所在分节：客户端能力组（续）。和上面的 client_* 一样，在服务端宿主上为 NULL；（`Client capability group, continued. NULL on a server host, like client_* above;`）
-- 表内序号：第 200 个槽位（从 0 数起）
+- 表内序号：第 299 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`plugin::client::property`](../rust/client.md#fn.property)、[`plugin::client::local_position`](../rust/client.md#fn.local_position)、[`plugin::client::local_rotation`](../rust/client.md#fn.local_rotation)、[`plugin::client::local_dimension`](../rust/client.md#fn.local_dimension)、[`plugin::client::gui_scale`](../rust/client.md#fn.gui_scale)、[`plugin::client::server_ping_ms`](../rust/client.md#fn.server_ping_ms) 等，共 80 个
     - Go：[`ClientPosX`](../go/client.md#ClientPosX)、[`ClientPosY`](../go/client.md#ClientPosY)、[`ClientPosZ`](../go/client.md#ClientPosZ)、[`ClientPitch`](../go/client.md#ClientPitch)、[`ClientYaw`](../go/client.md#ClientYaw)、[`ClientDimension`](../go/client.md#ClientDimension) 等，共 70 个
     - Zig：[`client.property`](../zig/client.md#client.property)、[`client.localPosition`](../zig/client.md#client.localPosition)、[`client.localRotation`](../zig/client.md#client.localRotation)、[`client.localDimension`](../zig/client.md#client.localDimension)、[`client.guiScale`](../zig/client.md#client.guiScale)、[`client.serverPingMs`](../zig/client.md#client.serverPingMs) 等，共 67 个
 
@@ -178,7 +175,8 @@ bool (*client_get_num)(int32_t prop, double* out);
 bool (*client_get_str)(int32_t prop, void* ctx, PierStrSink sink);
 ```
 
-通过 `sink` 读取一个 PIER_CSTR_* 值，sink 只调用一次。键未知、sink 为空、或者客户端还没有实例时返回 false，sink 不会被调用。
+通过 `sink` 读出一个 PIER_CSTR_* 值，sink 只调用一次。键未知或客户端还没有实例时返回 false，
+ 不写入任何内容。
 
 - 调用形式：`api->client_get_str(prop, ctx, sink)`
 - 参数：
@@ -187,34 +185,373 @@ bool (*client_get_str)(int32_t prop, void* ctx, PierStrSink sink);
     - sink : `PierStrSink`
 - 返回值类型：`bool`
 - 所在分节：客户端能力组（续）。和上面的 client_* 一样，在服务端宿主上为 NULL；（`Client capability group, continued. NULL on a server host, like client_* above;`）
-- 表内序号：第 201 个槽位（从 0 数起）
+- 表内序号：第 300 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`plugin::client::top_screen_name`](../rust/client.md#fn.top_screen_name)、[`Client::screen_name`](../rust/client.md#Client.screen_name)、[`Client::top_screen_name`](../rust/client.md#Client.top_screen_name)、[`Client::platform_id`](../rust/client.md#Client.platform_id)、[`Client::platform_online_id`](../rust/client.md#Client.platform_online_id)、[`Client::local_xuid`](../rust/client.md#Client.local_xuid) 等，共 9 个
     - Go：[`ClientScreenName`](../go/client.md#ClientScreenName)、[`ClientTopScreenName`](../go/client.md#ClientTopScreenName)、[`ClientPlatformId`](../go/client.md#ClientPlatformId)、[`ClientPlatformOnlineId`](../go/client.md#ClientPlatformOnlineId)、[`ClientLocalXuid`](../go/client.md#ClientLocalXuid)、[`ClientLocalUuid`](../go/client.md#ClientLocalUuid) 等，共 9 个
     - Zig：[`client.topScreenName`](../zig/client.md#client.topScreenName)、[`client.platformId`](../zig/client.md#client.platformId)、[`client.platformOnlineId`](../zig/client.md#client.platformOnlineId)、[`client.localXuid`](../zig/client.md#client.localXuid)、[`client.localUuid`](../zig/client.md#client.localUuid)、[`client.localNameTag`](../zig/client.md#client.localNameTag) 等，共 7 个
 
-### `client_action` {#client_action}
+### `client_show_message` {#client_show_message}
 
 ```c
-bool (*client_action)(int32_t action, PierStr sarg, double a, double b, double c);
+bool (*client_show_message)(PierStr message);
 ```
 
-在这个客户端上执行一个 PIER_CACT_* 动作。动作未知、文本类动作给了空文本、或者客户端还没有实例时返回 false。文本类动作需要 HUD，HUD 在世界加载后才存在，之前一律返回 false。返回 true 表示调用到达了引擎，引擎不会回报任何结果。
+在本地玩家的聊天中显示 `message`。GuiData::displayClientMessage。
 
-- 调用形式：`api->client_action(action, sarg, a, b, c)`
+- 调用形式：`api->client_show_message(message)`
 - 参数：
-    - action : `int32_t`
-    - sarg : `PierStr`
-    - a : `double`
-    - b : `double`
-    - c : `double`
+    - message : `PierStr`
 - 返回值类型：`bool`
 - 所在分节：客户端能力组（续）。和上面的 client_* 一样，在服务端宿主上为 NULL；（`Client capability group, continued. NULL on a server host, like client_* above;`）
-- 表内序号：第 202 个槽位（从 0 数起）
+- 表内序号：第 301 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`plugin::client::send_command`](../rust/client.md#fn.send_command)、[`plugin::client::show_message`](../rust/client.md#fn.show_message)、[`plugin::client::set_title`](../rust/client.md#fn.set_title)、[`plugin::client::set_subtitle`](../rust/client.md#fn.set_subtitle)、[`plugin::client::set_action_bar`](../rust/client.md#fn.set_action_bar)、[`plugin::client::show_tip`](../rust/client.md#fn.show_tip) 等，共 26 个
-    - Go：[`ClientShowMessage`](../go/client.md#ClientShowMessage)、[`ClientSetTitle`](../go/client.md#ClientSetTitle)、[`ClientSetSubtitle`](../go/client.md#ClientSetSubtitle)、[`ClientSetActionBar`](../go/client.md#ClientSetActionBar)、[`ClientShowTip`](../go/client.md#ClientShowTip)、[`ClientPlayUiSound`](../go/client.md#ClientPlayUiSound) 等，共 27 个
-    - Zig：[`client.showMessage`](../zig/client.md#client.showMessage)、[`client.setTitle`](../zig/client.md#client.setTitle)、[`client.setSubtitle`](../zig/client.md#client.setSubtitle)、[`client.setActionBar`](../zig/client.md#client.setActionBar)、[`client.showTip`](../zig/client.md#client.showTip)、[`client.playUiSound`](../zig/client.md#client.playUiSound) 等，共 25 个
+    - Go：[`ClientShowMessage`](../go/client.md#ClientShowMessage)、[`Raw.ClientShowMessage`](../go/raw.md#Raw.ClientShowMessage)
+    - Zig：[`client.showMessage`](../zig/client.md#client.showMessage)
+
+### `client_set_action_bar` {#client_set_action_bar}
+
+```c
+bool (*client_set_action_bar)(PierStr message);
+```
+
+在快捷栏上方显示 `message`。GuiData::setActionBarMessage。
+
+- 调用形式：`api->client_set_action_bar(message)`
+- 参数：
+    - message : `PierStr`
+- 返回值类型：`bool`
+- 所在分节：客户端能力组（续）。和上面的 client_* 一样，在服务端宿主上为 NULL；（`Client capability group, continued. NULL on a server host, like client_* above;`）
+- 表内序号：第 302 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`ClientSetActionBar`](../go/client.md#ClientSetActionBar)、[`Raw.ClientSetActionBar`](../go/raw.md#Raw.ClientSetActionBar)
+    - Zig：[`client.setActionBar`](../zig/client.md#client.setActionBar)
+
+### `client_send_command` {#client_send_command}
+
+```c
+bool (*client_send_command)(PierStr command);
+```
+
+像本地玩家亲手输入一样执行 `command`。
+
+- 调用形式：`api->client_send_command(command)`
+- 参数：
+    - command : `PierStr`
+- 返回值类型：`bool`
+- 所在分节：客户端能力组（续）。和上面的 client_* 一样，在服务端宿主上为 NULL；（`Client capability group, continued. NULL on a server host, like client_* above;`）
+- 表内序号：第 303 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`ClientSendCommand`](../go/client.md#ClientSendCommand)、[`Raw.ClientSendCommand`](../go/raw.md#Raw.ClientSendCommand)
+    - Zig：[`client.sendCommand`](../zig/client.md#client.sendCommand)
+
+### `client_play_ui_sound` {#client_play_ui_sound}
+
+```c
+bool (*client_play_ui_sound)(PierStr sound, float volume, float pitch);
+```
+
+以 `volume` 和 `pitch` 播放名为 `sound` 的界面音效。IClientInstance::playUI。
+
+- 调用形式：`api->client_play_ui_sound(sound, volume, pitch)`
+- 参数：
+    - sound : `PierStr`
+    - volume : `float`
+    - pitch : `float`
+- 返回值类型：`bool`
+- 所在分节：客户端能力组（续）。和上面的 client_* 一样，在服务端宿主上为 NULL；（`Client capability group, continued. NULL on a server host, like client_* above;`）
+- 表内序号：第 304 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`ClientPlayUiSound`](../go/client.md#ClientPlayUiSound)、[`Raw.ClientPlayUiSound`](../go/raw.md#Raw.ClientPlayUiSound)
+    - Zig：[`client.playUiSound`](../zig/client.md#client.playUiSound)
+
+### `client_grab_mouse` {#client_grab_mouse}
+
+```c
+bool (*client_grab_mouse)(void);
+```
+
+让游戏捕获鼠标。IClientInstance::grabMouse。
+
+- 调用形式：`api->client_grab_mouse()`
+- 返回值类型：`bool`
+- 所在分节：客户端能力组（续）。和上面的 client_* 一样，在服务端宿主上为 NULL；（`Client capability group, continued. NULL on a server host, like client_* above;`）
+- 表内序号：第 305 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`ClientGrabMouse`](../go/client.md#ClientGrabMouse)、[`Raw.ClientGrabMouse`](../go/raw.md#Raw.ClientGrabMouse)
+    - Zig：[`client.grabMouse`](../zig/client.md#client.grabMouse)
+
+### `client_release_mouse` {#client_release_mouse}
+
+```c
+bool (*client_release_mouse)(void);
+```
+
+把鼠标释放给界面。IClientInstance::releaseMouse。
+
+- 调用形式：`api->client_release_mouse()`
+- 返回值类型：`bool`
+- 所在分节：客户端能力组（续）。和上面的 client_* 一样，在服务端宿主上为 NULL；（`Client capability group, continued. NULL on a server host, like client_* above;`）
+- 表内序号：第 306 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`ClientReleaseMouse`](../go/client.md#ClientReleaseMouse)、[`Raw.ClientReleaseMouse`](../go/raw.md#Raw.ClientReleaseMouse)
+    - Zig：[`client.releaseMouse`](../zig/client.md#client.releaseMouse)
+
+### `client_set_input_disabled` {#client_set_input_disabled}
+
+```c
+bool (*client_set_input_disabled)(bool value);
+```
+
+禁用游戏输入，或重新启用。IClientInstance::setDisableInput。
+
+- 调用形式：`api->client_set_input_disabled(value)`
+- 参数：
+    - value : `bool`
+- 返回值类型：`bool`
+- 所在分节：客户端能力组（续）。和上面的 client_* 一样，在服务端宿主上为 NULL；（`Client capability group, continued. NULL on a server host, like client_* above;`）
+- 表内序号：第 307 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`ClientSetInputDisabled`](../go/client.md#ClientSetInputDisabled)、[`Raw.ClientSetInputDisabled`](../go/raw.md#Raw.ClientSetInputDisabled)
+    - Zig：[`client.setInputDisabled`](../zig/client.md#client.setInputDisabled)
+
+### `client_leave_level` {#client_leave_level}
+
+```c
+bool (*client_leave_level)(void);
+```
+
+离开世界回到菜单，异步进行。IClientInstance::requestLeaveGame。
+
+- 调用形式：`api->client_leave_level()`
+- 返回值类型：`bool`
+- 所在分节：客户端能力组（续）。和上面的 client_* 一样，在服务端宿主上为 NULL；（`Client capability group, continued. NULL on a server host, like client_* above;`）
+- 表内序号：第 308 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`ClientLeaveLevel`](../go/client.md#ClientLeaveLevel)、[`Raw.ClientLeaveLevel`](../go/raw.md#Raw.ClientLeaveLevel)
+    - Zig：[`client.leaveLevel`](../zig/client.md#client.leaveLevel)
+
+### `client_set_suspend_input` {#client_set_suspend_input}
+
+```c
+bool (*client_set_suspend_input)(bool value);
+```
+
+暂停输入，或恢复。IClientInstance::setSuspendInput。
+
+- 调用形式：`api->client_set_suspend_input(value)`
+- 参数：
+    - value : `bool`
+- 返回值类型：`bool`
+- 所在分节：客户端能力组（续）。和上面的 client_* 一样，在服务端宿主上为 NULL；（`Client capability group, continued. NULL on a server host, like client_* above;`）
+- 表内序号：第 309 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`ClientSetSuspendInput`](../go/client.md#ClientSetSuspendInput)、[`Raw.ClientSetSuspendInput`](../go/raw.md#Raw.ClientSetSuspendInput)
+    - Zig：[`client.setSuspendInput`](../zig/client.md#client.setSuspendInput)
+
+### `client_set_suspend_directional_input` {#client_set_suspend_directional_input}
+
+```c
+bool (*client_set_suspend_directional_input)(bool value);
+```
+
+暂停移动输入，或恢复。IClientInstance::setSuspendDirectionalInput。
+
+- 调用形式：`api->client_set_suspend_directional_input(value)`
+- 参数：
+    - value : `bool`
+- 返回值类型：`bool`
+- 所在分节：客户端能力组（续）。和上面的 client_* 一样，在服务端宿主上为 NULL；（`Client capability group, continued. NULL on a server host, like client_* above;`）
+- 表内序号：第 310 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`ClientSetSuspendDirectionalInput`](../go/client.md#ClientSetSuspendDirectionalInput)、[`Raw.ClientSetSuspendDirectionalInput`](../go/raw.md#Raw.ClientSetSuspendDirectionalInput)
+    - Zig：[`client.setSuspendDirectionalInput`](../zig/client.md#client.setSuspendDirectionalInput)
+
+### `client_set_game_input_enabled` {#client_set_game_input_enabled}
+
+```c
+bool (*client_set_game_input_enabled)(bool value);
+```
+
+启用游戏内输入，或禁用。IClientInstance::setInGameInputEnabled。
+
+- 调用形式：`api->client_set_game_input_enabled(value)`
+- 参数：
+    - value : `bool`
+- 返回值类型：`bool`
+- 所在分节：客户端能力组（续）。和上面的 client_* 一样，在服务端宿主上为 NULL；（`Client capability group, continued. NULL on a server host, like client_* above;`）
+- 表内序号：第 311 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`ClientSetGameInputEnabled`](../go/client.md#ClientSetGameInputEnabled)、[`Raw.ClientSetGameInputEnabled`](../go/raw.md#Raw.ClientSetGameInputEnabled)
+    - Zig：[`client.setGameInputEnabled`](../zig/client.md#client.setGameInputEnabled)
+
+### `client_refocus_mouse` {#client_refocus_mouse}
+
+```c
+bool (*client_refocus_mouse)(bool value);
+```
+
+重新聚焦鼠标；`value` 表示焦点是否曾丢失。IClientInstance::refocusMouse。
+
+- 调用形式：`api->client_refocus_mouse(value)`
+- 参数：
+    - value : `bool`
+- 返回值类型：`bool`
+- 所在分节：客户端能力组（续）。和上面的 client_* 一样，在服务端宿主上为 NULL；（`Client capability group, continued. NULL on a server host, like client_* above;`）
+- 表内序号：第 312 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`ClientRefocusMouse`](../go/client.md#ClientRefocusMouse)、[`Raw.ClientRefocusMouse`](../go/raw.md#Raw.ClientRefocusMouse)
+    - Zig：[`client.refocusMouse`](../zig/client.md#client.refocusMouse)
+
+### `client_mute_audio` {#client_mute_audio}
+
+```c
+bool (*client_mute_audio)(void);
+```
+
+把游戏音频静音。IClientInstance::muteAudio。
+
+- 调用形式：`api->client_mute_audio()`
+- 返回值类型：`bool`
+- 所在分节：客户端能力组（续）。和上面的 client_* 一样，在服务端宿主上为 NULL；（`Client capability group, continued. NULL on a server host, like client_* above;`）
+- 表内序号：第 313 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`ClientMuteAudio`](../go/client.md#ClientMuteAudio)、[`Raw.ClientMuteAudio`](../go/raw.md#Raw.ClientMuteAudio)
+    - Zig：[`client.muteAudio`](../zig/client.md#client.muteAudio)
+
+### `client_unmute_audio` {#client_unmute_audio}
+
+```c
+bool (*client_unmute_audio)(void);
+```
+
+取消游戏音频静音。IClientInstance::unMuteAudio。
+
+- 调用形式：`api->client_unmute_audio()`
+- 返回值类型：`bool`
+- 所在分节：客户端能力组（续）。和上面的 client_* 一样，在服务端宿主上为 NULL；（`Client capability group, continued. NULL on a server host, like client_* above;`）
+- 表内序号：第 314 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`ClientUnmuteAudio`](../go/client.md#ClientUnmuteAudio)、[`Raw.ClientUnmuteAudio`](../go/raw.md#Raw.ClientUnmuteAudio)
+    - Zig：[`client.unmuteAudio`](../zig/client.md#client.unmuteAudio)
+
+### `client_fade_out_music` {#client_fade_out_music}
+
+```c
+bool (*client_fade_out_music)(void);
+```
+
+让音乐淡出。IClientInstance::fadeOutMusic。
+
+- 调用形式：`api->client_fade_out_music()`
+- 返回值类型：`bool`
+- 所在分节：客户端能力组（续）。和上面的 client_* 一样，在服务端宿主上为 NULL；（`Client capability group, continued. NULL on a server host, like client_* above;`）
+- 表内序号：第 315 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`ClientFadeOutMusic`](../go/client.md#ClientFadeOutMusic)、[`Raw.ClientFadeOutMusic`](../go/raw.md#Raw.ClientFadeOutMusic)
+    - Zig：[`client.fadeOutMusic`](../zig/client.md#client.fadeOutMusic)
+
+### `client_set_gui_scale_offset` {#client_set_gui_scale_offset}
+
+```c
+bool (*client_set_gui_scale_offset)(int32_t offset);
+```
+
+设置界面缩放偏移。IClientInstance::setGuiScaleOffset。
+
+- 调用形式：`api->client_set_gui_scale_offset(offset)`
+- 参数：
+    - offset : `int32_t`
+- 返回值类型：`bool`
+- 所在分节：客户端能力组（续）。和上面的 client_* 一样，在服务端宿主上为 NULL；（`Client capability group, continued. NULL on a server host, like client_* above;`）
+- 表内序号：第 316 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`ClientSetGuiScaleOffset`](../go/client.md#ClientSetGuiScaleOffset)、[`Raw.ClientSetGuiScaleOffset`](../go/raw.md#Raw.ClientSetGuiScaleOffset)
+    - Zig：[`client.setGuiScaleOffset`](../zig/client.md#client.setGuiScaleOffset)
+
+### `client_reset_player_movement` {#client_reset_player_movement}
+
+```c
+bool (*client_reset_player_movement)(void);
+```
+
+重置本地玩家的移动输入。IClientInstance::resetPlayerMovement。
+
+- 调用形式：`api->client_reset_player_movement()`
+- 返回值类型：`bool`
+- 所在分节：客户端能力组（续）。和上面的 client_* 一样，在服务端宿主上为 NULL；（`Client capability group, continued. NULL on a server host, like client_* above;`）
+- 表内序号：第 317 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`ClientResetPlayerMovement`](../go/client.md#ClientResetPlayerMovement)、[`Raw.ClientResetPlayerMovement`](../go/raw.md#Raw.ClientResetPlayerMovement)
+    - Zig：[`client.resetPlayerMovement`](../zig/client.md#client.resetPlayerMovement)
+
+### `client_push_leave_game_screen` {#client_push_leave_game_screen}
+
+```c
+bool (*client_push_leave_game_screen)(void);
+```
+
+打开离开游戏的界面。IClientInstance::tryPushLeaveGameScreen。
+
+- 调用形式：`api->client_push_leave_game_screen()`
+- 返回值类型：`bool`
+- 所在分节：客户端能力组（续）。和上面的 client_* 一样，在服务端宿主上为 NULL；（`Client capability group, continued. NULL on a server host, like client_* above;`）
+- 表内序号：第 318 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`ClientPushLeaveGameScreen`](../go/client.md#ClientPushLeaveGameScreen)、[`Raw.ClientPushLeaveGameScreen`](../go/raw.md#Raw.ClientPushLeaveGameScreen)
+    - Zig：[`client.pushLeaveGameScreen`](../zig/client.md#client.pushLeaveGameScreen)
+
+### `client_open_content_log_history` {#client_open_content_log_history}
+
+```c
+bool (*client_open_content_log_history)(void);
+```
+
+打开内容日志历史。IClientInstance::openContentLogHistory。
+
+- 调用形式：`api->client_open_content_log_history()`
+- 返回值类型：`bool`
+- 所在分节：客户端能力组（续）。和上面的 client_* 一样，在服务端宿主上为 NULL；（`Client capability group, continued. NULL on a server host, like client_* above;`）
+- 表内序号：第 319 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`ClientOpenContentLogHistory`](../go/client.md#ClientOpenContentLogHistory)、[`Raw.ClientOpenContentLogHistory`](../go/raw.md#Raw.ClientOpenContentLogHistory)
+    - Zig：[`client.openContentLogHistory`](../zig/client.md#client.openContentLogHistory)
+
+### `client_navigate_how_to_play` {#client_navigate_how_to_play}
+
+```c
+bool (*client_navigate_how_to_play)(PierStr topic);
+```
+
+打开“游戏指南”界面并定位到 `topic`；`topic` 为空时定位到开头。
+ IClientInstance::navigateToHowToPlayScreen。
+
+- 调用形式：`api->client_navigate_how_to_play(topic)`
+- 参数：
+    - topic : `PierStr`
+- 返回值类型：`bool`
+- 所在分节：客户端能力组（续）。和上面的 client_* 一样，在服务端宿主上为 NULL；（`Client capability group, continued. NULL on a server host, like client_* above;`）
+- 表内序号：第 320 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`ClientNavigateHowToPlay`](../go/client.md#ClientNavigateHowToPlay)、[`Raw.ClientNavigateHowToPlay`](../go/raw.md#Raw.ClientNavigateHowToPlay)
+    - Zig：[`client.navigateHowToPlay`](../zig/client.md#client.navigateHowToPlay)
+
+### `client_set_clipboard` {#client_set_clipboard}
+
+```c
+bool (*client_set_clipboard)(PierStr message);
+```
+
+把 `message` 放进剪贴板；空消息会清空剪贴板。AppPlatform::setClipboard。
+
+- 调用形式：`api->client_set_clipboard(message)`
+- 参数：
+    - message : `PierStr`
+- 返回值类型：`bool`
+- 所在分节：客户端能力组（续）。和上面的 client_* 一样，在服务端宿主上为 NULL；（`Client capability group, continued. NULL on a server host, like client_* above;`）
+- 表内序号：第 321 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`ClientSetClipboard`](../go/client.md#ClientSetClipboard)、[`Raw.ClientSetClipboard`](../go/raw.md#Raw.ClientSetClipboard)
+    - Zig：[`client.setClipboard`](../zig/client.md#client.setClipboard)
 
 ### `client_list_keys` {#client_list_keys}
 
@@ -222,7 +559,7 @@ bool (*client_action)(int32_t action, PierStr sarg, double a, double b, double c
 bool (*client_list_keys)(void* ctx, PierStrSink sink);
 ```
 
-把 ll::input::KeyRegistry 中每个绑定的名字逐个交给 `sink`，每个名字调用一次，不论是哪个模组注册的。只有 sink 为空时返回 false。
+把 ll::input::KeyRegistry 中每个按键绑定的名字交给 `sink`，每个一次，不管是哪个 mod 注册的。
 
 - 调用形式：`api->client_list_keys(ctx, sink)`
 - 参数：
@@ -230,9 +567,8 @@ bool (*client_list_keys)(void* ctx, PierStrSink sink);
     - sink : `PierStrSink`
 - 返回值类型：`bool`
 - 所在分节：客户端能力组（续）。和上面的 client_* 一样，在服务端宿主上为 NULL；（`Client capability group, continued. NULL on a server host, like client_* above;`）
-- 表内序号：第 203 个槽位（从 0 数起）
+- 表内序号：第 322 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`plugin::client::registered_keys`](../rust/client.md#fn.registered_keys)、[`plugin::client::has_key`](../rust/client.md#fn.has_key)
     - Go：[`Raw.ClientListKeys`](../go/raw.md#Raw.ClientListKeys)
     - Zig：[`client.registeredKeys`](../zig/client.md#client.registeredKeys)
 
@@ -242,7 +578,8 @@ bool (*client_list_keys)(void* ctx, PierStrSink sink);
 bool (*client_option_list)(void* ctx, PierKvSink sink);
 ```
 
-把每个选项逐个交给 `sink`，每个 (key, value) 对调用一次，内容与 Option::save 写出的相同。保存多个键的选项（例如每种输入方式各一个值）会把每个键都交出来。sink 为空或者客户端还没有实例时返回 false。
+把每个选项交给 `sink`，每次一对（键, 值），与 Option::save 写出的一致。一个选项存多个键时
+ （例如每种输入方式一个值），每个键都会交出。客户端还没有实例时返回 false。
 
 - 调用形式：`api->client_option_list(ctx, sink)`
 - 参数：
@@ -250,9 +587,8 @@ bool (*client_option_list)(void* ctx, PierKvSink sink);
     - sink : `PierKvSink`
 - 返回值类型：`bool`
 - 所在分节：客户端能力组：选项。在服务端宿主上为 NULL，只能在客户端线程调用。（`Client capability group, options. NULL on a server host. Client thread only. An`）
-- 表内序号：第 215 个槽位（从 0 数起）
+- 表内序号：第 334 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`plugin::client::options`](../rust/client.md#fn.options)
     - Go：[`ClientOptions`](../go/client.md#ClientOptions)
     - Zig：[`client.options`](../zig/client.md#client.options)
 
@@ -262,7 +598,8 @@ bool (*client_option_list)(void* ctx, PierKvSink sink);
 bool (*client_option_get)(PierStr key, void* ctx, PierStrSink sink);
 ```
 
-按 options.txt 里的键通过 `sink` 读取一个选项，sink 只调用一次。键未知、sink 为空、或者客户端还没有实例时返回 false，sink 不会被调用。
+通过 `sink` 读出 options.txt 中某个键的选项值，sink 只调用一次。键未知或客户端还没有实例时
+ 返回 false，不写入任何内容。
 
 - 调用形式：`api->client_option_get(key, ctx, sink)`
 - 参数：
@@ -271,9 +608,8 @@ bool (*client_option_get)(PierStr key, void* ctx, PierStrSink sink);
     - sink : `PierStrSink`
 - 返回值类型：`bool`
 - 所在分节：客户端能力组：选项。在服务端宿主上为 NULL，只能在客户端线程调用。（`Client capability group, options. NULL on a server host. Client thread only. An`）
-- 表内序号：第 216 个槽位（从 0 数起）
+- 表内序号：第 335 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`plugin::client::option`](../rust/client.md#fn.option)
     - Go：[`Raw.ClientOptionGet`](../go/raw.md#Raw.ClientOptionGet)
     - Zig：[`client.option`](../zig/client.md#client.option)
 
@@ -291,9 +627,8 @@ bool (*client_option_set)(PierStr key, PierStr value);
     - value : `PierStr`
 - 返回值类型：`bool`
 - 所在分节：客户端能力组：选项。在服务端宿主上为 NULL，只能在客户端线程调用。（`Client capability group, options. NULL on a server host. Client thread only. An`）
-- 表内序号：第 217 个槽位（从 0 数起）
+- 表内序号：第 336 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`plugin::client::set_option`](../rust/client.md#fn.set_option)
     - Go：[`Raw.ClientOptionSet`](../go/raw.md#Raw.ClientOptionSet)
     - Zig：[`client.setOption`](../zig/client.md#client.setOption)
 
@@ -322,9 +657,7 @@ bool (*client_register_command)(
     - user : `void*`
 - 返回值类型：`bool`
 - 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
-- 表内序号：第 259 个槽位（从 0 数起）
-- 各绑定里的调用方：
-    - Rust：[`plugin::command::register`](../rust/command.md#fn.register)、[`plugin::command::client_register`](../rust/command.md#fn.client_register)
+- 表内序号：第 378 个槽位（从 0 数起）
 
 ### `client_register_command_ex` {#client_register_command_ex}
 
@@ -353,9 +686,7 @@ bool (*client_register_command_ex)(
     - user : `void*`
 - 返回值类型：`bool`
 - 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
-- 表内序号：第 260 个槽位（从 0 数起）
-- 各绑定里的调用方：
-    - Rust：[`CommandBuilder::register`](../rust/command.md#CommandBuilder.register)
+- 表内序号：第 379 个槽位（从 0 数起）
 
 ### `client_register_command_enum` {#client_register_command_enum}
 
@@ -371,9 +702,8 @@ bool (*client_register_command_enum)(PierStr name, PierStr values_snbt);
     - values_snbt : `PierStr`
 - 返回值类型：`bool`
 - 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
-- 表内序号：第 261 个槽位（从 0 数起）
+- 表内序号：第 380 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`plugin::command::register_enum`](../rust/command.md#fn.register_enum)、[`plugin::command::client_register_enum`](../rust/command.md#fn.client_register_enum)
     - Go：[`Raw.ClientRegisterCommandEnum`](../go/raw.md#Raw.ClientRegisterCommandEnum)
 
 ### `client_register_command_soft_enum` {#client_register_command_soft_enum}
@@ -390,9 +720,8 @@ bool (*client_register_command_soft_enum)(PierStr name, PierStr values_snbt);
     - values_snbt : `PierStr`
 - 返回值类型：`bool`
 - 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
-- 表内序号：第 262 个槽位（从 0 数起）
+- 表内序号：第 381 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`plugin::command::register_soft_enum`](../rust/command.md#fn.register_soft_enum)、[`plugin::command::client_register_soft_enum`](../rust/command.md#fn.client_register_soft_enum)
     - Go：[`Raw.ClientRegisterCommandSoftEnum`](../go/raw.md#Raw.ClientRegisterCommandSoftEnum)
 
 ### `client_update_command_soft_enum` {#client_update_command_soft_enum}
@@ -410,9 +739,8 @@ bool (*client_update_command_soft_enum)(PierStr name, int32_t op, PierStr values
     - values_snbt : `PierStr`
 - 返回值类型：`bool`
 - 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
-- 表内序号：第 263 个槽位（从 0 数起）
+- 表内序号：第 382 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`plugin::command::update_soft_enum`](../rust/command.md#fn.update_soft_enum)、[`plugin::command::client_update_soft_enum`](../rust/command.md#fn.client_update_soft_enum)
     - Go：[`Raw.ClientUpdateCommandSoftEnum`](../go/raw.md#Raw.ClientUpdateCommandSoftEnum)
 
 ## 类型 {#types}
@@ -543,36 +871,3 @@ client_get_str 的键。
 | <span id="PIER_CSTR_LOCAL_UUID"></span>`PIER_CSTR_LOCAL_UUID` | `5` | 本地玩家的 `Player::getUuid`，规范字符串形式 |
 | <span id="PIER_CSTR_LOCAL_NAME_TAG"></span>`PIER_CSTR_LOCAL_NAME_TAG` | `6` | 本地玩家的 `Actor::getNameTag` |
 | <span id="PIER_CSTR_CLIPBOARD"></span>`PIER_CSTR_CLIPBOARD` | `7` | `AppPlatform::getClipboardText`，系统剪贴板 |
-
-## `PierClientAction` {#PierClientAction}
-
-client_action 的动作。参数为 (sarg, a, b, c)，用不到的参数会被忽略。文本类动作只写到这个客户端的 HUD，不会向服务器发送任何东西。
-
-| 名称 | 值 | 说明 |
-|---|---|---|
-| <span id="PIER_CACT_SHOW_MESSAGE"></span>`PIER_CACT_SHOW_MESSAGE` | `0` | sarg：文本。GuiData::displayClientMessage |
-| <span id="PIER_CACT_SET_TITLE"></span>`PIER_CACT_SET_TITLE` | `1` | sarg 为文本。当前客户端目标未导出 GuiData::setTitle，因此该动作返回 false。 |
-| <span id="PIER_CACT_SET_SUBTITLE"></span>`PIER_CACT_SET_SUBTITLE` | `2` | sarg 为文本。当前客户端目标未导出 GuiData::setSubtitle，因此该动作返回 false。 |
-| <span id="PIER_CACT_SET_ACTION_BAR"></span>`PIER_CACT_SET_ACTION_BAR` | `3` | sarg：文本。GuiData::setActionBarMessage |
-| <span id="PIER_CACT_SHOW_TIP"></span>`PIER_CACT_SHOW_TIP` | `4` | sarg 为文本。当前客户端目标未导出 GuiData::showTipMessage，因此该动作返回 false。 |
-| <span id="PIER_CACT_PLAY_UI_SOUND"></span>`PIER_CACT_PLAY_UI_SOUND` | `5` | sarg：音效名，a：音量，b：音调。IClientInstance::playUI |
-| <span id="PIER_CACT_GRAB_MOUSE"></span>`PIER_CACT_GRAB_MOUSE` | `6` | IClientInstance::grabMouse |
-| <span id="PIER_CACT_RELEASE_MOUSE"></span>`PIER_CACT_RELEASE_MOUSE` | `7` | IClientInstance::releaseMouse |
-| <span id="PIER_CACT_SET_INPUT_DISABLED"></span>`PIER_CACT_SET_INPUT_DISABLED` | `8` | a：非零时禁用游戏输入。IClientInstance::setDisableInput |
-| <span id="PIER_CACT_LEAVE_LEVEL"></span>`PIER_CACT_LEAVE_LEVEL` | `9` | IClientInstance::requestLeaveGame(true, false)：离开世界回到菜单，异步完成 |
-| <span id="PIER_CACT_SHOW_POPUP"></span>`PIER_CACT_SHOW_POPUP` | `10` | sarg 为消息，可在换行后附加副标题。当前客户端目标未导出 GuiData::showPopupNotice，因此该动作返回 false。 |
-| <span id="PIER_CACT_SHOW_DEV_CONSOLE_MESSAGE"></span>`PIER_CACT_SHOW_DEV_CONSOLE_MESSAGE` | `11` | sarg 为文本。当前客户端目标未导出 GuiData::displayDevConsoleMessage，因此该动作返回 false。 |
-| <span id="PIER_CACT_SET_SUSPEND_INPUT"></span>`PIER_CACT_SET_SUSPEND_INPUT` | `12` | a：非零时暂停输入。`IClientInstance::setSuspendInput` |
-| <span id="PIER_CACT_SET_SUSPEND_DIRECTIONAL_INPUT"></span>`PIER_CACT_SET_SUSPEND_DIRECTIONAL_INPUT` | `13` | a：非零时暂停移动输入。`IClientInstance::setSuspendDirectionalInput` |
-| <span id="PIER_CACT_SET_GAME_INPUT_ENABLED"></span>`PIER_CACT_SET_GAME_INPUT_ENABLED` | `14` | a：非零时启用。`IClientInstance::setInGameInputEnabled` |
-| <span id="PIER_CACT_REFOCUS_MOUSE"></span>`PIER_CACT_REFOCUS_MOUSE` | `15` | a：鼠标丢失时为非零。`IClientInstance::refocusMouse` |
-| <span id="PIER_CACT_MUTE_AUDIO"></span>`PIER_CACT_MUTE_AUDIO` | `16` | `IClientInstance::muteAudio` |
-| <span id="PIER_CACT_UNMUTE_AUDIO"></span>`PIER_CACT_UNMUTE_AUDIO` | `17` | `IClientInstance::unMuteAudio` |
-| <span id="PIER_CACT_FADE_OUT_MUSIC"></span>`PIER_CACT_FADE_OUT_MUSIC` | `18` | `IClientInstance::fadeOutMusic` |
-| <span id="PIER_CACT_SET_GUI_SCALE_OFFSET"></span>`PIER_CACT_SET_GUI_SCALE_OFFSET` | `19` | a：偏移量。`IClientInstance::setGuiScaleOffset` |
-| <span id="PIER_CACT_RESET_PLAYER_MOVEMENT"></span>`PIER_CACT_RESET_PLAYER_MOVEMENT` | `20` | `IClientInstance::resetPlayerMovement` |
-| <span id="PIER_CACT_PUSH_LEAVE_GAME_SCREEN"></span>`PIER_CACT_PUSH_LEAVE_GAME_SCREEN` | `21` | `IClientInstance::tryPushLeaveGameScreen` |
-| <span id="PIER_CACT_OPEN_CONTENT_LOG_HISTORY"></span>`PIER_CACT_OPEN_CONTENT_LOG_HISTORY` | `22` | `IClientInstance::openContentLogHistory` |
-| <span id="PIER_CACT_SET_CLIPBOARD"></span>`PIER_CACT_SET_CLIPBOARD` | `23` | sarg：文本，可以为空。`AppPlatform::setClipboard` |
-| <span id="PIER_CACT_NAVIGATE_HOW_TO_PLAY"></span>`PIER_CACT_NAVIGATE_HOW_TO_PLAY` | `24` | sarg：主题，可以为空。`IClientInstance::navigateToHowToPlayScreen` |
-| <span id="PIER_CACT_SEND_COMMAND"></span>`PIER_CACT_SEND_COMMAND` | `25` | sarg：本地玩家请求执行的命令。 |

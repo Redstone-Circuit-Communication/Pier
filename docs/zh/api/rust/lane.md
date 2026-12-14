@@ -19,7 +19,21 @@ pub fn acquire<C: LaneContract>() -> std::result::Result<Lane<C>, LaneError>
 获取 `C` 所声明快速通道的类型化租约。通道不可用、缺失、拒绝访问或构建指纹不同时返回错误。
 
 - 返回值类型：`std::result::Result<Lane<C>, LaneError>`
-- 对应槽位：[`lane_acquire`](../cpp/crossmod.md#lane_acquire)、[`lane_acquire`](../cpp/crossmod.md#lane_acquire)
+
+### `integrations::lane::acquire_named` {#fn.acquire_named}
+
+```rust
+pub fn acquire_named<C: LaneContract>(name: &str) -> std::result::Result<Lane<C>, LaneError>
+```
+
+获取以 `name` 而非 `C::NAME` 发布的契约 `C` 的通道。
+
+ 同一个契约可以用不同名字发布多次：每个提供世界生成器的 mod 都用自己的名字发布同一个
+ 生成器契约，消费方在运行时才知道这些名字。指纹检查与 [`acquire`](lane.md#fn.acquire) 相同。
+
+- 参数：
+    - name : `&str`
+- 返回值类型：`std::result::Result<Lane<C>, LaneError>`
 
 ### `integrations::lane::guard` {#fn.guard}
 
@@ -65,7 +79,32 @@ pub unsafe fn publish<C: LaneContract>(
     - retain : `Option<sys::PierLaneRefFn>`
     - release : `Option<sys::PierLaneRefFn>`
 - 返回值类型：`Result<Publication>`
-- 对应槽位：[`lane_publish`](../cpp/crossmod.md#lane_publish)
+
+### `integrations::lane::publish_named` {#fn.publish_named}
+
+```rust
+pub unsafe fn publish_named<C: LaneContract>(
+    name: &str,
+    data: *mut c_void,
+    vtable: *const C::Table,
+    retain: Option<sys::PierLaneRefFn>,
+    release: Option<sys::PierLaneRefFn>,
+) -> Result<Publication>
+```
+
+以 `name` 而非 `C::NAME` 发布契约 `C` 的通道；见 [`acquire_named`](lane.md#fn.acquire_named)。
+
+ # Safety
+
+ 与 [`publish`](bus.md#fn.publish) 相同。
+
+- 参数：
+    - name : `&str`
+    - data : `*mut c_void`
+    - vtable : `*const C::Table`
+    - retain : `Option<sys::PierLaneRefFn>`
+    - release : `Option<sys::PierLaneRefFn>`
+- 返回值类型：`Result<Publication>`
 
 ### `integrations::lane::list` {#fn.list}
 
@@ -76,7 +115,6 @@ pub fn list() -> Vec<LaneInfo>
 所有快速通道。它不交出任何指针，所以适合先看看有什么。
 
 - 返回值类型：`Vec<LaneInfo>`
-- 对应槽位：[`lane_list`](../cpp/crossmod.md#lane_list)、[`lane_list`](../cpp/crossmod.md#lane_list)
 
 ### `integrations::lane::collect_strings` {#fn.collect_strings}
 
@@ -103,7 +141,6 @@ pub fn list_json() -> String
 用于 [`list`](dimensions.md#fn.list) 解析不了，或者宿主加了这一层不认识的字段的时候。
 
 - 返回值类型：`String`
-- 对应槽位：[`lane_list`](../cpp/crossmod.md#lane_list)、[`lane_list`](../cpp/crossmod.md#lane_list)
 
 ## `Lane` {#Lane}
 
@@ -113,9 +150,14 @@ pub struct Lane<C: LaneContract> {
 }
 ```
 
-一个已获取的快速通道。丢弃它就会归还租约。
+一个已获取的通道。释放它即归还租约。
 
-- 实现的 trait：`Debug`、`Drop`
+ 通道是 `Send + Sync`，所以一份租约可以与宿主不在其上执行回调的线程共享，例如调用生成维度
+ 地形源的区块工作线程。[`Lane::with`](lane.md#Lane.with) 只碰宿主的存活标志和忙计数（都是原子量）以及表本身；
+ `Drop` 调用 `lane_release`，宿主会在自己的锁后串行化它，并允许在任何线程上调用。
+ 表里的函数在其他线程上能做什么由契约决定：跨线程共享的契约要声明它的函数是线程安全的。
+
+- 实现的 trait：`Debug`、`Drop`、`Send`、`Sync`
 
 ### `Lane::is_alive` {#Lane.is_alive}
 

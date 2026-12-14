@@ -77,14 +77,14 @@ Matches reports whether two items stack: the same item, data and user data.
 func (i Item) Transform(op int32, sarg string, narg float64) (Item, error)
 ```
 
-Transform applies one of the PIER\_IOP\_\* operations of abi.h and returns the new item.
+Transform preserves the original operation numbers and returns the new item.
 
 - Parameters:
     - op : `int32`
     - sarg : `string`
     - narg : `float64`
 - Return type: `(Item, error)`
-- Slots: [`item_transform`](../cpp/item.md#item_transform)
+- Slots: [`item_set_custom_name`](../cpp/item.md#item_set_custom_name), [`item_set_damage`](../cpp/item.md#item_set_damage), [`item_set_count`](../cpp/item.md#item_set_count), [`item_hurt_and_break`](../cpp/item.md#item_hurt_and_break), [`item_set_repair_cost`](../cpp/item.md#item_set_repair_cost), [`item_set_lore`](../cpp/item.md#item_set_lore), [`item_set_unbreakable`](../cpp/item.md#item_set_unbreakable), [`item_add_enchant`](../cpp/item.md#item_add_enchant), [`item_remove_enchants`](../cpp/item.md#item_remove_enchants), [`item_clear_lore`](../cpp/item.md#item_clear_lore), [`item_reset_name`](../cpp/item.md#item_reset_name), [`item_set_can_destroy`](../cpp/item.md#item_set_can_destroy), [`item_set_can_place_on`](../cpp/item.md#item_set_can_place_on)
 
 ### `Item.UserDataSNBT` {#Item.UserDataSNBT}
 

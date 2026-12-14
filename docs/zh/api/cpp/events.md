@@ -4,6 +4,12 @@
 
     **核心槽位，从 ABI v1 起就有（`the core slots, present since ABI v1`）**
 
+    **宿主信息。线程安全。（`Host information. Thread-safe.`）**
+
+    世界快照。服务器线程。成功的调用向 sink 写入一个 UTF-8 JSON 值。
+    返回 false 表示世界或区块不可用，或参数无效。
+    区块查询从不加载区块。快照与之后的世界变化无关。
+
 ## 槽位 {#slots}
 
 ### `subscribe_event` {#subscribe_event}
@@ -36,7 +42,6 @@ PierListenerHandle (*subscribe_event)(
 - 所在分节：核心槽位，从 ABI v1 起就有（`the core slots, present since ABI v1`）
 - 表内序号：第 4 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`plugin::event::subscribe`](../rust/event.md#fn.subscribe)、[`plugin::event::subscribe_with`](../rust/event.md#fn.subscribe_with)、[`Wiring::arm`](../rust/event.md#Wiring.arm)、[`Wiring::arm_lenient`](../rust/event.md#Wiring.arm_lenient)、[`IlaEvents::subscribe_if_present`](../rust/ila.md#IlaEvents.subscribe_if_present)
     - Go：[`Subscribe`](../go/events.md#Subscribe)
     - Zig：[`subscribe`](../zig/events.md#subscribe)
 
@@ -74,9 +79,28 @@ void (*list_events)(void* ctx, PierStrSink sink);
 - 所在分节：核心槽位，从 ABI v1 起就有（`the core slots, present since ABI v1`）
 - 表内序号：第 6 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`plugin::event::list`](../rust/event.md#fn.list)、[`plugin::event::try_list`](../rust/event.md#fn.try_list)、[`plugin::event::exists`](../rust/event.md#fn.exists)、[`Host::list_events`](../rust/host.md#Host.list_events)、[`integrations::ila::events`](../rust/ila.md#fn.events)
     - Go：[`ListEvents`](../go/events.md#ListEvents)、[`Raw.ListEvents`](../go/raw.md#Raw.ListEvents)
     - Zig：[`server.listEvents`](../zig/server.md#server.listEvents)
+
+### `list_events_checked` {#list_events_checked}
+
+```c
+bool (*list_events_checked)(void* ctx, PierStrSink sink);
+```
+
+在服务器线程上枚举事件 ID。返回 false 表示枚举没有完成，即使已经交给 sink 的 ID 也要丢弃。
+成功返回的空列表是有效的。
+
+- 调用形式：`api->list_events_checked(ctx, sink)`
+- 参数：
+    - ctx : `void*`
+    - sink : `PierStrSink`
+- 返回值类型：`bool`
+- 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
+- 表内序号：第 393 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Raw.ListEventsChecked`](../go/raw.md#Raw.ListEventsChecked)
+    - Zig：[`server.listEventsChecked`](../zig/server.md#server.listEventsChecked)
 
 ## 类型 {#types}
 

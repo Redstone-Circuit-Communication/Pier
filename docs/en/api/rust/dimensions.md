@@ -23,7 +23,6 @@ pub fn is_available() -> bool
 Whether this host was built with the custom dimension capability.
 
 - Return type: `bool`
-- Slots: [`md_is_available`](../cpp/dimensions.md#md_is_available), [`md_is_available`](../cpp/dimensions.md#md_is_available)
 
 ### `game::dimensions::dimension_id` {#fn.dimension_id}
 
@@ -43,7 +42,6 @@ documentation.
 - Parameters:
     - name : `&str`
 - Return type: `Option<i32>`
-- Slots: [`md_get_dimension_id`](../cpp/dimensions.md#md_get_dimension_id), [`md_get_dimension_id`](../cpp/dimensions.md#md_get_dimension_id)
 
 ### `game::dimensions::list` {#fn.list}
 
@@ -60,7 +58,6 @@ those dimensions being governed by no rule, and a newly created world possibly b
 assigned a dimension id that collides with theirs.
 
 - Return type: `Vec<ExistingDimension>`
-- Slots: [`md_list_dimensions`](../cpp/dimensions.md#md_list_dimensions), [`md_list_dimensions`](../cpp/dimensions.md#md_list_dimensions)
 
 ### `game::dimensions::set_rule` {#fn.set_rule}
 
@@ -75,7 +72,6 @@ Sets one per-dimension rule.
     - rule : `DimensionRule`
     - allow : `bool`
 - Return type: `Result<()>`
-- Slots: [`md_set_dimension_rule`](../cpp/dimensions.md#md_set_dimension_rule)
 
 ### `game::dimensions::rule` {#fn.rule}
 
@@ -92,7 +88,6 @@ also answers `Ok(None)`; the ABI gives no way to tell the two apart.
     - dimension : `i32`
     - rule : `DimensionRule`
 - Return type: `Result<Option<bool>>`
-- Slots: [`md_get_dimension_rule`](../cpp/dimensions.md#md_get_dimension_rule)
 
 ### `game::dimensions::clear_rules` {#fn.clear_rules}
 
@@ -105,7 +100,6 @@ Clears every rule of a dimension, for when the world was deleted.
 - Parameters:
     - dimension : `i32`
 - Return type: `Result<()>`
-- Slots: [`md_clear_dimension_rules`](../cpp/dimensions.md#md_clear_dimension_rules)
 
 ### `game::dimensions::set_plot_merges` {#fn.set_plot_merges}
 
@@ -126,7 +120,6 @@ Set cell geometry before publishing merges.
     - dimension : `i32`
     - merges : `&[PlotMerge]`
 - Return type: `Result<()>`
-- Slots: [`md_set_plot_merges`](../cpp/dimensions.md#md_set_plot_merges)
 
 ### `game::dimensions::add_dimension` {#fn.add_dimension}
 
@@ -143,12 +136,42 @@ generator, use [`add_dimension_generated`](dimensions.md#fn.add_dimension_genera
     - name : `&str`
     - spec_snbt : `&str`
 - Return type: `Result<i32>`
-- Slots: [`md_add_dimension`](../cpp/dimensions.md#md_add_dimension)
+
+### `game::dimensions::set_suspended` {#fn.set_suspended}
+
+```rust
+pub fn set_suspended(dimension: i32, suspended: bool) -> Result<()>
+```
+
+Suspends or resumes a custom dimension; see `md_set_dimension_suspended` in `abi.h`.
+
+A suspended dimension is not ticked: nothing in it moves, grows, spawns or computes a
+circuit, and the chunks nobody holds are unloaded. Its data and id stay. A player inside
+stands in a frozen world, so the caller keeps players out and resumes first. The
+suspension belongs to this mod and is lifted when it unloads.
+
+- Parameters:
+    - dimension : `i32`
+    - suspended : `bool`
+- Return type: `Result<()>`
+
+### `game::dimensions::is_suspended` {#fn.is_suspended}
+
+```rust
+pub fn is_suspended(dimension: i32) -> Result<Option<bool>>
+```
+
+Whether a custom dimension is suspended; `None` when it is not a custom dimension of this
+host.
+
+- Parameters:
+    - dimension : `i32`
+- Return type: `Result<Option<bool>>`
 
 ### `game::dimensions::retire_dimension` {#fn.retire_dimension}
 
 ```rust
-pub fn retire_dimension(name: &str) -> Result<bool>
+pub fn retire_dimension(name: &str) -> Result<Retired>
 ```
 
 Retires a custom dimension; see `md_retire_dimension` in `abi.h`.
@@ -158,17 +181,16 @@ dimension factory, so it is not registered again on the next boot. Nothing in th
 running engine is undone: the dimension built for this session stays and a player
 inside it is not moved.
 
-The chunks stay in the save and the id is not handed out again. Registering the same
-name afterwards is a new dimension with a new id, so the old terrain is orphaned
-rather than inherited.
+The chunks stay in the save and the id is not handed out again: the same name registered
+afterwards is a new dimension with a new id.
 
-`Ok(false)` when the host had no dimension of that name, which is also the answer to a
-second call.
+`Ok(Retired::NotFound)` is a name the host does not have, also the answer to a second
+call. An `Err` changed nothing on the host, so a caller keeps what it holds about the
+dimension on everything but `Ok(Retired::Done)`.
 
 - Parameters:
     - name : `&str`
-- Return type: `Result<bool>`
-- Slots: [`md_retire_dimension`](../cpp/dimensions.md#md_retire_dimension)
+- Return type: `Result<Retired>`
 
 ### `game::dimensions::add_dimension_with_structures` {#fn.add_dimension_with_structures}
 
@@ -192,7 +214,6 @@ that do not understand explicit `terrain.kind = "supplied"`. Assets are not save
     - terrain : `Terrain`
     - structures : `Vec<NativeStructure>`
 - Return type: `Result<i32>`
-- Slots: [`md_add_dimension_generated`](../cpp/dimensions.md#md_add_dimension_generated)
 
 ### `game::dimensions::add_dimension_with_seeded_chests` {#fn.add_dimension_with_seeded_chests}
 
@@ -219,7 +240,6 @@ The table must be loaded before registration. A seeded chest cannot contain pres
     - structures : `Vec<NativeStructure>`
     - base_seed : `i64`
 - Return type: `Result<i32>`
-- Slots: [`md_add_dimension_generated`](../cpp/dimensions.md#md_add_dimension_generated)
 
 ### `game::dimensions::add_dimension_generated` {#fn.add_dimension_generated}
 
@@ -242,7 +262,6 @@ Ownership transfers on success. Replacement, retirement and unload drop the sour
     - spec_snbt : `&str`
     - terrain : `Terrain`
 - Return type: `Result<i32>`
-- Slots: [`md_add_dimension_generated`](../cpp/dimensions.md#md_add_dimension_generated)
 
 ### `game::dimensions::set_dimension_cells` {#fn.set_dimension_cells}
 
@@ -262,7 +281,6 @@ nothing to answer from.
     - cell : `i32`
     - gap : `i32`
 - Return type: `Result<()>`
-- Slots: [`md_set_dimension_cells`](../cpp/dimensions.md#md_set_dimension_cells)
 
 ## `StructureBuilder` {#StructureBuilder}
 
@@ -844,6 +862,21 @@ pub struct ExistingDimension {
 One custom dimension that has been registered.
 
 - Implements: `Debug`, `Clone`, `PartialEq`
+
+## `Retired` {#Retired}
+
+```rust
+pub enum Retired {
+        /// The name was dropped from the host's config, tables and factory.
+        Done,
+        /// The host had no dimension of that name.
+        NotFound,
+}
+```
+
+What [`retire_dimension`](dimensions.md#fn.retire_dimension) did when the host could answer.
+
+- Implements: `Debug`, `Clone`, `Copy`, `PartialEq`, `Eq`
 
 ## `OriginalCell` {#OriginalCell}
 

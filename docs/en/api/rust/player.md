@@ -39,7 +39,6 @@ about the cause being here.
 - Parameters:
     - dim : `i32`
 - Return type: `Option<String>`
-- Slots: [`md_list_dimensions`](../cpp/dimensions.md#md_list_dimensions)
 
 ## `Player` {#Player}
 
@@ -126,7 +125,6 @@ server unanswerable. Every ABI v2 host fills `list_players`, server and client a
 so an empty list means that nobody is online.
 
 - Return type: `Vec<PlayerInfo>`
-- Slots: [`list_players`](../cpp/player.md#list_players), [`list_players`](../cpp/player.md#list_players)
 
 ### `Player::broadcast` {#Player.broadcast}
 
@@ -139,7 +137,6 @@ Sends one message to every online player.
 - Parameters:
     - msg : `&str`
 - Return type: `Result<()>`
-- Slots: [`broadcast_message`](../cpp/player.md#broadcast_message)
 
 ### `Player::is_online` {#Player.is_online}
 
@@ -152,7 +149,6 @@ Whether this selector currently resolves to anyone. Every ABI v2 host fills
 a host that cannot tell.
 
 - Return type: `bool`
-- Slots: [`player_resolve`](../cpp/player.md#player_resolve)
 
 ### `Player::as_entity` {#Player.as_entity}
 
@@ -163,7 +159,6 @@ pub fn as_entity(&self) -> Result<Entity>
 Uses it as an actor, giving the full set of [`Entity`](entity.md#Entity) capabilities.
 
 - Return type: `Result<Entity>`
-- Slots: [`player_resolve`](../cpp/player.md#player_resolve)
 
 ### `Player::num` {#Player.num}
 
@@ -176,7 +171,6 @@ Reads a `PIER_PPROP_*` numeric property.
 - Parameters:
     - prop : `i32`
 - Return type: `Result<f64>`
-- Slots: [`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::set_num` {#Player.set_num}
 
@@ -190,7 +184,6 @@ Writes a `PIER_PPROP_*` numeric property. Only the ones marked (S) are writable.
     - prop : `i32`
     - v : `f64`
 - Return type: `Result<()>`
-- Slots: [`player_set_num`](../cpp/player.md#player_set_num)
 
 ### `Player::text` {#Player.text}
 
@@ -203,7 +196,6 @@ Reads a `PIER_PSTR_*` string property.
 - Parameters:
     - prop : `i32`
 - Return type: `Result<String>`
-- Slots: [`player_get_str`](../cpp/player.md#player_get_str)
 
 ### `Player::last_death_pos` {#Player.last_death_pos}
 
@@ -215,7 +207,6 @@ The position of the last death. Never having died gives `Ok(None)`, since the ho
 sends an empty string.
 
 - Return type: `Result<Option<(PositionF64, i32)>>`
-- Slots: [`player_get_str`](../cpp/player.md#player_get_str)
 
 ### `Player::game_type` {#Player.game_type}
 
@@ -226,7 +217,6 @@ pub fn game_type(&self) -> Result<GameMode>
 Returns the player game mode.
 
 - Return type: `Result<GameMode>`
-- Slots: [`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::permission_level` {#Player.permission_level}
 
@@ -237,7 +227,6 @@ pub fn permission_level(&self) -> Result<PlayerPermission>
 Returns the player permission level.
 
 - Return type: `Result<PlayerPermission>`
-- Slots: [`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::set_level` {#Player.set_level}
 
@@ -250,7 +239,6 @@ Sets the player experience level.
 - Parameters:
     - level : `i32`
 - Return type: `Result<()>`
-- Slots: [`player_set_num`](../cpp/player.md#player_set_num)
 
 ### `Player::set_experience` {#Player.set_experience}
 
@@ -263,7 +251,6 @@ The experience bar progress, from 0 to 1.
 - Parameters:
     - progress : `f64`
 - Return type: `Result<()>`
-- Slots: [`player_set_num`](../cpp/player.md#player_set_num)
 
 ### `Player::set_hunger` {#Player.set_hunger}
 
@@ -276,7 +263,6 @@ Sets the player hunger value.
 - Parameters:
     - v : `f64`
 - Return type: `Result<()>`
-- Slots: [`player_set_num`](../cpp/player.md#player_set_num)
 
 ### `Player::set_saturation` {#Player.set_saturation}
 
@@ -289,7 +275,6 @@ Sets the player saturation value.
 - Parameters:
     - v : `f64`
 - Return type: `Result<()>`
-- Slots: [`player_set_num`](../cpp/player.md#player_set_num)
 
 ### `Player::set_exhaustion` {#Player.set_exhaustion}
 
@@ -302,7 +287,6 @@ Sets the player exhaustion value.
 - Parameters:
     - v : `f64`
 - Return type: `Result<()>`
-- Slots: [`player_set_num`](../cpp/player.md#player_set_num)
 
 ### `Player::position` {#Player.position}
 
@@ -315,7 +299,6 @@ one call gives all three axes plus the dimension, while a player may have moved 
 three separate property calls.
 
 - Return type: `Result<(PositionF64, i32)>`
-- Slots: [`get_player_position`](../cpp/player.md#get_player_position), [`player_get_str`](../cpp/player.md#player_get_str)
 
 ### `Player::network_status` {#Player.network_status}
 
@@ -326,7 +309,6 @@ pub fn network_status(&self) -> Result<NetworkStatus>
 The network status in detail.
 
 - Return type: `Result<NetworkStatus>`
-- Slots: [`player_get_network_status`](../cpp/player.md#player_get_network_status)
 
 ### `Player::conn_id` {#Player.conn_id}
 
@@ -340,7 +322,6 @@ A 0 means offline or no network identity available. On the ABI 0 is not a valid
 connection id, so this reports it truthfully as an `Err` rather than handing over a 0.
 
 - Return type: `Result<u64>`
-- Slots: [`player_conn_id`](../cpp/player.md#player_conn_id)
 
 ### `Player::send_time_scale` {#Player.send_time_scale}
 
@@ -354,7 +335,6 @@ Flight speed is a separate floating-point player ability.
 - Parameters:
     - scale : `f32`
 - Return type: `Result<()>`
-- Slots: [`player_send_time_scale`](../cpp/player.md#player_send_time_scale)
 
 ### `Player::disconnect` {#Player.disconnect}
 
@@ -367,7 +347,6 @@ Disconnects the player with the supplied reason.
 - Parameters:
     - reason : `&str`
 - Return type: `Result<()>`
-- Slots: [`player_disconnect`](../cpp/player.md#player_disconnect)
 
 ### `Player::execute_command` {#Player.execute_command}
 
@@ -388,7 +367,6 @@ or the command fails. Command failures include the output returned by the engine
 - Parameters:
     - cmd : `&str`
 - Return type: `Result<String>`
-- Slots: [`player_execute_command`](../cpp/player.md#player_execute_command)
 
 ### `Player::set_gamemode` {#Player.set_gamemode}
 
@@ -401,7 +379,6 @@ Sets the player game mode.
 - Parameters:
     - mode : `GameMode`
 - Return type: `Result<()>`
-- Slots: [`player_set_gamemode`](../cpp/player.md#player_set_gamemode)
 
 ### `Player::teleport` {#Player.teleport}
 
@@ -419,24 +396,6 @@ dropping the person into a mismatched dimension.
     - y : `f64`
     - z : `f64`
 - Return type: `Result<()>`
-- Slots: [`player_teleport`](../cpp/player.md#player_teleport)
-
-### `Player::act` {#Player.act}
-
-```rust
-pub fn act(&self, action: i32, sarg: &str, a: f64, b: f64, c: f64) -> Result<String>
-```
-
-Runs a `PIER_PACT_*` action and returns its output.
-
-- Parameters:
-    - action : `i32`
-    - sarg : `&str`
-    - a : `f64`
-    - b : `f64`
-    - c : `f64`
-- Return type: `Result<String>`
-- Slots: [`player_action`](../cpp/player.md#player_action)
 
 ### `Player::set_ability` {#Player.set_ability}
 
@@ -453,7 +412,6 @@ simply written under the other interpretation, so [`Ability::is_float`](types.md
     - ability : `Ability`
     - value : `V`
 - Return type: `Result<()>`
-- Slots: [`player_action`](../cpp/player.md#player_action)
 
 ### `Player::set_ability_raw` {#Player.set_ability_raw}
 
@@ -468,7 +426,6 @@ bits.
     - index : `i32`
     - value : `f64`
 - Return type: `Result<()>`
-- Slots: [`player_action`](../cpp/player.md#player_action)
 
 ### `Player::can_use_ability` {#Player.can_use_ability}
 
@@ -481,7 +438,6 @@ Returns whether the player is currently permitted to use the given ability.
 - Parameters:
     - ability : `Ability`
 - Return type: `Result<bool>`
-- Slots: [`player_action`](../cpp/player.md#player_action)
 
 ### `Player::set_permission_level` {#Player.set_permission_level}
 
@@ -494,7 +450,6 @@ Sets the player permission level.
 - Parameters:
     - level : `PlayerPermission`
 - Return type: `Result<()>`
-- Slots: [`player_action`](../cpp/player.md#player_action)
 
 ### `Player::stop_sleeping` {#Player.stop_sleeping}
 
@@ -507,7 +462,6 @@ Wakes a sleeping player; an `Err` when the player is not asleep.
 - Parameters:
     - forceful : `bool`
 - Return type: `Result<()>`
-- Slots: [`player_action`](../cpp/player.md#player_action)
 
 ### `Player::cause_exhaustion` {#Player.cause_exhaustion}
 
@@ -520,7 +474,6 @@ Adds food exhaustion, which the engine turns into lost saturation and hunger.
 - Parameters:
     - amount : `f32`
 - Return type: `Result<()>`
-- Slots: [`player_action`](../cpp/player.md#player_action)
 
 ### `Player::eat` {#Player.eat}
 
@@ -533,7 +486,6 @@ Feeds the player the food value of an item, given as item SNBT.
 - Parameters:
     - item_snbt : `&str`
 - Return type: `Result<()>`
-- Slots: [`player_action`](../cpp/player.md#player_action)
 
 ### `Player::set_selected_slot` {#Player.set_selected_slot}
 
@@ -546,7 +498,6 @@ Selects a hotbar slot by its zero-based index.
 - Parameters:
     - slot : `i32`
 - Return type: `Result<()>`
-- Slots: [`player_action`](../cpp/player.md#player_action)
 
 ### `Player::give_item` {#Player.give_item}
 
@@ -559,7 +510,6 @@ Gives the player a copy of the item snapshot.
 - Parameters:
     - item : `&ItemStack`
 - Return type: `Result<()>`
-- Slots: [`player_action`](../cpp/player.md#player_action)
 
 ### `Player::set_spawn_point` {#Player.set_spawn_point}
 
@@ -575,7 +525,82 @@ Sets the player respawn point in the specified dimension.
     - y : `i32`
     - z : `i32`
 - Return type: `Result<()>`
-- Slots: [`player_action`](../cpp/player.md#player_action)
+
+### `Player::clear_spawn_point` {#Player.clear_spawn_point}
+
+```rust
+pub fn clear_spawn_point(&self) -> Result<()>
+```
+
+Removes a personal respawn point so normal world spawn selection applies.
+
+- Return type: `Result<()>`
+
+### `Player::set_personal_spawn_pos` {#Player.set_personal_spawn_pos}
+
+```rust
+pub fn set_personal_spawn_pos(&self, spawn_snbt: &str) -> Result<()>
+```
+
+Restores an exact personal bed, anchor, or command spawn from `Self::personal_spawn_pos`.
+
+- Parameters:
+    - spawn_snbt : `&str`
+- Return type: `Result<()>`
+
+### `Player::inventory_quiescent` {#Player.inventory_quiescent}
+
+```rust
+pub fn inventory_quiescent(&self) -> Result<()>
+```
+
+Checks that temporary UI slots are empty and no external container is open.
+Does not close a container, discard a cursor item, or modify any slot.
+
+- Return type: `Result<()>`
+
+### `Player::supports_state_checkpoints` {#Player.supports_state_checkpoints}
+
+```rust
+pub fn supports_state_checkpoints() -> bool
+```
+
+Checks whether this host provides the player-state checkpoint operations.
+
+- Return type: `bool`
+
+### `Player::checkpoint_stable` {#Player.checkpoint_stable}
+
+```rust
+pub fn checkpoint_stable(&self) -> Result<()>
+```
+
+Checks that the engine is no longer suspending this player's saves for a transfer.
+
+- Return type: `Result<()>`
+
+### `Player::checkpoint_ready` {#Player.checkpoint_ready}
+
+```rust
+pub fn checkpoint_ready(&self) -> Result<()>
+```
+
+Checks that the server can checkpoint this authenticated player without mutating the saved record.
+
+- Return type: `Result<()>`
+
+### `Player::checkpoint` {#Player.checkpoint}
+
+```rust
+pub fn checkpoint(&self, marker: &str) -> Result<()>
+```
+
+Persists this player and verifies an existing actor tag in the saved player record.
+Server thread only. A refusal leaves the caller responsible for any pending write.
+
+- Parameters:
+    - marker : `&str`
+- Return type: `Result<()>`
 
 ### `Player::add_experience` {#Player.add_experience}
 
@@ -588,7 +613,6 @@ Adds the specified amount of experience points.
 - Parameters:
     - xp : `i32`
 - Return type: `Result<()>`
-- Slots: [`player_action`](../cpp/player.md#player_action)
 
 ### `Player::add_levels` {#Player.add_levels}
 
@@ -601,7 +625,6 @@ Adds the specified number of experience levels.
 - Parameters:
     - levels : `i32`
 - Return type: `Result<()>`
-- Slots: [`player_action`](../cpp/player.md#player_action)
 
 ### `Player::set_chunk_radius` {#Player.set_chunk_radius}
 
@@ -614,7 +637,6 @@ Sets the chunk-view radius requested for this player.
 - Parameters:
     - radius : `i32`
 - Return type: `Result<()>`
-- Slots: [`player_action`](../cpp/player.md#player_action)
 
 ### `Player::set_enchantment_seed` {#Player.set_enchantment_seed}
 
@@ -627,7 +649,6 @@ Sets the seed used for this player's enchantment offers.
 - Parameters:
     - seed : `i32`
 - Return type: `Result<()>`
-- Slots: [`player_action`](../cpp/player.md#player_action)
 
 ### `Player::play_emote` {#Player.play_emote}
 
@@ -640,7 +661,6 @@ Plays the emote identified by its animation piece ID.
 - Parameters:
     - piece_id : `&str`
 - Return type: `Result<()>`
-- Slots: [`player_action`](../cpp/player.md#player_action)
 
 ### `Player::resend_all_chunks` {#Player.resend_all_chunks}
 
@@ -651,7 +671,6 @@ pub fn resend_all_chunks(&self) -> Result<()>
 Requests that the client receive its visible chunks again.
 
 - Return type: `Result<()>`
-- Slots: [`player_action`](../cpp/player.md#player_action)
 
 ### `Player::open_inventory` {#Player.open_inventory}
 
@@ -662,7 +681,6 @@ pub fn open_inventory(&self) -> Result<()>
 Opens the player inventory on the client.
 
 - Return type: `Result<()>`
-- Slots: [`player_action`](../cpp/player.md#player_action)
 
 ### `Player::start_riding` {#Player.start_riding}
 
@@ -675,7 +693,6 @@ Mounts the player on the specified vehicle entity.
 - Parameters:
     - vehicle : `Entity`
 - Return type: `Result<()>`
-- Slots: [`player_action`](../cpp/player.md#player_action)
 
 ### `Player::stop_riding` {#Player.stop_riding}
 
@@ -686,7 +703,6 @@ pub fn stop_riding(&self) -> Result<()>
 Dismounts the player from the current vehicle.
 
 - Return type: `Result<()>`
-- Slots: [`player_action`](../cpp/player.md#player_action)
 
 ### `Player::attack` {#Player.attack}
 
@@ -699,7 +715,6 @@ Makes the player attack the target entity.
 - Parameters:
     - target : `Entity`
 - Return type: `Result<()>`
-- Slots: [`player_action`](../cpp/player.md#player_action)
 
 ### `Player::interact` {#Player.interact}
 
@@ -712,7 +727,6 @@ Makes the player interact with the target entity.
 - Parameters:
     - target : `Entity`
 - Return type: `Result<()>`
-- Slots: [`player_action`](../cpp/player.md#player_action)
 
 ### `Player::drop_item` {#Player.drop_item}
 
@@ -726,7 +740,6 @@ Drops the item snapshot, optionally using the engine's randomized drop behavior.
     - item : `&ItemStack`
     - random : `bool`
 - Return type: `Result<()>`
-- Slots: [`player_action`](../cpp/player.md#player_action)
 
 ### `Player::set_sidebar` {#Player.set_sidebar}
 
@@ -741,7 +754,6 @@ A per-player sidebar. `lines` runs from top to bottom.
     - title : `&str`
     - lines : `&[String]`
 - Return type: `Result<()>`
-- Slots: [`player_action`](../cpp/player.md#player_action)
 
 ### `Player::clear_sidebar` {#Player.clear_sidebar}
 
@@ -754,7 +766,6 @@ Clears this player's sidebar for the named objective.
 - Parameters:
     - objective : `&str`
 - Return type: `Result<()>`
-- Slots: [`player_action`](../cpp/player.md#player_action)
 
 ### `Player::send_message` {#Player.send_message}
 
@@ -769,7 +780,6 @@ Returns an error if the player is offline or the host cannot send the message.
 - Parameters:
     - msg : `&str`
 - Return type: `Result<()>`
-- Slots: [`player_send_message`](../cpp/player.md#player_send_message)
 
 ### `Player::tell` {#Player.tell}
 
@@ -783,7 +793,6 @@ Sends one with a given `TextPacketType`.
     - msg : `&str`
     - kind : `MessageType`
 - Return type: `Result<()>`
-- Slots: [`player_send_message_typed`](../cpp/player.md#player_send_message_typed)
 
 ### `Player::send_title` {#Player.send_title}
 
@@ -806,7 +815,6 @@ part, a combination the host refuses outright.
     - text : `&str`
     - times : `Option<TitleTimes>`
 - Return type: `Result<()>`
-- Slots: [`player_send_title`](../cpp/player.md#player_send_title)
 
 ### `Player::set_title` {#Player.set_title}
 
@@ -819,7 +827,6 @@ Sets the player's main title, reusing the client's current title timings.
 - Parameters:
     - text : `&str`
 - Return type: `Result<()>`
-- Slots: [`player_send_title`](../cpp/player.md#player_send_title)
 
 ### `Player::set_subtitle` {#Player.set_subtitle}
 
@@ -832,7 +839,6 @@ Sets the player's subtitle, reusing the client's current title timings.
 - Parameters:
     - text : `&str`
 - Return type: `Result<()>`
-- Slots: [`player_send_title`](../cpp/player.md#player_send_title)
 
 ### `Player::set_actionbar` {#Player.set_actionbar}
 
@@ -845,7 +851,6 @@ Sets the player's action-bar text, reusing the client's current title timings.
 - Parameters:
     - text : `&str`
 - Return type: `Result<()>`
-- Slots: [`player_send_title`](../cpp/player.md#player_send_title)
 
 ### `Player::clear_title` {#Player.clear_title}
 
@@ -856,7 +861,6 @@ pub fn clear_title(&self) -> Result<()>
 Clears the player's current title and subtitle.
 
 - Return type: `Result<()>`
-- Slots: [`player_send_title`](../cpp/player.md#player_send_title)
 
 ### `Player::spawn_particle` {#Player.spawn_particle}
 
@@ -877,7 +881,6 @@ the whole server sees it.
     - y : `f64`
     - z : `f64`
 - Return type: `Result<()>`
-- Slots: [`spawn_particle_for`](../cpp/world.md#spawn_particle_for)
 
 ### `Player::send_packet` {#Player.send_packet}
 
@@ -895,7 +898,24 @@ is preferred wherever one exists.
     - packet_id : `i32`
     - body : `&[u8]`
 - Return type: `Result<()>`
-- Slots: [`send_packet`](../cpp/packet.md#send_packet)
+
+### `Player::show_block` {#Player.show_block}
+
+```rust
+pub fn show_block(&self, x: i32, y: i32, z: i32, block: Option<&str>) -> Result<()>
+```
+
+Shows `block` (an id such as `"minecraft:barrier"`) at `x y z` of the player's dimension
+to this player alone, or the real block again with `None`. The world and every other
+player keep the real block. The client keeps what it was shown until that block changes
+or its chunk is sent again, so a caller that moves a shown block restores the old place.
+
+- Parameters:
+    - x : `i32`
+    - y : `i32`
+    - z : `i32`
+    - block : `Option<&str>`
+- Return type: `Result<()>`
 
 ### `Player::inventory` {#Player.inventory}
 
@@ -971,7 +991,6 @@ Formats the selected inventory item's saved NBT for chat, preserving the origina
 - Parameters:
     - path : `&[NbtPathPart<'_>]`
 - Return type: `Result<String>`
-- Slots: [`player_resolve`](../cpp/player.md#player_resolve)
 
 ### `Player::carried_item` {#Player.carried_item}
 
@@ -982,7 +1001,6 @@ pub fn carried_item(&self) -> Result<ItemStack>
 The item in hand.
 
 - Return type: `Result<ItemStack>`
-- Slots: [`player_get_carried_item`](../cpp/player.md#player_get_carried_item)
 
 ### `Player::item` {#Player.item}
 
@@ -995,7 +1013,6 @@ One inventory slot.
 - Parameters:
     - slot : `i32`
 - Return type: `Result<ItemStack>`
-- Slots: [`player_get_item`](../cpp/player.md#player_get_item)
 
 ### `Player::set_item` {#Player.set_item}
 
@@ -1011,7 +1028,6 @@ Call [`Container::refresh`](container.md#Container.refresh) after writing if the
     - slot : `i32`
     - item : `&ItemStack`
 - Return type: `Result<()>`
-- Slots: [`player_set_item`](../cpp/player.md#player_set_item)
 
 ### `Player::swap_inventory_slots` {#Player.swap_inventory_slots}
 
@@ -1026,7 +1042,6 @@ Identical slot indices succeed. An invalid slot or a client-side player returns 
     - from : `i32`
     - to : `i32`
 - Return type: `Result<()>`
-- Slots: [`player_action`](../cpp/player.md#player_action)
 
 ### `Player::request_inventory_swap` {#Player.request_inventory_swap}
 
@@ -1041,7 +1056,6 @@ Equal items need no packet. A dedicated host, a different player or an invalid s
     - from : `i32`
     - to : `i32`
 - Return type: `Result<()>`
-- Slots: [`player_action`](../cpp/player.md#player_action)
 
 ### `Player::equipment` {#Player.equipment}
 
@@ -1052,7 +1066,6 @@ pub fn equipment(&self) -> Result<Vec<(i32, ItemStack)>>
 The full equipment set. For the `slot` numbering see [`crate::data::types::EquipSlot`](types.md#EquipSlot).
 
 - Return type: `Result<Vec<(i32, ItemStack)>>`
-- Slots: [`player_get_equipment`](../cpp/player.md#player_get_equipment)
 
 ### `Player::cooldown` {#Player.cooldown}
 
@@ -1070,7 +1083,6 @@ over unchanged and stated rather than guessed at on the caller's behalf
 - Parameters:
     - item_name : `&str`
 - Return type: `Result<i32>`
-- Slots: [`player_get_cooldown`](../cpp/player.md#player_get_cooldown)
 
 ### `Player::start_using_item` {#Player.start_using_item}
 
@@ -1084,7 +1096,6 @@ Starts using `item` in the main hand for `duration_ticks` game ticks.
     - item : `&ItemStack`
     - duration_ticks : `i32`
 - Return type: `Result<()>`
-- Slots: [`player_action`](../cpp/player.md#player_action)
 
 ### `Player::stop_using_item` {#Player.stop_using_item}
 
@@ -1095,7 +1106,6 @@ pub fn stop_using_item(&self) -> Result<()>
 Releases the item the player is currently using.
 
 - Return type: `Result<()>`
-- Slots: [`player_action`](../cpp/player.md#player_action)
 
 ### `Player::start_cooldown` {#Player.start_cooldown}
 
@@ -1111,7 +1121,6 @@ Returns an error if the player is offline or the host does not recognize `item_n
     - item_name : `&str`
     - ticks : `i32`
 - Return type: `Result<()>`
-- Slots: [`player_start_cooldown`](../cpp/player.md#player_start_cooldown)
 
 ### `Player::real_name` {#Player.real_name}
 
@@ -1122,7 +1131,6 @@ pub fn real_name(&self) -> Result<String>
 The account name.
 
 - Return type: `Result<String>`
-- Slots: [`player_get_str`](../cpp/player.md#player_get_str)
 
 ### `Player::uuid` {#Player.uuid}
 
@@ -1131,7 +1139,6 @@ pub fn uuid(&self) -> Result<String>
 ```
 
 - Return type: `Result<String>`
-- Slots: [`player_get_str`](../cpp/player.md#player_get_str)
 
 ### `Player::xuid` {#Player.xuid}
 
@@ -1140,7 +1147,6 @@ pub fn xuid(&self) -> Result<String>
 ```
 
 - Return type: `Result<String>`
-- Slots: [`player_get_str`](../cpp/player.md#player_get_str)
 
 ### `Player::ip_and_port` {#Player.ip_and_port}
 
@@ -1151,7 +1157,6 @@ pub fn ip_and_port(&self) -> Result<String>
 `address:port`. IPv6 has the same shape, so it must not be split on the last colon.
 
 - Return type: `Result<String>`
-- Slots: [`player_get_str`](../cpp/player.md#player_get_str)
 
 ### `Player::locale_code` {#Player.locale_code}
 
@@ -1160,7 +1165,6 @@ pub fn locale_code(&self) -> Result<String>
 ```
 
 - Return type: `Result<String>`
-- Slots: [`player_get_str`](../cpp/player.md#player_get_str)
 
 ### `Player::respawn_pos` {#Player.respawn_pos}
 
@@ -1172,7 +1176,6 @@ Returns the expected respawn location as SNBT with fields `x`, `y`, `z` and `dim
 A player without a personal spawn uses the world spawn. See [`Player::has_respawn_position`](player.md#Player.has_respawn_position).
 
 - Return type: `Result<String>`
-- Slots: [`player_get_str`](../cpp/player.md#player_get_str)
 
 ### `Player::name_tag` {#Player.name_tag}
 
@@ -1184,7 +1187,6 @@ The name shown above the head, which can be changed. An identity decision uses
 [`Player::xuid`](player.md#Player.xuid).
 
 - Return type: `Result<String>`
-- Slots: [`player_get_str`](../cpp/player.md#player_get_str)
 
 ### `Player::platform_online_id` {#Player.platform_online_id}
 
@@ -1193,7 +1195,6 @@ pub fn platform_online_id(&self) -> Result<String>
 ```
 
 - Return type: `Result<String>`
-- Slots: [`player_get_str`](../cpp/player.md#player_get_str)
 
 ### `Player::dimension` {#Player.dimension}
 
@@ -1202,7 +1203,6 @@ pub fn dimension(&self) -> Result<i32>
 ```
 
 - Return type: `Result<i32>`
-- Slots: [`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::level` {#Player.level}
 
@@ -1213,7 +1213,6 @@ pub fn level(&self) -> Result<i32>
 The experience level.
 
 - Return type: `Result<i32>`
-- Slots: [`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::experience` {#Player.experience}
 
@@ -1224,7 +1223,6 @@ pub fn experience(&self) -> Result<f64>
 The progress of the experience bar, from 0 to 1. It is not the accumulated experience.
 
 - Return type: `Result<f64>`
-- Slots: [`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::hunger` {#Player.hunger}
 
@@ -1233,7 +1231,6 @@ pub fn hunger(&self) -> Result<f64>
 ```
 
 - Return type: `Result<f64>`
-- Slots: [`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::saturation` {#Player.saturation}
 
@@ -1244,7 +1241,6 @@ pub fn saturation(&self) -> Result<f64>
 The saturation; hunger only starts dropping once it is spent.
 
 - Return type: `Result<f64>`
-- Slots: [`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::exhaustion` {#Player.exhaustion}
 
@@ -1255,7 +1251,6 @@ pub fn exhaustion(&self) -> Result<f64>
 The exhaustion; filling one unit costs a point of saturation.
 
 - Return type: `Result<f64>`
-- Slots: [`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::xp_needed_for_next_level` {#Player.xp_needed_for_next_level}
 
@@ -1266,7 +1261,6 @@ pub fn xp_needed_for_next_level(&self) -> Result<i32>
 How much experience remains to the next level.
 
 - Return type: `Result<i32>`
-- Slots: [`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::luck` {#Player.luck}
 
@@ -1275,7 +1269,6 @@ pub fn luck(&self) -> Result<f64>
 ```
 
 - Return type: `Result<f64>`
-- Slots: [`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::selected_slot` {#Player.selected_slot}
 
@@ -1284,7 +1277,6 @@ pub fn selected_slot(&self) -> Result<i32>
 ```
 
 - Return type: `Result<i32>`
-- Slots: [`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::score` {#Player.score}
 
@@ -1295,7 +1287,6 @@ pub fn score(&self) -> Result<i32>
 The `score` pseudo-objective of the scoreboard, not any custom objective.
 
 - Return type: `Result<i32>`
-- Slots: [`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::chunk_radius` {#Player.chunk_radius}
 
@@ -1306,7 +1297,6 @@ pub fn chunk_radius(&self) -> Result<i32>
 The view distance the client requested, in chunks.
 
 - Return type: `Result<i32>`
-- Slots: [`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::enchantment_seed` {#Player.enchantment_seed}
 
@@ -1315,7 +1305,6 @@ pub fn enchantment_seed(&self) -> Result<i32>
 ```
 
 - Return type: `Result<i32>`
-- Slots: [`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::platform` {#Player.platform}
 
@@ -1326,7 +1315,6 @@ pub fn platform(&self) -> Result<i32>
 The value of `BuildPlatform`, not an operating system name.
 
 - Return type: `Result<i32>`
-- Slots: [`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::direction` {#Player.direction}
 
@@ -1337,7 +1325,6 @@ pub fn direction(&self) -> Result<i32>
 The facing: 0 is south, 1 west, 2 north and 3 east.
 
 - Return type: `Result<i32>`
-- Slots: [`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::ping` {#Player.ping}
 
@@ -1348,7 +1335,6 @@ pub fn ping(&self) -> Result<i32>
 The round-trip latency in milliseconds. For the detail see [`Player::network_status`](player.md#Player.network_status).
 
 - Return type: `Result<i32>`
-- Slots: [`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::client_sub_id` {#Player.client_sub_id}
 
@@ -1357,7 +1343,6 @@ pub fn client_sub_id(&self) -> Result<i32>
 ```
 
 - Return type: `Result<i32>`
-- Slots: [`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::fall_distance` {#Player.fall_distance}
 
@@ -1366,7 +1351,6 @@ pub fn fall_distance(&self) -> Result<f64>
 ```
 
 - Return type: `Result<f64>`
-- Slots: [`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::is_operator` {#Player.is_operator}
 
@@ -1378,7 +1362,6 @@ Listed as an operator in `permissions.json`. Not the same thing as
 [`Player::permission_level`](player.md#Player.permission_level), which can change at runtime.
 
 - Return type: `Result<bool>`
-- Slots: [`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::can_use_operator_blocks` {#Player.can_use_operator_blocks}
 
@@ -1387,7 +1370,6 @@ pub fn can_use_operator_blocks(&self) -> Result<bool>
 ```
 
 - Return type: `Result<bool>`
-- Slots: [`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::is_flying` {#Player.is_flying}
 
@@ -1396,7 +1378,6 @@ pub fn is_flying(&self) -> Result<bool>
 ```
 
 - Return type: `Result<bool>`
-- Slots: [`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::can_jump` {#Player.can_jump}
 
@@ -1405,7 +1386,6 @@ pub fn can_jump(&self) -> Result<bool>
 ```
 
 - Return type: `Result<bool>`
-- Slots: [`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::is_emoting` {#Player.is_emoting}
 
@@ -1414,7 +1394,6 @@ pub fn is_emoting(&self) -> Result<bool>
 ```
 
 - Return type: `Result<bool>`
-- Slots: [`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::is_in_raid` {#Player.is_in_raid}
 
@@ -1425,7 +1404,6 @@ pub fn is_in_raid(&self) -> Result<bool>
 Returns whether the player's feet are inside an ongoing village raid in the current dimension.
 
 - Return type: `Result<bool>`
-- Slots: [`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::is_hurt` {#Player.is_hurt}
 
@@ -1436,7 +1414,6 @@ pub fn is_hurt(&self) -> Result<bool>
 Currently inside the invulnerability frames after taking damage.
 
 - Return type: `Result<bool>`
-- Slots: [`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::is_scoping` {#Player.is_scoping}
 
@@ -1447,7 +1424,6 @@ pub fn is_scoping(&self) -> Result<bool>
 Returns whether the active item is using the spyglass animation.
 
 - Return type: `Result<bool>`
-- Slots: [`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::can_sleep` {#Player.can_sleep}
 
@@ -1456,7 +1432,6 @@ pub fn can_sleep(&self) -> Result<bool>
 ```
 
 - Return type: `Result<bool>`
-- Slots: [`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::has_respawn_position` {#Player.has_respawn_position}
 
@@ -1467,7 +1442,6 @@ pub fn has_respawn_position(&self) -> Result<bool>
 Returns whether a personal respawn position is set.
 
 - Return type: `Result<bool>`
-- Slots: [`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::is_using_item` {#Player.is_using_item}
 
@@ -1476,7 +1450,6 @@ pub fn is_using_item(&self) -> Result<bool>
 ```
 
 - Return type: `Result<bool>`
-- Slots: [`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::is_blocking` {#Player.is_blocking}
 
@@ -1485,7 +1458,6 @@ pub fn is_blocking(&self) -> Result<bool>
 ```
 
 - Return type: `Result<bool>`
-- Slots: [`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::is_gliding` {#Player.is_gliding}
 
@@ -1494,7 +1466,6 @@ pub fn is_gliding(&self) -> Result<bool>
 ```
 
 - Return type: `Result<bool>`
-- Slots: [`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::is_swimming` {#Player.is_swimming}
 
@@ -1503,7 +1474,6 @@ pub fn is_swimming(&self) -> Result<bool>
 ```
 
 - Return type: `Result<bool>`
-- Slots: [`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::is_dead` {#Player.is_dead}
 
@@ -1512,7 +1482,6 @@ pub fn is_dead(&self) -> Result<bool>
 ```
 
 - Return type: `Result<bool>`
-- Slots: [`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::has_died_before` {#Player.has_died_before}
 
@@ -1523,7 +1492,6 @@ pub fn has_died_before(&self) -> Result<bool>
 Has died at least once in this save.
 
 - Return type: `Result<bool>`
-- Slots: [`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::is_initialized` {#Player.is_initialized}
 
@@ -1531,13 +1499,11 @@ Has died at least once in this save.
 pub fn is_initialized(&self) -> Result<bool>
 ```
 
-The client has finished joining. An ability written before that reaches a client that
-has not built its ability layers yet, and the write is refused. A timer that reaches
-players who may still be loading asks this first. A simulated player has no client
-and always answers true.
+The client has finished joining. On the client build an ability write is refused until
+then; a dedicated server takes it at any time. A simulated player has no client and
+always answers true.
 
 - Return type: `Result<bool>`
-- Slots: [`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::is_sleeping` {#Player.is_sleeping}
 
@@ -1546,7 +1512,6 @@ pub fn is_sleeping(&self) -> Result<bool>
 ```
 
 - Return type: `Result<bool>`
-- Slots: [`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::is_simulated_player` {#Player.is_simulated_player}
 
@@ -1555,7 +1520,6 @@ pub fn is_simulated_player(&self) -> Result<bool>
 ```
 
 - Return type: `Result<bool>`
-- Slots: [`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::item_use_duration` {#Player.item_use_duration}
 
@@ -1564,7 +1528,6 @@ pub fn item_use_duration(&self) -> Result<i32>
 ```
 
 - Return type: `Result<i32>`
-- Slots: [`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::xp_earned_at_level` {#Player.xp_earned_at_level}
 
@@ -1573,7 +1536,6 @@ pub fn xp_earned_at_level(&self) -> Result<i32>
 ```
 
 - Return type: `Result<i32>`
-- Slots: [`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::can_fly` {#Player.can_fly}
 
@@ -1582,7 +1544,6 @@ pub fn can_fly(&self) -> Result<bool>
 ```
 
 - Return type: `Result<bool>`
-- Slots: [`player_get_num`](../cpp/player.md#player_get_num)
 
 ### `Player::selected_item_snbt` {#Player.selected_item_snbt}
 
@@ -1593,7 +1554,6 @@ pub fn selected_item_snbt(&self) -> Result<String>
 The item in the selected hotbar slot, as item SNBT.
 
 - Return type: `Result<String>`
-- Slots: [`player_get_str`](../cpp/player.md#player_get_str)
 
 ### `Player::device_model` {#Player.device_model}
 
@@ -1604,7 +1564,16 @@ pub fn device_model(&self) -> Result<String>
 The device model the client reported when it connected.
 
 - Return type: `Result<String>`
-- Slots: [`player_get_str`](../cpp/player.md#player_get_str)
+
+### `Player::personal_spawn_pos` {#Player.personal_spawn_pos}
+
+```rust
+pub fn personal_spawn_pos(&self) -> Result<String>
+```
+
+Exact personal respawn point as SNBT `{dim,x,y,z,bx,by,bz}`. Empty if unset.
+
+- Return type: `Result<String>`
 
 ### `Player::set_view_mode` {#Player.set_view_mode}
 
@@ -1617,7 +1586,6 @@ Changes only the mode displayed by this client. `None` restores its authoritativ
 - Parameters:
     - mode : `Option<GameMode>`
 - Return type: `Result<()>`
-- Slots: [`player_view_mode`](../cpp/player.md#player_view_mode)
 
 ### `Player::sync_abilities` {#Player.sync_abilities}
 
@@ -1628,7 +1596,6 @@ pub fn sync_abilities(&self) -> Result<()>
 Sends the current server-side ability layers and permissions to this client.
 
 - Return type: `Result<()>`
-- Slots: [`player_action`](../cpp/player.md#player_action)
 
 ### `Player::show_replica` {#Player.show_replica}
 
@@ -1641,7 +1608,6 @@ Shows this viewer a client-only copy of `source`, including its skin, equipment 
 - Parameters:
     - source : `&Player`
 - Return type: `Result<PlayerReplica>`
-- Slots: [`player_create_replica`](../cpp/player.md#player_create_replica)
 
 ## `PlayerSel` {#PlayerSel}
 
@@ -1806,7 +1772,6 @@ pub fn remove(&mut self) -> Result<()>
 Removes the replica now. Can be retried when the host reports a failure.
 
 - Return type: `Result<()>`
-- Slots: [`player_remove_replica`](../cpp/player.md#player_remove_replica)
 
 ## `NetworkStatus` {#NetworkStatus}
 

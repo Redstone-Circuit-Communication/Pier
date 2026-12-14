@@ -89,7 +89,6 @@ Failing to resolve, because the player left or that cell holds no container, ret
 silence (contract §5.2).
 
 - Return type: `Result<i32>`
-- Slots: [`container_size`](../cpp/item.md#container_size)
 
 ### `Container::item` {#Container.item}
 
@@ -102,7 +101,6 @@ What is in one slot. An empty slot gives the SNBT of the air item and is not an 
 - Parameters:
     - slot : `i32`
 - Return type: `Result<ItemStack>`
-- Slots: [`container_get_item`](../cpp/item.md#container_get_item)
 
 ### `Container::items` {#Container.items}
 
@@ -116,7 +114,6 @@ One slot failing to read fails the whole thing rather than being skipped: a list
 missing a few items gives the wrong answer to what is in this chest.
 
 - Return type: `Result<Vec<ItemStack>>`
-- Slots: [`container_get_items`](../cpp/item.md#container_get_items), [`container_size`](../cpp/item.md#container_size), [`container_get_item`](../cpp/item.md#container_get_item)
 
 ### `Container::set_item` {#Container.set_item}
 
@@ -130,7 +127,6 @@ Writes one slot. Remember [`Container::refresh`](container.md#Container.refresh)
     - slot : `i32`
     - item : `&ItemStack`
 - Return type: `Result<()>`
-- Slots: [`container_set_item`](../cpp/item.md#container_set_item)
 
 ### `Container::add_item` {#Container.add_item}
 
@@ -146,7 +142,6 @@ items vanishing.
 - Parameters:
     - item : `&ItemStack`
 - Return type: `Result<()>`
-- Slots: [`container_add_item`](../cpp/item.md#container_add_item)
 
 ### `Container::remove_item` {#Container.remove_item}
 
@@ -160,7 +155,6 @@ Takes `count` items out of one slot.
     - slot : `i32`
     - count : `i32`
 - Return type: `Result<()>`
-- Slots: [`container_remove_item`](../cpp/item.md#container_remove_item)
 
 ### `Container::clear` {#Container.clear}
 
@@ -174,7 +168,6 @@ For player-owned containers, call [`Container::refresh`](container.md#Container.
 receives the updated contents.
 
 - Return type: `Result<()>`
-- Slots: [`container_clear`](../cpp/item.md#container_clear)
 
 ### `Container::refresh` {#Container.refresh}
 
@@ -189,7 +182,6 @@ viewers are refreshed by the engine's own container transaction path. That is a 
 rule and not a choice of this layer.
 
 - Return type: `Result<()>`
-- Slots: [`container_refresh`](../cpp/item.md#container_refresh)
 
 ## `ContainerKind` {#ContainerKind}
 

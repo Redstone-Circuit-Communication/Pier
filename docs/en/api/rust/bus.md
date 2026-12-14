@@ -37,7 +37,6 @@ ordinary [`publish`](bus.md#fn.publish) ignores the return value.
     - topic : `&str`
     - handler : `impl Fn(&str, &str) -> bool + Send + Sync + 'static,`
 - Return type: `Result<Subscription>`
-- Slots: [`bus_subscribe`](../cpp/crossmod.md#bus_subscribe)
 
 ### `integrations::bus::publish` {#fn.publish}
 
@@ -52,7 +51,6 @@ meaning nobody is listening.
     - topic : `&str`
     - payload : `&str`
 - Return type: `Result<u32>`
-- Slots: [`bus_publish`](../cpp/crossmod.md#bus_publish)
 
 ### `integrations::bus::publish_vetoable` {#fn.publish_vetoable}
 
@@ -66,7 +64,6 @@ Broadcasts and collects the veto bit.
     - topic : `&str`
     - payload : `&str`
 - Return type: `Result<Vetoable>`
-- Slots: [`bus_publish_vetoable`](../cpp/crossmod.md#bus_publish_vetoable)
 
 ### `integrations::bus::subscriber_count` {#fn.subscriber_count}
 
@@ -81,7 +78,6 @@ For skipping the cost of assembling a payload nobody will read.
 - Parameters:
     - topic : `&str`
 - Return type: `u32`
-- Slots: [`bus_subscriber_count`](../cpp/crossmod.md#bus_subscriber_count), [`bus_subscriber_count`](../cpp/crossmod.md#bus_subscriber_count)
 
 ## `Subscription` {#Subscription}
 

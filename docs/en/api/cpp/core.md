@@ -14,7 +14,7 @@
 
     **Host information. Thread-safe.**
 
-    World snapshots. Server thread. A successful call sinks one UTF-8 JSON value. False indicates an unavailable world or chunk, invalid arguments, or a null sink. Chunk queries never load a chunk. The snapshot is independent of later world changes.
+    World snapshots. Server thread. A successful call sinks one UTF-8 JSON value. False indicates an unavailable world or chunk, or invalid arguments. Chunk queries never load a chunk. The snapshot is independent of later world changes.
 
 ## PierApi: the table header {#PierApi-header}
 
@@ -42,13 +42,13 @@ uint32_t host_flags;
 
 Bitwise OR of PIER\_FLAG\_\*. Bit 0 means a client build.
 
-### `PierApi._reserved0` {#PierApi._reserved0}
+### `PierApi.layout` {#PierApi.layout}
 
 ```c
-uint32_t _reserved0;
+uint32_t layout;
 ```
 
-Reserved, always 0. Rounds the header out to 16 bytes and leaves room for future header scalars.
+`PIER_ABI_LAYOUT` of the host. A mod compares it with its own at load.
 
 ## Slots {#slots}
 
@@ -84,7 +84,6 @@ Current gaming status: 0=Default, 1=Starting, 2=Running, 3=Stopping (mirrors `ll
 - Section of abi.h: the core slots, present since ABI v1
 - Position in the table: slot 1, counting from 0
 - Callers in each binding:
-    - Rust: [`Host::gaming_status`](../rust/host.md#Host.gaming_status)
     - Go: [`Status`](../go/core.md#Status), [`Raw.GamingStatus`](../go/raw.md#Raw.GamingStatus)
     - Zig: [`server.gamingStatus`](../zig/server.md#server.gamingStatus)
 
@@ -122,43 +121,44 @@ Queue a task onto the server thread after `delay_ms`. Thread-safe.
 ### `schedule_for` {#schedule_for}
 
 ```c
-uint64_t (*schedule_for)(PierModHandle mod, PierTaskCb cb, void* user);
+uint64_t (*schedule_for)(PierModHandle mod, PierTaskCb cb, void* user, PierReleaseFn release);
 ```
 
-Run `cb(user)` on the server (or client) thread ASAP, owned by `mod`. Thread-safe. Returns a task id (&gt;0), or 0 if the task was rejected. If `mod` unloads before the task runs, the task is dropped and `cb` is never called — `user` is then leaked by design, because the only code that could free it lives in the dylib that just went away.
+Run `cb(user)` on the server (or client) thread ASAP, owned by `mod`. Thread-safe. Returns a task id (&gt;0), or 0 if the task was rejected, in which case neither function is called and `user` stays the caller's. An accepted task calls exactly one of `cb` and `release` with `user`, once, while the mod is still loaded: `release` when the task is cancelled, muted because the mod is disabled, or dropped at unload, before the dylib goes. `release` may be NULL.
 
-- Call: `api->schedule_for(mod, cb, user)`
+- Call: `api->schedule_for(mod, cb, user, release)`
 - Parameters:
     - mod : `PierModHandle`
     - cb : `PierTaskCb`
     - user : `void*`
+    - release : `PierReleaseFn`
 - Return type: `uint64_t`
 - Section of abi.h: Append tail, struct\_size-gated.
-- Position in the table: slot 151, counting from 0
+- Position in the table: slot 250, counting from 0
 - Callers in each binding:
-    - Rust: [`Host::schedule`](../rust/host.md#Host.schedule)
     - Go: [`Schedule`](../go/core.md#Schedule)
     - Zig: [`schedule`](../zig/core.md#schedule)
 
 ### `schedule_after_for` {#schedule_after_for}
 
 ```c
-uint64_t (*schedule_after_for)(PierModHandle mod, PierTaskCb cb, void* user, uint64_t delay_ms);
+uint64_t (*schedule_after_for)(PierModHandle mod, PierTaskCb cb, void* user, uint64_t delay_ms,
+                               PierReleaseFn release);
 ```
 
-As above, delayed by `delay_ms`. Thread-safe. Returns a task id (&gt;0), or 0 if rejected. The timer itself is not cancelled on unload — it still expires — but the task is dropped when it does, so nothing calls into the freed dylib.
+As above, delayed by `delay_ms`. Thread-safe. Returns a task id (&gt;0), or 0 if rejected.
 
-- Call: `api->schedule_after_for(mod, cb, user, delay_ms)`
+- Call: `api->schedule_after_for(mod, cb, user, delay_ms, release)`
 - Parameters:
     - mod : `PierModHandle`
     - cb : `PierTaskCb`
     - user : `void*`
     - delay_ms : `uint64_t`
+    - release : `PierReleaseFn`
 - Return type: `uint64_t`
 - Section of abi.h: Append tail, struct\_size-gated.
-- Position in the table: slot 152, counting from 0
+- Position in the table: slot 251, counting from 0
 - Callers in each binding:
-    - Rust: [`Host::schedule_after`](../rust/host.md#Host.schedule_after)
     - Go: [`ScheduleAfter`](../go/core.md#ScheduleAfter)
     - Zig: [`scheduleAfter`](../zig/core.md#scheduleAfter)
 
@@ -168,7 +168,7 @@ As above, delayed by `delay_ms`. Thread-safe. Returns a task id (&gt;0), or 0 if
 bool (*schedule_cancel)(PierModHandle mod, uint64_t task_id);
 ```
 
-Drop a task scheduled by this mod if it has not run yet. Returns true if a pending task was actually dropped. Safe to call from any thread and from inside another task. Cancelling leaks `user` for the same reason as above, so prefer letting short tasks run.
+Drop a task scheduled by this mod if it has not run yet. Returns true if a pending task was actually dropped, and its `release` is called before this returns. Safe to call from any thread and from inside another task.
 
 - Call: `api->schedule_cancel(mod, task_id)`
 - Parameters:
@@ -176,9 +176,8 @@ Drop a task scheduled by this mod if it has not run yet. Returns true if a pendi
     - task_id : `uint64_t`
 - Return type: `bool`
 - Section of abi.h: Append tail, struct\_size-gated.
-- Position in the table: slot 153, counting from 0
+- Position in the table: slot 252, counting from 0
 - Callers in each binding:
-    - Rust: [`Host::cancel`](../rust/host.md#Host.cancel)
     - Go: [`Cancel`](../go/core.md#Cancel), [`Raw.ScheduleCancel`](../go/raw.md#Raw.ScheduleCancel)
     - Zig: [`cancel`](../zig/core.md#cancel)
 
@@ -195,30 +194,29 @@ Number of tasks this mod still has pending. Intended for a mod to assert it has 
     - mod : `PierModHandle`
 - Return type: `uint32_t`
 - Section of abi.h: Append tail, struct\_size-gated.
-- Position in the table: slot 154, counting from 0
+- Position in the table: slot 253, counting from 0
 - Callers in each binding:
-    - Rust: [`Host::try_pending_tasks`](../rust/host.md#Host.try_pending_tasks), [`Host::pending_tasks`](../rust/host.md#Host.pending_tasks)
     - Go: [`PendingTasks`](../go/core.md#PendingTasks), [`Raw.SchedulePendingCount`](../go/raw.md#Raw.SchedulePendingCount)
     - Zig: [`pendingTasks`](../zig/core.md#pendingTasks)
 
 ### `schedule_on_server_for` {#schedule_on_server_for}
 
 ```c
-uint64_t (*schedule_on_server_for)(PierModHandle mod, PierTaskCb cb, void* user);
+uint64_t (*schedule_on_server_for)(PierModHandle mod, PierTaskCb cb, void* user,
+                                   PierReleaseFn release);
 ```
 
 Queues a mod-owned task on the current dedicated or integrated server thread. Callable from either game thread. Returns zero if no local server exists. The ticket can be canceled with `schedule_cancel`, and cannot execute in a later server instance.
 
-- Call: `api->schedule_on_server_for(mod, cb, user)`
+- Call: `api->schedule_on_server_for(mod, cb, user, release)`
 - Parameters:
     - mod : `PierModHandle`
     - cb : `PierTaskCb`
     - user : `void*`
+    - release : `PierReleaseFn`
 - Return type: `uint64_t`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 252, counting from 0
-- Callers in each binding:
-    - Rust: [`Host::schedule_on_server`](../rust/host.md#Host.schedule_on_server)
+- Position in the table: slot 371, counting from 0
 
 ## Macros {#macros}
 
@@ -228,15 +226,13 @@ Queues a mod-owned task on the current dedicated or integrated server thread. Ca
 #define PIER_ABI_VERSION 3u
 ```
 
-See "Rules for changing this file" in the file header. Appending a slot does not touch this.
+See "Rules for changing this file" in the file header. A mod loads only on a host of exactly this version.
 
-### `PIER_ABI_MIN_SUPPORTED` {#PIER_ABI_MIN_SUPPORTED}
+### `PIER_ABI_LAYOUT` {#PIER_ABI_LAYOUT}
 
 ```c
-#define PIER_ABI_MIN_SUPPORTED 3u
+#define PIER_ABI_LAYOUT 0x6EDEE61Bu
 ```
-
-Oldest mod ABI the host accepts. Moves only on a non-append change, and then to the same number as `PIER_ABI_VERSION`. It is the switch for "a table older than this is no longer a prefix of mine".
 
 ### `PIER_MAIN_SYMBOL` {#PIER_MAIN_SYMBOL}
 
@@ -317,8 +313,9 @@ typedef struct PierModVTable
     uint32_t abi_version;
     /** Bitwise OR of PIER_FLAG_*. Bit 0 means built for a client target. */
     uint32_t mod_flags;
-    /** Reserved, always 0. */
-    uint32_t _reserved0;
+    /** PIER_ABI_LAYOUT the mod was compiled against. The host refuses a mod whose value is
+     *  not its own. */
+    uint32_t layout;
     void* instance;
     bool (*on_enable)(void* instance);
     bool (*on_disable)(void* instance);

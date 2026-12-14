@@ -30,6 +30,12 @@
 
     三种原版生成器和虚空是引擎自己的，宿主提供它们，是因为提供它们几乎没有代价。除此之外的一切，比如层叠的地层、地皮网格、噪声场、二进制的地形格式和读取它的代码，都属于模组，宿主不想知道它们的形状。这两个槽位就是宿主需要知道的全部。
 
+    **宿主信息。线程安全。（`Host information. Thread-safe.`）**
+
+    世界快照。服务器线程。成功的调用向 sink 写入一个 UTF-8 JSON 值。
+    返回 false 表示世界或区块不可用，或参数无效。
+    区块查询从不加载区块。快照与之后的世界变化无关。
+
 ## 槽位 {#slots}
 
 ### `md_is_available` {#md_is_available}
@@ -43,9 +49,8 @@ bool (*md_is_available)(void);
 - 调用形式：`api->md_is_available()`
 - 返回值类型：`bool`
 - 所在分节：能力组：自定义维度（`md_*`），宿主没有编入 pier-dimensions 时全部为 NULL（`Capability group: custom dimensions (md_*). All NULL when pier-dimensions`）
-- 表内序号：第 146 个槽位（从 0 数起）
+- 表内序号：第 245 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`game::dimensions::is_available`](../rust/dimensions.md#fn.is_available)、[`game::dimensions::is_available`](../rust/dimensions.md#fn.is_available)
     - Go：[`DimensionsAvailable`](../go/dimensions.md#DimensionsAvailable)、[`Raw.MdIsAvailable`](../go/raw.md#Raw.MdIsAvailable)
     - Zig：[`dimensions.isAvailable`](../zig/dimensions.md#dimensions.isAvailable)
 
@@ -69,9 +74,8 @@ void (*md_set_dimension_rule)(int32_t dimension, int32_t rule, bool allow);
     - rule : `int32_t`
     - allow : `bool`
 - 所在分节：能力组：自定义维度（`md_*`），宿主没有编入 pier-dimensions 时全部为 NULL（`Capability group: custom dimensions (md_*). All NULL when pier-dimensions`）
-- 表内序号：第 147 个槽位（从 0 数起）
+- 表内序号：第 246 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`game::dimensions::set_rule`](../rust/dimensions.md#fn.set_rule)
     - Go：[`SetDimensionRule`](../go/dimensions.md#SetDimensionRule)、[`Raw.MdSetDimensionRule`](../go/raw.md#Raw.MdSetDimensionRule)
     - Zig：[`dimensions.setRule`](../zig/dimensions.md#dimensions.setRule)
 
@@ -90,9 +94,8 @@ bool (*md_get_dimension_rule)(int32_t dimension, int32_t rule, bool* outAllow);
     - outAllow : `bool*`
 - 返回值类型：`bool`
 - 所在分节：能力组：自定义维度（`md_*`），宿主没有编入 pier-dimensions 时全部为 NULL（`Capability group: custom dimensions (md_*). All NULL when pier-dimensions`）
-- 表内序号：第 148 个槽位（从 0 数起）
+- 表内序号：第 247 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`game::dimensions::rule`](../rust/dimensions.md#fn.rule)
     - Go：[`DimensionRule`](../go/dimensions.md#DimensionRule)、[`Raw.MdGetDimensionRule`](../go/raw.md#Raw.MdGetDimensionRule)
     - Zig：[`dimensions.rule`](../zig/dimensions.md#dimensions.rule)
 
@@ -108,9 +111,8 @@ void (*md_clear_dimension_rules)(int32_t dimension);
 - 参数：
     - dimension : `int32_t`
 - 所在分节：能力组：自定义维度（`md_*`），宿主没有编入 pier-dimensions 时全部为 NULL（`Capability group: custom dimensions (md_*). All NULL when pier-dimensions`）
-- 表内序号：第 149 个槽位（从 0 数起）
+- 表内序号：第 248 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`game::dimensions::clear_rules`](../rust/dimensions.md#fn.clear_rules)
     - Go：[`ClearDimensionRules`](../go/dimensions.md#ClearDimensionRules)、[`Raw.MdClearDimensionRules`](../go/raw.md#Raw.MdClearDimensionRules)
     - Zig：[`dimensions.clearRules`](../zig/dimensions.md#dimensions.clearRules)
 
@@ -127,9 +129,8 @@ int32_t (*md_get_dimension_id)(PierStr name);
     - name : `PierStr`
 - 返回值类型：`int32_t`
 - 所在分节：能力组：自定义维度（`md_*`），宿主没有编入 pier-dimensions 时全部为 NULL（`Capability group: custom dimensions (md_*). All NULL when pier-dimensions`）
-- 表内序号：第 150 个槽位（从 0 数起）
+- 表内序号：第 249 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`game::dimensions::dimension_id`](../rust/dimensions.md#fn.dimension_id)、[`game::dimensions::dimension_id`](../rust/dimensions.md#fn.dimension_id)
     - Go：[`DimensionID`](../go/dimensions.md#DimensionID)、[`Raw.MdGetDimensionId`](../go/raw.md#Raw.MdGetDimensionId)
     - Zig：[`dimensions.dimensionId`](../zig/dimensions.md#dimensions.dimensionId)
 
@@ -147,9 +148,8 @@ void (*md_set_plot_merges)(int32_t dimension, int32_t const* entries, int32_t co
     - entries : `int32_t const*`
     - count : `int32_t`
 - 所在分节：地皮边界的约束（`Plot-boundary confinement`）
-- 表内序号：第 162 个槽位（从 0 数起）
+- 表内序号：第 261 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`game::dimensions::set_plot_merges`](../rust/dimensions.md#fn.set_plot_merges)
     - Go：[`SetPlotMerges`](../go/dimensions.md#SetPlotMerges)、[`Raw.MdSetPlotMerges`](../go/raw.md#Raw.MdSetPlotMerges)
     - Zig：[`dimensions.setPlotMerges`](../zig/dimensions.md#dimensions.setPlotMerges)
 
@@ -174,9 +174,8 @@ void (*md_list_dimensions)(void* ctx, PierStrSink sink);
     - ctx : `void*`
     - sink : `PierStrSink`
 - 所在分节：同工具链快速通道，追加的槽位，受 `struct_size` 约束（`Same-toolchain fast lane, appended and struct_size-gated.`）
-- 表内序号：第 177 个槽位（从 0 数起）
+- 表内序号：第 276 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`game::dimensions::list`](../rust/dimensions.md#fn.list)、[`game::dimensions::list`](../rust/dimensions.md#fn.list)、[`game::selector::dimension_selector`](../rust/player.md#fn.dimension_selector)、[`World::fill_blocks`](../rust/world.md#World.fill_blocks)、[`World::add_ticking_area`](../rust/world.md#World.add_ticking_area)、[`World::remove_ticking_area`](../rust/world.md#World.remove_ticking_area) 等，共 7 个
     - Go：[`ListDimensions`](../go/dimensions.md#ListDimensions)、[`ExistingDimensions`](../go/dimensions.md#ExistingDimensions)、[`Raw.MdListDimensions`](../go/raw.md#Raw.MdListDimensions)
     - Zig：[`dimensions.list`](../zig/dimensions.md#dimensions.list)
 
@@ -194,34 +193,36 @@ int32_t (*md_add_dimension)(PierStr name, PierStr spec_snbt);
     - spec_snbt : `PierStr`
 - 返回值类型：`int32_t`
 - 所在分节：追加：批量读写方块（`Appended: bulk block reads and writes`）
-- 表内序号：第 193 个槽位（从 0 数起）
+- 表内序号：第 292 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`game::dimensions::add_dimension`](../rust/dimensions.md#fn.add_dimension)
     - Go：[`AddDimension`](../go/dimensions.md#AddDimension)、[`Raw.MdAddDimension`](../go/raw.md#Raw.MdAddDimension)
     - Zig：[`dimensions.addDimension`](../zig/dimensions.md#dimensions.addDimension)
 
 ### `md_retire_dimension` {#md_retire_dimension}
 
 ```c
-bool (*md_retire_dimension)(PierStr name);
+int32_t (*md_retire_dimension)(PierStr name);
 ```
 
-让一个自定义维度退役：把它从 dimension_config.json、宿主自己的表和维度工厂里去掉，下次启动时没有任何东西会注册它，它也不再出现在 `md_list_dimensions` 里。
+注销一个自定义维度：把它从 dimension_config.json、宿主自己的表和维度工厂中去掉，下次启动不会再注册，
+ md_list_dimensions 里也不再出现。
 
-这不是删除。这个维度写下的区块还在存档里，引擎在这次会话里仍然持有分给它的 id，站在里面的玩家也不会被移走。结束的只是宿主从自己的配置里再次注册这个名字的做法。
+ 这不是删除。维度写下的区块仍在存档里，引擎仍持有本次会话分给它的 id，站在里面的玩家也不会被移走。
+ 结束的只是宿主按自己的配置再次注册这个名字的意愿。
 
-id 不会退回到池里。退役的名字再次注册时是一个新维度，会分到新的 id，旧区块留在磁盘上，没有任何维度引用，白占空间。如果把编号交还出去，新维度就会指向旧维度的地形，那样什么都恢复不了，所以这里选的是代价更小的那个错误。
+ id 不会归还。注销后再次注册的名字是一个新维度，拿到新的 id，旧区块因此留在磁盘上成为孤儿、占用空间。
+ 反过来把编号还回去，会让新维度指向旧维度的地形，而那是无法挽回的，所以这里选择代价更小的错误。
 
-名字已知并且已经退役时返回 true；宿主没有这个维度时返回 false，第二次调用报告的也是 false。
+ 返回 PIER_RETIRE_* 之一。只有 PIER_RETIRE_OK 改动了东西；其他结果都让配置、表和工厂保持原样，
+ 拥有该维度数据的调用方应当保留这些数据。
 
 - 调用形式：`api->md_retire_dimension(name)`
 - 参数：
     - name : `PierStr`
-- 返回值类型：`bool`
+- 返回值类型：`int32_t`
 - 所在分节：追加：批量读写方块（`Appended: bulk block reads and writes`）
-- 表内序号：第 194 个槽位（从 0 数起）
+- 表内序号：第 293 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`game::dimensions::retire_dimension`](../rust/dimensions.md#fn.retire_dimension)
     - Go：[`RetireDimension`](../go/dimensions.md#RetireDimension)、[`Raw.MdRetireDimension`](../go/raw.md#Raw.MdRetireDimension)
     - Zig：[`dimensions.retireDimension`](../zig/dimensions.md#dimensions.retireDimension)
 
@@ -268,9 +269,8 @@ int32_t (*md_add_dimension_generated)(PierModHandle mod, PierStr name, PierStr s
     - release : `PierReleaseFn`
 - 返回值类型：`int32_t`
 - 所在分节：地形归模组所有的维度（`Dimensions whose terrain belongs to the mod`）
-- 表内序号：第 196 个槽位（从 0 数起）
+- 表内序号：第 295 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`game::dimensions::add_dimension_with_structures`](../rust/dimensions.md#fn.add_dimension_with_structures)、[`game::dimensions::add_dimension_with_seeded_chests`](../rust/dimensions.md#fn.add_dimension_with_seeded_chests)、[`game::dimensions::add_dimension_generated`](../rust/dimensions.md#fn.add_dimension_generated)
     - Go：[`AddGeneratedDimension`](../go/dimensions.md#AddGeneratedDimension)
     - Zig：[`dimensions.addDimensionGenerated`](../zig/dimensions.md#dimensions.addDimensionGenerated)
 
@@ -293,11 +293,51 @@ id 不是这个宿主注册的维度时返回 false。
     - gap : `int32_t`
 - 返回值类型：`bool`
 - 所在分节：地形归模组所有的维度（`Dimensions whose terrain belongs to the mod`）
-- 表内序号：第 197 个槽位（从 0 数起）
+- 表内序号：第 296 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`game::dimensions::set_dimension_cells`](../rust/dimensions.md#fn.set_dimension_cells)
     - Go：[`SetDimensionCells`](../go/dimensions.md#SetDimensionCells)、[`Raw.MdSetDimensionCells`](../go/raw.md#Raw.MdSetDimensionCells)
     - Zig：[`dimensions.setDimensionCells`](../zig/dimensions.md#dimensions.setDimensionCells)
+
+### `md_set_dimension_suspended` {#md_set_dimension_suspended}
+
+```c
+bool (*md_set_dimension_suspended)(PierModHandle mod, int32_t dim, bool suspended);
+```
+
+暂停或恢复一个自定义维度。暂停的维度不会被 tick：Dimension::tick 和 Dimension::tickRedstone 在引擎
+ 执行前就返回，所以里面什么都不动、不生长、不刷怪、不计算红石电路，没人持有的区块交给区块垃圾回收。
+ 维度对象、它的存档数据和 id 都保留，恢复时清除标志。里面的玩家会站在一个冻结的世界里：把玩家挡在
+ 外面、在有人进入之前恢复，是调用方的责任。暂停属于设置它的 mod，其他 mod 不能解除，该 mod 卸载时
+ 自动解除。dim 不是此宿主的自定义维度、另一个 mod 持有暂停，或钩子无法安装时返回 false。
+ 只能在服务器线程调用。
+
+- 调用形式：`api->md_set_dimension_suspended(mod, dim, suspended)`
+- 参数：
+    - mod : `PierModHandle`
+    - dim : `int32_t`
+    - suspended : `bool`
+- 返回值类型：`bool`
+- 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
+- 表内序号：第 394 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Raw.MdSetDimensionSuspended`](../go/raw.md#Raw.MdSetDimensionSuspended)
+
+### `md_dimension_suspended` {#md_dimension_suspended}
+
+```c
+int32_t (*md_dimension_suspended)(int32_t dim);
+```
+
+自定义维度处于暂停时为 1，运行时为 0，dim 不是此宿主的自定义维度时为 -1。
+
+- 调用形式：`api->md_dimension_suspended(dim)`
+- 参数：
+    - dim : `int32_t`
+- 返回值类型：`int32_t`
+- 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
+- 表内序号：第 395 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Raw.MdDimensionSuspended`](../go/raw.md#Raw.MdDimensionSuspended)
 
 ## 类型 {#types}
 
@@ -404,3 +444,15 @@ typedef struct PierBlockCell
 | <span id="PIER_DIMRULE_PISTON_CROSS_PLOT"></span>`PIER_DIMRULE_PISTON_CROSS_PLOT` | `11` | 从 26.20.3 起退役，请用 `PIER_DIMRULE_PISTON_CROSS_CELL` |
 | <span id="PIER_DIMRULE_ENTITY_CROSS_CELL"></span>`PIER_DIMRULE_ENTITY_CROSS_CELL` | `12` |  |
 | <span id="PIER_DIMRULE_ENTITY_CROSS_PLOT"></span>`PIER_DIMRULE_ENTITY_CROSS_PLOT` | `12` | 从 26.20.3 起退役，请用 `PIER_DIMRULE_ENTITY_CROSS_CELL` |
+
+## `PIER_RETIRE_*` {#PIER_RETIRE_OK-group}
+
+native_* 的返回码。
+
+| 名称 | 值 | 说明 |
+|---|---|---|
+| <span id="PIER_RETIRE_OK"></span>`PIER_RETIRE_OK` | `0` | 已注销：已从配置、表和工厂中去掉 |
+| <span id="PIER_RETIRE_NOT_FOUND"></span>`PIER_RETIRE_NOT_FOUND` | `1` | 宿主没有这个名字的维度；第二次调用也是这个结果 |
+| <span id="PIER_RETIRE_UNVERIFIED"></span>`PIER_RETIRE_UNVERIFIED` | `2` | 无法对照配置确认它的 id |
+| <span id="PIER_RETIRE_SAVE_FAILED"></span>`PIER_RETIRE_SAVE_FAILED` | `3` | 无法写入 dimension_config.json |
+| <span id="PIER_RETIRE_UNAVAILABLE"></span>`PIER_RETIRE_UNAVAILABLE` | `4` | 这个宿主构建时没有维度能力 |

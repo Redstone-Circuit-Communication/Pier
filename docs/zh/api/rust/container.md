@@ -79,7 +79,6 @@ pub fn size(&self) -> Result<i32>
 解析失败（玩家离开了，或者那一格没有容器）时返回 `Err`，不返回 0：返回 0 会让调用方的 `for i in 0..size` 悄无声息地一次都不执行（契约 §5.2）。
 
 - 返回值类型：`Result<i32>`
-- 对应槽位：[`container_size`](../cpp/item.md#container_size)
 
 ### `Container::item` {#Container.item}
 
@@ -92,7 +91,6 @@ pub fn item(&self, slot: i32) -> Result<ItemStack>
 - 参数：
     - slot : `i32`
 - 返回值类型：`Result<ItemStack>`
-- 对应槽位：[`container_get_item`](../cpp/item.md#container_get_item)
 
 ### `Container::items` {#Container.items}
 
@@ -105,7 +103,6 @@ pub fn items(&self) -> Result<Vec<ItemStack>>
 有一格读不出来就整体失败，不会跳过：少了几个物品的清单，对「这个箱子里有什么」给出的是错误的答案。
 
 - 返回值类型：`Result<Vec<ItemStack>>`
-- 对应槽位：[`container_get_items`](../cpp/item.md#container_get_items)、[`container_size`](../cpp/item.md#container_size)、[`container_get_item`](../cpp/item.md#container_get_item)
 
 ### `Container::set_item` {#Container.set_item}
 
@@ -119,7 +116,6 @@ pub fn set_item(&self, slot: i32, item: &ItemStack) -> Result<()>
     - slot : `i32`
     - item : `&ItemStack`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`container_set_item`](../cpp/item.md#container_set_item)
 
 ### `Container::add_item` {#Container.add_item}
 
@@ -134,7 +130,6 @@ pub fn add_item(&self, item: &ItemStack) -> Result<()>
 - 参数：
     - item : `&ItemStack`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`container_add_item`](../cpp/item.md#container_add_item)
 
 ### `Container::remove_item` {#Container.remove_item}
 
@@ -148,7 +143,6 @@ pub fn remove_item(&self, slot: i32, count: i32) -> Result<()>
     - slot : `i32`
     - count : `i32`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`container_remove_item`](../cpp/item.md#container_remove_item)
 
 ### `Container::clear` {#Container.clear}
 
@@ -159,7 +153,6 @@ pub fn clear(&self) -> Result<()>
 清空容器的全部物品。对于玩家的容器，清空后调用 [`Container::refresh`](container.md#Container.refresh) 可将新内容同步给客户端。
 
 - 返回值类型：`Result<()>`
-- 对应槽位：[`container_clear`](../cpp/item.md#container_clear)
 
 ### `Container::refresh` {#Container.refresh}
 
@@ -172,7 +165,6 @@ pub fn refresh(&self) -> Result<()>
 方块容器返回 `Err`：箱子没有唯一的主人可以发送，正在看它的玩家由引擎自己的容器事务流程刷新。这是宿主的规则，这一层只是照着做。
 
 - 返回值类型：`Result<()>`
-- 对应槽位：[`container_refresh`](../cpp/item.md#container_refresh)
 
 ## `ContainerKind` {#ContainerKind}
 

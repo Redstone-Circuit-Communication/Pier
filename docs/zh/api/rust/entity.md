@@ -67,7 +67,6 @@ pub fn list(dim: Option<i32>) -> Vec<ActorEntry>
 - 参数：
     - dim : `Option<i32>`
 - 返回值类型：`Vec<ActorEntry>`
-- 对应槽位：[`list_actors`](../cpp/entity.md#list_actors)、[`list_actors`](../cpp/entity.md#list_actors)
 
 ### `Entity::exists` {#Entity.exists}
 
@@ -80,7 +79,6 @@ pub fn exists(&self) -> bool
 判断依据是能不能读到类型名：每个能解析到的实体都有类型名，解析不到的会让 `actor_get_str` 返回 false。
 
 - 返回值类型：`bool`
-- 对应槽位：[`actor_get_str`](../cpp/entity.md#actor_get_str)
 
 ### `Entity::snapshot` {#Entity.snapshot}
 
@@ -91,7 +89,6 @@ pub fn snapshot(&self) -> Result<NbtValue>
 以 NBT 复合标签读取实体当前的存档数据。
 
 - 返回值类型：`Result<NbtValue>`
-- 对应槽位：[`actor_snapshot`](../cpp/entity.md#actor_snapshot)
 
 ### `Entity::num` {#Entity.num}
 
@@ -104,7 +101,6 @@ pub fn num(&self, prop: i32) -> Result<f64>
 - 参数：
     - prop : `i32`
 - 返回值类型：`Result<f64>`
-- 对应槽位：[`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::text` {#Entity.text}
 
@@ -117,7 +113,6 @@ pub fn text(&self, prop: i32) -> Result<String>
 - 参数：
     - prop : `i32`
 - 返回值类型：`Result<String>`
-- 对应槽位：[`actor_get_str`](../cpp/entity.md#actor_get_str)
 
 ### `Entity::pos` {#Entity.pos}
 
@@ -128,7 +123,6 @@ pub fn pos(&self) -> Result<PositionF64>
 位置，取自 `Actor::getPosition`。玩家的脚下坐标见 [`Entity::feet_pos`](entity.md#Entity.feet_pos)。
 
 - 返回值类型：`Result<PositionF64>`
-- 对应槽位：[`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::feet_pos` {#Entity.feet_pos}
 
@@ -139,7 +133,6 @@ pub fn feet_pos(&self) -> Result<PositionF64>
 返回实体脚部的世界坐标。
 
 - 返回值类型：`Result<PositionF64>`
-- 对应槽位：[`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::head_pos` {#Entity.head_pos}
 
@@ -150,7 +143,6 @@ pub fn head_pos(&self) -> Result<PositionF64>
 返回实体头部的世界坐标。
 
 - 返回值类型：`Result<PositionF64>`
-- 对应槽位：[`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::velocity` {#Entity.velocity}
 
@@ -161,7 +153,6 @@ pub fn velocity(&self) -> Result<PositionF64>
 以 `(x, y, z)` 分量返回实体速度。
 
 - 返回值类型：`Result<PositionF64>`
-- 对应槽位：[`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::view_vector` {#Entity.view_vector}
 
@@ -172,7 +163,6 @@ pub fn view_vector(&self) -> Result<PositionF64>
 视线方向的单位向量。
 
 - 返回值类型：`Result<PositionF64>`
-- 对应槽位：[`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::rotation` {#Entity.rotation}
 
@@ -183,24 +173,6 @@ pub fn rotation(&self) -> Result<(f64, f64)>
 `(pitch, yaw)`，即俯仰角和偏航角。
 
 - 返回值类型：`Result<(f64, f64)>`
-- 对应槽位：[`actor_get_num`](../cpp/entity.md#actor_get_num)
-
-### `Entity::act` {#Entity.act}
-
-```rust
-pub fn act(&self, action: i32, sarg: &str, a: f64, b: f64, c: f64) -> Result<String>
-```
-
-执行一个 `PIER_AACT_*` 动作，返回它的输出；大多数动作的输出是空字符串。
-
-- 参数：
-    - action : `i32`
-    - sarg : `&str`
-    - a : `f64`
-    - b : `f64`
-    - c : `f64`
-- 返回值类型：`Result<String>`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::kill` {#Entity.kill}
 
@@ -211,7 +183,6 @@ pub fn kill(&self) -> Result<()>
 杀死此实体。
 
 - 返回值类型：`Result<()>`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::despawn` {#Entity.despawn}
 
@@ -222,7 +193,6 @@ pub fn despawn(&self) -> Result<()>
 直接移除此实体，跳过击杀操作。
 
 - 返回值类型：`Result<()>`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::clear_effects` {#Entity.clear_effects}
 
@@ -233,7 +203,6 @@ pub fn clear_effects(&self) -> Result<()>
 移除此实体的所有状态效果。
 
 - 返回值类型：`Result<()>`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::stop_fire` {#Entity.stop_fire}
 
@@ -244,7 +213,6 @@ pub fn stop_fire(&self) -> Result<()>
 熄灭此实体身上的火。
 
 - 返回值类型：`Result<()>`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::remove_all_passengers` {#Entity.remove_all_passengers}
 
@@ -255,7 +223,6 @@ pub fn remove_all_passengers(&self) -> Result<()>
 让骑乘此实体的所有乘客下车。
 
 - 返回值类型：`Result<()>`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::heal` {#Entity.heal}
 
@@ -268,7 +235,6 @@ pub fn heal(&self, amount: f64) -> Result<()>
 - 参数：
     - amount : `f64`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::hurt` {#Entity.hurt}
 
@@ -281,7 +247,6 @@ pub fn hurt(&self, amount: f64) -> Result<()>
 - 参数：
     - amount : `f64`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::burn` {#Entity.burn}
 
@@ -294,7 +259,6 @@ pub fn burn(&self, damage: f64) -> Result<()>
 - 参数：
     - damage : `f64`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::set_on_fire` {#Entity.set_on_fire}
 
@@ -307,7 +271,6 @@ pub fn set_on_fire(&self, seconds: i32) -> Result<()>
 - 参数：
     - seconds : `i32`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::teleport` {#Entity.teleport}
 
@@ -322,7 +285,6 @@ pub fn teleport(&self, x: f64, y: f64, z: f64) -> Result<()>
     - y : `f64`
     - z : `f64`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`actor_get_num`](../cpp/entity.md#actor_get_num)、[`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::teleport_to` {#Entity.teleport_to}
 
@@ -330,7 +292,8 @@ pub fn teleport(&self, x: f64, y: f64, z: f64) -> Result<()>
 pub fn teleport_to(&self, dim: i32, x: f64, y: f64, z: f64) -> Result<()>
 ```
 
-传送到指定的维度。id 为 3 及以上的自定义维度也走这里。
+传送到指定维度。自定义维度（id 为 3 及以上）也走这里。跨维度移动可能是异步的，
+ `Ok` 只表示已提交。要确认到达，请重新解析实体并读取它实际所在的维度和位置。
 
 - 参数：
     - dim : `i32`
@@ -338,7 +301,6 @@ pub fn teleport_to(&self, dim: i32, x: f64, y: f64, z: f64) -> Result<()>
     - y : `f64`
     - z : `f64`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::set_rotation` {#Entity.set_rotation}
 
@@ -352,7 +314,6 @@ pub fn set_rotation(&self, pitch: f64, yaw: f64) -> Result<()>
     - pitch : `f64`
     - yaw : `f64`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::tags` {#Entity.tags}
 
@@ -363,7 +324,6 @@ pub fn tags(&self) -> Result<Vec<String>>
 实体带有的标签，也就是 `/tag` 列出的那些。
 
 - 返回值类型：`Result<Vec<String>>`
-- 对应槽位：[`actor_get_str`](../cpp/entity.md#actor_get_str)
 
 ### `Entity::owner_id` {#Entity.owner_id}
 
@@ -374,7 +334,6 @@ pub fn owner_id(&self) -> Result<i64>
 实体主人的 id，没有主人时为 -1。
 
 - 返回值类型：`Result<i64>`
-- 对应槽位：[`actor_get_str`](../cpp/entity.md#actor_get_str)
 
 ### `Entity::set_sitting` {#Entity.set_sitting}
 
@@ -387,7 +346,6 @@ pub fn set_sitting(&self, sitting: bool) -> Result<()>
 - 参数：
     - sitting : `bool`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::start_riding` {#Entity.start_riding}
 
@@ -401,7 +359,6 @@ pub fn start_riding(&self, vehicle: &Entity, force: bool) -> Result<()>
     - vehicle : `&Entity`
     - force : `bool`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::attribute_info` {#Entity.attribute_info}
 
@@ -414,7 +371,6 @@ pub fn attribute_info(&self, name: &str) -> Result<crate::data::types::Attribute
 - 参数：
     - name : `&str`
 - 返回值类型：`Result<crate::data::types::AttributeValue>`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::set_attribute` {#Entity.set_attribute}
 
@@ -428,7 +384,6 @@ pub fn set_attribute(&self, name: &str, value: f32) -> Result<()>
     - name : `&str`
     - value : `f32`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::set_attribute_max` {#Entity.set_attribute_max}
 
@@ -442,7 +397,6 @@ pub fn set_attribute_max(&self, name: &str, value: f32) -> Result<()>
     - name : `&str`
     - value : `f32`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::set_attribute_default` {#Entity.set_attribute_default}
 
@@ -456,7 +410,6 @@ pub fn set_attribute_default(&self, name: &str, value: f32) -> Result<()>
     - name : `&str`
     - value : `f32`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::attribute_names` {#Entity.attribute_names}
 
@@ -467,7 +420,6 @@ pub fn attribute_names(&self) -> Result<Vec<String>>
 这个实体拥有的属性的名字，限于属性相关调用能叫出名字的那些。
 
 - 返回值类型：`Result<Vec<String>>`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::set_velocity` {#Entity.set_velocity}
 
@@ -482,7 +434,6 @@ pub fn set_velocity(&self, x: f64, y: f64, z: f64) -> Result<()>
     - y : `f64`
     - z : `f64`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::apply_impulse` {#Entity.apply_impulse}
 
@@ -497,7 +448,6 @@ pub fn apply_impulse(&self, x: f64, y: f64, z: f64) -> Result<()>
     - y : `f64`
     - z : `f64`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::set_name_tag` {#Entity.set_name_tag}
 
@@ -510,7 +460,6 @@ pub fn set_name_tag(&self, name: &str) -> Result<()>
 - 参数：
     - name : `&str`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::set_name_tag_visible` {#Entity.set_name_tag_visible}
 
@@ -523,7 +472,6 @@ pub fn set_name_tag_visible(&self, on: bool) -> Result<()>
 - 参数：
     - on : `bool`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::set_score_tag` {#Entity.set_score_tag}
 
@@ -536,7 +484,6 @@ pub fn set_score_tag(&self, text: &str) -> Result<()>
 - 参数：
     - text : `&str`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::add_tag` {#Entity.add_tag}
 
@@ -549,7 +496,6 @@ pub fn add_tag(&self, tag: &str) -> Result<bool>
 - 参数：
     - tag : `&str`
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::remove_tag` {#Entity.remove_tag}
 
@@ -562,7 +508,6 @@ pub fn remove_tag(&self, tag: &str) -> Result<bool>
 - 参数：
     - tag : `&str`
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::has_tag` {#Entity.has_tag}
 
@@ -575,7 +520,6 @@ pub fn has_tag(&self, tag: &str) -> Result<bool>
 - 参数：
     - tag : `&str`
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::add_effect` {#Entity.add_effect}
 
@@ -597,7 +541,6 @@ pub fn add_effect(
     - amplifier : `i32`
     - visible : `bool`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::remove_effect` {#Entity.remove_effect}
 
@@ -610,7 +553,6 @@ pub fn remove_effect(&self, effect: &str) -> Result<()>
 - 参数：
     - effect : `&str`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::attribute` {#Entity.attribute}
 
@@ -623,7 +565,6 @@ pub fn attribute(&self, name: &str) -> Result<f64>
 - 参数：
     - name : `&str`
 - 返回值类型：`Result<f64>`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::set_variant` {#Entity.set_variant}
 
@@ -636,7 +577,6 @@ pub fn set_variant(&self, v: i32) -> Result<()>
 - 参数：
     - v : `i32`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::set_mark_variant` {#Entity.set_mark_variant}
 
@@ -649,7 +589,6 @@ pub fn set_mark_variant(&self, v: i32) -> Result<()>
 - 参数：
     - v : `i32`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::set_persistent` {#Entity.set_persistent}
 
@@ -660,7 +599,6 @@ pub fn set_persistent(&self) -> Result<()>
 将实体标为持久存在，使其免于常规自然消失。
 
 - 返回值类型：`Result<()>`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::set_invisible` {#Entity.set_invisible}
 
@@ -673,7 +611,6 @@ pub fn set_invisible(&self, on: bool) -> Result<()>
 - 参数：
     - on : `bool`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::set_sneaking` {#Entity.set_sneaking}
 
@@ -686,7 +623,6 @@ pub fn set_sneaking(&self, on: bool) -> Result<()>
 - 参数：
     - on : `bool`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::set_skin_id` {#Entity.set_skin_id}
 
@@ -699,7 +635,6 @@ pub fn set_skin_id(&self, id: i32) -> Result<()>
 - 参数：
     - id : `i32`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::set_strength` {#Entity.set_strength}
 
@@ -712,7 +647,6 @@ pub fn set_strength(&self, v: i32) -> Result<()>
 - 参数：
     - v : `i32`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::set_target` {#Entity.set_target}
 
@@ -725,7 +659,6 @@ pub fn set_target(&self, target: Entity) -> Result<()>
 - 参数：
     - target : `Entity`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::set_owner` {#Entity.set_owner}
 
@@ -738,7 +671,6 @@ pub fn set_owner(&self, owner: Entity) -> Result<()>
 - 参数：
     - owner : `Entity`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::set_leash_holder` {#Entity.set_leash_holder}
 
@@ -751,7 +683,6 @@ pub fn set_leash_holder(&self, holder: Entity) -> Result<()>
 - 参数：
     - holder : `Entity`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::execute_event` {#Entity.execute_event}
 
@@ -764,7 +695,6 @@ pub fn execute_event(&self, event: &str) -> Result<()>
 - 参数：
     - event : `&str`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::type_name` {#Entity.type_name}
 
@@ -773,7 +703,6 @@ pub fn type_name(&self) -> Result<String>
 ```
 
 - 返回值类型：`Result<String>`
-- 对应槽位：[`actor_get_str`](../cpp/entity.md#actor_get_str)
 
 ### `Entity::name_tag` {#Entity.name_tag}
 
@@ -784,7 +713,6 @@ pub fn name_tag(&self) -> Result<String>
 显示在头顶上的名字。
 
 - 返回值类型：`Result<String>`
-- 对应槽位：[`actor_get_str`](../cpp/entity.md#actor_get_str)
 
 ### `Entity::score_tag` {#Entity.score_tag}
 
@@ -795,7 +723,6 @@ pub fn score_tag(&self) -> Result<String>
 读取名称下方的计分文本。实体没有计分字段时返回错误。
 
 - 返回值类型：`Result<String>`
-- 对应槽位：[`actor_get_str`](../cpp/entity.md#actor_get_str)
 
 ### `Entity::filtered_name` {#Entity.filtered_name}
 
@@ -806,7 +733,6 @@ pub fn filtered_name(&self) -> Result<String>
 经过脏话过滤以后的名字。
 
 - 返回值类型：`Result<String>`
-- 对应槽位：[`actor_get_str`](../cpp/entity.md#actor_get_str)
 
 ### `Entity::dimension` {#Entity.dimension}
 
@@ -815,7 +741,6 @@ pub fn dimension(&self) -> Result<i32>
 ```
 
 - 返回值类型：`Result<i32>`
-- 对应槽位：[`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::health` {#Entity.health}
 
@@ -824,7 +749,6 @@ pub fn health(&self) -> Result<f64>
 ```
 
 - 返回值类型：`Result<f64>`
-- 对应槽位：[`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::max_health` {#Entity.max_health}
 
@@ -833,7 +757,6 @@ pub fn max_health(&self) -> Result<f64>
 ```
 
 - 返回值类型：`Result<f64>`
-- 对应槽位：[`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::speed` {#Entity.speed}
 
@@ -844,7 +767,6 @@ pub fn speed(&self) -> Result<f64>
 当前的移动速度，单位是方块每刻。
 
 - 返回值类型：`Result<f64>`
-- 对应槽位：[`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::fall_distance` {#Entity.fall_distance}
 
@@ -855,7 +777,6 @@ pub fn fall_distance(&self) -> Result<f64>
 这一次下落已经落了多少格，着地时用来计算摔落伤害。
 
 - 返回值类型：`Result<f64>`
-- 对应槽位：[`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::scale` {#Entity.scale}
 
@@ -866,7 +787,6 @@ pub fn scale(&self) -> Result<f64>
 体型缩放，1.0 是原始大小。
 
 - 返回值类型：`Result<f64>`
-- 对应槽位：[`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::variant` {#Entity.variant}
 
@@ -877,7 +797,6 @@ pub fn variant(&self) -> Result<i32>
 `variant` 数据值，含义随实体种类而不同。
 
 - 返回值类型：`Result<i32>`
-- 对应槽位：[`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::mark_variant` {#Entity.mark_variant}
 
@@ -888,7 +807,6 @@ pub fn mark_variant(&self) -> Result<i32>
 `mark_variant` 数据值，编号和 [`Entity::variant`](entity.md#Entity.variant) 是两套。
 
 - 返回值类型：`Result<i32>`
-- 对应槽位：[`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::death_time` {#Entity.death_time}
 
@@ -899,7 +817,6 @@ pub fn death_time(&self) -> Result<i32>
 死亡动画已经播放了多少刻。
 
 - 返回值类型：`Result<i32>`
-- 对应槽位：[`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::is_alive` {#Entity.is_alive}
 
@@ -908,7 +825,6 @@ pub fn is_alive(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::is_on_ground` {#Entity.is_on_ground}
 
@@ -917,7 +833,6 @@ pub fn is_on_ground(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::is_in_water` {#Entity.is_in_water}
 
@@ -926,7 +841,6 @@ pub fn is_in_water(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::is_in_lava` {#Entity.is_in_lava}
 
@@ -935,7 +849,6 @@ pub fn is_in_lava(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::is_on_fire` {#Entity.is_on_fire}
 
@@ -944,7 +857,6 @@ pub fn is_on_fire(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::is_invisible` {#Entity.is_invisible}
 
@@ -953,7 +865,6 @@ pub fn is_invisible(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::is_sneaking` {#Entity.is_sneaking}
 
@@ -962,7 +873,6 @@ pub fn is_sneaking(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::is_baby` {#Entity.is_baby}
 
@@ -971,7 +881,6 @@ pub fn is_baby(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::is_riding` {#Entity.is_riding}
 
@@ -980,7 +889,6 @@ pub fn is_riding(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::is_tame` {#Entity.is_tame}
 
@@ -989,7 +897,6 @@ pub fn is_tame(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::is_persistent` {#Entity.is_persistent}
 
@@ -1000,7 +907,6 @@ pub fn is_persistent(&self) -> Result<bool>
 不会因为离玩家太远而被清除。
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::is_leashed` {#Entity.is_leashed}
 
@@ -1009,7 +915,6 @@ pub fn is_leashed(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::is_invulnerable` {#Entity.is_invulnerable}
 
@@ -1018,7 +923,6 @@ pub fn is_invulnerable(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::is_frozen` {#Entity.is_frozen}
 
@@ -1029,7 +933,6 @@ pub fn is_frozen(&self) -> Result<bool>
 返回实体在细雪中的冻结程度是否已达到上限。
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::is_in_love` {#Entity.is_in_love}
 
@@ -1040,7 +943,6 @@ pub fn is_in_love(&self) -> Result<bool>
 处在繁殖状态。
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::is_in_rain` {#Entity.is_in_rain}
 
@@ -1049,7 +951,6 @@ pub fn is_in_rain(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::is_in_snow` {#Entity.is_in_snow}
 
@@ -1058,7 +959,6 @@ pub fn is_in_snow(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::is_in_thunderstorm` {#Entity.is_in_thunderstorm}
 
@@ -1067,7 +967,6 @@ pub fn is_in_thunderstorm(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::has_totem` {#Entity.has_totem}
 
@@ -1078,7 +977,6 @@ pub fn has_totem(&self) -> Result<bool>
 主手或副手拿着不死图腾。
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::has_passenger` {#Entity.has_passenger}
 
@@ -1087,7 +985,6 @@ pub fn has_passenger(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::is_sprinting` {#Entity.is_sprinting}
 
@@ -1096,7 +993,6 @@ pub fn is_sprinting(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::is_swimming` {#Entity.is_swimming}
 
@@ -1105,7 +1001,6 @@ pub fn is_swimming(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::is_sleeping` {#Entity.is_sleeping}
 
@@ -1114,7 +1009,6 @@ pub fn is_sleeping(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::is_sitting` {#Entity.is_sitting}
 
@@ -1123,7 +1017,6 @@ pub fn is_sitting(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::is_angry` {#Entity.is_angry}
 
@@ -1132,7 +1025,6 @@ pub fn is_angry(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::strength` {#Entity.strength}
 
@@ -1141,7 +1033,6 @@ pub fn strength(&self) -> Result<i32>
 ```
 
 - 返回值类型：`Result<i32>`
-- 对应槽位：[`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::is_player` {#Entity.is_player}
 
@@ -1150,7 +1041,6 @@ pub fn is_player(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::is_simulated_player` {#Entity.is_simulated_player}
 
@@ -1159,7 +1049,6 @@ pub fn is_simulated_player(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::entity_type` {#Entity.entity_type}
 
@@ -1170,7 +1059,6 @@ pub fn entity_type(&self) -> Result<i32>
 引擎的实体类型编号，它的位可以区分生物、怪物和动物。
 
 - 返回值类型：`Result<i32>`
-- 对应槽位：[`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::is_surface_mob` {#Entity.is_surface_mob}
 
@@ -1181,7 +1069,6 @@ pub fn is_surface_mob(&self) -> Result<bool>
 刷怪器是否将该实体归为地表生物。
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::can_fly` {#Entity.can_fly}
 
@@ -1190,7 +1077,6 @@ pub fn can_fly(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::tags_json` {#Entity.tags_json}
 
@@ -1199,7 +1085,6 @@ pub fn tags_json(&self) -> Result<String>
 ```
 
 - 返回值类型：`Result<String>`
-- 对应槽位：[`actor_get_str`](../cpp/entity.md#actor_get_str)
 
 ### `Entity::owner_id_text` {#Entity.owner_id_text}
 
@@ -1208,7 +1093,6 @@ pub fn owner_id_text(&self) -> Result<String>
 ```
 
 - 返回值类型：`Result<String>`
-- 对应槽位：[`actor_get_str`](../cpp/entity.md#actor_get_str)
 
 ### `Entity::vehicle` {#Entity.vehicle}
 
@@ -1219,7 +1103,6 @@ pub fn vehicle(&self) -> Result<Option<Entity>>
 正在骑乘的载具。什么都没骑时返回 `Ok(None)`，只有缺少槽位才是 `Err`。
 
 - 返回值类型：`Result<Option<Entity>>`
-- 对应槽位：[`actor_get_vehicle`](../cpp/entity.md#actor_get_vehicle)
 
 ### `Entity::first_passenger` {#Entity.first_passenger}
 
@@ -1230,7 +1113,6 @@ pub fn first_passenger(&self) -> Result<Option<Entity>>
 返回引擎报告的第一名乘客。没有乘客时返回 `None`。
 
 - 返回值类型：`Result<Option<Entity>>`
-- 对应槽位：[`actor_get_first_passenger`](../cpp/entity.md#actor_get_first_passenger)
 
 ### `Entity::owner` {#Entity.owner}
 
@@ -1241,7 +1123,6 @@ pub fn owner(&self) -> Result<Option<Entity>>
 返回实体的所有者。宿主报告没有所有者时返回 `None`。
 
 - 返回值类型：`Result<Option<Entity>>`
-- 对应槽位：[`actor_get_owner`](../cpp/entity.md#actor_get_owner)
 
 ### `Entity::target` {#Entity.target}
 
@@ -1252,7 +1133,6 @@ pub fn target(&self) -> Result<Option<Entity>>
 返回实体的当前攻击目标。没有目标时返回 `None`。
 
 - 返回值类型：`Result<Option<Entity>>`
-- 对应槽位：[`actor_get_target`](../cpp/entity.md#actor_get_target)
 
 ### `Entity::distance_to` {#Entity.distance_to}
 
@@ -1265,7 +1145,6 @@ pub fn distance_to(&self, other: Entity) -> Result<f64>
 - 参数：
     - other : `Entity`
 - 返回值类型：`Result<f64>`
-- 对应槽位：[`actor_distance_to`](../cpp/entity.md#actor_distance_to)
 
 ### `Entity::aabb` {#Entity.aabb}
 
@@ -1276,7 +1155,6 @@ pub fn aabb(&self) -> Result<Aabb>
 碰撞箱。
 
 - 返回值类型：`Result<Aabb>`
-- 对应槽位：[`actor_get_aabb`](../cpp/entity.md#actor_get_aabb)
 
 ### `Entity::clone_at` {#Entity.clone_at}
 
@@ -1292,7 +1170,6 @@ pub fn clone_at(&self, dim: i32, x: f64, y: f64, z: f64) -> Result<Entity>
     - y : `f64`
     - z : `f64`
 - 返回值类型：`Result<Entity>`
-- 对应槽位：[`actor_clone`](../cpp/entity.md#actor_clone)
 
 ### `Entity::equipped_item` {#Entity.equipped_item}
 
@@ -1305,7 +1182,6 @@ pub fn equipped_item(&self, slot: EquipSlot) -> Result<ItemStack>
 - 参数：
     - slot : `EquipSlot`
 - 返回值类型：`Result<ItemStack>`
-- 对应槽位：[`actor_get_equipped_item`](../cpp/entity.md#actor_get_equipped_item)
 
 ### `Entity::set_equipped_item` {#Entity.set_equipped_item}
 
@@ -1319,7 +1195,6 @@ pub fn set_equipped_item(&self, slot: EquipSlot, item: &ItemStack) -> Result<()>
     - slot : `EquipSlot`
     - item : `&ItemStack`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`actor_set_equipped_item`](../cpp/entity.md#actor_set_equipped_item)
 
 ### `Entity::effects` {#Entity.effects}
 
@@ -1330,7 +1205,6 @@ pub fn effects(&self) -> Result<Vec<Effect>>
 身上的全部状态效果。
 
 - 返回值类型：`Result<Vec<Effect>>`
-- 对应槽位：[`actor_get_effects`](../cpp/entity.md#actor_get_effects)
 
 ### `Entity::status_flag` {#Entity.status_flag}
 
@@ -1345,7 +1219,6 @@ pub fn status_flag(&self, flag_index: i32) -> Result<bool>
 - 参数：
     - flag_index : `i32`
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`actor_get_status_flag`](../cpp/entity.md#actor_get_status_flag)
 
 ### `Entity::set_status_flag` {#Entity.set_status_flag}
 
@@ -1359,7 +1232,6 @@ pub fn set_status_flag(&self, flag_index: i32, value: bool) -> Result<()>
     - flag_index : `i32`
     - value : `bool`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`actor_set_status_flag`](../cpp/entity.md#actor_set_status_flag)
 
 ### `Entity::trace_ray` {#Entity.trace_ray}
 
@@ -1379,7 +1251,6 @@ pub fn trace_ray(
     - include_actors : `bool`
     - include_blocks : `bool`
 - 返回值类型：`Result<RayHit>`
-- 对应槽位：[`edit_trace_ray`](../cpp/edit.md#edit_trace_ray)
 
 ### `Entity::trace_ray_blocks` {#Entity.trace_ray_blocks}
 
@@ -1399,7 +1270,6 @@ pub fn trace_ray_blocks(
     - include_actors : `bool`
     - include_blocks : `bool`
 - 返回值类型：`Result<RayHit>`
-- 对应槽位：[`edit_trace_ray`](../cpp/edit.md#edit_trace_ray)
 
 ### `Entity::trace_ray_without_liquids` {#Entity.trace_ray_without_liquids}
 
@@ -1413,7 +1283,6 @@ pub fn trace_ray_without_liquids(self, max_dist: f32, include_actors: bool) -> R
     - max_dist : `f32`
     - include_actors : `bool`
 - 返回值类型：`Result<RayHit>`
-- 对应槽位：[`actor_trace_without_liquids`](../cpp/entity.md#actor_trace_without_liquids)
 
 ## `Effect` {#Effect}
 

@@ -28,7 +28,20 @@ Calls a service and returns the raw reply text.
     - name : `&str`
     - request : `&str`
 - Return type: `CallResult<String>`
-- Slots: [`service_call`](../cpp/crossmod.md#service_call)
+
+### `integrations::service::call_bound` {#fn.call_bound}
+
+```rust
+pub fn call_bound(endpoint: &ServiceInfo, request: &str) -> CallResult<String>
+```
+
+Calls the exact provider registration recorded by [`list`](dimensions.md#fn.list). A replacement,
+even by the same mod, cannot receive an in-flight caller's request.
+
+- Parameters:
+    - endpoint : `&ServiceInfo`
+    - request : `&str`
+- Return type: `CallResult<String>`
 
 ### `integrations::service::call_json` {#fn.call_json}
 
@@ -53,7 +66,6 @@ let worlds: Vec<World> = service::call_json("plot:worlds", "{}")?;
     - name : `&str`
     - request : `&str`
 - Return type: `CallResult<T>`
-- Slots: [`service_call`](../cpp/crossmod.md#service_call)
 
 ### `integrations::service::call_with` {#fn.call_with}
 
@@ -70,7 +82,6 @@ As above, with the request side serialized through `serde` as well.
     - name : `&str`
     - request : `&Q`
 - Return type: `CallResult<T>`
-- Slots: [`service_call`](../cpp/crossmod.md#service_call)
 
 ### `integrations::service::call_optional` {#fn.call_optional}
 
@@ -88,7 +99,6 @@ otherwise. Such code used to be written as
     - name : `&str`
     - request : `&str`
 - Return type: `CallResult<Option<String>>`
-- Slots: [`service_call`](../cpp/crossmod.md#service_call)
 
 ### `integrations::service::exists` {#fn.exists}
 
@@ -105,7 +115,6 @@ This really parses it.
 - Parameters:
     - name : `&str`
 - Return type: `bool`
-- Slots: [`service_list`](../cpp/crossmod.md#service_list)
 
 ### `integrations::service::list_json` {#fn.list_json}
 
@@ -118,7 +127,6 @@ The raw JSON of the service listing, unparsed.
 For when [`list`](dimensions.md#fn.list) cannot parse it, or the host added a field this layer does not know.
 
 - Return type: `String`
-- Slots: [`service_list`](../cpp/crossmod.md#service_list)
 
 ### `integrations::service::list` {#fn.list}
 
@@ -129,7 +137,6 @@ pub fn list() -> Vec<ServiceInfo>
 Every currently registered service.
 
 - Return type: `Vec<ServiceInfo>`
-- Slots: [`service_list`](../cpp/crossmod.md#service_list)
 
 ### `integrations::service::caller` {#fn.caller}
 
@@ -145,13 +152,11 @@ whoever it likes, and a provider keying an owner or an acting player on it has o
 the sender's word; this asks the host, which knows whose `service::call` is on the
 stack. Nested calls report the innermost one.
 
-`None` outside a callback, when the call came without a mod handle, or on a host too
-old to have the slot. The last case matters: a provider that wants attribution must
-decide what to do when there is none, and "attribute to nobody" and "refuse" are both
-defensible while "attribute to the empty name" is not.
+`None` outside a callback, or when the call came without a mod handle. A provider that wants
+attribution must decide what to do when there is none: "attribute to nobody" and "refuse"
+are both defensible while "attribute to the empty name" is not.
 
 - Return type: `Option<String>`
-- Slots: [`service_caller`](../cpp/crossmod.md#service_caller)
 
 ### `integrations::service::register` {#fn.register}
 
@@ -182,7 +187,6 @@ A few host-side rules, which cannot be changed here and are worth knowing:
     - provider : `impl Fn(&str, &str) -> std::result::Result<String`
     - String> + Send + Sync + 'static, : ``
 - Return type: `Result<Registration>`
-- Slots: [`service_register`](../cpp/crossmod.md#service_register)
 
 ### `integrations::service::register_json` {#fn.register_json}
 
@@ -204,7 +208,6 @@ the provider writing its own `unwrap_or_default`.
     - name : `&str`
     - provider : `F`
 - Return type: `Result<Registration>`
-- Slots: [`service_register`](../cpp/crossmod.md#service_register)
 
 ## `Registration` {#Registration}
 
@@ -308,6 +311,9 @@ pub struct ServiceInfo {
     #[serde(default)]
     #[serde(rename = "mod")]
     pub owner: String,
+    /// Lifetime identity of this registration; zero on hosts without bound calls.
+    #[serde(default)]
+    pub registration: u64,
 }
 ```
 

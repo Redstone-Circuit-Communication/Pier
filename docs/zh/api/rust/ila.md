@@ -13,7 +13,6 @@ pub fn events() -> Result<IlaEvents>
 读取事件注册表快照。应在服务器完成启动后调用，重载模组后重新读取。没有 ILA 时快照不含 ILA 事件；宿主不支持枚举注册表则返回错误。
 
 - 返回值类型：`Result<IlaEvents>`
-- 对应槽位：[`list_events`](../cpp/events.md#list_events)
 
 ## `IlaEvents` {#IlaEvents}
 
@@ -55,4 +54,3 @@ pub fn subscribe_if_present(
     - priority : `Priority`
     - handler : `impl Fn(&mut Event<'_>) + Send + Sync + 'static`
 - 返回值类型：`Result<Option<Listener>>`
-- 对应槽位：[`subscribe_event`](../cpp/events.md#subscribe_event)

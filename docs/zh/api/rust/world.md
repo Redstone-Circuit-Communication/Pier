@@ -66,7 +66,6 @@ pub fn time(&self) -> Result<i64>
 以游戏刻返回当前世界时间。
 
 - 返回值类型：`Result<i64>`
-- 对应槽位：[`get_time`](../cpp/world.md#get_time)
 
 ### `World::set_time` {#World.set_time}
 
@@ -79,7 +78,6 @@ pub fn set_time(&self, t: i64) -> Result<()>
 - 参数：
     - t : `i64`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`set_time`](../cpp/world.md#set_time)
 
 ### `World::set_weather` {#World.set_weather}
 
@@ -92,7 +90,6 @@ pub fn set_weather(&self, weather: Weather) -> Result<()>
 - 参数：
     - weather : `Weather`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`set_weather`](../cpp/world.md#set_weather)
 
 ### `World::update_weather` {#World.update_weather}
 
@@ -116,7 +113,6 @@ pub fn update_weather(
     - lightning_level : `f32`
     - lightning_ticks : `i32`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`level_update_weather`](../cpp/world.md#level_update_weather)
 
 ### `World::difficulty` {#World.difficulty}
 
@@ -127,7 +123,6 @@ pub fn difficulty(&self) -> Result<Difficulty>
 返回当前世界难度。
 
 - 返回值类型：`Result<Difficulty>`
-- 对应槽位：[`get_difficulty`](../cpp/world.md#get_difficulty)
 
 ### `World::set_difficulty` {#World.set_difficulty}
 
@@ -140,7 +135,6 @@ pub fn set_difficulty(&self, d: Difficulty) -> Result<()>
 - 参数：
     - d : `Difficulty`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`set_difficulty`](../cpp/world.md#set_difficulty)
 
 ### `World::seed` {#World.seed}
 
@@ -151,7 +145,6 @@ pub fn seed(&self) -> Result<i64>
 返回世界种子。
 
 - 返回值类型：`Result<i64>`
-- 对应槽位：[`get_seed`](../cpp/world.md#get_seed)
 
 ### `World::game_rule` {#World.game_rule}
 
@@ -164,7 +157,6 @@ pub fn game_rule(&self, name: &str) -> Result<GameRuleValue>
 - 参数：
     - name : `&str`
 - 返回值类型：`Result<GameRuleValue>`
-- 对应槽位：[`game_rule_get`](../cpp/world.md#game_rule_get)
 
 ### `World::set_game_rule` {#World.set_game_rule}
 
@@ -178,7 +170,6 @@ pub fn set_game_rule(&self, name: &str, value: &str) -> Result<()>
     - name : `&str`
     - value : `&str`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`game_rule_set`](../cpp/world.md#game_rule_set)
 
 ### `World::default_spawn` {#World.default_spawn}
 
@@ -189,7 +180,6 @@ pub fn default_spawn(&self) -> Result<PositionI32>
 返回世界默认出生点的方块坐标。
 
 - 返回值类型：`Result<PositionI32>`
-- 对应槽位：[`level_get_default_spawn`](../cpp/world.md#level_get_default_spawn)
 
 ### `World::set_default_spawn` {#World.set_default_spawn}
 
@@ -204,7 +194,6 @@ pub fn set_default_spawn(&self, x: i32, y: i32, z: i32) -> Result<()>
     - y : `i32`
     - z : `i32`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`level_set_default_spawn`](../cpp/world.md#level_set_default_spawn)
 
 ### `World::save` {#World.save}
 
@@ -215,7 +204,6 @@ pub fn save(&self) -> Result<()>
 立即保存到磁盘。
 
 - 返回值类型：`Result<()>`
-- 对应槽位：[`level_save`](../cpp/world.md#level_save)
 
 ### `World::sleep_status` {#World.sleep_status}
 
@@ -226,7 +214,6 @@ pub fn sleep_status(&self) -> Result<SleepStatus>
 返回世界判定能否跳过夜晚时使用的各项玩家人数。
 
 - 返回值类型：`Result<SleepStatus>`
-- 对应槽位：[`level_get_sleep_status`](../cpp/world.md#level_get_sleep_status)
 
 ### `World::biome` {#World.biome}
 
@@ -242,7 +229,6 @@ pub fn biome(&self, dim: i32, x: i32, y: i32, z: i32) -> Result<String>
     - y : `i32`
     - z : `i32`
 - 返回值类型：`Result<String>`
-- 对应槽位：[`level_get_biome`](../cpp/world.md#level_get_biome)
 
 ### `World::set_biome` {#World.set_biome}
 
@@ -266,7 +252,6 @@ pub fn set_biome(
     - to : `(i32, i32)`
     - biome : `&str`
 - 返回值类型：`Result<i32>`
-- 对应槽位：[`level_set_biome`](../cpp/world.md#level_set_biome)
 
 ### `World::try_villages` {#World.try_villages}
 
@@ -279,7 +264,6 @@ pub fn try_villages(&self, dim: i32) -> Result<Vec<VillageInfo>>
 - 参数：
     - dim : `i32`
 - 返回值类型：`Result<Vec<VillageInfo>>`
-- 对应槽位：[`villages`](../cpp/world.md#villages)
 
 ### `World::villages` {#World.villages}
 
@@ -296,7 +280,6 @@ pub fn villages(&self, dim: i32) -> Vec<VillageInfo>
 - 参数：
     - dim : `i32`
 - 返回值类型：`Vec<VillageInfo>`
-- 对应槽位：[`villages`](../cpp/world.md#villages)
 
 ### `World::try_structures_near` {#World.try_structures_near}
 
@@ -322,7 +305,6 @@ pub fn try_structures_near(
     - z : `i32`
     - radius : `i32`
 - 返回值类型：`Result<Vec<StructureInfo>>`
-- 对应槽位：[`structures_near`](../cpp/world.md#structures_near)
 
 ### `World::structures_near` {#World.structures_near}
 
@@ -350,7 +332,6 @@ pub fn structures_near(
     - z : `i32`
     - radius : `i32`
 - 返回值类型：`Vec<StructureInfo>`
-- 对应槽位：[`structures_near`](../cpp/world.md#structures_near)
 
 ### `World::chunks_loaded` {#World.chunks_loaded}
 
@@ -376,7 +357,6 @@ pub fn chunks_loaded(
     - max_x : `i32`
     - max_z : `i32`
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`level_chunks_loaded`](../cpp/world.md#level_chunks_loaded)
 
 ### `World::delete_chunk_keys` {#World.delete_chunk_keys}
 
@@ -395,7 +375,6 @@ pub fn delete_chunk_keys(&self, dim: i32, chunk_x: i32, chunk_z: i32) -> Result<
     - chunk_x : `i32`
     - chunk_z : `i32`
 - 返回值类型：`Result<i32>`
-- 对应槽位：[`level_delete_chunk_keys`](../cpp/world.md#level_delete_chunk_keys)
 
 ### `World::chunk_keys` {#World.chunk_keys}
 
@@ -412,7 +391,6 @@ pub fn chunk_keys(&self, dim: i32, chunk_x: i32, chunk_z: i32) -> Result<Vec<Vec
     - chunk_x : `i32`
     - chunk_z : `i32`
 - 返回值类型：`Result<Vec<Vec<u8>>>`
-- 对应槽位：[`level_chunk_keys`](../cpp/world.md#level_chunk_keys)
 
 ### `World::delete_key` {#World.delete_key}
 
@@ -425,7 +403,6 @@ pub fn delete_key(&self, key: &[u8]) -> Result<()>
 - 参数：
     - key : `&[u8]`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`level_delete_key`](../cpp/world.md#level_delete_key)
 
 ### `World::weather_value` {#World.weather_value}
 
@@ -439,7 +416,6 @@ pub fn weather_value(&self, dim: i32, prop: i32) -> crate::Result<f64>
     - dim : `i32`
     - prop : `i32`
 - 返回值类型：`crate::Result<f64>`
-- 对应槽位：[`world_get_num`](../cpp/world.md#world_get_num)
 
 ### `World::rain_level` {#World.rain_level}
 
@@ -452,7 +428,6 @@ pub fn rain_level(&self, dim: i32) -> crate::Result<f64>
 - 参数：
     - dim : `i32`
 - 返回值类型：`crate::Result<f64>`
-- 对应槽位：[`world_get_num`](../cpp/world.md#world_get_num)
 
 ### `World::target_rain_level` {#World.target_rain_level}
 
@@ -465,7 +440,6 @@ pub fn target_rain_level(&self, dim: i32) -> crate::Result<f64>
 - 参数：
     - dim : `i32`
 - 返回值类型：`crate::Result<f64>`
-- 对应槽位：[`world_get_num`](../cpp/world.md#world_get_num)
 
 ### `World::lightning_level` {#World.lightning_level}
 
@@ -478,7 +452,6 @@ pub fn lightning_level(&self, dim: i32) -> crate::Result<f64>
 - 参数：
     - dim : `i32`
 - 返回值类型：`crate::Result<f64>`
-- 对应槽位：[`world_get_num`](../cpp/world.md#world_get_num)
 
 ### `World::target_lightning_level` {#World.target_lightning_level}
 
@@ -491,7 +464,6 @@ pub fn target_lightning_level(&self, dim: i32) -> crate::Result<f64>
 - 参数：
     - dim : `i32`
 - 返回值类型：`crate::Result<f64>`
-- 对应槽位：[`world_get_num`](../cpp/world.md#world_get_num)
 
 ### `World::fog_level` {#World.fog_level}
 
@@ -504,7 +476,6 @@ pub fn fog_level(&self, dim: i32) -> crate::Result<f64>
 - 参数：
     - dim : `i32`
 - 返回值类型：`crate::Result<f64>`
-- 对应槽位：[`world_get_num`](../cpp/world.md#world_get_num)
 
 ### `World::sky_flash_time` {#World.sky_flash_time}
 
@@ -517,7 +488,6 @@ pub fn sky_flash_time(&self, dim: i32) -> crate::Result<i32>
 - 参数：
     - dim : `i32`
 - 返回值类型：`crate::Result<i32>`
-- 对应槽位：[`world_get_num`](../cpp/world.md#world_get_num)
 
 ### `World::fill_blocks` {#World.fill_blocks}
 
@@ -541,7 +511,6 @@ pub fn fill_blocks(
     - to : `PositionI32`
     - block : `&str`
 - 返回值类型：`Result<usize>`
-- 对应槽位：[`md_list_dimensions`](../cpp/dimensions.md#md_list_dimensions)
 
 ### `World::add_ticking_area` {#World.add_ticking_area}
 
@@ -565,7 +534,6 @@ pub fn add_ticking_area(
     - to : `(i32, i32)`
     - name : `&str`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`md_list_dimensions`](../cpp/dimensions.md#md_list_dimensions)
 
 ### `World::remove_ticking_area` {#World.remove_ticking_area}
 
@@ -579,7 +547,6 @@ pub fn remove_ticking_area(&self, dim: i32, name: &str) -> Result<()>
     - dim : `i32`
     - name : `&str`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`md_list_dimensions`](../cpp/dimensions.md#md_list_dimensions)
 
 ### `World::list_ticking_areas` {#World.list_ticking_areas}
 
@@ -594,7 +561,6 @@ pub fn list_ticking_areas(&self, dim: i32) -> Result<Vec<String>>
 - 参数：
     - dim : `i32`
 - 返回值类型：`Result<Vec<String>>`
-- 对应槽位：[`md_list_dimensions`](../cpp/dimensions.md#md_list_dimensions)
 
 ### `World::is_chunk_saved` {#World.is_chunk_saved}
 
@@ -609,7 +575,6 @@ pub fn is_chunk_saved(&self, dim: i32, cx: i32, cz: i32) -> Result<bool>
     - cx : `i32`
     - cz : `i32`
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`chunk_saved`](../cpp/world.md#chunk_saved)
 
 ### `World::scan` {#World.scan}
 
@@ -625,7 +590,6 @@ pub fn scan(&self, dim: i32, bounds: Bounds) -> Result<Scan>
     - dim : `i32`
     - bounds : `Bounds`
 - 返回值类型：`Result<Scan>`
-- 对应槽位：[`scan_region`](../cpp/world.md#scan_region)
 
 ### `World::scan_with` {#World.scan_with}
 
@@ -649,7 +613,6 @@ pub fn scan_with(
     - on_block : `&mut dyn FnMut(BlockInfo)`
     - on_entity : `&mut dyn FnMut(EntityInfo)`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`scan_region`](../cpp/world.md#scan_region)
 
 ### `World::scan_indexed` {#World.scan_indexed}
 
@@ -665,7 +628,6 @@ pub fn scan_indexed(&self, dim: i32, bounds: Bounds) -> Result<IndexedScan>
     - dim : `i32`
     - bounds : `Bounds`
 - 返回值类型：`Result<IndexedScan>`
-- 对应槽位：[`scan_region_indexed`](../cpp/world.md#scan_region_indexed)
 
 ### `World::fill_region` {#World.fill_region}
 
@@ -689,7 +651,6 @@ pub fn fill_region(
     - spec : `&str`
     - update : `BlockUpdate`
 - 返回值类型：`Result<u64>`
-- 对应槽位：[`edit_fill_region`](../cpp/edit.md#edit_fill_region)
 
 ### `World::set_blocks` {#World.set_blocks}
 
@@ -713,7 +674,6 @@ pub fn set_blocks(
     - cells : `&[BlockCell]`
     - update : `BlockUpdate`
 - 返回值类型：`Result<u64>`
-- 对应槽位：[`edit_set_blocks`](../cpp/edit.md#edit_set_blocks)
 
 ### `World::spawn_mob` {#World.spawn_mob}
 
@@ -730,7 +690,6 @@ pub fn spawn_mob(&self, dim: i32, type_name: &str, x: f64, y: f64, z: f64) -> Re
     - y : `f64`
     - z : `f64`
 - 返回值类型：`Result<Entity>`
-- 对应槽位：[`spawn_mob`](../cpp/entity.md#spawn_mob)
 
 ### `World::spawn_entity_nbt` {#World.spawn_entity_nbt}
 
@@ -752,7 +711,6 @@ pub fn spawn_entity_nbt(
     - snbt : `&str`
     - pos : `Option<(f64, f64, f64)>`
 - 返回值类型：`Result<Entity>`
-- 对应槽位：[`edit_spawn_entity_nbt`](../cpp/edit.md#edit_spawn_entity_nbt)
 
 ### `World::explode` {#World.explode}
 
@@ -786,7 +744,6 @@ pub fn explode(
     - breaks_blocks : `bool`
     - allow_underwater : `bool`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`explode`](../cpp/world.md#explode)
 
 ### `World::spawn_particle` {#World.spawn_particle}
 
@@ -803,7 +760,6 @@ pub fn spawn_particle(&self, dim: i32, effect: &str, x: f64, y: f64, z: f64) -> 
     - y : `f64`
     - z : `f64`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`spawn_particle`](../cpp/world.md#spawn_particle)
 
 ### `World::find_path` {#World.find_path}
 
@@ -819,7 +775,6 @@ pub fn find_path(&self, who: Entity, x: i32, y: i32, z: i32) -> Result<NbtValue>
     - y : `i32`
     - z : `i32`
 - 返回值类型：`Result<NbtValue>`
-- 对应槽位：[`level_find_path`](../cpp/world.md#level_find_path)
 
 ### `World::block_entities_in` {#World.block_entities_in}
 
@@ -833,7 +788,6 @@ pub fn block_entities_in(&self, dim: i32, bounds: Aabb) -> Result<Vec<PositionI3
     - dim : `i32`
     - bounds : `Aabb`
 - 返回值类型：`Result<Vec<PositionI32>>`
-- 对应槽位：[`block_entities_in_box`](../cpp/world.md#block_entities_in_box)
 
 ### `World::chunk_ticks` {#World.chunk_ticks}
 
@@ -855,7 +809,6 @@ pub fn chunk_ticks(
     - cz : `i32`
     - queue : `TickQueue`
 - 返回值类型：`Result<Vec<BlockTick>>`
-- 对应槽位：[`chunk_ticks`](../cpp/world.md#chunk_ticks)
 
 ### `World::chunk_structures` {#World.chunk_structures}
 
@@ -870,7 +823,6 @@ pub fn chunk_structures(&self, dim: i32, cx: i32, cz: i32) -> Result<ChunkStruct
     - cx : `i32`
     - cz : `i32`
 - 返回值类型：`Result<ChunkStructures>`
-- 对应槽位：[`chunk_structures`](../cpp/world.md#chunk_structures)
 
 ### `World::chunk_circuits` {#World.chunk_circuits}
 
@@ -885,7 +837,6 @@ pub fn chunk_circuits(&self, dim: i32, cx: i32, cz: i32) -> Result<Vec<PositionI
     - cx : `i32`
     - cz : `i32`
 - 返回值类型：`Result<Vec<PositionI32>>`
-- 对应槽位：[`chunk_circuits`](../cpp/world.md#chunk_circuits)
 
 ### `World::circuit_component` {#World.circuit_component}
 
@@ -903,7 +854,6 @@ pub fn circuit_component(
     - dim : `i32`
     - pos : `PositionI32`
 - 返回值类型：`Result<Option<CircuitComponent>>`
-- 对应槽位：[`circuit_component`](../cpp/world.md#circuit_component)
 
 ### `World::village_summaries` {#World.village_summaries}
 
@@ -916,7 +866,6 @@ pub fn village_summaries(&self, dim: i32) -> Result<Vec<VillageSummary>>
 - 参数：
     - dim : `i32`
 - 返回值类型：`Result<Vec<VillageSummary>>`
-- 对应槽位：[`villages`](../cpp/world.md#villages)
 
 ### `World::village_details` {#World.village_details}
 
@@ -930,7 +879,6 @@ pub fn village_details(&self, dim: i32, uuid: &str) -> Result<Option<VillageDeta
     - dim : `i32`
     - uuid : `&str`
 - 返回值类型：`Result<Option<VillageDetails>>`
-- 对应槽位：[`village_details`](../cpp/world.md#village_details)
 
 ### `World::portal_records` {#World.portal_records}
 
@@ -941,7 +889,6 @@ pub fn portal_records(&self) -> Result<Vec<PortalRecord>>
 列出传送门管理器中各维度的现有记录。
 
 - 返回值类型：`Result<Vec<PortalRecord>>`
-- 对应槽位：[`portal_records`](../cpp/world.md#portal_records)
 
 ### `World::set_global_spawn_cap` {#World.set_global_spawn_cap}
 
@@ -954,7 +901,6 @@ pub fn set_global_spawn_cap(&self, cap: Option<u32>) -> Result<()>
 - 参数：
     - cap : `Option<u32>`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`spawn_set_global_cap`](../cpp/world.md#spawn_set_global_cap)
 
 ### `World::set_native_spawn_profile` {#World.set_native_spawn_profile}
 
@@ -970,7 +916,6 @@ pub fn set_native_spawn_profile(&self, dim: i32, profile_snbt: &str) -> Result<(
     - dim : `i32`
     - profile_snbt : `&str`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`spawn_set_native_profile`](../cpp/world.md#spawn_set_native_profile)
 
 ### `World::spawn_natural_mob` {#World.spawn_natural_mob}
 
@@ -990,7 +935,6 @@ pub fn spawn_natural_mob(
     - type_name : `&str`
     - floor : `PositionI32`
 - 返回值类型：`Result<crate::game::entity::Entity>`
-- 对应槽位：[`spawn_natural_mob`](../cpp/world.md#spawn_natural_mob)
 
 ### `World::spawn_cluster` {#World.spawn_cluster}
 
@@ -1010,7 +954,6 @@ pub fn spawn_cluster(
     - pos : `PositionI32`
     - global_cap : `u32`
 - 返回值类型：`Result<Vec<String>>`
-- 对应槽位：[`spawn_cluster`](../cpp/world.md#spawn_cluster)
 
 ### `World::spawn_density` {#World.spawn_density}
 
@@ -1025,7 +968,6 @@ pub fn spawn_density(&self, dim: i32, cx: i32, cz: i32) -> Result<SpawnDensity>
     - cx : `i32`
     - cz : `i32`
 - 返回值类型：`Result<SpawnDensity>`
-- 对应槽位：[`spawn_density`](../cpp/world.md#spawn_density)
 
 ### `World::spawn_conditions` {#World.spawn_conditions}
 
@@ -1039,7 +981,6 @@ pub fn spawn_conditions(&self, dim: i32, pos: PositionI32) -> Result<Option<Spaw
     - dim : `i32`
     - pos : `PositionI32`
 - 返回值类型：`Result<Option<SpawnConditions>>`
-- 对应槽位：[`spawn_conditions`](../cpp/world.md#spawn_conditions)
 
 ### `World::override_spawn_caps` {#World.override_spawn_caps}
 
@@ -1059,7 +1000,6 @@ pub fn override_spawn_caps(
     - surface : `bool`
     - limits : `[Option<f32>; 7]`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`spawn_override_caps`](../cpp/world.md#spawn_override_caps)
 
 ### `World::set_spawn_density_caps` {#World.set_spawn_density_caps}
 
@@ -1074,7 +1014,6 @@ pub fn set_spawn_density_caps(&self, dim: i32, surface: bool, caps: [f32; 7]) ->
     - surface : `bool`
     - caps : `[f32; 7]`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`spawn_set_density_caps`](../cpp/world.md#spawn_set_density_caps)
 
 ## `IndexedScan` {#IndexedScan}
 
@@ -1189,7 +1128,6 @@ pub fn start() -> Result<Self>
 开始独立收集。每个模组同一时间可持有一个收集流。
 
 - 返回值类型：`Result<Self>`
-- 对应槽位：[`decoration_watch`](../cpp/world.md#decoration_watch)
 
 ### `DecorationWatch::start_lossless` {#DecorationWatch.start_lossless}
 
@@ -1200,7 +1138,6 @@ pub fn start_lossless() -> Result<Self>
 保留所有已完成的装饰批次，包括集中生成的大量区块，直到调用 `Self::take` 或释放监听。可在服务端线程每刻取走一次，释放未读取批次占用的内存。
 
 - 返回值类型：`Result<Self>`
-- 对应槽位：[`decoration_watch_all`](../cpp/world.md#decoration_watch_all)
 
 ### `DecorationWatch::take` {#DecorationWatch.take}
 
@@ -1211,7 +1148,6 @@ pub fn take(&self) -> Result<Vec<Decoration>>
 取走上次读取以来已完成的装饰批次；处理结果时世界仍可继续生成。通过 `Self::start` 创建的监听积压超过 4096 个未读批次时会报错并重置窗口。`Self::start_lossless` 会保留全部批次。
 
 - 返回值类型：`Result<Vec<Decoration>>`
-- 对应槽位：[`decoration_take`](../cpp/world.md#decoration_take)
 
 ## `EntityInfo` {#EntityInfo}
 

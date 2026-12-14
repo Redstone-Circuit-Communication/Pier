@@ -27,7 +27,22 @@ Acquires a typed lease for the lane declared by `C`.
 Fails if it is unavailable, missing, refused, or has a different build fingerprint.
 
 - Return type: `std::result::Result<Lane<C>, LaneError>`
-- Slots: [`lane_acquire`](../cpp/crossmod.md#lane_acquire), [`lane_acquire`](../cpp/crossmod.md#lane_acquire)
+
+### `integrations::lane::acquire_named` {#fn.acquire_named}
+
+```rust
+pub fn acquire_named<C: LaneContract>(name: &str) -> std::result::Result<Lane<C>, LaneError>
+```
+
+Acquires a lane of contract `C` published under `name` rather than `C::NAME`.
+
+One contract can be published many times under different names: every mod that supplies a
+world generator publishes the same generator contract under its own name, and the consumer
+learns the names at run time. The fingerprint check is the same as for [`acquire`](lane.md#fn.acquire).
+
+- Parameters:
+    - name : `&str`
+- Return type: `std::result::Result<Lane<C>, LaneError>`
 
 ### `integrations::lane::guard` {#fn.guard}
 
@@ -82,7 +97,32 @@ The caller must guarantee that:
     - retain : `Option<sys::PierLaneRefFn>`
     - release : `Option<sys::PierLaneRefFn>`
 - Return type: `Result<Publication>`
-- Slots: [`lane_publish`](../cpp/crossmod.md#lane_publish)
+
+### `integrations::lane::publish_named` {#fn.publish_named}
+
+```rust
+pub unsafe fn publish_named<C: LaneContract>(
+    name: &str,
+    data: *mut c_void,
+    vtable: *const C::Table,
+    retain: Option<sys::PierLaneRefFn>,
+    release: Option<sys::PierLaneRefFn>,
+) -> Result<Publication>
+```
+
+Publishes a lane of contract `C` under `name` rather than `C::NAME`; see [`acquire_named`](lane.md#fn.acquire_named).
+
+**Safety**
+
+As for [`publish`](bus.md#fn.publish).
+
+- Parameters:
+    - name : `&str`
+    - data : `*mut c_void`
+    - vtable : `*const C::Table`
+    - retain : `Option<sys::PierLaneRefFn>`
+    - release : `Option<sys::PierLaneRefFn>`
+- Return type: `Result<Publication>`
 
 ### `integrations::lane::list` {#fn.list}
 
@@ -93,7 +133,6 @@ pub fn list() -> Vec<LaneInfo>
 Every lane. It passes no pointer at all, so it suits looking at what exists first.
 
 - Return type: `Vec<LaneInfo>`
-- Slots: [`lane_list`](../cpp/crossmod.md#lane_list), [`lane_list`](../cpp/crossmod.md#lane_list)
 
 ### `integrations::lane::collect_strings` {#fn.collect_strings}
 
@@ -122,7 +161,6 @@ The raw JSON of the lane listing, unparsed.
 For when [`list`](dimensions.md#fn.list) cannot parse it, or the host added a field this layer does not know.
 
 - Return type: `String`
-- Slots: [`lane_list`](../cpp/crossmod.md#lane_list), [`lane_list`](../cpp/crossmod.md#lane_list)
 
 ## `Lane` {#Lane}
 
@@ -134,7 +172,15 @@ pub struct Lane<C: LaneContract> {
 
 An acquired lane. Dropping it returns the lease.
 
-- Implements: `Debug`, `Drop`
+A lane is `Send + Sync`, so one lease can be shared with threads the host does not run
+callbacks on, such as the chunk worker threads that call a generated dimension's terrain
+source. [`Lane::with`](lane.md#Lane.with) touches only the host's liveness flag and busy count, both atomic,
+and the table itself; `Drop` calls `lane_release`, which the host serializes behind its
+own lock and allows on any thread. What the table functions may do on another thread is
+the contract's business: a contract shared across threads states that its functions are
+thread-safe.
+
+- Implements: `Debug`, `Drop`, `Send`, `Sync`
 
 ### `Lane::is_alive` {#Lane.is_alive}
 

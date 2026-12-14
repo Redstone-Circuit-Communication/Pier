@@ -23,7 +23,6 @@ pub fn to_binary(snbt: &str, fmt: NbtFormat) -> Result<Vec<u8>>
     - snbt : `&str`
     - fmt : `NbtFormat`
 - 返回值类型：`Result<Vec<u8>>`
-- 对应槽位：[`nbt_snbt_to_binary`](../cpp/data.md#nbt_snbt_to_binary)
 
 ### `data::nbt::binary::from_binary` {#fn.from_binary}
 
@@ -37,7 +36,6 @@ pub fn from_binary(data: &[u8], fmt: NbtFormat) -> Result<String>
     - data : `&[u8]`
     - fmt : `NbtFormat`
 - 返回值类型：`Result<String>`
-- 对应槽位：[`nbt_binary_to_snbt`](../cpp/data.md#nbt_binary_to_snbt)
 
 ## `NbtValue` {#NbtValue}
 
@@ -588,7 +586,6 @@ pub fn to_binary(&self, fmt: NbtFormat) -> Result<Vec<u8>>
 - 参数：
     - fmt : `NbtFormat`
 - 返回值类型：`Result<Vec<u8>>`
-- 对应槽位：[`nbt_snbt_to_binary`](../cpp/data.md#nbt_snbt_to_binary)
 
 ### `NbtValue::from_binary` {#NbtValue.from_binary}
 
@@ -602,7 +599,6 @@ pub fn from_binary(data: &[u8], fmt: NbtFormat) -> Result<NbtValue>
     - data : `&[u8]`
     - fmt : `NbtFormat`
 - 返回值类型：`Result<NbtValue>`
-- 对应槽位：[`nbt_binary_to_snbt`](../cpp/data.md#nbt_binary_to_snbt)
 
 ## `NbtFormat` {#NbtFormat}
 

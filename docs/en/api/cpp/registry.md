@@ -22,7 +22,7 @@ An entity entry carries the identifier, whether it has a spawn egg, whether it i
 
 A command entry carries the name, the description, the permission level as the engine numbers it (0 any, 1 game directors, 2 admin, 3 host, 4 owner, 5 internal), the raw flag bits, whether the command is hidden from players, and the aliases that resolve to it. Every registered command is listed, whichever mod registered it.
 
-What a listing contains is the running game's own content, so a mod that picks "a random block" or "a random rare item" decides by rules over it rather than by a list it maintains. Returns false for an unknown kind, a null sink, or a registry that does not exist yet; nothing is sunk then.
+What a listing contains is the running game's own content, so a mod that picks "a random block" or "a random rare item" decides by rules over it rather than by a list it maintains. Returns false for an unknown kind or a registry that does not exist yet; nothing is sunk then.
 
 - Call: `api->registry_list(kind, ctx, sink)`
 - Parameters:
@@ -31,9 +31,8 @@ What a listing contains is the running game's own content, so a mod that picks "
     - sink : `PierStrSink`
 - Return type: `bool`
 - Section of abi.h: Registries
-- Position in the table: slot 198, counting from 0
+- Position in the table: slot 297, counting from 0
 - Callers in each binding:
-    - Rust: [`game::registry::blocks`](../rust/registry.md#fn.blocks), [`game::registry::items`](../rust/registry.md#fn.items), [`game::registry::entities`](../rust/registry.md#fn.entities), [`game::registry::commands`](../rust/registry.md#fn.commands)
     - Go: [`RegistryList`](../go/registry.md#RegistryList), [`Raw.RegistryList`](../go/raw.md#Raw.RegistryList)
     - Zig: [`registry.blocks`](../zig/registry.md#registry.blocks), [`registry.items`](../zig/registry.md#registry.items), [`registry.entities`](../zig/registry.md#registry.entities), [`registry.commands`](../zig/registry.md#registry.commands)
 

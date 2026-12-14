@@ -28,7 +28,6 @@ Converts SNBT text into binary.
     - snbt : `&str`
     - fmt : `NbtFormat`
 - Return type: `Result<Vec<u8>>`
-- Slots: [`nbt_snbt_to_binary`](../cpp/data.md#nbt_snbt_to_binary)
 
 ### `data::nbt::binary::from_binary` {#fn.from_binary}
 
@@ -42,7 +41,6 @@ Converts binary into SNBT text.
     - data : `&[u8]`
     - fmt : `NbtFormat`
 - Return type: `Result<String>`
-- Slots: [`nbt_binary_to_snbt`](../cpp/data.md#nbt_binary_to_snbt)
 
 ## `NbtValue` {#NbtValue}
 
@@ -606,7 +604,6 @@ Encodes this tree into binary NBT.
 - Parameters:
     - fmt : `NbtFormat`
 - Return type: `Result<Vec<u8>>`
-- Slots: [`nbt_snbt_to_binary`](../cpp/data.md#nbt_snbt_to_binary)
 
 ### `NbtValue::from_binary` {#NbtValue.from_binary}
 
@@ -620,7 +617,6 @@ Decodes a tree from binary NBT.
     - data : `&[u8]`
     - fmt : `NbtFormat`
 - Return type: `Result<NbtValue>`
-- Slots: [`nbt_binary_to_snbt`](../cpp/data.md#nbt_binary_to_snbt)
 
 ## `NbtFormat` {#NbtFormat}
 

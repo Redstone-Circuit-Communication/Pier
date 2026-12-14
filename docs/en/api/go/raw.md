@@ -58,7 +58,7 @@ func (RawAPI) ScheduleCancel(taskId uint64) (bool, error)
 
 ScheduleCancel calls the `schedule_cancel` slot.
 
-Drop a task scheduled by this mod if it has not run yet. Returns true if a pending task was actually dropped. Safe to call from any thread and from inside another task. Cancelling leaks `user` for the same reason as above, so prefer letting short tasks run.
+Drop a task scheduled by this mod if it has not run yet. Returns true if a pending task was actually dropped, and its `release` is called before this returns. Safe to call from any thread and from inside another task.
 
 - Parameters:
     - taskId : `uint64`
@@ -107,6 +107,19 @@ Enumerate all currently registered event ids. Server thread only.
 
 - Return type: `([]string, error)`
 - Slots: [`list_events`](../cpp/events.md#list_events)
+
+### `Raw.ListEventsChecked` {#Raw.ListEventsChecked}
+
+```go
+func (RawAPI) ListEventsChecked() ([]string, bool, error)
+```
+
+ListEventsChecked calls the `list_events_checked` slot.
+
+Enumerate event IDs on the server thread. False means enumeration did not finish; discard even IDs already delivered to the sink. An empty successful list is valid.
+
+- Return type: `([]string, bool, error)`
+- Slots: [`list_events_checked`](../cpp/events.md#list_events_checked)
 
 ## Commands {#raw-commands}
 
@@ -390,7 +403,7 @@ func (RawAPI) GetModsRoot() ([]string, bool, error)
 
 GetModsRoot calls the `get_mods_root` slot.
 
-Returns the mods root directory path, such as "C:\\BDS\\mods" on Windows. This is the directory where LeviLamina loads mods from (`ll::mod::getModsRoot()`). Returns false for a null sink.
+Returns the mods root directory path, such as "C:\\BDS\\mods" on Windows. This is the directory where LeviLamina loads mods from (`ll::mod::getModsRoot()`).
 
 - Return type: `([]string, bool, error)`
 - Slots: [`get_mods_root`](../cpp/server.md#get_mods_root)
@@ -403,7 +416,7 @@ func (RawAPI) ListLoadedMods() ([]string, bool, error)
 
 ListLoadedMods calls the `list_loaded_mods` slot.
 
-Enumerates all currently loaded pier mods. For each mod, calls sink with SNBT containing {name:"`mod_name`",version:"1.0.0",dir:"C:/BDS/mods/`mod_name`"}. Returns false for a null sink.
+Enumerates all currently loaded pier mods. For each mod, calls sink with SNBT containing {name:"`mod_name`",version:"1.0.0",dir:"C:/BDS/mods/`mod_name`"}.
 
 - Return type: `([]string, bool, error)`
 - Slots: [`list_loaded_mods`](../cpp/server.md#list_loaded_mods)
@@ -602,6 +615,21 @@ Removes matching entity tracker keys through the map data manager. With `single_
     - mapId : `int64`
 - Return type: `(int64, error)`
 - Slots: [`map_remove_entity_trackers`](../cpp/server.md#map_remove_entity_trackers)
+
+### `Raw.ModDir` {#Raw.ModDir}
+
+```go
+func (RawAPI) ModDir(which int32) ([]string, bool, error)
+```
+
+ModDir calls the `mod_dir` slot.
+
+Sinks one directory of `mod`, a PIER\_DIR\_\* value, as LeviLamina keeps it for that mod: where its manifest is, and its data, config and lang directories under it. A mod finds its files here and never builds the path from a folder name, which LeviLamina has changed before. The directory may not exist yet; the mod creates it. False for an unknown `which` or a handle that is not a loaded mod.
+
+- Parameters:
+    - which : `int32`
+- Return type: `([]string, bool, error)`
+- Slots: [`mod_dir`](../cpp/server.md#mod_dir)
 
 ## World {#raw-world}
 
@@ -1066,7 +1094,7 @@ func (RawAPI) WorldGetNum(dim int32, prop int32) (float64, bool, error)
 
 WorldGetNum calls the `world_get_num` slot.
 
-Reads one PIER\_WPROP\_\* value of dimension `dim` into \*out. Returns false, leaving \*out alone, for an unknown key, a null `out`, a dimension that does not exist, or a level that is not ready. A custom dimension not built yet is built by this call, the same as a block read from it would build it.
+Reads one PIER\_WPROP\_\* value of dimension `dim` into \*out. Returns false, leaving \*out alone, for an unknown key, a dimension that does not exist, or a level that is not ready. A custom dimension not built yet is built by this call, the same as a block read from it would build it.
 
 - Parameters:
     - dim : `int32`
@@ -1698,23 +1726,612 @@ PlayerSetNum calls the `player_set_num` slot.
 - Return type: `(bool, error)`
 - Slots: [`player_set_num`](../cpp/player.md#player_set_num)
 
-### `Raw.PlayerAction` {#Raw.PlayerAction}
+### `Raw.PlayerSetAbility` {#Raw.PlayerSetAbility}
 
 ```go
-func (RawAPI) PlayerAction(sel PlayerSel, action int32, sarg string, a float64, b float64, c float64) ([]string, bool, error)
+func (RawAPI) PlayerSetAbility(sel PlayerSel, ability int32, value float64) (bool, error)
 ```
 
-PlayerAction calls the `player_action` slot.
+PlayerSetAbility calls the `player_set_ability` slot.
+
+Sets ability `ability` (an AbilitiesIndex) to `value`: 0 or 1 for an on/off ability, the number for FlySpeed and the other values. The engine's `LayeredAbilities::setAbility` moves the player to the Custom permission level, which ships to the client with the ability layer, so the level is put back to what it was; `player_set_permission_level` changes the level. While the player is in a loading screen, at join or after a dimension change, the engine sets a server-only LoadingScreen layer that denies build, mine, doors, containers and both attacks; a value written for one of those is stored and applies once the engine removes the layer, and `player_can_use_ability` answers from the layer until then. A dedicated server writes at any time. The client build refuses a write until the player has finished joining (`Player::isPlayerInitialized`); simulated players are exempt.
 
 - Parameters:
     - sel : `PlayerSel`
-    - action : `int32`
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
+    - ability : `int32`
+    - value : `float64`
+- Return type: `(bool, error)`
+- Slots: [`player_set_ability`](../cpp/player.md#player_set_ability)
+
+### `Raw.PlayerCanUseAbility` {#Raw.PlayerCanUseAbility}
+
+```go
+func (RawAPI) PlayerCanUseAbility(sel PlayerSel, ability int32) ([]string, bool, error)
+```
+
+PlayerCanUseAbility calls the `player_can_use_ability` slot.
+
+Writes "1" when the player may use ability `ability` (an AbilitiesIndex), else "0". `Player::canUseAbility`.
+
+- Parameters:
+    - sel : `PlayerSel`
+    - ability : `int32`
 - Return type: `([]string, bool, error)`
-- Slots: [`player_action`](../cpp/player.md#player_action)
+- Slots: [`player_can_use_ability`](../cpp/player.md#player_can_use_ability)
+
+### `Raw.PlayerSetSelectedSlot` {#Raw.PlayerSetSelectedSlot}
+
+```go
+func (RawAPI) PlayerSetSelectedSlot(sel PlayerSel, slot int32) (bool, error)
+```
+
+PlayerSetSelectedSlot calls the `player_set_selected_slot` slot.
+
+Selects hotbar slot `slot`. `Player::setSelectedSlot`.
+
+- Parameters:
+    - sel : `PlayerSel`
+    - slot : `int32`
+- Return type: `(bool, error)`
+- Slots: [`player_set_selected_slot`](../cpp/player.md#player_set_selected_slot)
+
+### `Raw.PlayerSwapInventorySlots` {#Raw.PlayerSwapInventorySlots}
+
+```go
+func (RawAPI) PlayerSwapInventorySlots(sel PlayerSel, from int32, to int32) (bool, error)
+```
+
+PlayerSwapInventorySlots calls the `player_swap_inventory_slots` slot.
+
+Exchanges main inventory slots `from` and `to` on the server; refresh the inventory to send the contents to its owner.
+
+- Parameters:
+    - sel : `PlayerSel`
+    - from : `int32`
+    - to : `int32`
+- Return type: `(bool, error)`
+- Slots: [`player_swap_inventory_slots`](../cpp/player.md#player_swap_inventory_slots)
+
+### `Raw.PlayerRequestInventorySwap` {#Raw.PlayerRequestInventorySwap}
+
+```go
+func (RawAPI) PlayerRequestInventorySwap(sel PlayerSel, from int32, to int32) (bool, error)
+```
+
+PlayerRequestInventorySwap calls the `player_request_inventory_swap` slot.
+
+On a client host, asks the server to exchange main inventory slots `from` and `to` of the local player through a normal inventory transaction. False without a local player, or when `sel` is another player.
+
+- Parameters:
+    - sel : `PlayerSel`
+    - from : `int32`
+    - to : `int32`
+- Return type: `(bool, error)`
+- Slots: [`player_request_inventory_swap`](../cpp/player.md#player_request_inventory_swap)
+
+### `Raw.PlayerGiveItem` {#Raw.PlayerGiveItem}
+
+```go
+func (RawAPI) PlayerGiveItem(sel PlayerSel, itemSnbt string) (bool, error)
+```
+
+PlayerGiveItem calls the `player_give_item` slot.
+
+Gives the item `item_snbt` to the player. `ItemStack::fromTag`, then `Player::addAndRefresh`.
+
+- Parameters:
+    - sel : `PlayerSel`
+    - itemSnbt : `string`
+- Return type: `(bool, error)`
+- Slots: [`player_give_item`](../cpp/player.md#player_give_item)
+
+### `Raw.PlayerSetSpawnPoint` {#Raw.PlayerSetSpawnPoint}
+
+```go
+func (RawAPI) PlayerSetSpawnPoint(sel PlayerSel, dim int32, x int32, y int32, z int32) (bool, error)
+```
+
+PlayerSetSpawnPoint calls the `player_set_spawn_point` slot.
+
+Sets the player's respawn point to x, y, z in dimension `dim`, any registered dimension. `Player::setRespawnPosition`.
+
+- Parameters:
+    - sel : `PlayerSel`
+    - dim : `int32`
+    - x : `int32`
+    - y : `int32`
+    - z : `int32`
+- Return type: `(bool, error)`
+- Slots: [`player_set_spawn_point`](../cpp/player.md#player_set_spawn_point)
+
+### `Raw.PlayerClearSpawnPoint` {#Raw.PlayerClearSpawnPoint}
+
+```go
+func (RawAPI) PlayerClearSpawnPoint(sel PlayerSel) (bool, error)
+```
+
+PlayerClearSpawnPoint calls the `player_clear_spawn_point` slot.
+
+Clears the player's own respawn point (bed, anchor or command), so the world's spawn applies.
+
+- Parameters:
+    - sel : `PlayerSel`
+- Return type: `(bool, error)`
+- Slots: [`player_clear_spawn_point`](../cpp/player.md#player_clear_spawn_point)
+
+### `Raw.PlayerSetPersonalSpawn` {#Raw.PlayerSetPersonalSpawn}
+
+```go
+func (RawAPI) PlayerSetPersonalSpawn(sel PlayerSel, spawnSnbt string) (bool, error)
+```
+
+PlayerSetPersonalSpawn calls the `player_set_personal_spawn` slot.
+
+Restores an exact personal respawn point from `spawn_snbt`, `{dim,x,y,z,bx,by,bz}` as `PIER_PSTR_PERSONAL_SPAWN` reads it.
+
+- Parameters:
+    - sel : `PlayerSel`
+    - spawnSnbt : `string`
+- Return type: `(bool, error)`
+- Slots: [`player_set_personal_spawn`](../cpp/player.md#player_set_personal_spawn)
+
+### `Raw.PlayerInventoryQuiescent` {#Raw.PlayerInventoryQuiescent}
+
+```go
+func (RawAPI) PlayerInventoryQuiescent(sel PlayerSel) (bool, error)
+```
+
+PlayerInventoryQuiescent calls the `player_inventory_quiescent` slot.
+
+True when the player has no external container open and nothing in a temporary UI slot, such as the cursor. Changes nothing.
+
+- Parameters:
+    - sel : `PlayerSel`
+- Return type: `(bool, error)`
+- Slots: [`player_inventory_quiescent`](../cpp/player.md#player_inventory_quiescent)
+
+### `Raw.PlayerCheckpointStable` {#Raw.PlayerCheckpointStable}
+
+```go
+func (RawAPI) PlayerCheckpointStable(sel PlayerSel) (bool, error)
+```
+
+PlayerCheckpointStable calls the `player_checkpoint_stable` slot.
+
+True when the engine is not holding back this player's saves for a dimension transfer.
+
+- Parameters:
+    - sel : `PlayerSel`
+- Return type: `(bool, error)`
+- Slots: [`player_checkpoint_stable`](../cpp/player.md#player_checkpoint_stable)
+
+### `Raw.PlayerCheckpointReady` {#Raw.PlayerCheckpointReady}
+
+```go
+func (RawAPI) PlayerCheckpointReady(sel PlayerSel) (bool, error)
+```
+
+PlayerCheckpointReady calls the `player_checkpoint_ready` slot.
+
+True when `player_checkpoint` can run for this player now: an authenticated player on a server whose level storage is open. Changes nothing.
+
+- Parameters:
+    - sel : `PlayerSel`
+- Return type: `(bool, error)`
+- Slots: [`player_checkpoint_ready`](../cpp/player.md#player_checkpoint_ready)
+
+### `Raw.PlayerCheckpoint` {#Raw.PlayerCheckpoint}
+
+```go
+func (RawAPI) PlayerCheckpoint(sel PlayerSel, tag string) (bool, error)
+```
+
+PlayerCheckpoint calls the `player_checkpoint` slot.
+
+Saves this online player and confirms that the saved record carries the actor tag `tag`. Server thread only.
+
+- Parameters:
+    - sel : `PlayerSel`
+    - tag : `string`
+- Return type: `(bool, error)`
+- Slots: [`player_checkpoint`](../cpp/player.md#player_checkpoint)
+
+### `Raw.PlayerClearTitle` {#Raw.PlayerClearTitle}
+
+```go
+func (RawAPI) PlayerClearTitle(sel PlayerSel) (bool, error)
+```
+
+PlayerClearTitle calls the `player_clear_title` slot.
+
+Clears the title on the player's screen with a SetTitlePacket.
+
+- Parameters:
+    - sel : `PlayerSel`
+- Return type: `(bool, error)`
+- Slots: [`player_clear_title`](../cpp/player.md#player_clear_title)
+
+### `Raw.PlayerSetTitle` {#Raw.PlayerSetTitle}
+
+```go
+func (RawAPI) PlayerSetTitle(sel PlayerSel, text string, slot int32) (bool, error)
+```
+
+PlayerSetTitle calls the `player_set_title` slot.
+
+Shows `text` in title slot `slot`: 0 title, 1 subtitle, 2 action bar. The text goes in a SetTitlePacket as written.
+
+- Parameters:
+    - sel : `PlayerSel`
+    - text : `string`
+    - slot : `int32`
+- Return type: `(bool, error)`
+- Slots: [`player_set_title`](../cpp/player.md#player_set_title)
+
+### `Raw.PlayerAddExperience` {#Raw.PlayerAddExperience}
+
+```go
+func (RawAPI) PlayerAddExperience(sel PlayerSel, xp int32) (bool, error)
+```
+
+PlayerAddExperience calls the `player_add_experience` slot.
+
+Adds `xp` experience points. `Player::addExperience`.
+
+- Parameters:
+    - sel : `PlayerSel`
+    - xp : `int32`
+- Return type: `(bool, error)`
+- Slots: [`player_add_experience`](../cpp/player.md#player_add_experience)
+
+### `Raw.PlayerAddLevels` {#Raw.PlayerAddLevels}
+
+```go
+func (RawAPI) PlayerAddLevels(sel PlayerSel, levels int32) (bool, error)
+```
+
+PlayerAddLevels calls the `player_add_levels` slot.
+
+Adds `levels` experience levels; a negative value takes them away. `Player::addLevels`.
+
+- Parameters:
+    - sel : `PlayerSel`
+    - levels : `int32`
+- Return type: `(bool, error)`
+- Slots: [`player_add_levels`](../cpp/player.md#player_add_levels)
+
+### `Raw.PlayerStartRiding` {#Raw.PlayerStartRiding}
+
+```go
+func (RawAPI) PlayerStartRiding(sel PlayerSel, vehicle ActorID) (bool, error)
+```
+
+PlayerStartRiding calls the `player_start_riding` slot.
+
+Mounts the player on actor `vehicle`. `Player::startRiding`.
+
+- Parameters:
+    - sel : `PlayerSel`
+    - vehicle : `ActorID`
+- Return type: `(bool, error)`
+- Slots: [`player_start_riding`](../cpp/player.md#player_start_riding)
+
+### `Raw.PlayerStopRiding` {#Raw.PlayerStopRiding}
+
+```go
+func (RawAPI) PlayerStopRiding(sel PlayerSel) (bool, error)
+```
+
+PlayerStopRiding calls the `player_stop_riding` slot.
+
+Dismounts the player. `Player::stopRiding`.
+
+- Parameters:
+    - sel : `PlayerSel`
+- Return type: `(bool, error)`
+- Slots: [`player_stop_riding`](../cpp/player.md#player_stop_riding)
+
+### `Raw.PlayerAttack` {#Raw.PlayerAttack}
+
+```go
+func (RawAPI) PlayerAttack(sel PlayerSel, target ActorID) (bool, error)
+```
+
+PlayerAttack calls the `player_attack` slot.
+
+Makes the player attack actor `target`. `Player::attack`.
+
+- Parameters:
+    - sel : `PlayerSel`
+    - target : `ActorID`
+- Return type: `(bool, error)`
+- Slots: [`player_attack`](../cpp/player.md#player_attack)
+
+### `Raw.PlayerDrop` {#Raw.PlayerDrop}
+
+```go
+func (RawAPI) PlayerDrop(sel PlayerSel, itemSnbt string, randomly bool) (bool, error)
+```
+
+PlayerDrop calls the `player_drop` slot.
+
+Drops the item `item_snbt` from the player, thrown in a random direction when `randomly`. `Player::drop`.
+
+- Parameters:
+    - sel : `PlayerSel`
+    - itemSnbt : `string`
+    - randomly : `bool`
+- Return type: `(bool, error)`
+- Slots: [`player_drop`](../cpp/player.md#player_drop)
+
+### `Raw.PlayerInteract` {#Raw.PlayerInteract}
+
+```go
+func (RawAPI) PlayerInteract(sel PlayerSel, target ActorID) (bool, error)
+```
+
+PlayerInteract calls the `player_interact` slot.
+
+Makes the player interact with actor `target`, as a right click does. `Player::interact`.
+
+- Parameters:
+    - sel : `PlayerSel`
+    - target : `ActorID`
+- Return type: `(bool, error)`
+- Slots: [`player_interact`](../cpp/player.md#player_interact)
+
+### `Raw.PlayerStartUsingItem` {#Raw.PlayerStartUsingItem}
+
+```go
+func (RawAPI) PlayerStartUsingItem(sel PlayerSel, itemSnbt string, duration int32) (bool, error)
+```
+
+PlayerStartUsingItem calls the `player_start_using_item` slot.
+
+Starts using the item `item_snbt` for `duration` ticks. `Player::startUsingItem`.
+
+- Parameters:
+    - sel : `PlayerSel`
+    - itemSnbt : `string`
+    - duration : `int32`
+- Return type: `(bool, error)`
+- Slots: [`player_start_using_item`](../cpp/player.md#player_start_using_item)
+
+### `Raw.PlayerStopUsingItem` {#Raw.PlayerStopUsingItem}
+
+```go
+func (RawAPI) PlayerStopUsingItem(sel PlayerSel) (bool, error)
+```
+
+PlayerStopUsingItem calls the `player_stop_using_item` slot.
+
+Stops using the item in use. `Player::stopUsingItem`.
+
+- Parameters:
+    - sel : `PlayerSel`
+- Return type: `(bool, error)`
+- Slots: [`player_stop_using_item`](../cpp/player.md#player_stop_using_item)
+
+### `Raw.PlayerSetChunkRadius` {#Raw.PlayerSetChunkRadius}
+
+```go
+func (RawAPI) PlayerSetChunkRadius(sel PlayerSel, radius int32) (bool, error)
+```
+
+PlayerSetChunkRadius calls the `player_set_chunk_radius` slot.
+
+Sets the player's chunk view radius to `radius`. `Player::setChunkRadius`.
+
+- Parameters:
+    - sel : `PlayerSel`
+    - radius : `int32`
+- Return type: `(bool, error)`
+- Slots: [`player_set_chunk_radius`](../cpp/player.md#player_set_chunk_radius)
+
+### `Raw.PlayerSetEnchantmentSeed` {#Raw.PlayerSetEnchantmentSeed}
+
+```go
+func (RawAPI) PlayerSetEnchantmentSeed(sel PlayerSel, seed int32) (bool, error)
+```
+
+PlayerSetEnchantmentSeed calls the `player_set_enchantment_seed` slot.
+
+Sets the seed of the player's enchanting table offers. `Player::setEnchantmentSeed`.
+
+- Parameters:
+    - sel : `PlayerSel`
+    - seed : `int32`
+- Return type: `(bool, error)`
+- Slots: [`player_set_enchantment_seed`](../cpp/player.md#player_set_enchantment_seed)
+
+### `Raw.PlayerRegisterTrackedBoss` {#Raw.PlayerRegisterTrackedBoss}
+
+```go
+func (RawAPI) PlayerRegisterTrackedBoss(sel PlayerSel, boss ActorID) (bool, error)
+```
+
+PlayerRegisterTrackedBoss calls the `player_register_tracked_boss` slot.
+
+Shows the boss bar of actor `boss` to the player. `Player::registerTrackedBoss`.
+
+- Parameters:
+    - sel : `PlayerSel`
+    - boss : `ActorID`
+- Return type: `(bool, error)`
+- Slots: [`player_register_tracked_boss`](../cpp/player.md#player_register_tracked_boss)
+
+### `Raw.PlayerUnregisterTrackedBoss` {#Raw.PlayerUnregisterTrackedBoss}
+
+```go
+func (RawAPI) PlayerUnregisterTrackedBoss(sel PlayerSel, boss ActorID) (bool, error)
+```
+
+PlayerUnregisterTrackedBoss calls the `player_unregister_tracked_boss` slot.
+
+Hides the boss bar of actor `boss` from the player. `Player::unRegisterTrackedBoss`.
+
+- Parameters:
+    - sel : `PlayerSel`
+    - boss : `ActorID`
+- Return type: `(bool, error)`
+- Slots: [`player_unregister_tracked_boss`](../cpp/player.md#player_unregister_tracked_boss)
+
+### `Raw.PlayerPlayEmote` {#Raw.PlayerPlayEmote}
+
+```go
+func (RawAPI) PlayerPlayEmote(sel PlayerSel, pieceId string) (bool, error)
+```
+
+PlayerPlayEmote calls the `player_play_emote` slot.
+
+Plays the emote with piece id `piece_id`. `Player::playEmote`.
+
+- Parameters:
+    - sel : `PlayerSel`
+    - pieceId : `string`
+- Return type: `(bool, error)`
+- Slots: [`player_play_emote`](../cpp/player.md#player_play_emote)
+
+### `Raw.PlayerResendAllChunks` {#Raw.PlayerResendAllChunks}
+
+```go
+func (RawAPI) PlayerResendAllChunks(sel PlayerSel) (bool, error)
+```
+
+PlayerResendAllChunks calls the `player_resend_all_chunks` slot.
+
+Sends every chunk around the player again. `Player::resendAllChunks`.
+
+- Parameters:
+    - sel : `PlayerSel`
+- Return type: `(bool, error)`
+- Slots: [`player_resend_all_chunks`](../cpp/player.md#player_resend_all_chunks)
+
+### `Raw.PlayerOpenInventory` {#Raw.PlayerOpenInventory}
+
+```go
+func (RawAPI) PlayerOpenInventory(sel PlayerSel) (bool, error)
+```
+
+PlayerOpenInventory calls the `player_open_inventory` slot.
+
+Opens the player's inventory screen. `Player::openInventory`.
+
+- Parameters:
+    - sel : `PlayerSel`
+- Return type: `(bool, error)`
+- Slots: [`player_open_inventory`](../cpp/player.md#player_open_inventory)
+
+### `Raw.PlayerSidebarSet` {#Raw.PlayerSidebarSet}
+
+```go
+func (RawAPI) PlayerSidebarSet(sel PlayerSel, spec string) (bool, error)
+```
+
+PlayerSidebarSet calls the `player_sidebar_set` slot.
+
+Shows a sidebar to this player alone. `spec` is the objective name, the title and then one line per row, separated by line breaks.
+
+- Parameters:
+    - sel : `PlayerSel`
+    - spec : `string`
+- Return type: `(bool, error)`
+- Slots: [`player_sidebar_set`](../cpp/player.md#player_sidebar_set)
+
+### `Raw.PlayerSidebarClear` {#Raw.PlayerSidebarClear}
+
+```go
+func (RawAPI) PlayerSidebarClear(sel PlayerSel, objective string) (bool, error)
+```
+
+PlayerSidebarClear calls the `player_sidebar_clear` slot.
+
+Removes the sidebar objective `objective` that `player_sidebar_set` showed to this player.
+
+- Parameters:
+    - sel : `PlayerSel`
+    - objective : `string`
+- Return type: `(bool, error)`
+- Slots: [`player_sidebar_clear`](../cpp/player.md#player_sidebar_clear)
+
+### `Raw.PlayerStopSleeping` {#Raw.PlayerStopSleeping}
+
+```go
+func (RawAPI) PlayerStopSleeping(sel PlayerSel, forceful bool) (bool, error)
+```
+
+PlayerStopSleeping calls the `player_stop_sleeping` slot.
+
+Wakes the player, forcefully when `forceful`; false when the player is not asleep. `Player::stopSleepInBed`.
+
+- Parameters:
+    - sel : `PlayerSel`
+    - forceful : `bool`
+- Return type: `(bool, error)`
+- Slots: [`player_stop_sleeping`](../cpp/player.md#player_stop_sleeping)
+
+### `Raw.PlayerCauseExhaustion` {#Raw.PlayerCauseExhaustion}
+
+```go
+func (RawAPI) PlayerCauseExhaustion(sel PlayerSel, amount float64) (bool, error)
+```
+
+PlayerCauseExhaustion calls the `player_cause_exhaustion` slot.
+
+Adds `amount` food exhaustion; `amount` is positive. `Player::causeFoodExhaustion`.
+
+- Parameters:
+    - sel : `PlayerSel`
+    - amount : `float64`
+- Return type: `(bool, error)`
+- Slots: [`player_cause_exhaustion`](../cpp/player.md#player_cause_exhaustion)
+
+### `Raw.PlayerSyncAbilities` {#Raw.PlayerSyncAbilities}
+
+```go
+func (RawAPI) PlayerSyncAbilities(sel PlayerSel) (bool, error)
+```
+
+PlayerSyncAbilities calls the `player_sync_abilities` slot.
+
+Sends the current ability layers and permissions to this player.
+
+- Parameters:
+    - sel : `PlayerSel`
+- Return type: `(bool, error)`
+- Slots: [`player_sync_abilities`](../cpp/player.md#player_sync_abilities)
+
+### `Raw.PlayerEat` {#Raw.PlayerEat}
+
+```go
+func (RawAPI) PlayerEat(sel PlayerSel, itemSnbt string) (bool, error)
+```
+
+PlayerEat calls the `player_eat` slot.
+
+Feeds the player the food value of the item `item_snbt`. `Player::eat`.
+
+- Parameters:
+    - sel : `PlayerSel`
+    - itemSnbt : `string`
+- Return type: `(bool, error)`
+- Slots: [`player_eat`](../cpp/player.md#player_eat)
+
+### `Raw.PlayerSetPermissionLevel` {#Raw.PlayerSetPermissionLevel}
+
+```go
+func (RawAPI) PlayerSetPermissionLevel(sel PlayerSel, level int32) (bool, error)
+```
+
+PlayerSetPermissionLevel calls the `player_set_permission_level` slot.
+
+Sets the permission level: 0 Visitor, 1 Member, 2 Operator, 3 Custom. `LayeredAbilities::setPlayerPermissions`, then an UpdateAbilitiesPacket; `PIER_PPROP_PERMISSION_LEVEL` reads it. Refused on the client build until the player has finished joining, like `player_set_ability`.
+
+- Parameters:
+    - sel : `PlayerSel`
+    - level : `int32`
+- Return type: `(bool, error)`
+- Slots: [`player_set_permission_level`](../cpp/player.md#player_set_permission_level)
 
 ### `Raw.PlayerSendMessageTyped` {#Raw.PlayerSendMessageTyped}
 
@@ -1844,7 +2461,7 @@ func (RawAPI) PlayerSendTitle(sel PlayerSel, typeArg int32, text string, fadeInT
 
 PlayerSendTitle calls the `player_send_title` slot.
 
-Titles `PACT_SET_TITLE` (`player_action` opcode 6) reaches the client by running the console command `title "<name>" title <text>`. Three things are wrong with that and none of them are theoretical: - the text is pasted into a command line unquoted, so a plot named `He said "hi"` truncates the command; - `title`'s text parameter is a `message`, which expands selectors — a plot named `@e` is a command injection, not a name; - `/title` has no way to set fade/stay for the same call, so timing is whatever the client last stored. This slot builds a real SetTitlePacket instead. No wire format crosses the FFI (the packet is constructed field-by-field on this side), so it survives protocol bumps the way `spawn_particle_for` does.
+Titles The old title verb of the player reached the client by running the console command `title "<name>" title <text>`. Three things are wrong with that and none of them are theoretical: - the text is pasted into a command line unquoted, so a plot named `He said "hi"` truncates the command; - `title`'s text parameter is a `message`, which expands selectors — a plot named `@e` is a command injection, not a name; - `/title` has no way to set fade/stay for the same call, so timing is whatever the client last stored. This slot builds a real SetTitlePacket instead. No wire format crosses the FFI (the packet is constructed field-by-field on this side), so it survives protocol bumps the way `spawn_particle_for` does.
 
 - Parameters:
     - sel : `PlayerSel`
@@ -1934,6 +2551,25 @@ Removes a replica created by this mod. A disconnected viewer also releases the h
 - Return type: `(bool, error)`
 - Slots: [`player_remove_replica`](../cpp/player.md#player_remove_replica)
 
+### `Raw.PlayerShowBlock` {#Raw.PlayerShowBlock}
+
+```go
+func (RawAPI) PlayerShowBlock(sel PlayerSel, x int32, y int32, z int32, block string) (bool, error)
+```
+
+PlayerShowBlock calls the `player_show_block` slot.
+
+Shows block `block` (an id such as "minecraft:barrier") at x y z of the player's dimension to this player alone; the world and every other player keep the real block. An empty `block` shows the real block again. The client keeps what it was shown until that block changes or its chunk is sent again, so a caller that moves a shown block restores the old place. False for a player offline, an unknown id, or a packet this version builds differently. Server thread only.
+
+- Parameters:
+    - sel : `PlayerSel`
+    - x : `int32`
+    - y : `int32`
+    - z : `int32`
+    - block : `string`
+- Return type: `(bool, error)`
+- Slots: [`player_show_block`](../cpp/player.md#player_show_block)
+
 ## Actors {#raw-entity}
 
 ### `Raw.ActorSnapshot` {#Raw.ActorSnapshot}
@@ -1979,23 +2615,653 @@ ActorGetStr calls the `actor_get_str` slot.
 - Return type: `([]string, bool, error)`
 - Slots: [`actor_get_str`](../cpp/entity.md#actor_get_str)
 
-### `Raw.ActorAction` {#Raw.ActorAction}
+### `Raw.ActorKill` {#Raw.ActorKill}
 
 ```go
-func (RawAPI) ActorAction(id ActorID, action int32, sarg string, a float64, b float64, c float64) ([]string, bool, error)
+func (RawAPI) ActorKill(id ActorID) (bool, error)
 ```
 
-ActorAction calls the `actor_action` slot.
+ActorKill calls the `actor_kill` slot.
+
+Kills the actor. `Actor::kill`.
 
 - Parameters:
     - id : `ActorID`
-    - action : `int32`
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
+- Return type: `(bool, error)`
+- Slots: [`actor_kill`](../cpp/entity.md#actor_kill)
+
+### `Raw.ActorDespawn` {#Raw.ActorDespawn}
+
+```go
+func (RawAPI) ActorDespawn(id ActorID) (bool, error)
+```
+
+ActorDespawn calls the `actor_despawn` slot.
+
+Removes the actor without killing it, so it drops nothing. `Actor::despawn`.
+
+- Parameters:
+    - id : `ActorID`
+- Return type: `(bool, error)`
+- Slots: [`actor_despawn`](../cpp/entity.md#actor_despawn)
+
+### `Raw.ActorHeal` {#Raw.ActorHeal}
+
+```go
+func (RawAPI) ActorHeal(id ActorID, amount int32) (bool, error)
+```
+
+ActorHeal calls the `actor_heal` slot.
+
+Heals the actor by `amount`. `Actor::heal`.
+
+- Parameters:
+    - id : `ActorID`
+    - amount : `int32`
+- Return type: `(bool, error)`
+- Slots: [`actor_heal`](../cpp/entity.md#actor_heal)
+
+### `Raw.ActorSetOnFire` {#Raw.ActorSetOnFire}
+
+```go
+func (RawAPI) ActorSetOnFire(id ActorID, seconds int32) (bool, error)
+```
+
+ActorSetOnFire calls the `actor_set_on_fire` slot.
+
+Sets the actor on fire for `seconds` seconds. `Actor::setOnFire`.
+
+- Parameters:
+    - id : `ActorID`
+    - seconds : `int32`
+- Return type: `(bool, error)`
+- Slots: [`actor_set_on_fire`](../cpp/entity.md#actor_set_on_fire)
+
+### `Raw.ActorTeleport` {#Raw.ActorTeleport}
+
+```go
+func (RawAPI) ActorTeleport(id ActorID, dim int32, x float64, y float64, z float64) (bool, error)
+```
+
+ActorTeleport calls the `actor_teleport` slot.
+
+Moves the actor to x, y, z in dimension `dim`, any registered dimension. `Actor::teleport`.
+
+- Parameters:
+    - id : `ActorID`
+    - dim : `int32`
+    - x : `float64`
+    - y : `float64`
+    - z : `float64`
+- Return type: `(bool, error)`
+- Slots: [`actor_teleport`](../cpp/entity.md#actor_teleport)
+
+### `Raw.ActorSetNameTag` {#Raw.ActorSetNameTag}
+
+```go
+func (RawAPI) ActorSetNameTag(id ActorID, name string) (bool, error)
+```
+
+ActorSetNameTag calls the `actor_set_name_tag` slot.
+
+Sets the actor's name tag to `name`. `Actor::setNameTag`.
+
+- Parameters:
+    - id : `ActorID`
+    - name : `string`
+- Return type: `(bool, error)`
+- Slots: [`actor_set_name_tag`](../cpp/entity.md#actor_set_name_tag)
+
+### `Raw.ActorAddTag` {#Raw.ActorAddTag}
+
+```go
+func (RawAPI) ActorAddTag(id ActorID, tag string) ([]string, bool, error)
+```
+
+ActorAddTag calls the `actor_add_tag` slot.
+
+Adds tag `tag`; writes "1" when the set of tags changed, else "0". `Actor::addTag`.
+
+- Parameters:
+    - id : `ActorID`
+    - tag : `string`
 - Return type: `([]string, bool, error)`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
+- Slots: [`actor_add_tag`](../cpp/entity.md#actor_add_tag)
+
+### `Raw.ActorRemoveTag` {#Raw.ActorRemoveTag}
+
+```go
+func (RawAPI) ActorRemoveTag(id ActorID, tag string) ([]string, bool, error)
+```
+
+ActorRemoveTag calls the `actor_remove_tag` slot.
+
+Removes tag `tag`; writes "1" when the set of tags changed, else "0". `Actor::removeTag`.
+
+- Parameters:
+    - id : `ActorID`
+    - tag : `string`
+- Return type: `([]string, bool, error)`
+- Slots: [`actor_remove_tag`](../cpp/entity.md#actor_remove_tag)
+
+### `Raw.ActorHasTag` {#Raw.ActorHasTag}
+
+```go
+func (RawAPI) ActorHasTag(id ActorID, tag string) ([]string, bool, error)
+```
+
+ActorHasTag calls the `actor_has_tag` slot.
+
+Writes "1" when the actor has tag `tag`, else "0". `Actor::hasTag`.
+
+- Parameters:
+    - id : `ActorID`
+    - tag : `string`
+- Return type: `([]string, bool, error)`
+- Slots: [`actor_has_tag`](../cpp/entity.md#actor_has_tag)
+
+### `Raw.ActorAddEffect` {#Raw.ActorAddEffect}
+
+```go
+func (RawAPI) ActorAddEffect(id ActorID, effect string, ticks int32, amplifier int32, visible bool) (bool, error)
+```
+
+ActorAddEffect calls the `actor_add_effect` slot.
+
+Gives the actor the effect named `effect` for `ticks` ticks at `amplifier`, with particles when `visible`. `MobEffect::getByName`, then `Actor::addEffect`.
+
+- Parameters:
+    - id : `ActorID`
+    - effect : `string`
+    - ticks : `int32`
+    - amplifier : `int32`
+    - visible : `bool`
+- Return type: `(bool, error)`
+- Slots: [`actor_add_effect`](../cpp/entity.md#actor_add_effect)
+
+### `Raw.ActorRemoveEffect` {#Raw.ActorRemoveEffect}
+
+```go
+func (RawAPI) ActorRemoveEffect(id ActorID, effect string) (bool, error)
+```
+
+ActorRemoveEffect calls the `actor_remove_effect` slot.
+
+Removes the effect named `effect`. `Actor::removeEffect`.
+
+- Parameters:
+    - id : `ActorID`
+    - effect : `string`
+- Return type: `(bool, error)`
+- Slots: [`actor_remove_effect`](../cpp/entity.md#actor_remove_effect)
+
+### `Raw.ActorClearEffects` {#Raw.ActorClearEffects}
+
+```go
+func (RawAPI) ActorClearEffects(id ActorID) (bool, error)
+```
+
+ActorClearEffects calls the `actor_clear_effects` slot.
+
+Removes every effect. `Actor::removeAllEffects`.
+
+- Parameters:
+    - id : `ActorID`
+- Return type: `(bool, error)`
+- Slots: [`actor_clear_effects`](../cpp/entity.md#actor_clear_effects)
+
+### `Raw.ActorHurt` {#Raw.ActorHurt}
+
+```go
+func (RawAPI) ActorHurt(id ActorID, damage float32) (bool, error)
+```
+
+ActorHurt calls the `actor_hurt` slot.
+
+Deals `damage` to the actor from a generic damage source. `Actor::hurt`.
+
+- Parameters:
+    - id : `ActorID`
+    - damage : `float32`
+- Return type: `(bool, error)`
+- Slots: [`actor_hurt`](../cpp/entity.md#actor_hurt)
+
+### `Raw.ActorAttributeGet` {#Raw.ActorAttributeGet}
+
+```go
+func (RawAPI) ActorAttributeGet(id ActorID, name string) ([]string, bool, error)
+```
+
+ActorAttributeGet calls the `actor_attribute_get` slot.
+
+Writes the current value of the attribute named `name`, such as "minecraft:health".
+
+- Parameters:
+    - id : `ActorID`
+    - name : `string`
+- Return type: `([]string, bool, error)`
+- Slots: [`actor_attribute_get`](../cpp/entity.md#actor_attribute_get)
+
+### `Raw.ActorAttributeInfo` {#Raw.ActorAttributeInfo}
+
+```go
+func (RawAPI) ActorAttributeInfo(id ActorID, name string) ([]string, bool, error)
+```
+
+ActorAttributeInfo calls the `actor_attribute_info` slot.
+
+Writes the attribute named `name` as JSON `{current, min, max, default}`.
+
+- Parameters:
+    - id : `ActorID`
+    - name : `string`
+- Return type: `([]string, bool, error)`
+- Slots: [`actor_attribute_info`](../cpp/entity.md#actor_attribute_info)
+
+### `Raw.ActorSetVariant` {#Raw.ActorSetVariant}
+
+```go
+func (RawAPI) ActorSetVariant(id ActorID, variant float64) (bool, error)
+```
+
+ActorSetVariant calls the `actor_set_variant` slot.
+
+Sets the actor's variant. `Actor::setVariant`.
+
+- Parameters:
+    - id : `ActorID`
+    - variant : `float64`
+- Return type: `(bool, error)`
+- Slots: [`actor_set_variant`](../cpp/entity.md#actor_set_variant)
+
+### `Raw.ActorSetMarkVariant` {#Raw.ActorSetMarkVariant}
+
+```go
+func (RawAPI) ActorSetMarkVariant(id ActorID, variant float64) (bool, error)
+```
+
+ActorSetMarkVariant calls the `actor_set_mark_variant` slot.
+
+Sets the actor's mark variant. `Actor::setMarkVariant`.
+
+- Parameters:
+    - id : `ActorID`
+    - variant : `float64`
+- Return type: `(bool, error)`
+- Slots: [`actor_set_mark_variant`](../cpp/entity.md#actor_set_mark_variant)
+
+### `Raw.ActorSetPersistent` {#Raw.ActorSetPersistent}
+
+```go
+func (RawAPI) ActorSetPersistent(id ActorID) (bool, error)
+```
+
+ActorSetPersistent calls the `actor_set_persistent` slot.
+
+Keeps the actor from despawning. `Actor::setPersistent`.
+
+- Parameters:
+    - id : `ActorID`
+- Return type: `(bool, error)`
+- Slots: [`actor_set_persistent`](../cpp/entity.md#actor_set_persistent)
+
+### `Raw.ActorSetLeashHolder` {#Raw.ActorSetLeashHolder}
+
+```go
+func (RawAPI) ActorSetLeashHolder(id ActorID, holder ActorID) (bool, error)
+```
+
+ActorSetLeashHolder calls the `actor_set_leash_holder` slot.
+
+Leashes the actor to actor `holder`. `Actor::setLeashHolder`.
+
+- Parameters:
+    - id : `ActorID`
+    - holder : `ActorID`
+- Return type: `(bool, error)`
+- Slots: [`actor_set_leash_holder`](../cpp/entity.md#actor_set_leash_holder)
+
+### `Raw.ActorSetInvisible` {#Raw.ActorSetInvisible}
+
+```go
+func (RawAPI) ActorSetInvisible(id ActorID, value bool) (bool, error)
+```
+
+ActorSetInvisible calls the `actor_set_invisible` slot.
+
+Makes the actor invisible, or visible again. `Actor::setInvisible`.
+
+- Parameters:
+    - id : `ActorID`
+    - value : `bool`
+- Return type: `(bool, error)`
+- Slots: [`actor_set_invisible`](../cpp/entity.md#actor_set_invisible)
+
+### `Raw.ActorSetSneaking` {#Raw.ActorSetSneaking}
+
+```go
+func (RawAPI) ActorSetSneaking(id ActorID, value bool) (bool, error)
+```
+
+ActorSetSneaking calls the `actor_set_sneaking` slot.
+
+Makes the actor sneak, or stand. `Actor::setSneaking`.
+
+- Parameters:
+    - id : `ActorID`
+    - value : `bool`
+- Return type: `(bool, error)`
+- Slots: [`actor_set_sneaking`](../cpp/entity.md#actor_set_sneaking)
+
+### `Raw.ActorSetNameTagVisible` {#Raw.ActorSetNameTagVisible}
+
+```go
+func (RawAPI) ActorSetNameTagVisible(id ActorID, value bool) (bool, error)
+```
+
+ActorSetNameTagVisible calls the `actor_set_name_tag_visible` slot.
+
+Shows the actor's name tag, or hides it. `Actor::setNameTagVisible`.
+
+- Parameters:
+    - id : `ActorID`
+    - value : `bool`
+- Return type: `(bool, error)`
+- Slots: [`actor_set_name_tag_visible`](../cpp/entity.md#actor_set_name_tag_visible)
+
+### `Raw.ActorSetTarget` {#Raw.ActorSetTarget}
+
+```go
+func (RawAPI) ActorSetTarget(id ActorID, target ActorID) (bool, error)
+```
+
+ActorSetTarget calls the `actor_set_target` slot.
+
+Sets the actor's target to actor `target`. `Actor::setTarget`.
+
+- Parameters:
+    - id : `ActorID`
+    - target : `ActorID`
+- Return type: `(bool, error)`
+- Slots: [`actor_set_target`](../cpp/entity.md#actor_set_target)
+
+### `Raw.ActorSetOwner` {#Raw.ActorSetOwner}
+
+```go
+func (RawAPI) ActorSetOwner(id ActorID, owner ActorID) (bool, error)
+```
+
+ActorSetOwner calls the `actor_set_owner` slot.
+
+Sets the actor's owner to actor `owner`. `Actor::setOwner`.
+
+- Parameters:
+    - id : `ActorID`
+    - owner : `ActorID`
+- Return type: `(bool, error)`
+- Slots: [`actor_set_owner`](../cpp/entity.md#actor_set_owner)
+
+### `Raw.ActorBurn` {#Raw.ActorBurn}
+
+```go
+func (RawAPI) ActorBurn(id ActorID, damage int32) (bool, error)
+```
+
+ActorBurn calls the `actor_burn` slot.
+
+Deals `damage` fire damage. `Actor::burn`.
+
+- Parameters:
+    - id : `ActorID`
+    - damage : `int32`
+- Return type: `(bool, error)`
+- Slots: [`actor_burn`](../cpp/entity.md#actor_burn)
+
+### `Raw.ActorStopFire` {#Raw.ActorStopFire}
+
+```go
+func (RawAPI) ActorStopFire(id ActorID) (bool, error)
+```
+
+ActorStopFire calls the `actor_stop_fire` slot.
+
+Puts out the fire on the actor. `Actor::extinguishFire`.
+
+- Parameters:
+    - id : `ActorID`
+- Return type: `(bool, error)`
+- Slots: [`actor_stop_fire`](../cpp/entity.md#actor_stop_fire)
+
+### `Raw.ActorSetVelocity` {#Raw.ActorSetVelocity}
+
+```go
+func (RawAPI) ActorSetVelocity(id ActorID, x float32, y float32, z float32) (bool, error)
+```
+
+ActorSetVelocity calls the `actor_set_velocity` slot.
+
+Sets the velocity to x, y, z in blocks per tick. `Actor::setVelocity`.
+
+- Parameters:
+    - id : `ActorID`
+    - x : `float32`
+    - y : `float32`
+    - z : `float32`
+- Return type: `(bool, error)`
+- Slots: [`actor_set_velocity`](../cpp/entity.md#actor_set_velocity)
+
+### `Raw.ActorApplyImpulse` {#Raw.ActorApplyImpulse}
+
+```go
+func (RawAPI) ActorApplyImpulse(id ActorID, x float32, y float32, z float32) (bool, error)
+```
+
+ActorApplyImpulse calls the `actor_apply_impulse` slot.
+
+Adds the impulse x, y, z to the velocity. `Actor::applyImpulse`.
+
+- Parameters:
+    - id : `ActorID`
+    - x : `float32`
+    - y : `float32`
+    - z : `float32`
+- Return type: `(bool, error)`
+- Slots: [`actor_apply_impulse`](../cpp/entity.md#actor_apply_impulse)
+
+### `Raw.ActorSetScoreTag` {#Raw.ActorSetScoreTag}
+
+```go
+func (RawAPI) ActorSetScoreTag(id ActorID, text string) (bool, error)
+```
+
+ActorSetScoreTag calls the `actor_set_score_tag` slot.
+
+Sets the text shown under the actor's name; false when the actor has no score tag.
+
+- Parameters:
+    - id : `ActorID`
+    - text : `string`
+- Return type: `(bool, error)`
+- Slots: [`actor_set_score_tag`](../cpp/entity.md#actor_set_score_tag)
+
+### `Raw.ActorSetSkinId` {#Raw.ActorSetSkinId}
+
+```go
+func (RawAPI) ActorSetSkinId(id ActorID, skin int32) (bool, error)
+```
+
+ActorSetSkinId calls the `actor_set_skin_id` slot.
+
+Sets the actor's skin id. `Actor::setSkinID`.
+
+- Parameters:
+    - id : `ActorID`
+    - skin : `int32`
+- Return type: `(bool, error)`
+- Slots: [`actor_set_skin_id`](../cpp/entity.md#actor_set_skin_id)
+
+### `Raw.ActorSetStrength` {#Raw.ActorSetStrength}
+
+```go
+func (RawAPI) ActorSetStrength(id ActorID, strength int32) (bool, error)
+```
+
+ActorSetStrength calls the `actor_set_strength` slot.
+
+Sets the actor's strength. `Actor::setStrength`.
+
+- Parameters:
+    - id : `ActorID`
+    - strength : `int32`
+- Return type: `(bool, error)`
+- Slots: [`actor_set_strength`](../cpp/entity.md#actor_set_strength)
+
+### `Raw.ActorRemoveAllPassengers` {#Raw.ActorRemoveAllPassengers}
+
+```go
+func (RawAPI) ActorRemoveAllPassengers(id ActorID) (bool, error)
+```
+
+ActorRemoveAllPassengers calls the `actor_remove_all_passengers` slot.
+
+Dismounts everything riding the actor. `Actor::removeAllPassengers`.
+
+- Parameters:
+    - id : `ActorID`
+- Return type: `(bool, error)`
+- Slots: [`actor_remove_all_passengers`](../cpp/entity.md#actor_remove_all_passengers)
+
+### `Raw.ActorExecuteEvent` {#Raw.ActorExecuteEvent}
+
+```go
+func (RawAPI) ActorExecuteEvent(id ActorID, event string) (bool, error)
+```
+
+ActorExecuteEvent calls the `actor_execute_event` slot.
+
+Fires the entity event named `event` on the actor. `Actor::executeEvent`.
+
+- Parameters:
+    - id : `ActorID`
+    - event : `string`
+- Return type: `(bool, error)`
+- Slots: [`actor_execute_event`](../cpp/entity.md#actor_execute_event)
+
+### `Raw.ActorSetSitting` {#Raw.ActorSetSitting}
+
+```go
+func (RawAPI) ActorSetSitting(id ActorID, value bool) (bool, error)
+```
+
+ActorSetSitting calls the `actor_set_sitting` slot.
+
+Makes the actor sit, or stand. `Actor::setSitting`.
+
+- Parameters:
+    - id : `ActorID`
+    - value : `bool`
+- Return type: `(bool, error)`
+- Slots: [`actor_set_sitting`](../cpp/entity.md#actor_set_sitting)
+
+### `Raw.ActorStartRiding` {#Raw.ActorStartRiding}
+
+```go
+func (RawAPI) ActorStartRiding(id ActorID, vehicleId ActorID, force bool) (bool, error)
+```
+
+ActorStartRiding calls the `actor_start_riding` slot.
+
+Mounts the actor on actor `vehicle_id`; with `force` it mounts even where the vehicle has no free seat. `Actor::startRiding`.
+
+- Parameters:
+    - id : `ActorID`
+    - vehicleId : `ActorID`
+    - force : `bool`
+- Return type: `(bool, error)`
+- Slots: [`actor_start_riding`](../cpp/entity.md#actor_start_riding)
+
+### `Raw.ActorAttributeSet` {#Raw.ActorAttributeSet}
+
+```go
+func (RawAPI) ActorAttributeSet(id ActorID, name string, amount float32) (bool, error)
+```
+
+ActorAttributeSet calls the `actor_attribute_set` slot.
+
+Sets the current value of the attribute named `name`. `BaseAttributeMap::setCurrentValue`.
+
+- Parameters:
+    - id : `ActorID`
+    - name : `string`
+    - amount : `float32`
+- Return type: `(bool, error)`
+- Slots: [`actor_attribute_set`](../cpp/entity.md#actor_attribute_set)
+
+### `Raw.ActorAttributeSetMax` {#Raw.ActorAttributeSetMax}
+
+```go
+func (RawAPI) ActorAttributeSetMax(id ActorID, name string, amount float32) (bool, error)
+```
+
+ActorAttributeSetMax calls the `actor_attribute_set_max` slot.
+
+Sets the maximum of the attribute named `name`. `BaseAttributeMap::setMaxValue`.
+
+- Parameters:
+    - id : `ActorID`
+    - name : `string`
+    - amount : `float32`
+- Return type: `(bool, error)`
+- Slots: [`actor_attribute_set_max`](../cpp/entity.md#actor_attribute_set_max)
+
+### `Raw.ActorAttributeSetDefault` {#Raw.ActorAttributeSetDefault}
+
+```go
+func (RawAPI) ActorAttributeSetDefault(id ActorID, name string, amount float32) (bool, error)
+```
+
+ActorAttributeSetDefault calls the `actor_attribute_set_default` slot.
+
+Sets the default value of the attribute named `name`. `BaseAttributeMap::setDefaultValue`.
+
+- Parameters:
+    - id : `ActorID`
+    - name : `string`
+    - amount : `float32`
+- Return type: `(bool, error)`
+- Slots: [`actor_attribute_set_default`](../cpp/entity.md#actor_attribute_set_default)
+
+### `Raw.ActorAttributeList` {#Raw.ActorAttributeList}
+
+```go
+func (RawAPI) ActorAttributeList(id ActorID) ([]string, bool, error)
+```
+
+ActorAttributeList calls the `actor_attribute_list` slot.
+
+Writes a JSON array of the names of the attributes this actor has, among the ones the attribute slots know.
+
+- Parameters:
+    - id : `ActorID`
+- Return type: `([]string, bool, error)`
+- Slots: [`actor_attribute_list`](../cpp/entity.md#actor_attribute_list)
+
+### `Raw.ActorSetRotation` {#Raw.ActorSetRotation}
+
+```go
+func (RawAPI) ActorSetRotation(id ActorID, pitch float64, yaw float64) (bool, error)
+```
+
+ActorSetRotation calls the `actor_set_rotation` slot.
+
+Sets the actor's rotation to `pitch` and `yaw` in degrees. `Actor::setRotationWrapped`.
+
+- Parameters:
+    - id : `ActorID`
+    - pitch : `float64`
+    - yaw : `float64`
+- Return type: `(bool, error)`
+- Slots: [`actor_set_rotation`](../cpp/entity.md#actor_set_rotation)
 
 ### `Raw.SpawnMob` {#Raw.SpawnMob}
 
@@ -2266,23 +3532,61 @@ BlockGetStr calls the `block_get_str` slot.
 - Return type: `([]string, bool, error)`
 - Slots: [`block_get_str`](../cpp/block.md#block_get_str)
 
-### `Raw.BlockAction` {#Raw.BlockAction}
+### `Raw.BlockHasTag` {#Raw.BlockHasTag}
 
 ```go
-func (RawAPI) BlockAction(dim int32, x int32, y int32, z int32, action int32, sarg string) ([]string, bool, error)
+func (RawAPI) BlockHasTag(dim int32, x int32, y int32, z int32, tag string) ([]string, bool, error)
 ```
 
-BlockAction calls the `block_action` slot.
+BlockHasTag calls the `block_has_tag` slot.
+
+Writes "1" when the block at x, y, z in `dim` has tag `tag`, else "0". `Block::hasTag`.
 
 - Parameters:
     - dim : `int32`
     - x : `int32`
     - y : `int32`
     - z : `int32`
-    - action : `int32`
-    - sarg : `string`
+    - tag : `string`
 - Return type: `([]string, bool, error)`
-- Slots: [`block_action`](../cpp/block.md#block_action)
+- Slots: [`block_has_tag`](../cpp/block.md#block_has_tag)
+
+### `Raw.BlockBreakWithDrops` {#Raw.BlockBreakWithDrops}
+
+```go
+func (RawAPI) BlockBreakWithDrops(dim int32, x int32, y int32, z int32) (bool, error)
+```
+
+BlockBreakWithDrops calls the `block_break_with_drops` slot.
+
+Breaks the block at x, y, z in `dim` with its drops, as /setblock does in destroy mode; false when nothing was broken. `Level::destroyBlock`.
+
+- Parameters:
+    - dim : `int32`
+    - x : `int32`
+    - y : `int32`
+    - z : `int32`
+- Return type: `(bool, error)`
+- Slots: [`block_break_with_drops`](../cpp/block.md#block_break_with_drops)
+
+### `Raw.BlockAsItem` {#Raw.BlockAsItem}
+
+```go
+func (RawAPI) BlockAsItem(dim int32, x int32, y int32, z int32, options string) ([]string, bool, error)
+```
+
+BlockAsItem calls the `block_as_item` slot.
+
+Writes the block at x, y, z in `dim` as item SNBT. `options` "`without_data`" leaves out the data of its block actor.
+
+- Parameters:
+    - dim : `int32`
+    - x : `int32`
+    - y : `int32`
+    - z : `int32`
+    - options : `string`
+- Return type: `([]string, bool, error)`
+- Slots: [`block_as_item`](../cpp/block.md#block_as_item)
 
 ### `Raw.BlockEntitySnbt` {#Raw.BlockEntitySnbt}
 
@@ -2387,23 +3691,210 @@ ItemGetStr calls the `item_get_str` slot.
 - Return type: `([]string, bool, error)`
 - Slots: [`item_get_str`](../cpp/item.md#item_get_str)
 
-### `Raw.ItemTransform` {#Raw.ItemTransform}
+### `Raw.ItemSetCustomName` {#Raw.ItemSetCustomName}
 
 ```go
-func (RawAPI) ItemTransform(itemSnbt string, op int32, sarg string, narg float64) ([]string, bool, error)
+func (RawAPI) ItemSetCustomName(itemSnbt string, name string) ([]string, bool, error)
 ```
 
-ItemTransform calls the `item_transform` slot.
+ItemSetCustomName calls the `item_set_custom_name` slot.
 
-Rebuild → mutate → serialize; out receives the NEW item SNBT.
+Writes `item_snbt` with the custom name `name`. `ItemStackBase::setCustomName`.
 
 - Parameters:
     - itemSnbt : `string`
-    - op : `int32`
-    - sarg : `string`
-    - narg : `float64`
+    - name : `string`
 - Return type: `([]string, bool, error)`
-- Slots: [`item_transform`](../cpp/item.md#item_transform)
+- Slots: [`item_set_custom_name`](../cpp/item.md#item_set_custom_name)
+
+### `Raw.ItemSetDamage` {#Raw.ItemSetDamage}
+
+```go
+func (RawAPI) ItemSetDamage(itemSnbt string, damage int32) ([]string, bool, error)
+```
+
+ItemSetDamage calls the `item_set_damage` slot.
+
+Writes `item_snbt` with damage `damage`. `ItemStackBase::setDamageValue`.
+
+- Parameters:
+    - itemSnbt : `string`
+    - damage : `int32`
+- Return type: `([]string, bool, error)`
+- Slots: [`item_set_damage`](../cpp/item.md#item_set_damage)
+
+### `Raw.ItemSetCount` {#Raw.ItemSetCount}
+
+```go
+func (RawAPI) ItemSetCount(itemSnbt string, count int32) ([]string, bool, error)
+```
+
+ItemSetCount calls the `item_set_count` slot.
+
+Writes `item_snbt` with stack size `count`.
+
+- Parameters:
+    - itemSnbt : `string`
+    - count : `int32`
+- Return type: `([]string, bool, error)`
+- Slots: [`item_set_count`](../cpp/item.md#item_set_count)
+
+### `Raw.ItemSetLore` {#Raw.ItemSetLore}
+
+```go
+func (RawAPI) ItemSetLore(itemSnbt string, loreSnbt string) ([]string, bool, error)
+```
+
+ItemSetLore calls the `item_set_lore` slot.
+
+Writes `item_snbt` with the lore `lore_snbt`, an SNBT list of lines such as \["l1","l2"\]. `ItemStackBase::setCustomLore`.
+
+- Parameters:
+    - itemSnbt : `string`
+    - loreSnbt : `string`
+- Return type: `([]string, bool, error)`
+- Slots: [`item_set_lore`](../cpp/item.md#item_set_lore)
+
+### `Raw.ItemSetUnbreakable` {#Raw.ItemSetUnbreakable}
+
+```go
+func (RawAPI) ItemSetUnbreakable(itemSnbt string, unbreakable bool) ([]string, bool, error)
+```
+
+ItemSetUnbreakable calls the `item_set_unbreakable` slot.
+
+Writes `item_snbt` made unbreakable, or breakable again. `ItemStackBase::setUnbreakable`.
+
+- Parameters:
+    - itemSnbt : `string`
+    - unbreakable : `bool`
+- Return type: `([]string, bool, error)`
+- Slots: [`item_set_unbreakable`](../cpp/item.md#item_set_unbreakable)
+
+### `Raw.ItemHurtAndBreak` {#Raw.ItemHurtAndBreak}
+
+```go
+func (RawAPI) ItemHurtAndBreak(itemSnbt string, damage int32) ([]string, bool, error)
+```
+
+ItemHurtAndBreak calls the `item_hurt_and_break` slot.
+
+Writes `item_snbt` after `damage` points of wear. `ItemStackBase::hurtAndBreak`.
+
+- Parameters:
+    - itemSnbt : `string`
+    - damage : `int32`
+- Return type: `([]string, bool, error)`
+- Slots: [`item_hurt_and_break`](../cpp/item.md#item_hurt_and_break)
+
+### `Raw.ItemSetRepairCost` {#Raw.ItemSetRepairCost}
+
+```go
+func (RawAPI) ItemSetRepairCost(itemSnbt string, cost int32) ([]string, bool, error)
+```
+
+ItemSetRepairCost calls the `item_set_repair_cost` slot.
+
+Writes `item_snbt` with anvil repair cost `cost`. `ItemStackBase::setRepairCost`.
+
+- Parameters:
+    - itemSnbt : `string`
+    - cost : `int32`
+- Return type: `([]string, bool, error)`
+- Slots: [`item_set_repair_cost`](../cpp/item.md#item_set_repair_cost)
+
+### `Raw.ItemAddEnchant` {#Raw.ItemAddEnchant}
+
+```go
+func (RawAPI) ItemAddEnchant(itemSnbt string, enchant string) ([]string, bool, error)
+```
+
+ItemAddEnchant calls the `item_add_enchant` slot.
+
+Writes `item_snbt` with the enchantment `enchant`, written "name:level".
+
+- Parameters:
+    - itemSnbt : `string`
+    - enchant : `string`
+- Return type: `([]string, bool, error)`
+- Slots: [`item_add_enchant`](../cpp/item.md#item_add_enchant)
+
+### `Raw.ItemRemoveEnchants` {#Raw.ItemRemoveEnchants}
+
+```go
+func (RawAPI) ItemRemoveEnchants(itemSnbt string) ([]string, bool, error)
+```
+
+ItemRemoveEnchants calls the `item_remove_enchants` slot.
+
+Writes `item_snbt` without its enchantments. `ItemStackBase::removeEnchants`.
+
+- Parameters:
+    - itemSnbt : `string`
+- Return type: `([]string, bool, error)`
+- Slots: [`item_remove_enchants`](../cpp/item.md#item_remove_enchants)
+
+### `Raw.ItemClearLore` {#Raw.ItemClearLore}
+
+```go
+func (RawAPI) ItemClearLore(itemSnbt string) ([]string, bool, error)
+```
+
+ItemClearLore calls the `item_clear_lore` slot.
+
+Writes `item_snbt` without its lore. `ItemStackBase::clearCustomLore`.
+
+- Parameters:
+    - itemSnbt : `string`
+- Return type: `([]string, bool, error)`
+- Slots: [`item_clear_lore`](../cpp/item.md#item_clear_lore)
+
+### `Raw.ItemResetName` {#Raw.ItemResetName}
+
+```go
+func (RawAPI) ItemResetName(itemSnbt string) ([]string, bool, error)
+```
+
+ItemResetName calls the `item_reset_name` slot.
+
+Writes `item_snbt` without its custom name. `ItemStackBase::resetHoverName`.
+
+- Parameters:
+    - itemSnbt : `string`
+- Return type: `([]string, bool, error)`
+- Slots: [`item_reset_name`](../cpp/item.md#item_reset_name)
+
+### `Raw.ItemSetCanDestroy` {#Raw.ItemSetCanDestroy}
+
+```go
+func (RawAPI) ItemSetCanDestroy(itemSnbt string, blocksSnbt string) ([]string, bool, error)
+```
+
+ItemSetCanDestroy calls the `item_set_can_destroy` slot.
+
+Writes `item_snbt` that may break only the blocks in `blocks_snbt`, an SNBT list of names. `ItemStackBase::setCanDestroy`.
+
+- Parameters:
+    - itemSnbt : `string`
+    - blocksSnbt : `string`
+- Return type: `([]string, bool, error)`
+- Slots: [`item_set_can_destroy`](../cpp/item.md#item_set_can_destroy)
+
+### `Raw.ItemSetCanPlaceOn` {#Raw.ItemSetCanPlaceOn}
+
+```go
+func (RawAPI) ItemSetCanPlaceOn(itemSnbt string, blocksSnbt string) ([]string, bool, error)
+```
+
+ItemSetCanPlaceOn calls the `item_set_can_place_on` slot.
+
+Writes `item_snbt` that may be placed only on the blocks in `blocks_snbt`, an SNBT list of names. `ItemStackBase::setCanPlaceOn`.
+
+- Parameters:
+    - itemSnbt : `string`
+    - blocksSnbt : `string`
+- Return type: `([]string, bool, error)`
+- Slots: [`item_set_can_place_on`](../cpp/item.md#item_set_can_place_on)
 
 ### `Raw.ContainerSize` {#Raw.ContainerSize}
 
@@ -2568,23 +4059,163 @@ Resend a player-owned container (which 0..3) to its owner. Returns false for blo
 
 ## Scoreboard {#raw-scoreboard}
 
-### `Raw.ScoreboardOp` {#Raw.ScoreboardOp}
+### `Raw.ScoreboardAddObjective` {#Raw.ScoreboardAddObjective}
 
 ```go
-func (RawAPI) ScoreboardOp(op int32, a string, b string, n int64) ([]string, bool, error)
+func (RawAPI) ScoreboardAddObjective(objective string, display string) (bool, error)
 ```
 
-ScoreboardOp calls the `scoreboard_op` slot.
+ScoreboardAddObjective calls the `scoreboard_add_objective` slot.
 
-§F scoreboard
+Adds a dummy objective `objective` shown as `display`. `Scoreboard::addObjective`.
 
 - Parameters:
-    - op : `int32`
-    - a : `string`
-    - b : `string`
-    - n : `int64`
+    - objective : `string`
+    - display : `string`
+- Return type: `(bool, error)`
+- Slots: [`scoreboard_add_objective`](../cpp/scoreboard.md#scoreboard_add_objective)
+
+### `Raw.ScoreboardRemoveObjective` {#Raw.ScoreboardRemoveObjective}
+
+```go
+func (RawAPI) ScoreboardRemoveObjective(objective string) (bool, error)
+```
+
+ScoreboardRemoveObjective calls the `scoreboard_remove_objective` slot.
+
+Removes objective `objective`. `Scoreboard::removeObjective`.
+
+- Parameters:
+    - objective : `string`
+- Return type: `(bool, error)`
+- Slots: [`scoreboard_remove_objective`](../cpp/scoreboard.md#scoreboard_remove_objective)
+
+### `Raw.ScoreboardListObjectives` {#Raw.ScoreboardListObjectives}
+
+```go
+func (RawAPI) ScoreboardListObjectives() ([]string, bool, error)
+```
+
+ScoreboardListObjectives calls the `scoreboard_list_objectives` slot.
+
+Writes the objectives as SNBT `[{name,display},…]`. `Scoreboard::getObjectives`.
+
 - Return type: `([]string, bool, error)`
-- Slots: [`scoreboard_op`](../cpp/scoreboard.md#scoreboard_op)
+- Slots: [`scoreboard_list_objectives`](../cpp/scoreboard.md#scoreboard_list_objectives)
+
+### `Raw.ScoreboardGetScore` {#Raw.ScoreboardGetScore}
+
+```go
+func (RawAPI) ScoreboardGetScore(objective string, name string) ([]string, bool, error)
+```
+
+ScoreboardGetScore calls the `scoreboard_get_score` slot.
+
+Writes the score of `name`, a player or fake player name, in `objective`. `Objective::getPlayerScore`.
+
+- Parameters:
+    - objective : `string`
+    - name : `string`
+- Return type: `([]string, bool, error)`
+- Slots: [`scoreboard_get_score`](../cpp/scoreboard.md#scoreboard_get_score)
+
+### `Raw.ScoreboardSetScore` {#Raw.ScoreboardSetScore}
+
+```go
+func (RawAPI) ScoreboardSetScore(objective string, name string, value int64) ([]string, bool, error)
+```
+
+ScoreboardSetScore calls the `scoreboard_set_score` slot.
+
+Sets the score of `name` in `objective` to `value` and writes the new score.
+
+- Parameters:
+    - objective : `string`
+    - name : `string`
+    - value : `int64`
+- Return type: `([]string, bool, error)`
+- Slots: [`scoreboard_set_score`](../cpp/scoreboard.md#scoreboard_set_score)
+
+### `Raw.ScoreboardAddScore` {#Raw.ScoreboardAddScore}
+
+```go
+func (RawAPI) ScoreboardAddScore(objective string, name string, value int64) ([]string, bool, error)
+```
+
+ScoreboardAddScore calls the `scoreboard_add_score` slot.
+
+Adds `value` to the score of `name` in `objective` and writes the new score.
+
+- Parameters:
+    - objective : `string`
+    - name : `string`
+    - value : `int64`
+- Return type: `([]string, bool, error)`
+- Slots: [`scoreboard_add_score`](../cpp/scoreboard.md#scoreboard_add_score)
+
+### `Raw.ScoreboardReduceScore` {#Raw.ScoreboardReduceScore}
+
+```go
+func (RawAPI) ScoreboardReduceScore(objective string, name string, value int64) ([]string, bool, error)
+```
+
+ScoreboardReduceScore calls the `scoreboard_reduce_score` slot.
+
+Takes `value` from the score of `name` in `objective` and writes the new score.
+
+- Parameters:
+    - objective : `string`
+    - name : `string`
+    - value : `int64`
+- Return type: `([]string, bool, error)`
+- Slots: [`scoreboard_reduce_score`](../cpp/scoreboard.md#scoreboard_reduce_score)
+
+### `Raw.ScoreboardResetScore` {#Raw.ScoreboardResetScore}
+
+```go
+func (RawAPI) ScoreboardResetScore(objective string, name string) (bool, error)
+```
+
+ScoreboardResetScore calls the `scoreboard_reset_score` slot.
+
+Removes the score of `name` from `objective`. `Scoreboard::resetPlayerScore`.
+
+- Parameters:
+    - objective : `string`
+    - name : `string`
+- Return type: `(bool, error)`
+- Slots: [`scoreboard_reset_score`](../cpp/scoreboard.md#scoreboard_reset_score)
+
+### `Raw.ScoreboardSetDisplay` {#Raw.ScoreboardSetDisplay}
+
+```go
+func (RawAPI) ScoreboardSetDisplay(slot string, objective string) (bool, error)
+```
+
+ScoreboardSetDisplay calls the `scoreboard_set_display` slot.
+
+Shows `objective` in display slot `slot`: "sidebar", "list" or "belowname".
+
+- Parameters:
+    - slot : `string`
+    - objective : `string`
+- Return type: `(bool, error)`
+- Slots: [`scoreboard_set_display`](../cpp/scoreboard.md#scoreboard_set_display)
+
+### `Raw.ScoreboardClearDisplay` {#Raw.ScoreboardClearDisplay}
+
+```go
+func (RawAPI) ScoreboardClearDisplay(slot string) (bool, error)
+```
+
+ScoreboardClearDisplay calls the `scoreboard_clear_display` slot.
+
+Clears display slot `slot`.
+
+- Parameters:
+    - slot : `string`
+- Return type: `(bool, error)`
+- Slots: [`scoreboard_clear_display`](../cpp/scoreboard.md#scoreboard_clear_display)
 
 ## NBT and the key-value database {#raw-data}
 
@@ -2725,7 +4356,7 @@ func (RawAPI) NbtDisplay(source int32, actor ActorID, dim int32, x int32, y int3
 
 NbtDisplay calls the `nbt_display` slot.
 
-Formats a live tag for display in chat, with engine colors and indentation. Server thread. source 0 reads block serialization, 1 reads its block entity at (dim,x,y,z), 2 saves actor, and 3 saves that player's selected item. Only block sources use the coordinates. path is a JSON array of compound keys (strings) and list indices (unsigned integers); \[\] selects the whole tag. The synchronous sink receives the text once. Returns false for an unavailable source, a missing or invalid path, a failed save or an absent sink.
+Formats a live tag for display in chat, with engine colors and indentation. Server thread. source 0 reads block serialization, 1 reads its block entity at (dim,x,y,z), 2 saves actor, and 3 saves that player's selected item. Only block sources use the coordinates. path is a JSON array of compound keys (strings) and list indices (unsigned integers); \[\] selects the whole tag. The synchronous sink receives the text once. Returns false for an unavailable source, a missing or invalid path, or a failed save.
 
 - Parameters:
     - source : `int32`
@@ -3049,7 +4680,7 @@ func (RawAPI) ClientGetNum(prop int32) (float64, bool, error)
 
 ClientGetNum calls the `client_get_num` slot.
 
-Reads one PIER\_CPROP\_\* value into \*out. Returns false, leaving \*out alone, for an unknown key, a null `out`, a client that has no instance yet, or a key about the local player while the client is not in a world. A flag reads 1 or 0.
+Reads one PIER\_CPROP\_\* value into \*out. Returns false, leaving \*out alone, for an unknown key, a client that has no instance yet, or a key about the local player while the client is not in a world. A flag reads 1 or 0.
 
 - Parameters:
     - prop : `int32`
@@ -3064,31 +4695,311 @@ func (RawAPI) ClientGetStr(prop int32) ([]string, bool, error)
 
 ClientGetStr calls the `client_get_str` slot.
 
-Reads one PIER\_CSTR\_\* value through `sink`, called once. Returns false, sinking nothing, for an unknown key, a null sink, or a client that has no instance yet.
+Reads one PIER\_CSTR\_\* value through `sink`, called once. Returns false, sinking nothing, for an unknown key or a client that has no instance yet.
 
 - Parameters:
     - prop : `int32`
 - Return type: `([]string, bool, error)`
 - Slots: [`client_get_str`](../cpp/client.md#client_get_str)
 
-### `Raw.ClientAction` {#Raw.ClientAction}
+### `Raw.ClientShowMessage` {#Raw.ClientShowMessage}
 
 ```go
-func (RawAPI) ClientAction(action int32, sarg string, a float64, b float64, c float64) (bool, error)
+func (RawAPI) ClientShowMessage(message string) (bool, error)
 ```
 
-ClientAction calls the `client_action` slot.
+ClientShowMessage calls the `client_show_message` slot.
 
-Performs one PIER\_CACT\_\* verb on this client. Returns false for an unknown verb, a text verb given empty text, or a client that has no instance yet. The text verbs need the HUD, which exists once a world is loaded, and return false before that. True means the call reached the engine, which reports nothing back.
+Shows `message` in the chat of the local player. `GuiData::displayClientMessage`.
 
 - Parameters:
-    - action : `int32`
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
+    - message : `string`
 - Return type: `(bool, error)`
-- Slots: [`client_action`](../cpp/client.md#client_action)
+- Slots: [`client_show_message`](../cpp/client.md#client_show_message)
+
+### `Raw.ClientSetActionBar` {#Raw.ClientSetActionBar}
+
+```go
+func (RawAPI) ClientSetActionBar(message string) (bool, error)
+```
+
+ClientSetActionBar calls the `client_set_action_bar` slot.
+
+Shows `message` above the hotbar. `GuiData::setActionBarMessage`.
+
+- Parameters:
+    - message : `string`
+- Return type: `(bool, error)`
+- Slots: [`client_set_action_bar`](../cpp/client.md#client_set_action_bar)
+
+### `Raw.ClientSendCommand` {#Raw.ClientSendCommand}
+
+```go
+func (RawAPI) ClientSendCommand(command string) (bool, error)
+```
+
+ClientSendCommand calls the `client_send_command` slot.
+
+Runs `command` as the local player typed it.
+
+- Parameters:
+    - command : `string`
+- Return type: `(bool, error)`
+- Slots: [`client_send_command`](../cpp/client.md#client_send_command)
+
+### `Raw.ClientPlayUiSound` {#Raw.ClientPlayUiSound}
+
+```go
+func (RawAPI) ClientPlayUiSound(sound string, volume float32, pitch float32) (bool, error)
+```
+
+ClientPlayUiSound calls the `client_play_ui_sound` slot.
+
+Plays the interface sound named `sound` at `volume` and `pitch`. `IClientInstance::playUI`.
+
+- Parameters:
+    - sound : `string`
+    - volume : `float32`
+    - pitch : `float32`
+- Return type: `(bool, error)`
+- Slots: [`client_play_ui_sound`](../cpp/client.md#client_play_ui_sound)
+
+### `Raw.ClientGrabMouse` {#Raw.ClientGrabMouse}
+
+```go
+func (RawAPI) ClientGrabMouse() (bool, error)
+```
+
+ClientGrabMouse calls the `client_grab_mouse` slot.
+
+Captures the mouse for the game. `IClientInstance::grabMouse`.
+
+- Return type: `(bool, error)`
+- Slots: [`client_grab_mouse`](../cpp/client.md#client_grab_mouse)
+
+### `Raw.ClientReleaseMouse` {#Raw.ClientReleaseMouse}
+
+```go
+func (RawAPI) ClientReleaseMouse() (bool, error)
+```
+
+ClientReleaseMouse calls the `client_release_mouse` slot.
+
+Releases the mouse to the screen. `IClientInstance::releaseMouse`.
+
+- Return type: `(bool, error)`
+- Slots: [`client_release_mouse`](../cpp/client.md#client_release_mouse)
+
+### `Raw.ClientSetInputDisabled` {#Raw.ClientSetInputDisabled}
+
+```go
+func (RawAPI) ClientSetInputDisabled(value bool) (bool, error)
+```
+
+ClientSetInputDisabled calls the `client_set_input_disabled` slot.
+
+Disables game input, or enables it again. `IClientInstance::setDisableInput`.
+
+- Parameters:
+    - value : `bool`
+- Return type: `(bool, error)`
+- Slots: [`client_set_input_disabled`](../cpp/client.md#client_set_input_disabled)
+
+### `Raw.ClientLeaveLevel` {#Raw.ClientLeaveLevel}
+
+```go
+func (RawAPI) ClientLeaveLevel() (bool, error)
+```
+
+ClientLeaveLevel calls the `client_leave_level` slot.
+
+Leaves the world for the menus, asynchronously. `IClientInstance::requestLeaveGame`.
+
+- Return type: `(bool, error)`
+- Slots: [`client_leave_level`](../cpp/client.md#client_leave_level)
+
+### `Raw.ClientSetSuspendInput` {#Raw.ClientSetSuspendInput}
+
+```go
+func (RawAPI) ClientSetSuspendInput(value bool) (bool, error)
+```
+
+ClientSetSuspendInput calls the `client_set_suspend_input` slot.
+
+Suspends input, or resumes it. `IClientInstance::setSuspendInput`.
+
+- Parameters:
+    - value : `bool`
+- Return type: `(bool, error)`
+- Slots: [`client_set_suspend_input`](../cpp/client.md#client_set_suspend_input)
+
+### `Raw.ClientSetSuspendDirectionalInput` {#Raw.ClientSetSuspendDirectionalInput}
+
+```go
+func (RawAPI) ClientSetSuspendDirectionalInput(value bool) (bool, error)
+```
+
+ClientSetSuspendDirectionalInput calls the `client_set_suspend_directional_input` slot.
+
+Suspends movement input, or resumes it. `IClientInstance::setSuspendDirectionalInput`.
+
+- Parameters:
+    - value : `bool`
+- Return type: `(bool, error)`
+- Slots: [`client_set_suspend_directional_input`](../cpp/client.md#client_set_suspend_directional_input)
+
+### `Raw.ClientSetGameInputEnabled` {#Raw.ClientSetGameInputEnabled}
+
+```go
+func (RawAPI) ClientSetGameInputEnabled(value bool) (bool, error)
+```
+
+ClientSetGameInputEnabled calls the `client_set_game_input_enabled` slot.
+
+Enables in-game input, or disables it. `IClientInstance::setInGameInputEnabled`.
+
+- Parameters:
+    - value : `bool`
+- Return type: `(bool, error)`
+- Slots: [`client_set_game_input_enabled`](../cpp/client.md#client_set_game_input_enabled)
+
+### `Raw.ClientRefocusMouse` {#Raw.ClientRefocusMouse}
+
+```go
+func (RawAPI) ClientRefocusMouse(value bool) (bool, error)
+```
+
+ClientRefocusMouse calls the `client_refocus_mouse` slot.
+
+Refocuses the mouse; `value` says whether focus was lost. `IClientInstance::refocusMouse`.
+
+- Parameters:
+    - value : `bool`
+- Return type: `(bool, error)`
+- Slots: [`client_refocus_mouse`](../cpp/client.md#client_refocus_mouse)
+
+### `Raw.ClientMuteAudio` {#Raw.ClientMuteAudio}
+
+```go
+func (RawAPI) ClientMuteAudio() (bool, error)
+```
+
+ClientMuteAudio calls the `client_mute_audio` slot.
+
+Mutes the game's audio. `IClientInstance::muteAudio`.
+
+- Return type: `(bool, error)`
+- Slots: [`client_mute_audio`](../cpp/client.md#client_mute_audio)
+
+### `Raw.ClientUnmuteAudio` {#Raw.ClientUnmuteAudio}
+
+```go
+func (RawAPI) ClientUnmuteAudio() (bool, error)
+```
+
+ClientUnmuteAudio calls the `client_unmute_audio` slot.
+
+Unmutes the game's audio. `IClientInstance::unMuteAudio`.
+
+- Return type: `(bool, error)`
+- Slots: [`client_unmute_audio`](../cpp/client.md#client_unmute_audio)
+
+### `Raw.ClientFadeOutMusic` {#Raw.ClientFadeOutMusic}
+
+```go
+func (RawAPI) ClientFadeOutMusic() (bool, error)
+```
+
+ClientFadeOutMusic calls the `client_fade_out_music` slot.
+
+Fades the music out. `IClientInstance::fadeOutMusic`.
+
+- Return type: `(bool, error)`
+- Slots: [`client_fade_out_music`](../cpp/client.md#client_fade_out_music)
+
+### `Raw.ClientSetGuiScaleOffset` {#Raw.ClientSetGuiScaleOffset}
+
+```go
+func (RawAPI) ClientSetGuiScaleOffset(offset int32) (bool, error)
+```
+
+ClientSetGuiScaleOffset calls the `client_set_gui_scale_offset` slot.
+
+Sets the interface scale offset. `IClientInstance::setGuiScaleOffset`.
+
+- Parameters:
+    - offset : `int32`
+- Return type: `(bool, error)`
+- Slots: [`client_set_gui_scale_offset`](../cpp/client.md#client_set_gui_scale_offset)
+
+### `Raw.ClientResetPlayerMovement` {#Raw.ClientResetPlayerMovement}
+
+```go
+func (RawAPI) ClientResetPlayerMovement() (bool, error)
+```
+
+ClientResetPlayerMovement calls the `client_reset_player_movement` slot.
+
+Resets the local player's movement input. `IClientInstance::resetPlayerMovement`.
+
+- Return type: `(bool, error)`
+- Slots: [`client_reset_player_movement`](../cpp/client.md#client_reset_player_movement)
+
+### `Raw.ClientPushLeaveGameScreen` {#Raw.ClientPushLeaveGameScreen}
+
+```go
+func (RawAPI) ClientPushLeaveGameScreen() (bool, error)
+```
+
+ClientPushLeaveGameScreen calls the `client_push_leave_game_screen` slot.
+
+Opens the leave-game screen. `IClientInstance::tryPushLeaveGameScreen`.
+
+- Return type: `(bool, error)`
+- Slots: [`client_push_leave_game_screen`](../cpp/client.md#client_push_leave_game_screen)
+
+### `Raw.ClientOpenContentLogHistory` {#Raw.ClientOpenContentLogHistory}
+
+```go
+func (RawAPI) ClientOpenContentLogHistory() (bool, error)
+```
+
+ClientOpenContentLogHistory calls the `client_open_content_log_history` slot.
+
+Opens the content log history. `IClientInstance::openContentLogHistory`.
+
+- Return type: `(bool, error)`
+- Slots: [`client_open_content_log_history`](../cpp/client.md#client_open_content_log_history)
+
+### `Raw.ClientNavigateHowToPlay` {#Raw.ClientNavigateHowToPlay}
+
+```go
+func (RawAPI) ClientNavigateHowToPlay(topic string) (bool, error)
+```
+
+ClientNavigateHowToPlay calls the `client_navigate_how_to_play` slot.
+
+Opens the How to Play screen at `topic`, or at its start when `topic` is empty. `IClientInstance::navigateToHowToPlayScreen`.
+
+- Parameters:
+    - topic : `string`
+- Return type: `(bool, error)`
+- Slots: [`client_navigate_how_to_play`](../cpp/client.md#client_navigate_how_to_play)
+
+### `Raw.ClientSetClipboard` {#Raw.ClientSetClipboard}
+
+```go
+func (RawAPI) ClientSetClipboard(message string) (bool, error)
+```
+
+ClientSetClipboard calls the `client_set_clipboard` slot.
+
+Puts `message` on the clipboard; an empty message empties it. `AppPlatform::setClipboard`.
+
+- Parameters:
+    - message : `string`
+- Return type: `(bool, error)`
+- Slots: [`client_set_clipboard`](../cpp/client.md#client_set_clipboard)
 
 ### `Raw.ClientListKeys` {#Raw.ClientListKeys}
 
@@ -3098,7 +5009,7 @@ func (RawAPI) ClientListKeys() ([]string, bool, error)
 
 ClientListKeys calls the `client_list_keys` slot.
 
-Feeds the name of every binding `ll::input::KeyRegistry` holds to `sink`, one call each, whichever mod registered it. Returns false only for a null sink.
+Feeds the name of every binding `ll::input::KeyRegistry` holds to `sink`, one call each, whichever mod registered it.
 
 - Return type: `([]string, bool, error)`
 - Slots: [`client_list_keys`](../cpp/client.md#client_list_keys)
@@ -3111,7 +5022,7 @@ func (RawAPI) ClientOptionGet(key string) ([]string, bool, error)
 
 ClientOptionGet calls the `client_option_get` slot.
 
-Reads one option by its options.txt key through `sink`, called once. Returns false, sinking nothing, for an unknown key, a null sink, or a client that has no instance yet.
+Reads one option by its options.txt key through `sink`, called once. Returns false, sinking nothing, for an unknown key or a client that has no instance yet.
 
 - Parameters:
     - key : `string`
@@ -3477,7 +5388,7 @@ Add a custom dimension with a native terrain from one declarative spec.
 ### `Raw.MdRetireDimension` {#Raw.MdRetireDimension}
 
 ```go
-func (RawAPI) MdRetireDimension(name string) (bool, error)
+func (RawAPI) MdRetireDimension(name string) (int32, error)
 ```
 
 MdRetireDimension calls the `md_retire_dimension` slot.
@@ -3486,7 +5397,7 @@ Retire a custom dimension: drop it from `dimension_config`.json, from the host's
 
 - Parameters:
     - name : `string`
-- Return type: `(bool, error)`
+- Return type: `(int32, error)`
 - Slots: [`md_retire_dimension`](../cpp/dimensions.md#md_retire_dimension)
 
 ### `Raw.MdSetDimensionCells` {#Raw.MdSetDimensionCells}
@@ -3505,6 +5416,37 @@ Give a generated dimension the cell geometry its confinement rules use.
     - gap : `int32`
 - Return type: `(bool, error)`
 - Slots: [`md_set_dimension_cells`](../cpp/dimensions.md#md_set_dimension_cells)
+
+### `Raw.MdSetDimensionSuspended` {#Raw.MdSetDimensionSuspended}
+
+```go
+func (RawAPI) MdSetDimensionSuspended(dim int32, suspended bool) (bool, error)
+```
+
+MdSetDimensionSuspended calls the `md_set_dimension_suspended` slot.
+
+Suspends or resumes a custom dimension. A suspended dimension is not ticked: `Dimension::tick` and `Dimension::tickRedstone` return before the engine runs them, so nothing in it moves, grows, spawns or computes a circuit, and the chunks nobody holds go to the chunk garbage collector. The dimension object, its saved data and its id stay, and resuming clears the flag. A player inside stands in a frozen world: keeping players out, and resuming before one enters, is the caller's job. A suspension belongs to the mod that set it, another mod cannot lift it, and it is lifted when that mod unloads. Returns false when dim is not a custom dimension of this host, when another mod holds the suspension, or when the hooks cannot be installed. Server thread only.
+
+- Parameters:
+    - dim : `int32`
+    - suspended : `bool`
+- Return type: `(bool, error)`
+- Slots: [`md_set_dimension_suspended`](../cpp/dimensions.md#md_set_dimension_suspended)
+
+### `Raw.MdDimensionSuspended` {#Raw.MdDimensionSuspended}
+
+```go
+func (RawAPI) MdDimensionSuspended(dim int32) (int32, error)
+```
+
+MdDimensionSuspended calls the `md_dimension_suspended` slot.
+
+1 when the custom dimension is suspended, 0 when it runs, -1 when dim is not a custom dimension of this host.
+
+- Parameters:
+    - dim : `int32`
+- Return type: `(int32, error)`
+- Slots: [`md_dimension_suspended`](../cpp/dimensions.md#md_dimension_suspended)
 
 ## Cross-mod: bus, services and lanes {#raw-crossmod}
 
@@ -3637,7 +5579,7 @@ func (RawAPI) LaneRelease(lease uint64) (bool, error)
 
 LaneRelease calls the `lane_release` slot.
 
-Return a lease. Only a lease held by this mod. Returns false when the provider is already gone, since the loader has called release for it by then and calling again would be a double free.
+Return a lease. Only a lease held by this mod. Returns false when the provider is already gone, since the loader has called release for it by then and calling again would be a double free. Callable from any thread, like `lane_acquire`.
 
 - Parameters:
     - lease : `uint64`
@@ -3669,6 +5611,24 @@ Who is calling the service callback that is running right now.
 
 - Return type: `([]string, error)`
 - Slots: [`service_caller`](../cpp/crossmod.md#service_caller)
+
+### `Raw.ServiceCallBound` {#Raw.ServiceCallBound}
+
+```go
+func (RawAPI) ServiceCallBound(name string, owner string, registration uint64, request string) ([]string, int32, error)
+```
+
+ServiceCallBound calls the `service_call_bound` slot.
+
+As `service_call`, but resolves name and checks the provider's manifest name and registration ID under the same lock. A stale or mismatched endpoint is `NOT_FOUND`.
+
+- Parameters:
+    - name : `string`
+    - owner : `string`
+    - registration : `uint64`
+    - request : `string`
+- Return type: `([]string, int32, error)`
+- Slots: [`service_call_bound`](../cpp/crossmod.md#service_call_bound)
 
 ## Registries {#raw-registry}
 

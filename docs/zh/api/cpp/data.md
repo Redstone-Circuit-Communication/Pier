@@ -6,7 +6,9 @@
 
     **宿主信息。线程安全。（`Host information. Thread-safe.`）**
 
-    在服务器线程读取世界快照。成功时回调一次，返回一个 UTF-8 JSON 值；世界或区块不可用、参数无效或回调为空时返回假。区块查询不会触发加载，快照独立于后续世界变化。
+    世界快照。服务器线程。成功的调用向 sink 写入一个 UTF-8 JSON 值。
+    返回 false 表示世界或区块不可用，或参数无效。
+    区块查询从不加载区块。快照与之后的世界变化无关。
 
 ## 槽位 {#slots}
 
@@ -26,9 +28,8 @@ bool (*nbt_snbt_to_binary)(PierStr snbt, int32_t fmt, void* ctx, PierBytesSink s
     - sink : `PierBytesSink`
 - 返回值类型：`bool`
 - 所在分节：§I 二进制 NBT、KvDb（线程安全）、系统与服务器信息（`§I NBT binary, KvDb (thread-safe), system & server info`）
-- 表内序号：第 58 个槽位（从 0 数起）
+- 表内序号：第 157 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`data::nbt::binary::to_binary`](../rust/nbt.md#fn.to_binary)、[`NbtValue::to_binary`](../rust/nbt.md#NbtValue.to_binary)
     - Go：[`SnbtToBinary`](../go/data.md#SnbtToBinary)
     - Zig：[`nbt.snbtToBinary`](../zig/nbt.md#nbt.snbtToBinary)
 
@@ -47,9 +48,8 @@ bool (*nbt_binary_to_snbt)(uint8_t const* data, size_t len, int32_t fmt, void* c
     - sink : `PierStrSink`
 - 返回值类型：`bool`
 - 所在分节：§I 二进制 NBT、KvDb（线程安全）、系统与服务器信息（`§I NBT binary, KvDb (thread-safe), system & server info`）
-- 表内序号：第 59 个槽位（从 0 数起）
+- 表内序号：第 158 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`data::nbt::binary::from_binary`](../rust/nbt.md#fn.from_binary)、[`NbtValue::from_binary`](../rust/nbt.md#NbtValue.from_binary)
     - Go：[`BinaryToSnbt`](../go/data.md#BinaryToSnbt)、[`Raw.NbtBinaryToSnbt`](../go/raw.md#Raw.NbtBinaryToSnbt)
     - Zig：[`nbt.binaryToSnbt`](../zig/nbt.md#nbt.binaryToSnbt)
 
@@ -70,9 +70,8 @@ PierKvDbHandle (*kvdb_open)(PierModHandle mod, PierStr path, bool create_if_miss
     - create_if_missing : `bool`
 - 返回值类型：`PierKvDbHandle`
 - 所在分节：§I 二进制 NBT、KvDb（线程安全）、系统与服务器信息（`§I NBT binary, KvDb (thread-safe), system & server info`）
-- 表内序号：第 60 个槽位（从 0 数起）
+- 表内序号：第 159 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`KvDb::open`](../rust/kvdb.md#KvDb.open)、[`KvDb::open_existing`](../rust/kvdb.md#KvDb.open_existing)、[`KvDb::open_world`](../rust/kvdb.md#KvDb.open_world)
     - Go：[`OpenKvDb`](../go/data.md#OpenKvDb)、[`Raw.KvdbOpen`](../go/raw.md#Raw.KvdbOpen)
 
 ### `kvdb_close` {#kvdb_close}
@@ -89,7 +88,7 @@ void (*kvdb_close)(PierKvDbHandle h);
 - 参数：
     - h : `PierKvDbHandle`
 - 所在分节：§I 二进制 NBT、KvDb（线程安全）、系统与服务器信息（`§I NBT binary, KvDb (thread-safe), system & server info`）
-- 表内序号：第 61 个槽位（从 0 数起）
+- 表内序号：第 160 个槽位（从 0 数起）
 - 各绑定里的调用方：
     - Go：[`KvDb.Close`](../go/data.md#KvDb.Close)、[`Raw.KvdbClose`](../go/raw.md#Raw.KvdbClose)
     - Zig：[`kvdb.KvDb.close`](../zig/data.md#kvdb.KvDb.close)
@@ -112,9 +111,8 @@ bool (*kvdb_get)(PierKvDbHandle h, PierStr key, void* ctx, PierStrSink sink);
     - sink : `PierStrSink`
 - 返回值类型：`bool`
 - 所在分节：§I 二进制 NBT、KvDb（线程安全）、系统与服务器信息（`§I NBT binary, KvDb (thread-safe), system & server info`）
-- 表内序号：第 62 个槽位（从 0 数起）
+- 表内序号：第 161 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`KvDb::try_get`](../rust/kvdb.md#KvDb.try_get)、[`KvDb::get`](../rust/kvdb.md#KvDb.get)
     - Go：[`KvDb.Get`](../go/data.md#KvDb.Get)、[`Raw.KvdbGet`](../go/raw.md#Raw.KvdbGet)
     - Zig：[`kvdb.KvDb.get`](../zig/data.md#kvdb.KvDb.get)
 
@@ -135,9 +133,8 @@ bool (*kvdb_set)(PierKvDbHandle h, PierStr key, PierStr value);
     - value : `PierStr`
 - 返回值类型：`bool`
 - 所在分节：§I 二进制 NBT、KvDb（线程安全）、系统与服务器信息（`§I NBT binary, KvDb (thread-safe), system & server info`）
-- 表内序号：第 63 个槽位（从 0 数起）
+- 表内序号：第 162 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`KvDb::set`](../rust/kvdb.md#KvDb.set)
     - Go：[`KvDb.Set`](../go/data.md#KvDb.Set)、[`Raw.KvdbSet`](../go/raw.md#Raw.KvdbSet)
     - Zig：[`kvdb.KvDb.set`](../zig/data.md#kvdb.KvDb.set)
 
@@ -157,9 +154,8 @@ bool (*kvdb_del)(PierKvDbHandle h, PierStr key);
     - key : `PierStr`
 - 返回值类型：`bool`
 - 所在分节：§I 二进制 NBT、KvDb（线程安全）、系统与服务器信息（`§I NBT binary, KvDb (thread-safe), system & server info`）
-- 表内序号：第 64 个槽位（从 0 数起）
+- 表内序号：第 163 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`KvDb::del`](../rust/kvdb.md#KvDb.del)
     - Go：[`KvDb.Delete`](../go/data.md#KvDb.Delete)、[`Raw.KvdbDel`](../go/raw.md#Raw.KvdbDel)
     - Zig：[`kvdb.KvDb.del`](../zig/data.md#kvdb.KvDb.del)
 
@@ -179,9 +175,8 @@ bool (*kvdb_has)(PierKvDbHandle h, PierStr key);
     - key : `PierStr`
 - 返回值类型：`bool`
 - 所在分节：§I 二进制 NBT、KvDb（线程安全）、系统与服务器信息（`§I NBT binary, KvDb (thread-safe), system & server info`）
-- 表内序号：第 65 个槽位（从 0 数起）
+- 表内序号：第 164 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`KvDb::has`](../rust/kvdb.md#KvDb.has)、[`KvDb::has`](../rust/kvdb.md#KvDb.has)
     - Go：[`KvDb.Has`](../go/data.md#KvDb.Has)、[`Raw.KvdbHas`](../go/raw.md#Raw.KvdbHas)
     - Zig：[`kvdb.KvDb.has`](../zig/data.md#kvdb.KvDb.has)
 
@@ -200,9 +195,8 @@ bool (*kvdb_is_empty)(PierKvDbHandle h);
     - h : `PierKvDbHandle`
 - 返回值类型：`bool`
 - 所在分节：§I 二进制 NBT、KvDb（线程安全）、系统与服务器信息（`§I NBT binary, KvDb (thread-safe), system & server info`）
-- 表内序号：第 66 个槽位（从 0 数起）
+- 表内序号：第 165 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`KvDb::is_empty`](../rust/kvdb.md#KvDb.is_empty)、[`KvDb::is_empty`](../rust/kvdb.md#KvDb.is_empty)
     - Go：[`KvDb.IsEmpty`](../go/data.md#KvDb.IsEmpty)、[`Raw.KvdbIsEmpty`](../go/raw.md#Raw.KvdbIsEmpty)
     - Zig：[`kvdb.KvDb.isEmpty`](../zig/data.md#kvdb.KvDb.isEmpty)
 
@@ -222,9 +216,8 @@ void (*kvdb_iter)(PierKvDbHandle h, void* ctx, PierKvSink sink);
     - ctx : `void*`
     - sink : `PierKvSink`
 - 所在分节：§I 二进制 NBT、KvDb（线程安全）、系统与服务器信息（`§I NBT binary, KvDb (thread-safe), system & server info`）
-- 表内序号：第 67 个槽位（从 0 数起）
+- 表内序号：第 166 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`KvDb::iter`](../rust/kvdb.md#KvDb.iter)、[`KvDb::iter`](../rust/kvdb.md#KvDb.iter)
     - Go：[`KvDb.Iter`](../go/data.md#KvDb.Iter)
     - Zig：[`kvdb.KvDb.pairs`](../zig/data.md#kvdb.KvDb.pairs)
 
@@ -243,9 +236,8 @@ PierKvDbHandle (*kvdb_open_world)(PierModHandle mod, PierStr path, bool create_i
     - create_if_missing : `bool`
 - 返回值类型：`PierKvDbHandle`
 - 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
-- 表内序号：第 253 个槽位（从 0 数起）
+- 表内序号：第 372 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`KvDb::open`](../rust/kvdb.md#KvDb.open)、[`KvDb::open_existing`](../rust/kvdb.md#KvDb.open_existing)、[`KvDb::open_world`](../rust/kvdb.md#KvDb.open_world)
     - Go：[`Raw.KvdbOpenWorld`](../go/raw.md#Raw.KvdbOpenWorld)
 
 ### `nbt_display` {#nbt_display}
@@ -254,7 +246,10 @@ PierKvDbHandle (*kvdb_open_world)(PierModHandle mod, PierStr path, bool create_i
 bool (*nbt_display)(int32_t source, PierActorId actor, int32_t dim, int32_t x, int32_t y, int32_t z, PierStr path, void* ctx, PierStrSink sink);
 ```
 
-在服务端线程按引擎的聊天栏颜色和缩进显示实时标签。source 为 0 时读取方块序列化数据，1 读取该处的方块实体，2 保存指定实体，3 保存指定玩家当前选中的物品。只有前两种使用 (dim,x,y,z)。path 是 JSON 数组：字符串代表复合标签键，无符号整数代表列表下标，[] 代表根标签。同步回调接收一次文本；来源不可用、路径缺失或无效、保存失败或缺少回调时返回 false。
+把一个实时的标签格式化成可在聊天里显示的文本，带引擎的颜色和缩进。服务器线程。source 为 0 读方块的
+ 序列化，1 读 (dim,x,y,z) 处的方块实体，2 保存实体，3 保存那名玩家选中的物品。只有方块来源使用坐标。
+ path 是由复合键（字符串）和列表下标（无符号整数）组成的 JSON 数组；[] 表示整个标签。同步的 sink
+ 只收到一次文本。来源不可用、路径缺失或无效、保存失败时返回 false。
 
 - 调用形式：`api->nbt_display(source, actor, dim, x, y, z, path, ctx, sink)`
 - 参数：
@@ -269,7 +264,7 @@ bool (*nbt_display)(int32_t source, PierActorId actor, int32_t dim, int32_t x, i
     - sink : `PierStrSink`
 - 返回值类型：`bool`
 - 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
-- 表内序号：第 256 个槽位（从 0 数起）
+- 表内序号：第 375 个槽位（从 0 数起）
 - 各绑定里的调用方：
     - Go：[`Raw.NbtDisplay`](../go/raw.md#Raw.NbtDisplay)
 

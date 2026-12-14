@@ -1345,11 +1345,11 @@ SetEntitySNBT 写入这个格子的方块实体的 NBT，该格子里必须已�
 
 判断两个物品能否堆叠：同一种物品，数据值和用户数据都相同。
 
-## e9a8de5e00
+## 80606aa796
 
-> Transform applies one of the PIER_IOP_* operations of abi.h and returns the new item.
+> Transform preserves the original operation numbers and returns the new item.
 
-执行 abi.h 里的某一个 `PIER_IOP_*` 操作，返回新的物品。
+沿用原有的操作编号，变换物品并返回新物品。
 
 ## 9bb00e5079
 
@@ -1451,18 +1451,18 @@ Enchant 是一个附魔。
 
 `ContainerRef.Which` 的取值。
 
-## 0d4a0ce713
+## 3d44e37b0e
 
-> Scoreboard runs one PIER_SB_* operation and returns its output, when it has one.
+> Scoreboard preserves the original operation numbers and returns the operation's output.
 
-执行一个 `PIER_SB_*` 操作，有输出时返回输出。
+沿用原有的操作编号，执行计分板操作并返回结果。
 
-## 29f593d202
+## cba0dc27c4
 
-> SendForm shows a form to a player. fn runs once, on the server thread, with the result
-> SNBT, including when the player closes the form; abi.h documents the result's shape.
+> SendForm shows a form to a player. fn runs on the server thread with the result SNBT,
+> including when the player closes the form, unless the mod is disabled or unloaded first.
 
-向一名玩家显示一个表单。`fn` 在服务器线程上运行一次，收到结果的 SNBT，玩家关掉表单时也会运行；结果的形状写在 abi.h 里。
+向玩家显示表单。玩家作答或关闭表单时，`fn` 在服务端线程上收到 SNBT 格式的结果。如果模组已被禁用或卸载，宿主就不再调用 `fn`。
 
 ## a5add6fb14
 
@@ -1800,12 +1800,6 @@ ClientIsInLevel 报告客户端是否在一个 level 里，也就是是否已经
 > ClientLocalPlayerName is the name of the local player. The host has no answer outside a level.
 
 ClientLocalPlayerName 是本地玩家的名字。不在 level 里时宿主没有答案。
-
-## 719caf648a
-
-> abi.h names each argument; an unused one is ignored.
-
-每个参数的含义见 abi.h；用不到的参数会被忽略。
 
 ## 4c022e700c
 
@@ -2431,10 +2425,10 @@ LaneInfo 是一条已发布快速通道的登记记录。
 
 四个 `*_get_num` 槽位遵守同一个约定。返回值表示宿主有没有答案，`*out` 是答案；返回 false 时 `*out` 不会被改动。
 
-## 994a2bdaf0
+## 83e7ae5565
 
 > Titles
-> `PACT_SET_TITLE` (player_action opcode 6) reaches the client by running
+> The old title verb of the player reached the client by running
 > the console command `title "<name>" title <text>`. Three things are
 > wrong with that and none of them are theoretical:
 > - the text is pasted into a command line unquoted, so a plot named
@@ -2449,7 +2443,7 @@ LaneInfo 是一条已发布快速通道的登记记录。
 
 标题
 
-`PACT_SET_TITLE`（`player_action` 的第 6 号操作）是通过执行控制台命令 `title "<name>" title <text>` 送到客户端的。这样做有三个问题，三个都会真的发生：
+旧版玩家标题通过控制台命令 `title "<name>" title <text>` 送到客户端的。这样做有三个问题，三个都会真的发生：
 
 - 文本不加引号就拼进命令行，名叫 `He said "hi"` 的地皮会把命令截断；
 - `title` 的文本参数类型是 `message`，会展开选择器，名叫 `@e` 的地皮就成了一次命令注入；

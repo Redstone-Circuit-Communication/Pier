@@ -31,7 +31,6 @@ pub fn subscribe(
     - topic : `&str`
     - handler : `impl Fn(&str, &str) -> bool + Send + Sync + 'static,`
 - 返回值类型：`Result<Subscription>`
-- 对应槽位：[`bus_subscribe`](../cpp/crossmod.md#bus_subscribe)
 
 ### `integrations::bus::publish` {#fn.publish}
 
@@ -45,7 +44,6 @@ pub fn publish(topic: &str, payload: &str) -> Result<u32>
     - topic : `&str`
     - payload : `&str`
 - 返回值类型：`Result<u32>`
-- 对应槽位：[`bus_publish`](../cpp/crossmod.md#bus_publish)
 
 ### `integrations::bus::publish_vetoable` {#fn.publish_vetoable}
 
@@ -59,7 +57,6 @@ pub fn publish_vetoable(topic: &str, payload: &str) -> Result<Vetoable>
     - topic : `&str`
     - payload : `&str`
 - 返回值类型：`Result<Vetoable>`
-- 对应槽位：[`bus_publish_vetoable`](../cpp/crossmod.md#bus_publish_vetoable)
 
 ### `integrations::bus::subscriber_count` {#fn.subscriber_count}
 
@@ -74,7 +71,6 @@ pub fn subscriber_count(topic: &str) -> u32
 - 参数：
     - topic : `&str`
 - 返回值类型：`u32`
-- 对应槽位：[`bus_subscriber_count`](../cpp/crossmod.md#bus_subscriber_count)、[`bus_subscriber_count`](../cpp/crossmod.md#bus_subscriber_count)
 
 ## `Subscription` {#Subscription}
 

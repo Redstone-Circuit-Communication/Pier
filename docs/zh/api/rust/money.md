@@ -27,7 +27,6 @@ pub fn balance(xuid: &str) -> Result<i64>
 - 参数：
     - xuid : `&str`
 - 返回值类型：`Result<i64>`
-- 对应槽位：[`get_money`](../cpp/money.md#get_money)
 
 ### `integrations::money::set` {#fn.set}
 
@@ -41,7 +40,6 @@ pub fn set(xuid: &str, amount: i64) -> Result<()>
     - xuid : `&str`
     - amount : `i64`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`set_money`](../cpp/money.md#set_money)
 
 ### `integrations::money::add` {#fn.add}
 
@@ -55,7 +53,6 @@ pub fn add(xuid: &str, delta: i64) -> Result<()>
     - xuid : `&str`
     - delta : `i64`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`add_money`](../cpp/money.md#add_money)
 
 ### `integrations::money::reduce` {#fn.reduce}
 
@@ -69,7 +66,6 @@ pub fn reduce(xuid: &str, delta: i64) -> Result<()>
     - xuid : `&str`
     - delta : `i64`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`reduce_money`](../cpp/money.md#reduce_money)
 
 ### `integrations::money::transfer` {#fn.transfer}
 
@@ -85,7 +81,6 @@ pub fn transfer(from: &str, to: &str, value: i64, note: &str) -> Result<()>
     - value : `i64`
     - note : `&str`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`trans_money`](../cpp/money.md#trans_money)
 
 ### `integrations::money::try_history` {#fn.try_history}
 
@@ -99,7 +94,6 @@ pub fn try_history(xuid: &str, seconds: i32) -> Result<Vec<String>>
     - xuid : `&str`
     - seconds : `i32`
 - 返回值类型：`Result<Vec<String>>`
-- 对应槽位：[`money_get_hist`](../cpp/money.md#money_get_hist)
 
 ### `integrations::money::history` {#fn.history}
 
@@ -117,7 +111,6 @@ pub fn history(xuid: &str, seconds: i32) -> Vec<String>
     - xuid : `&str`
     - seconds : `i32`
 - 返回值类型：`Vec<String>`
-- 对应槽位：[`money_get_hist`](../cpp/money.md#money_get_hist)
 
 ### `integrations::money::try_clear_history` {#fn.try_clear_history}
 
@@ -130,7 +123,6 @@ pub fn try_clear_history(seconds: i32) -> Result<()>
 - 参数：
     - seconds : `i32`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`money_clear_hist`](../cpp/money.md#money_clear_hist)
 
 ### `integrations::money::clear_history` {#fn.clear_history}
 
@@ -146,7 +138,6 @@ pub fn clear_history(seconds: i32)
 
 - 参数：
     - seconds : `i32`
-- 对应槽位：[`money_clear_hist`](../cpp/money.md#money_clear_hist)
 
 ### `integrations::money::try_ranking` {#fn.try_ranking}
 
@@ -159,7 +150,6 @@ pub fn try_ranking(top_n: u16) -> Result<Vec<String>>
 - 参数：
     - top_n : `u16`
 - 返回值类型：`Result<Vec<String>>`
-- 对应槽位：[`money_ranking`](../cpp/money.md#money_ranking)
 
 ### `integrations::money::ranking` {#fn.ranking}
 
@@ -176,7 +166,6 @@ pub fn ranking(top_n: u16) -> Vec<String>
 - 参数：
     - top_n : `u16`
 - 返回值类型：`Vec<String>`
-- 对应槽位：[`money_ranking`](../cpp/money.md#money_ranking)
 
 ### `integrations::money::on_before` {#fn.on_before}
 
@@ -195,7 +184,6 @@ ABI 在这里接收一个裸函数指针，没有 `user` 参数，所以它装�
 - 参数：
     - callback : `sys::PierMoneyCb`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`money_listen_before_event`](../cpp/money.md#money_listen_before_event)
 
 ### `integrations::money::on_after` {#fn.on_after}
 
@@ -208,7 +196,6 @@ pub fn on_after(callback: sys::PierMoneyCb) -> Result<()>
 - 参数：
     - callback : `sys::PierMoneyCb`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`money_listen_after_event`](../cpp/money.md#money_listen_after_event)
 
 ### `integrations::money::on_before_with` {#fn.on_before_with}
 
@@ -223,7 +210,6 @@ pub fn on_before_with(f: impl FnMut(&MoneyEvent) -> bool + Send + 'static) -> Re
 - 参数：
     - f : `impl FnMut(&MoneyEvent) -> bool + Send + 'static`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`money_listen_before_event`](../cpp/money.md#money_listen_before_event)
 
 ### `integrations::money::on_after_with` {#fn.on_after_with}
 
@@ -236,7 +222,6 @@ pub fn on_after_with(f: impl FnMut(&MoneyEvent) + Send + 'static) -> Result<()>
 - 参数：
     - f : `impl FnMut(&MoneyEvent) + Send + 'static`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`money_listen_after_event`](../cpp/money.md#money_listen_after_event)
 
 ### `integrations::money::event_from_raw` {#fn.event_from_raw}
 

@@ -195,7 +195,6 @@ pub fn send(
     - player : `&Player`
     - cb : `impl FnOnce(FormResponse) + Send + 'static`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`form_send`](../cpp/form.md#form_send)
 
 ## `SimpleForm` {#SimpleForm}
 
@@ -311,7 +310,6 @@ pub fn send(
     - player : `&Player`
     - cb : `impl FnOnce(FormResponse) + Send + 'static`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`form_send`](../cpp/form.md#form_send)
 
 ## `FormValue` {#FormValue}
 
@@ -447,7 +445,6 @@ pub fn send(
     - player : `&Player`
     - cb : `impl FnOnce(FormResponse) + Send + 'static`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`form_send`](../cpp/form.md#form_send)
 
 ## `FormResponse` {#FormResponse}
 

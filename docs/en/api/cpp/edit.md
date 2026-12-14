@@ -12,7 +12,7 @@
 
     **Host information. Thread-safe.**
 
-    World snapshots. Server thread. A successful call sinks one UTF-8 JSON value. False indicates an unavailable world or chunk, invalid arguments, or a null sink. Chunk queries never load a chunk. The snapshot is independent of later world changes.
+    World snapshots. Server thread. A successful call sinks one UTF-8 JSON value. False indicates an unavailable world or chunk, or invalid arguments. Chunk queries never load a chunk. The snapshot is independent of later world changes.
 
 ## Slots {#slots}
 
@@ -35,9 +35,8 @@ Write a block from serialized NBT ({name,states,version}, i.e. the shape `get_bl
     - update_flags : `int32_t`
 - Return type: `bool`
 - Section of abi.h: Bulk world editing, appended and struct\_size-gated.
-- Position in the table: slot 167, counting from 0
+- Position in the table: slot 266, counting from 0
 - Callers in each binding:
-    - Rust: [`Block::set_nbt`](../rust/block.md#Block.set_nbt)
     - Go: [`BlockAt.SetNBT`](../go/block.md#BlockAt.SetNBT), [`Raw.EditSetBlockNbt`](../go/raw.md#Raw.EditSetBlockNbt)
     - Zig: [`world.setBlockNbt`](../zig/world.md#world.setBlockNbt)
 
@@ -62,9 +61,8 @@ Write a block from a name + optional partial states. An empty `states_snbt` mean
     - update_flags : `int32_t`
 - Return type: `bool`
 - Section of abi.h: Bulk world editing, appended and struct\_size-gated.
-- Position in the table: slot 168, counting from 0
+- Position in the table: slot 267, counting from 0
 - Callers in each binding:
-    - Rust: [`Block::set_states`](../rust/block.md#Block.set_states)
     - Go: [`BlockAt.SetStates`](../go/block.md#BlockAt.SetStates), [`Raw.EditSetBlockStates`](../go/raw.md#Raw.EditSetBlockStates)
     - Zig: [`world.setBlockStates`](../zig/world.md#world.setBlockStates)
 
@@ -85,9 +83,8 @@ Write a block entity's NBT back (`BlockActor::load`). The cell must already hold
     - snbt : `PierStr`
 - Return type: `bool`
 - Section of abi.h: Bulk world editing, appended and struct\_size-gated.
-- Position in the table: slot 169, counting from 0
+- Position in the table: slot 268, counting from 0
 - Callers in each binding:
-    - Rust: [`Block::set_block_entity`](../rust/block.md#Block.set_block_entity)
     - Go: [`BlockAt.SetEntitySNBT`](../go/block.md#BlockAt.SetEntitySNBT), [`Raw.EditSetBlockEntity`](../go/raw.md#Raw.EditSetBlockEntity)
     - Zig: [`world.setBlockEntity`](../zig/world.md#world.setBlockEntity)
 
@@ -112,9 +109,8 @@ Spawn an entity from full NBT (the inverse of `actor_snapshot`). When `use_pos` 
     - out : `PierActorId*`
 - Return type: `bool`
 - Section of abi.h: Bulk world editing, appended and struct\_size-gated.
-- Position in the table: slot 170, counting from 0
+- Position in the table: slot 269, counting from 0
 - Callers in each binding:
-    - Rust: [`World::spawn_entity_nbt`](../rust/world.md#World.spawn_entity_nbt)
     - Go: [`SpawnEntityNBT`](../go/edit.md#SpawnEntityNBT), [`Raw.EditSpawnEntityNbt`](../go/raw.md#Raw.EditSpawnEntityNbt)
     - Zig: [`world.spawnEntityNbt`](../zig/world.md#world.spawnEntityNbt)
 
@@ -138,9 +134,8 @@ Ray trace yielding the BLOCK coordinate and hit face: {type, block:\[x,y,z\], fa
     - sink : `PierStrSink`
 - Return type: `bool`
 - Section of abi.h: Bulk world editing, appended and struct\_size-gated.
-- Position in the table: slot 171, counting from 0
+- Position in the table: slot 270, counting from 0
 - Callers in each binding:
-    - Rust: [`Entity::trace_ray`](../rust/entity.md#Entity.trace_ray), [`Entity::trace_ray_blocks`](../rust/entity.md#Entity.trace_ray_blocks)
     - Go: [`Entity.TraceRayBlocks`](../go/entity.md#Entity.TraceRayBlocks), [`Raw.EditTraceRay`](../go/raw.md#Raw.EditTraceRay)
     - Zig: [`Entity.traceRayBlocks`](../zig/entity.md#Entity.traceRayBlocks)
 
@@ -167,9 +162,8 @@ Fills a box with one block. `block_spec` is a bare name such as "minecraft:stone
     - update_flags : `int32_t`
 - Return type: `int64_t`
 - Section of abi.h: Appended: bulk block reads and writes
-- Position in the table: slot 190, counting from 0
+- Position in the table: slot 289, counting from 0
 - Callers in each binding:
-    - Rust: [`World::fill_region`](../rust/world.md#World.fill_region)
     - Go: [`FillRegion`](../go/edit.md#FillRegion), [`Raw.EditFillRegion`](../go/raw.md#Raw.EditFillRegion)
     - Zig: [`world.fillRegion`](../zig/world.md#world.fillRegion)
 
@@ -192,9 +186,8 @@ Writes many cells in one call. palette holds `palette_count` block specs, each r
     - update_flags : `int32_t`
 - Return type: `int64_t`
 - Section of abi.h: Appended: bulk block reads and writes
-- Position in the table: slot 191, counting from 0
+- Position in the table: slot 290, counting from 0
 - Callers in each binding:
-    - Rust: [`World::set_blocks`](../rust/world.md#World.set_blocks)
     - Go: [`SetBlocks`](../go/edit.md#SetBlocks)
     - Zig: [`world.setBlocks`](../zig/world.md#world.setBlocks)
 
@@ -216,7 +209,6 @@ Replaces the block at a loaded position and retains its compatible block actor. 
     - flags : `int32_t`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 248, counting from 0
+- Position in the table: slot 367, counting from 0
 - Callers in each binding:
-    - Rust: [`Block::replace_preserving_entity`](../rust/block.md#Block.replace_preserving_entity)
     - Go: [`Raw.ReplaceBlockPreservingEntity`](../go/raw.md#Raw.ReplaceBlockPreservingEntity)

@@ -205,7 +205,6 @@ The callback may not run if the mod is disabled before the player responds.
     - player : `&Player`
     - cb : `impl FnOnce(FormResponse) + Send + 'static`
 - Return type: `Result<()>`
-- Slots: [`form_send`](../cpp/form.md#form_send)
 
 ## `SimpleForm` {#SimpleForm}
 
@@ -323,7 +322,6 @@ something intended.
     - player : `&Player`
     - cb : `impl FnOnce(FormResponse) + Send + 'static`
 - Return type: `Result<()>`
-- Slots: [`form_send`](../cpp/form.md#form_send)
 
 ## `FormValue` {#FormValue}
 
@@ -461,7 +459,6 @@ The callback may not run if the mod is disabled before the player responds.
     - player : `&Player`
     - cb : `impl FnOnce(FormResponse) + Send + 'static`
 - Return type: `Result<()>`
-- Slots: [`form_send`](../cpp/form.md#form_send)
 
 ## `FormResponse` {#FormResponse}
 

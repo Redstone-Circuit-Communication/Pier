@@ -77,14 +77,14 @@ func (i Item) Matches(other Item) (bool, error)
 func (i Item) Transform(op int32, sarg string, narg float64) (Item, error)
 ```
 
-执行 abi.h 里的某一个 `PIER_IOP_*` 操作，返回新的物品。
+沿用原有的操作编号，变换物品并返回新物品。
 
 - 参数：
     - op : `int32`
     - sarg : `string`
     - narg : `float64`
 - 返回值类型：`(Item, error)`
-- 对应槽位：[`item_transform`](../cpp/item.md#item_transform)
+- 对应槽位：[`item_set_custom_name`](../cpp/item.md#item_set_custom_name)、[`item_set_damage`](../cpp/item.md#item_set_damage)、[`item_set_count`](../cpp/item.md#item_set_count)、[`item_hurt_and_break`](../cpp/item.md#item_hurt_and_break)、[`item_set_repair_cost`](../cpp/item.md#item_set_repair_cost)、[`item_set_lore`](../cpp/item.md#item_set_lore)、[`item_set_unbreakable`](../cpp/item.md#item_set_unbreakable)、[`item_add_enchant`](../cpp/item.md#item_add_enchant)、[`item_remove_enchants`](../cpp/item.md#item_remove_enchants)、[`item_clear_lore`](../cpp/item.md#item_clear_lore)、[`item_reset_name`](../cpp/item.md#item_reset_name)、[`item_set_can_destroy`](../cpp/item.md#item_set_can_destroy)、[`item_set_can_place_on`](../cpp/item.md#item_set_can_place_on)
 
 ### `Item.UserDataSNBT` {#Item.UserDataSNBT}
 

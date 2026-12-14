@@ -8,7 +8,9 @@
 
     **宿主信息。线程安全。（`Host information. Thread-safe.`）**
 
-    在服务器线程读取世界快照。成功时回调一次，返回一个 UTF-8 JSON 值；世界或区块不可用、参数无效或回调为空时返回假。区块查询不会触发加载，快照独立于后续世界变化。
+    世界快照。服务器线程。成功的调用向 sink 写入一个 UTF-8 JSON 值。
+    返回 false 表示世界或区块不可用，或参数无效。
+    区块查询从不加载区块。快照与之后的世界变化无关。
 
 ## 槽位 {#slots}
 
@@ -26,9 +28,8 @@ void (*list_actors)(int32_t dim, void* ctx, PierActorSink sink);
     - ctx : `void*`
     - sink : `PierActorSink`
 - 所在分节：§C 实体（玩家也可以经 `player_resolve` 解析到这里）（`§C actors (players resolve here too, via player_resolve)`）
-- 表内序号：第 32 个槽位（从 0 数起）
+- 表内序号：第 69 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Entity::list`](../rust/entity.md#Entity.list)、[`Entity::list`](../rust/entity.md#Entity.list)
     - Go：[`ListActors`](../go/entity.md#ListActors)
     - Zig：[`server.listActors`](../zig/server.md#server.listActors)
 
@@ -47,9 +48,8 @@ bool (*actor_snapshot)(PierActorId id, void* ctx, PierStrSink snbt_sink);
     - snbt_sink : `PierStrSink`
 - 返回值类型：`bool`
 - 所在分节：§C 实体（玩家也可以经 `player_resolve` 解析到这里）（`§C actors (players resolve here too, via player_resolve)`）
-- 表内序号：第 33 个槽位（从 0 数起）
+- 表内序号：第 70 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Entity::snapshot`](../rust/entity.md#Entity.snapshot)
     - Go：[`Entity.Snapshot`](../go/entity.md#Entity.Snapshot)、[`Raw.ActorSnapshot`](../go/raw.md#Raw.ActorSnapshot)
     - Zig：[`Entity.snapshot`](../zig/entity.md#Entity.snapshot)
 
@@ -66,9 +66,8 @@ bool (*actor_get_num)(PierActorId id, int32_t prop, double* out);
     - out : `double*`
 - 返回值类型：`bool`
 - 所在分节：§C 实体（玩家也可以经 `player_resolve` 解析到这里）（`§C actors (players resolve here too, via player_resolve)`）
-- 表内序号：第 34 个槽位（从 0 数起）
+- 表内序号：第 71 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Entity::num`](../rust/entity.md#Entity.num)、[`Entity::pos`](../rust/entity.md#Entity.pos)、[`Entity::feet_pos`](../rust/entity.md#Entity.feet_pos)、[`Entity::head_pos`](../rust/entity.md#Entity.head_pos)、[`Entity::velocity`](../rust/entity.md#Entity.velocity)、[`Entity::view_vector`](../rust/entity.md#Entity.view_vector) 等，共 48 个
     - Go：[`Entity.PosX`](../go/entity.md#Entity.PosX)、[`Entity.PosY`](../go/entity.md#Entity.PosY)、[`Entity.PosZ`](../go/entity.md#Entity.PosZ)、[`Entity.RotPitch`](../go/entity.md#Entity.RotPitch)、[`Entity.RotYaw`](../go/entity.md#Entity.RotYaw)、[`Entity.Dimension`](../go/entity.md#Entity.Dimension) 等，共 60 个
     - Zig：[`Entity.posX`](../zig/entity.md#Entity.posX)、[`Entity.posY`](../zig/entity.md#Entity.posY)、[`Entity.posZ`](../zig/entity.md#Entity.posZ)、[`Entity.rotPitch`](../zig/entity.md#Entity.rotPitch)、[`Entity.rotYaw`](../zig/entity.md#Entity.rotYaw)、[`Entity.dimension`](../zig/entity.md#Entity.dimension) 等，共 59 个
 
@@ -86,44 +85,791 @@ bool (*actor_get_str)(PierActorId id, int32_t prop, void* ctx, PierStrSink sink)
     - sink : `PierStrSink`
 - 返回值类型：`bool`
 - 所在分节：§C 实体（玩家也可以经 `player_resolve` 解析到这里）（`§C actors (players resolve here too, via player_resolve)`）
-- 表内序号：第 35 个槽位（从 0 数起）
+- 表内序号：第 72 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Entity::exists`](../rust/entity.md#Entity.exists)、[`Entity::text`](../rust/entity.md#Entity.text)、[`Entity::tags`](../rust/entity.md#Entity.tags)、[`Entity::owner_id`](../rust/entity.md#Entity.owner_id)、[`Entity::type_name`](../rust/entity.md#Entity.type_name)、[`Entity::name_tag`](../rust/entity.md#Entity.name_tag) 等，共 10 个
     - Go：[`Entity.TypeName`](../go/entity.md#Entity.TypeName)、[`Entity.NameTag`](../go/entity.md#Entity.NameTag)、[`Entity.ScoreTag`](../go/entity.md#Entity.ScoreTag)、[`Entity.FilteredName`](../go/entity.md#Entity.FilteredName)、[`Entity.Tags`](../go/entity.md#Entity.Tags)、[`Entity.OwnerId`](../go/entity.md#Entity.OwnerId) 等，共 7 个
     - Zig：[`Entity.typeName`](../zig/entity.md#Entity.typeName)、[`Entity.nameTag`](../zig/entity.md#Entity.nameTag)、[`Entity.scoreTag`](../zig/entity.md#Entity.scoreTag)、[`Entity.filteredName`](../zig/entity.md#Entity.filteredName)、[`Entity.tags`](../zig/entity.md#Entity.tags)、[`Entity.ownerId`](../zig/entity.md#Entity.ownerId)
 
-### `actor_action` {#actor_action}
+### `actor_kill` {#actor_kill}
 
 ```c
-bool (*actor_action)(
-    PierActorId id,
-    int32_t action,
-    PierStr sarg,
-    double a,
-    double b,
-    double c,
-    void* ctx,
-    PierStrSink out
-);
+bool (*actor_kill)(PierActorId id);
 ```
 
-- 调用形式：`api->actor_action(id, action, sarg, a, b, c, ctx, out)`
+杀死实体。Actor::kill。
+
+- 调用形式：`api->actor_kill(id)`
 - 参数：
     - id : `PierActorId`
-    - action : `int32_t`
-    - sarg : `PierStr`
-    - a : `double`
-    - b : `double`
-    - c : `double`
+- 返回值类型：`bool`
+- 所在分节：§C 实体（玩家也可以经 `player_resolve` 解析到这里）（`§C actors (players resolve here too, via player_resolve)`）
+- 表内序号：第 73 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Entity.Kill`](../go/entity.md#Entity.Kill)、[`Raw.ActorKill`](../go/raw.md#Raw.ActorKill)
+    - Zig：[`Entity.kill`](../zig/entity.md#Entity.kill)
+
+### `actor_despawn` {#actor_despawn}
+
+```c
+bool (*actor_despawn)(PierActorId id);
+```
+
+移除实体而不杀死它，所以不会掉落任何东西。Actor::despawn。
+
+- 调用形式：`api->actor_despawn(id)`
+- 参数：
+    - id : `PierActorId`
+- 返回值类型：`bool`
+- 所在分节：§C 实体（玩家也可以经 `player_resolve` 解析到这里）（`§C actors (players resolve here too, via player_resolve)`）
+- 表内序号：第 74 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Entity.Despawn`](../go/entity.md#Entity.Despawn)、[`Raw.ActorDespawn`](../go/raw.md#Raw.ActorDespawn)
+    - Zig：[`Entity.despawn`](../zig/entity.md#Entity.despawn)
+
+### `actor_heal` {#actor_heal}
+
+```c
+bool (*actor_heal)(PierActorId id, int32_t amount);
+```
+
+为实体恢复 `amount` 点生命。Actor::heal。
+
+- 调用形式：`api->actor_heal(id, amount)`
+- 参数：
+    - id : `PierActorId`
+    - amount : `int32_t`
+- 返回值类型：`bool`
+- 所在分节：§C 实体（玩家也可以经 `player_resolve` 解析到这里）（`§C actors (players resolve here too, via player_resolve)`）
+- 表内序号：第 75 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Entity.Heal`](../go/entity.md#Entity.Heal)、[`Raw.ActorHeal`](../go/raw.md#Raw.ActorHeal)
+    - Zig：[`Entity.heal`](../zig/entity.md#Entity.heal)
+
+### `actor_set_on_fire` {#actor_set_on_fire}
+
+```c
+bool (*actor_set_on_fire)(PierActorId id, int32_t seconds);
+```
+
+让实体着火 `seconds` 秒。Actor::setOnFire。
+
+- 调用形式：`api->actor_set_on_fire(id, seconds)`
+- 参数：
+    - id : `PierActorId`
+    - seconds : `int32_t`
+- 返回值类型：`bool`
+- 所在分节：§C 实体（玩家也可以经 `player_resolve` 解析到这里）（`§C actors (players resolve here too, via player_resolve)`）
+- 表内序号：第 76 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Entity.SetOnFire`](../go/entity.md#Entity.SetOnFire)、[`Raw.ActorSetOnFire`](../go/raw.md#Raw.ActorSetOnFire)
+    - Zig：[`Entity.setOnFire`](../zig/entity.md#Entity.setOnFire)
+
+### `actor_teleport` {#actor_teleport}
+
+```c
+bool (*actor_teleport)(PierActorId id, int32_t dim, double x, double y, double z);
+```
+
+把实体移到维度 `dim`（任何已注册维度）中的 x, y, z。Actor::teleport。
+
+- 调用形式：`api->actor_teleport(id, dim, x, y, z)`
+- 参数：
+    - id : `PierActorId`
+    - dim : `int32_t`
+    - x : `double`
+    - y : `double`
+    - z : `double`
+- 返回值类型：`bool`
+- 所在分节：§C 实体（玩家也可以经 `player_resolve` 解析到这里）（`§C actors (players resolve here too, via player_resolve)`）
+- 表内序号：第 77 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Entity.Teleport`](../go/entity.md#Entity.Teleport)、[`Raw.ActorTeleport`](../go/raw.md#Raw.ActorTeleport)
+    - Zig：[`Entity.teleport`](../zig/entity.md#Entity.teleport)
+
+### `actor_set_name_tag` {#actor_set_name_tag}
+
+```c
+bool (*actor_set_name_tag)(PierActorId id, PierStr name);
+```
+
+把实体的名牌设为 `name`。Actor::setNameTag。
+
+- 调用形式：`api->actor_set_name_tag(id, name)`
+- 参数：
+    - id : `PierActorId`
+    - name : `PierStr`
+- 返回值类型：`bool`
+- 所在分节：§C 实体（玩家也可以经 `player_resolve` 解析到这里）（`§C actors (players resolve here too, via player_resolve)`）
+- 表内序号：第 78 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Entity.SetNameTag`](../go/entity.md#Entity.SetNameTag)、[`Raw.ActorSetNameTag`](../go/raw.md#Raw.ActorSetNameTag)
+    - Zig：[`Entity.setNameTag`](../zig/entity.md#Entity.setNameTag)
+
+### `actor_add_tag` {#actor_add_tag}
+
+```c
+bool (*actor_add_tag)(PierActorId id, PierStr tag, void* ctx, PierStrSink out);
+```
+
+添加标签 `tag`；标签集合有变化时写入 "1"，否则写入 "0"。Actor::addTag。
+
+- 调用形式：`api->actor_add_tag(id, tag, ctx, out)`
+- 参数：
+    - id : `PierActorId`
+    - tag : `PierStr`
     - ctx : `void*`
     - out : `PierStrSink`
 - 返回值类型：`bool`
 - 所在分节：§C 实体（玩家也可以经 `player_resolve` 解析到这里）（`§C actors (players resolve here too, via player_resolve)`）
-- 表内序号：第 36 个槽位（从 0 数起）
+- 表内序号：第 79 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Entity::act`](../rust/entity.md#Entity.act)、[`Entity::kill`](../rust/entity.md#Entity.kill)、[`Entity::despawn`](../rust/entity.md#Entity.despawn)、[`Entity::clear_effects`](../rust/entity.md#Entity.clear_effects)、[`Entity::stop_fire`](../rust/entity.md#Entity.stop_fire)、[`Entity::remove_all_passengers`](../rust/entity.md#Entity.remove_all_passengers) 等，共 42 个
-    - Go：[`Entity.Kill`](../go/entity.md#Entity.Kill)、[`Entity.Despawn`](../go/entity.md#Entity.Despawn)、[`Entity.Heal`](../go/entity.md#Entity.Heal)、[`Entity.SetOnFire`](../go/entity.md#Entity.SetOnFire)、[`Entity.Teleport`](../go/entity.md#Entity.Teleport)、[`Entity.SetNameTag`](../go/entity.md#Entity.SetNameTag) 等，共 41 个
-    - Zig：[`Entity.kill`](../zig/entity.md#Entity.kill)、[`Entity.despawn`](../zig/entity.md#Entity.despawn)、[`Entity.heal`](../zig/entity.md#Entity.heal)、[`Entity.setOnFire`](../zig/entity.md#Entity.setOnFire)、[`Entity.teleport`](../zig/entity.md#Entity.teleport)、[`Entity.setNameTag`](../zig/entity.md#Entity.setNameTag) 等，共 40 个
+    - Go：[`Entity.AddTag`](../go/entity.md#Entity.AddTag)、[`Raw.ActorAddTag`](../go/raw.md#Raw.ActorAddTag)
+    - Zig：[`Entity.addTag`](../zig/entity.md#Entity.addTag)
+
+### `actor_remove_tag` {#actor_remove_tag}
+
+```c
+bool (*actor_remove_tag)(PierActorId id, PierStr tag, void* ctx, PierStrSink out);
+```
+
+移除标签 `tag`；标签集合有变化时写入 "1"，否则写入 "0"。Actor::removeTag。
+
+- 调用形式：`api->actor_remove_tag(id, tag, ctx, out)`
+- 参数：
+    - id : `PierActorId`
+    - tag : `PierStr`
+    - ctx : `void*`
+    - out : `PierStrSink`
+- 返回值类型：`bool`
+- 所在分节：§C 实体（玩家也可以经 `player_resolve` 解析到这里）（`§C actors (players resolve here too, via player_resolve)`）
+- 表内序号：第 80 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Entity.RemoveTag`](../go/entity.md#Entity.RemoveTag)、[`Raw.ActorRemoveTag`](../go/raw.md#Raw.ActorRemoveTag)
+    - Zig：[`Entity.removeTag`](../zig/entity.md#Entity.removeTag)
+
+### `actor_has_tag` {#actor_has_tag}
+
+```c
+bool (*actor_has_tag)(PierActorId id, PierStr tag, void* ctx, PierStrSink out);
+```
+
+实体带有标签 `tag` 时写入 "1"，否则写入 "0"。Actor::hasTag。
+
+- 调用形式：`api->actor_has_tag(id, tag, ctx, out)`
+- 参数：
+    - id : `PierActorId`
+    - tag : `PierStr`
+    - ctx : `void*`
+    - out : `PierStrSink`
+- 返回值类型：`bool`
+- 所在分节：§C 实体（玩家也可以经 `player_resolve` 解析到这里）（`§C actors (players resolve here too, via player_resolve)`）
+- 表内序号：第 81 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Entity.HasTag`](../go/entity.md#Entity.HasTag)、[`Raw.ActorHasTag`](../go/raw.md#Raw.ActorHasTag)
+    - Zig：[`Entity.hasTag`](../zig/entity.md#Entity.hasTag)
+
+### `actor_add_effect` {#actor_add_effect}
+
+```c
+bool (*actor_add_effect)(PierActorId id, PierStr effect, int32_t ticks, int32_t amplifier, bool visible);
+```
+
+给实体施加名为 `effect` 的效果，持续 `ticks` tick，等级为 `amplifier`，`visible` 时显示粒子。
+ 先 MobEffect::getByName，再 Actor::addEffect。
+
+- 调用形式：`api->actor_add_effect(id, effect, ticks, amplifier, visible)`
+- 参数：
+    - id : `PierActorId`
+    - effect : `PierStr`
+    - ticks : `int32_t`
+    - amplifier : `int32_t`
+    - visible : `bool`
+- 返回值类型：`bool`
+- 所在分节：§C 实体（玩家也可以经 `player_resolve` 解析到这里）（`§C actors (players resolve here too, via player_resolve)`）
+- 表内序号：第 82 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Entity.AddEffect`](../go/entity.md#Entity.AddEffect)、[`Raw.ActorAddEffect`](../go/raw.md#Raw.ActorAddEffect)
+    - Zig：[`Entity.addEffect`](../zig/entity.md#Entity.addEffect)
+
+### `actor_remove_effect` {#actor_remove_effect}
+
+```c
+bool (*actor_remove_effect)(PierActorId id, PierStr effect);
+```
+
+移除名为 `effect` 的效果。Actor::removeEffect。
+
+- 调用形式：`api->actor_remove_effect(id, effect)`
+- 参数：
+    - id : `PierActorId`
+    - effect : `PierStr`
+- 返回值类型：`bool`
+- 所在分节：§C 实体（玩家也可以经 `player_resolve` 解析到这里）（`§C actors (players resolve here too, via player_resolve)`）
+- 表内序号：第 83 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Entity.RemoveEffect`](../go/entity.md#Entity.RemoveEffect)、[`Raw.ActorRemoveEffect`](../go/raw.md#Raw.ActorRemoveEffect)
+    - Zig：[`Entity.removeEffect`](../zig/entity.md#Entity.removeEffect)
+
+### `actor_clear_effects` {#actor_clear_effects}
+
+```c
+bool (*actor_clear_effects)(PierActorId id);
+```
+
+移除所有效果。Actor::removeAllEffects。
+
+- 调用形式：`api->actor_clear_effects(id)`
+- 参数：
+    - id : `PierActorId`
+- 返回值类型：`bool`
+- 所在分节：§C 实体（玩家也可以经 `player_resolve` 解析到这里）（`§C actors (players resolve here too, via player_resolve)`）
+- 表内序号：第 84 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Entity.ClearEffects`](../go/entity.md#Entity.ClearEffects)、[`Raw.ActorClearEffects`](../go/raw.md#Raw.ActorClearEffects)
+    - Zig：[`Entity.clearEffects`](../zig/entity.md#Entity.clearEffects)
+
+### `actor_hurt` {#actor_hurt}
+
+```c
+bool (*actor_hurt)(PierActorId id, float damage);
+```
+
+以通用伤害来源对实体造成 `damage` 点伤害。Actor::hurt。
+
+- 调用形式：`api->actor_hurt(id, damage)`
+- 参数：
+    - id : `PierActorId`
+    - damage : `float`
+- 返回值类型：`bool`
+- 所在分节：§C 实体（玩家也可以经 `player_resolve` 解析到这里）（`§C actors (players resolve here too, via player_resolve)`）
+- 表内序号：第 85 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Entity.Hurt`](../go/entity.md#Entity.Hurt)、[`Raw.ActorHurt`](../go/raw.md#Raw.ActorHurt)
+    - Zig：[`Entity.hurt`](../zig/entity.md#Entity.hurt)
+
+### `actor_attribute_get` {#actor_attribute_get}
+
+```c
+bool (*actor_attribute_get)(PierActorId id, PierStr name, void* ctx, PierStrSink out);
+```
+
+写入名为 `name` 的属性（例如 "minecraft:health"）的当前值。
+
+- 调用形式：`api->actor_attribute_get(id, name, ctx, out)`
+- 参数：
+    - id : `PierActorId`
+    - name : `PierStr`
+    - ctx : `void*`
+    - out : `PierStrSink`
+- 返回值类型：`bool`
+- 所在分节：§C 实体（玩家也可以经 `player_resolve` 解析到这里）（`§C actors (players resolve here too, via player_resolve)`）
+- 表内序号：第 86 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Entity.AttributeGet`](../go/entity.md#Entity.AttributeGet)、[`Raw.ActorAttributeGet`](../go/raw.md#Raw.ActorAttributeGet)
+    - Zig：[`Entity.attributeGet`](../zig/entity.md#Entity.attributeGet)
+
+### `actor_attribute_info` {#actor_attribute_info}
+
+```c
+bool (*actor_attribute_info)(PierActorId id, PierStr name, void* ctx, PierStrSink out);
+```
+
+把名为 `name` 的属性写成 JSON `{current, min, max, default}`。
+
+- 调用形式：`api->actor_attribute_info(id, name, ctx, out)`
+- 参数：
+    - id : `PierActorId`
+    - name : `PierStr`
+    - ctx : `void*`
+    - out : `PierStrSink`
+- 返回值类型：`bool`
+- 所在分节：§C 实体（玩家也可以经 `player_resolve` 解析到这里）（`§C actors (players resolve here too, via player_resolve)`）
+- 表内序号：第 87 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Entity.AttributeInfo`](../go/entity.md#Entity.AttributeInfo)、[`Raw.ActorAttributeInfo`](../go/raw.md#Raw.ActorAttributeInfo)
+    - Zig：[`Entity.attributeInfo`](../zig/entity.md#Entity.attributeInfo)
+
+### `actor_set_variant` {#actor_set_variant}
+
+```c
+bool (*actor_set_variant)(PierActorId id, double variant);
+```
+
+设置实体的变种。Actor::setVariant。
+
+- 调用形式：`api->actor_set_variant(id, variant)`
+- 参数：
+    - id : `PierActorId`
+    - variant : `double`
+- 返回值类型：`bool`
+- 所在分节：§C 实体（玩家也可以经 `player_resolve` 解析到这里）（`§C actors (players resolve here too, via player_resolve)`）
+- 表内序号：第 88 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Entity.SetVariant`](../go/entity.md#Entity.SetVariant)、[`Raw.ActorSetVariant`](../go/raw.md#Raw.ActorSetVariant)
+    - Zig：[`Entity.setVariant`](../zig/entity.md#Entity.setVariant)
+
+### `actor_set_mark_variant` {#actor_set_mark_variant}
+
+```c
+bool (*actor_set_mark_variant)(PierActorId id, double variant);
+```
+
+设置实体的标记变种。Actor::setMarkVariant。
+
+- 调用形式：`api->actor_set_mark_variant(id, variant)`
+- 参数：
+    - id : `PierActorId`
+    - variant : `double`
+- 返回值类型：`bool`
+- 所在分节：§C 实体（玩家也可以经 `player_resolve` 解析到这里）（`§C actors (players resolve here too, via player_resolve)`）
+- 表内序号：第 89 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Entity.SetMarkVariant`](../go/entity.md#Entity.SetMarkVariant)、[`Raw.ActorSetMarkVariant`](../go/raw.md#Raw.ActorSetMarkVariant)
+    - Zig：[`Entity.setMarkVariant`](../zig/entity.md#Entity.setMarkVariant)
+
+### `actor_set_persistent` {#actor_set_persistent}
+
+```c
+bool (*actor_set_persistent)(PierActorId id);
+```
+
+让实体不会自然消失。Actor::setPersistent。
+
+- 调用形式：`api->actor_set_persistent(id)`
+- 参数：
+    - id : `PierActorId`
+- 返回值类型：`bool`
+- 所在分节：§C 实体（玩家也可以经 `player_resolve` 解析到这里）（`§C actors (players resolve here too, via player_resolve)`）
+- 表内序号：第 90 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Entity.SetPersistent`](../go/entity.md#Entity.SetPersistent)、[`Raw.ActorSetPersistent`](../go/raw.md#Raw.ActorSetPersistent)
+    - Zig：[`Entity.setPersistent`](../zig/entity.md#Entity.setPersistent)
+
+### `actor_set_leash_holder` {#actor_set_leash_holder}
+
+```c
+bool (*actor_set_leash_holder)(PierActorId id, PierActorId holder);
+```
+
+用拴绳把实体拴到实体 `holder` 上。Actor::setLeashHolder。
+
+- 调用形式：`api->actor_set_leash_holder(id, holder)`
+- 参数：
+    - id : `PierActorId`
+    - holder : `PierActorId`
+- 返回值类型：`bool`
+- 所在分节：§C 实体（玩家也可以经 `player_resolve` 解析到这里）（`§C actors (players resolve here too, via player_resolve)`）
+- 表内序号：第 91 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Entity.SetLeashHolder`](../go/entity.md#Entity.SetLeashHolder)、[`Raw.ActorSetLeashHolder`](../go/raw.md#Raw.ActorSetLeashHolder)
+    - Zig：[`Entity.setLeashHolder`](../zig/entity.md#Entity.setLeashHolder)
+
+### `actor_set_invisible` {#actor_set_invisible}
+
+```c
+bool (*actor_set_invisible)(PierActorId id, bool value);
+```
+
+让实体隐身，或恢复可见。Actor::setInvisible。
+
+- 调用形式：`api->actor_set_invisible(id, value)`
+- 参数：
+    - id : `PierActorId`
+    - value : `bool`
+- 返回值类型：`bool`
+- 所在分节：§C 实体（玩家也可以经 `player_resolve` 解析到这里）（`§C actors (players resolve here too, via player_resolve)`）
+- 表内序号：第 92 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Entity.SetInvisible`](../go/entity.md#Entity.SetInvisible)、[`Raw.ActorSetInvisible`](../go/raw.md#Raw.ActorSetInvisible)
+    - Zig：[`Entity.setInvisible`](../zig/entity.md#Entity.setInvisible)
+
+### `actor_set_sneaking` {#actor_set_sneaking}
+
+```c
+bool (*actor_set_sneaking)(PierActorId id, bool value);
+```
+
+让实体潜行，或站起。Actor::setSneaking。
+
+- 调用形式：`api->actor_set_sneaking(id, value)`
+- 参数：
+    - id : `PierActorId`
+    - value : `bool`
+- 返回值类型：`bool`
+- 所在分节：§C 实体（玩家也可以经 `player_resolve` 解析到这里）（`§C actors (players resolve here too, via player_resolve)`）
+- 表内序号：第 93 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Entity.SetSneaking`](../go/entity.md#Entity.SetSneaking)、[`Raw.ActorSetSneaking`](../go/raw.md#Raw.ActorSetSneaking)
+    - Zig：[`Entity.setSneaking`](../zig/entity.md#Entity.setSneaking)
+
+### `actor_set_name_tag_visible` {#actor_set_name_tag_visible}
+
+```c
+bool (*actor_set_name_tag_visible)(PierActorId id, bool value);
+```
+
+显示或隐藏实体的名牌。Actor::setNameTagVisible。
+
+- 调用形式：`api->actor_set_name_tag_visible(id, value)`
+- 参数：
+    - id : `PierActorId`
+    - value : `bool`
+- 返回值类型：`bool`
+- 所在分节：§C 实体（玩家也可以经 `player_resolve` 解析到这里）（`§C actors (players resolve here too, via player_resolve)`）
+- 表内序号：第 94 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Entity.SetNameTagVisible`](../go/entity.md#Entity.SetNameTagVisible)、[`Raw.ActorSetNameTagVisible`](../go/raw.md#Raw.ActorSetNameTagVisible)
+    - Zig：[`Entity.setNameTagVisible`](../zig/entity.md#Entity.setNameTagVisible)
+
+### `actor_set_target` {#actor_set_target}
+
+```c
+bool (*actor_set_target)(PierActorId id, PierActorId target);
+```
+
+把实体的目标设为实体 `target`。Actor::setTarget。
+
+- 调用形式：`api->actor_set_target(id, target)`
+- 参数：
+    - id : `PierActorId`
+    - target : `PierActorId`
+- 返回值类型：`bool`
+- 所在分节：§C 实体（玩家也可以经 `player_resolve` 解析到这里）（`§C actors (players resolve here too, via player_resolve)`）
+- 表内序号：第 95 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Entity.SetTarget`](../go/entity.md#Entity.SetTarget)、[`Raw.ActorSetTarget`](../go/raw.md#Raw.ActorSetTarget)
+    - Zig：[`Entity.setTarget`](../zig/entity.md#Entity.setTarget)
+
+### `actor_set_owner` {#actor_set_owner}
+
+```c
+bool (*actor_set_owner)(PierActorId id, PierActorId owner);
+```
+
+把实体的主人设为实体 `owner`。Actor::setOwner。
+
+- 调用形式：`api->actor_set_owner(id, owner)`
+- 参数：
+    - id : `PierActorId`
+    - owner : `PierActorId`
+- 返回值类型：`bool`
+- 所在分节：§C 实体（玩家也可以经 `player_resolve` 解析到这里）（`§C actors (players resolve here too, via player_resolve)`）
+- 表内序号：第 96 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Entity.SetOwner`](../go/entity.md#Entity.SetOwner)、[`Raw.ActorSetOwner`](../go/raw.md#Raw.ActorSetOwner)
+    - Zig：[`Entity.setOwner`](../zig/entity.md#Entity.setOwner)
+
+### `actor_burn` {#actor_burn}
+
+```c
+bool (*actor_burn)(PierActorId id, int32_t damage);
+```
+
+造成 `damage` 点火焰伤害。Actor::burn。
+
+- 调用形式：`api->actor_burn(id, damage)`
+- 参数：
+    - id : `PierActorId`
+    - damage : `int32_t`
+- 返回值类型：`bool`
+- 所在分节：§C 实体（玩家也可以经 `player_resolve` 解析到这里）（`§C actors (players resolve here too, via player_resolve)`）
+- 表内序号：第 97 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Entity.Burn`](../go/entity.md#Entity.Burn)、[`Raw.ActorBurn`](../go/raw.md#Raw.ActorBurn)
+    - Zig：[`Entity.burn`](../zig/entity.md#Entity.burn)
+
+### `actor_stop_fire` {#actor_stop_fire}
+
+```c
+bool (*actor_stop_fire)(PierActorId id);
+```
+
+扑灭实体身上的火。Actor::extinguishFire。
+
+- 调用形式：`api->actor_stop_fire(id)`
+- 参数：
+    - id : `PierActorId`
+- 返回值类型：`bool`
+- 所在分节：§C 实体（玩家也可以经 `player_resolve` 解析到这里）（`§C actors (players resolve here too, via player_resolve)`）
+- 表内序号：第 98 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Entity.StopFire`](../go/entity.md#Entity.StopFire)、[`Raw.ActorStopFire`](../go/raw.md#Raw.ActorStopFire)
+    - Zig：[`Entity.stopFire`](../zig/entity.md#Entity.stopFire)
+
+### `actor_set_velocity` {#actor_set_velocity}
+
+```c
+bool (*actor_set_velocity)(PierActorId id, float x, float y, float z);
+```
+
+把速度设为 x, y, z（每 tick 的方块数）。Actor::setVelocity。
+
+- 调用形式：`api->actor_set_velocity(id, x, y, z)`
+- 参数：
+    - id : `PierActorId`
+    - x : `float`
+    - y : `float`
+    - z : `float`
+- 返回值类型：`bool`
+- 所在分节：§C 实体（玩家也可以经 `player_resolve` 解析到这里）（`§C actors (players resolve here too, via player_resolve)`）
+- 表内序号：第 99 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Entity.SetVelocity`](../go/entity.md#Entity.SetVelocity)、[`Raw.ActorSetVelocity`](../go/raw.md#Raw.ActorSetVelocity)
+    - Zig：[`Entity.setVelocity`](../zig/entity.md#Entity.setVelocity)
+
+### `actor_apply_impulse` {#actor_apply_impulse}
+
+```c
+bool (*actor_apply_impulse)(PierActorId id, float x, float y, float z);
+```
+
+把冲量 x, y, z 加到速度上。Actor::applyImpulse。
+
+- 调用形式：`api->actor_apply_impulse(id, x, y, z)`
+- 参数：
+    - id : `PierActorId`
+    - x : `float`
+    - y : `float`
+    - z : `float`
+- 返回值类型：`bool`
+- 所在分节：§C 实体（玩家也可以经 `player_resolve` 解析到这里）（`§C actors (players resolve here too, via player_resolve)`）
+- 表内序号：第 100 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Entity.ApplyImpulse`](../go/entity.md#Entity.ApplyImpulse)、[`Raw.ActorApplyImpulse`](../go/raw.md#Raw.ActorApplyImpulse)
+    - Zig：[`Entity.applyImpulse`](../zig/entity.md#Entity.applyImpulse)
+
+### `actor_set_score_tag` {#actor_set_score_tag}
+
+```c
+bool (*actor_set_score_tag)(PierActorId id, PierStr text);
+```
+
+设置显示在实体名字下方的文本；实体没有分数标签时返回 false。
+
+- 调用形式：`api->actor_set_score_tag(id, text)`
+- 参数：
+    - id : `PierActorId`
+    - text : `PierStr`
+- 返回值类型：`bool`
+- 所在分节：§C 实体（玩家也可以经 `player_resolve` 解析到这里）（`§C actors (players resolve here too, via player_resolve)`）
+- 表内序号：第 101 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Entity.SetScoreTag`](../go/entity.md#Entity.SetScoreTag)、[`Raw.ActorSetScoreTag`](../go/raw.md#Raw.ActorSetScoreTag)
+    - Zig：[`Entity.setScoreTag`](../zig/entity.md#Entity.setScoreTag)
+
+### `actor_set_skin_id` {#actor_set_skin_id}
+
+```c
+bool (*actor_set_skin_id)(PierActorId id, int32_t skin);
+```
+
+设置实体的皮肤 id。Actor::setSkinID。
+
+- 调用形式：`api->actor_set_skin_id(id, skin)`
+- 参数：
+    - id : `PierActorId`
+    - skin : `int32_t`
+- 返回值类型：`bool`
+- 所在分节：§C 实体（玩家也可以经 `player_resolve` 解析到这里）（`§C actors (players resolve here too, via player_resolve)`）
+- 表内序号：第 102 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Entity.SetSkinId`](../go/entity.md#Entity.SetSkinId)、[`Raw.ActorSetSkinId`](../go/raw.md#Raw.ActorSetSkinId)
+    - Zig：[`Entity.setSkinId`](../zig/entity.md#Entity.setSkinId)
+
+### `actor_set_strength` {#actor_set_strength}
+
+```c
+bool (*actor_set_strength)(PierActorId id, int32_t strength);
+```
+
+设置实体的强度。Actor::setStrength。
+
+- 调用形式：`api->actor_set_strength(id, strength)`
+- 参数：
+    - id : `PierActorId`
+    - strength : `int32_t`
+- 返回值类型：`bool`
+- 所在分节：§C 实体（玩家也可以经 `player_resolve` 解析到这里）（`§C actors (players resolve here too, via player_resolve)`）
+- 表内序号：第 103 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Entity.SetStrength`](../go/entity.md#Entity.SetStrength)、[`Raw.ActorSetStrength`](../go/raw.md#Raw.ActorSetStrength)
+    - Zig：[`Entity.setStrength`](../zig/entity.md#Entity.setStrength)
+
+### `actor_remove_all_passengers` {#actor_remove_all_passengers}
+
+```c
+bool (*actor_remove_all_passengers)(PierActorId id);
+```
+
+让骑在实体上的所有东西下来。Actor::removeAllPassengers。
+
+- 调用形式：`api->actor_remove_all_passengers(id)`
+- 参数：
+    - id : `PierActorId`
+- 返回值类型：`bool`
+- 所在分节：§C 实体（玩家也可以经 `player_resolve` 解析到这里）（`§C actors (players resolve here too, via player_resolve)`）
+- 表内序号：第 104 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Entity.RemoveAllPassengers`](../go/entity.md#Entity.RemoveAllPassengers)、[`Raw.ActorRemoveAllPassengers`](../go/raw.md#Raw.ActorRemoveAllPassengers)
+    - Zig：[`Entity.removeAllPassengers`](../zig/entity.md#Entity.removeAllPassengers)
+
+### `actor_execute_event` {#actor_execute_event}
+
+```c
+bool (*actor_execute_event)(PierActorId id, PierStr event);
+```
+
+在实体上触发名为 `event` 的实体事件。Actor::executeEvent。
+
+- 调用形式：`api->actor_execute_event(id, event)`
+- 参数：
+    - id : `PierActorId`
+    - event : `PierStr`
+- 返回值类型：`bool`
+- 所在分节：§C 实体（玩家也可以经 `player_resolve` 解析到这里）（`§C actors (players resolve here too, via player_resolve)`）
+- 表内序号：第 105 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Entity.ExecuteEvent`](../go/entity.md#Entity.ExecuteEvent)、[`Raw.ActorExecuteEvent`](../go/raw.md#Raw.ActorExecuteEvent)
+    - Zig：[`Entity.executeEvent`](../zig/entity.md#Entity.executeEvent)
+
+### `actor_set_sitting` {#actor_set_sitting}
+
+```c
+bool (*actor_set_sitting)(PierActorId id, bool value);
+```
+
+让实体坐下，或站起。Actor::setSitting。
+
+- 调用形式：`api->actor_set_sitting(id, value)`
+- 参数：
+    - id : `PierActorId`
+    - value : `bool`
+- 返回值类型：`bool`
+- 所在分节：§C 实体（玩家也可以经 `player_resolve` 解析到这里）（`§C actors (players resolve here too, via player_resolve)`）
+- 表内序号：第 106 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Entity.SetSitting`](../go/entity.md#Entity.SetSitting)、[`Raw.ActorSetSitting`](../go/raw.md#Raw.ActorSetSitting)
+    - Zig：[`Entity.setSitting`](../zig/entity.md#Entity.setSitting)
+
+### `actor_start_riding` {#actor_start_riding}
+
+```c
+bool (*actor_start_riding)(PierActorId id, PierActorId vehicle_id, bool force);
+```
+
+让实体骑上实体 `vehicle_id`；有 `force` 时即使坐骑没有空位也会骑上。Actor::startRiding。
+
+- 调用形式：`api->actor_start_riding(id, vehicle_id, force)`
+- 参数：
+    - id : `PierActorId`
+    - vehicle_id : `PierActorId`
+    - force : `bool`
+- 返回值类型：`bool`
+- 所在分节：§C 实体（玩家也可以经 `player_resolve` 解析到这里）（`§C actors (players resolve here too, via player_resolve)`）
+- 表内序号：第 107 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Entity.StartRiding`](../go/entity.md#Entity.StartRiding)、[`Raw.ActorStartRiding`](../go/raw.md#Raw.ActorStartRiding)
+    - Zig：[`Entity.startRiding`](../zig/entity.md#Entity.startRiding)
+
+### `actor_attribute_set` {#actor_attribute_set}
+
+```c
+bool (*actor_attribute_set)(PierActorId id, PierStr name, float amount);
+```
+
+设置名为 `name` 的属性的当前值。BaseAttributeMap::setCurrentValue。
+
+- 调用形式：`api->actor_attribute_set(id, name, amount)`
+- 参数：
+    - id : `PierActorId`
+    - name : `PierStr`
+    - amount : `float`
+- 返回值类型：`bool`
+- 所在分节：§C 实体（玩家也可以经 `player_resolve` 解析到这里）（`§C actors (players resolve here too, via player_resolve)`）
+- 表内序号：第 108 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Entity.AttributeSet`](../go/entity.md#Entity.AttributeSet)、[`Raw.ActorAttributeSet`](../go/raw.md#Raw.ActorAttributeSet)
+    - Zig：[`Entity.attributeSet`](../zig/entity.md#Entity.attributeSet)
+
+### `actor_attribute_set_max` {#actor_attribute_set_max}
+
+```c
+bool (*actor_attribute_set_max)(PierActorId id, PierStr name, float amount);
+```
+
+设置名为 `name` 的属性的最大值。BaseAttributeMap::setMaxValue。
+
+- 调用形式：`api->actor_attribute_set_max(id, name, amount)`
+- 参数：
+    - id : `PierActorId`
+    - name : `PierStr`
+    - amount : `float`
+- 返回值类型：`bool`
+- 所在分节：§C 实体（玩家也可以经 `player_resolve` 解析到这里）（`§C actors (players resolve here too, via player_resolve)`）
+- 表内序号：第 109 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Entity.AttributeSetMax`](../go/entity.md#Entity.AttributeSetMax)、[`Raw.ActorAttributeSetMax`](../go/raw.md#Raw.ActorAttributeSetMax)
+    - Zig：[`Entity.attributeSetMax`](../zig/entity.md#Entity.attributeSetMax)
+
+### `actor_attribute_set_default` {#actor_attribute_set_default}
+
+```c
+bool (*actor_attribute_set_default)(PierActorId id, PierStr name, float amount);
+```
+
+设置名为 `name` 的属性的默认值。BaseAttributeMap::setDefaultValue。
+
+- 调用形式：`api->actor_attribute_set_default(id, name, amount)`
+- 参数：
+    - id : `PierActorId`
+    - name : `PierStr`
+    - amount : `float`
+- 返回值类型：`bool`
+- 所在分节：§C 实体（玩家也可以经 `player_resolve` 解析到这里）（`§C actors (players resolve here too, via player_resolve)`）
+- 表内序号：第 110 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Entity.AttributeSetDefault`](../go/entity.md#Entity.AttributeSetDefault)、[`Raw.ActorAttributeSetDefault`](../go/raw.md#Raw.ActorAttributeSetDefault)
+    - Zig：[`Entity.attributeSetDefault`](../zig/entity.md#Entity.attributeSetDefault)
+
+### `actor_attribute_list` {#actor_attribute_list}
+
+```c
+bool (*actor_attribute_list)(PierActorId id, void* ctx, PierStrSink out);
+```
+
+写入一个 JSON 数组，列出这个实体拥有的、属性槽位认识的那些属性的名字。
+
+- 调用形式：`api->actor_attribute_list(id, ctx, out)`
+- 参数：
+    - id : `PierActorId`
+    - ctx : `void*`
+    - out : `PierStrSink`
+- 返回值类型：`bool`
+- 所在分节：§C 实体（玩家也可以经 `player_resolve` 解析到这里）（`§C actors (players resolve here too, via player_resolve)`）
+- 表内序号：第 111 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Entity.AttributeList`](../go/entity.md#Entity.AttributeList)、[`Raw.ActorAttributeList`](../go/raw.md#Raw.ActorAttributeList)
+    - Zig：[`Entity.attributeList`](../zig/entity.md#Entity.attributeList)
+
+### `actor_set_rotation` {#actor_set_rotation}
+
+```c
+bool (*actor_set_rotation)(PierActorId id, double pitch, double yaw);
+```
+
+把实体的朝向设为俯仰角 `pitch` 和偏航角 `yaw`（单位为度）。Actor::setRotationWrapped。
+
+- 调用形式：`api->actor_set_rotation(id, pitch, yaw)`
+- 参数：
+    - id : `PierActorId`
+    - pitch : `double`
+    - yaw : `double`
+- 返回值类型：`bool`
+- 所在分节：§C 实体（玩家也可以经 `player_resolve` 解析到这里）（`§C actors (players resolve here too, via player_resolve)`）
+- 表内序号：第 112 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Entity.SetRotation`](../go/entity.md#Entity.SetRotation)、[`Raw.ActorSetRotation`](../go/raw.md#Raw.ActorSetRotation)
+    - Zig：[`Entity.setRotation`](../zig/entity.md#Entity.setRotation)
 
 ### `spawn_mob` {#spawn_mob}
 
@@ -143,9 +889,8 @@ bool (*spawn_mob)(int32_t dim, PierStr type_name, double x, double y, double z, 
     - out : `PierActorId*`
 - 返回值类型：`bool`
 - 所在分节：§C 实体（玩家也可以经 `player_resolve` 解析到这里）（`§C actors (players resolve here too, via player_resolve)`）
-- 表内序号：第 37 个槽位（从 0 数起）
+- 表内序号：第 113 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`World::spawn_mob`](../rust/world.md#World.spawn_mob)
     - Go：[`SpawnMob`](../go/entity.md#SpawnMob)、[`Raw.SpawnMob`](../go/raw.md#Raw.SpawnMob)
     - Zig：[`world.spawnMob`](../zig/world.md#world.spawnMob)
 
@@ -161,9 +906,8 @@ bool (*actor_get_vehicle)(PierActorId id, PierActorId* out);
     - out : `PierActorId*`
 - 返回值类型：`bool`
 - 所在分节：实体：关系、装备、效果、几何（专用函数）（`Actor: relationships, equipment, effects, geometry (dedicated fns)`）
-- 表内序号：第 109 个槽位（从 0 数起）
+- 表内序号：第 208 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Entity::vehicle`](../rust/entity.md#Entity.vehicle)
     - Go：[`Entity.Vehicle`](../go/entity.md#Entity.Vehicle)、[`Raw.ActorGetVehicle`](../go/raw.md#Raw.ActorGetVehicle)
 
 ### `actor_get_first_passenger` {#actor_get_first_passenger}
@@ -178,9 +922,8 @@ bool (*actor_get_first_passenger)(PierActorId id, PierActorId* out);
     - out : `PierActorId*`
 - 返回值类型：`bool`
 - 所在分节：实体：关系、装备、效果、几何（专用函数）（`Actor: relationships, equipment, effects, geometry (dedicated fns)`）
-- 表内序号：第 110 个槽位（从 0 数起）
+- 表内序号：第 209 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Entity::first_passenger`](../rust/entity.md#Entity.first_passenger)
     - Go：[`Entity.FirstPassenger`](../go/entity.md#Entity.FirstPassenger)、[`Raw.ActorGetFirstPassenger`](../go/raw.md#Raw.ActorGetFirstPassenger)
 
 ### `actor_get_owner` {#actor_get_owner}
@@ -195,9 +938,8 @@ bool (*actor_get_owner)(PierActorId id, PierActorId* out);
     - out : `PierActorId*`
 - 返回值类型：`bool`
 - 所在分节：实体：关系、装备、效果、几何（专用函数）（`Actor: relationships, equipment, effects, geometry (dedicated fns)`）
-- 表内序号：第 111 个槽位（从 0 数起）
+- 表内序号：第 210 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Entity::owner`](../rust/entity.md#Entity.owner)
     - Go：[`Entity.Owner`](../go/entity.md#Entity.Owner)、[`Raw.ActorGetOwner`](../go/raw.md#Raw.ActorGetOwner)
 
 ### `actor_get_target` {#actor_get_target}
@@ -212,9 +954,8 @@ bool (*actor_get_target)(PierActorId id, PierActorId* out);
     - out : `PierActorId*`
 - 返回值类型：`bool`
 - 所在分节：实体：关系、装备、效果、几何（专用函数）（`Actor: relationships, equipment, effects, geometry (dedicated fns)`）
-- 表内序号：第 112 个槽位（从 0 数起）
+- 表内序号：第 211 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Entity::target`](../rust/entity.md#Entity.target)
     - Go：[`Entity.Target`](../go/entity.md#Entity.Target)、[`Raw.ActorGetTarget`](../go/raw.md#Raw.ActorGetTarget)
 
 ### `actor_get_equipped_item` {#actor_get_equipped_item}
@@ -233,9 +974,8 @@ bool (*actor_get_equipped_item)(PierActorId id, int32_t slot, void* ctx, PierStr
     - sink : `PierStrSink`
 - 返回值类型：`bool`
 - 所在分节：实体：关系、装备、效果、几何（专用函数）（`Actor: relationships, equipment, effects, geometry (dedicated fns)`）
-- 表内序号：第 113 个槽位（从 0 数起）
+- 表内序号：第 212 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Entity::equipped_item`](../rust/entity.md#Entity.equipped_item)
     - Go：[`Entity.EquippedItem`](../go/entity.md#Entity.EquippedItem)、[`Raw.ActorGetEquippedItem`](../go/raw.md#Raw.ActorGetEquippedItem)
     - Zig：[`Entity.equippedItem`](../zig/entity.md#Entity.equippedItem)
 
@@ -252,9 +992,8 @@ bool (*actor_set_equipped_item)(PierActorId id, int32_t slot, PierStr item_snbt)
     - item_snbt : `PierStr`
 - 返回值类型：`bool`
 - 所在分节：实体：关系、装备、效果、几何（专用函数）（`Actor: relationships, equipment, effects, geometry (dedicated fns)`）
-- 表内序号：第 114 个槽位（从 0 数起）
+- 表内序号：第 213 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Entity::set_equipped_item`](../rust/entity.md#Entity.set_equipped_item)
     - Go：[`Entity.SetEquippedItem`](../go/entity.md#Entity.SetEquippedItem)、[`Raw.ActorSetEquippedItem`](../go/raw.md#Raw.ActorSetEquippedItem)
     - Zig：[`Entity.setEquippedItem`](../zig/entity.md#Entity.setEquippedItem)
 
@@ -273,9 +1012,8 @@ SNBT `[{id, ticks, amplifier, visible},…]`
     - sink : `PierStrSink`
 - 返回值类型：`bool`
 - 所在分节：实体：关系、装备、效果、几何（专用函数）（`Actor: relationships, equipment, effects, geometry (dedicated fns)`）
-- 表内序号：第 115 个槽位（从 0 数起）
+- 表内序号：第 214 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Entity::effects`](../rust/entity.md#Entity.effects)
     - Go：[`Entity.Effects`](../go/entity.md#Entity.Effects)、[`Raw.ActorGetEffects`](../go/raw.md#Raw.ActorGetEffects)
     - Zig：[`Entity.effects`](../zig/entity.md#Entity.effects)
 
@@ -293,9 +1031,8 @@ bool (*actor_get_status_flag)(PierActorId id, int32_t flag_index);
     - flag_index : `int32_t`
 - 返回值类型：`bool`
 - 所在分节：实体：关系、装备、效果、几何（专用函数）（`Actor: relationships, equipment, effects, geometry (dedicated fns)`）
-- 表内序号：第 116 个槽位（从 0 数起）
+- 表内序号：第 215 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Entity::status_flag`](../rust/entity.md#Entity.status_flag)
     - Go：[`Entity.StatusFlag`](../go/entity.md#Entity.StatusFlag)、[`Raw.ActorGetStatusFlag`](../go/raw.md#Raw.ActorGetStatusFlag)
     - Zig：[`Entity.statusFlag`](../zig/entity.md#Entity.statusFlag)
 
@@ -312,9 +1049,8 @@ bool (*actor_set_status_flag)(PierActorId id, int32_t flag_index, bool value);
     - value : `bool`
 - 返回值类型：`bool`
 - 所在分节：实体：关系、装备、效果、几何（专用函数）（`Actor: relationships, equipment, effects, geometry (dedicated fns)`）
-- 表内序号：第 117 个槽位（从 0 数起）
+- 表内序号：第 216 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Entity::set_status_flag`](../rust/entity.md#Entity.set_status_flag)
     - Go：[`Entity.SetStatusFlag`](../go/entity.md#Entity.SetStatusFlag)、[`Raw.ActorSetStatusFlag`](../go/raw.md#Raw.ActorSetStatusFlag)
     - Zig：[`Entity.setStatusFlag`](../zig/entity.md#Entity.setStatusFlag)
 
@@ -337,7 +1073,7 @@ SNBT `{type:"entity"|"block"|"none", pos:[x,y,z], entity_id?, block_name?}`
     - sink : `PierStrSink`
 - 返回值类型：`bool`
 - 所在分节：实体：关系、装备、效果、几何（专用函数）（`Actor: relationships, equipment, effects, geometry (dedicated fns)`）
-- 表内序号：第 118 个槽位（从 0 数起）
+- 表内序号：第 217 个槽位（从 0 数起）
 - 各绑定里的调用方：
     - Go：[`Entity.TraceRay`](../go/entity.md#Entity.TraceRay)、[`Raw.ActorTraceRay`](../go/raw.md#Raw.ActorTraceRay)
     - Zig：[`Entity.traceRay`](../zig/entity.md#Entity.traceRay)
@@ -355,9 +1091,8 @@ bool (*actor_distance_to)(PierActorId id, PierActorId other, double* out);
     - out : `double*`
 - 返回值类型：`bool`
 - 所在分节：实体：关系、装备、效果、几何（专用函数）（`Actor: relationships, equipment, effects, geometry (dedicated fns)`）
-- 表内序号：第 119 个槽位（从 0 数起）
+- 表内序号：第 218 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Entity::distance_to`](../rust/entity.md#Entity.distance_to)
     - Go：[`Entity.DistanceTo`](../go/entity.md#Entity.DistanceTo)、[`Raw.ActorDistanceTo`](../go/raw.md#Raw.ActorDistanceTo)
     - Zig：[`Entity.distanceTo`](../zig/entity.md#Entity.distanceTo)
 
@@ -376,9 +1111,8 @@ SNBT `{min:[x,y,z], max:[x,y,z]}`
     - sink : `PierStrSink`
 - 返回值类型：`bool`
 - 所在分节：实体：关系、装备、效果、几何（专用函数）（`Actor: relationships, equipment, effects, geometry (dedicated fns)`）
-- 表内序号：第 120 个槽位（从 0 数起）
+- 表内序号：第 219 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Entity::aabb`](../rust/entity.md#Entity.aabb)
     - Go：[`Entity.AABB`](../go/entity.md#Entity.AABB)、[`Raw.ActorGetAabb`](../go/raw.md#Raw.ActorGetAabb)
     - Zig：[`Entity.aabb`](../zig/entity.md#Entity.aabb)
 
@@ -398,9 +1132,8 @@ bool (*actor_clone)(PierActorId id, int32_t dim, double x, double y, double z, P
     - out : `PierActorId*`
 - 返回值类型：`bool`
 - 所在分节：实体：关系、装备、效果、几何（专用函数）（`Actor: relationships, equipment, effects, geometry (dedicated fns)`）
-- 表内序号：第 121 个槽位（从 0 数起）
+- 表内序号：第 220 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Entity::clone_at`](../rust/entity.md#Entity.clone_at)
     - Go：[`Entity.Clone`](../go/entity.md#Entity.Clone)、[`Raw.ActorClone`](../go/raw.md#Raw.ActorClone)
     - Zig：[`Entity.cloneAt`](../zig/entity.md#Entity.cloneAt)
 
@@ -421,9 +1154,8 @@ bool (*actor_trace_without_liquids)(PierActorId actor, float max_dist, bool incl
     - sink : `PierStrSink`
 - 返回值类型：`bool`
 - 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
-- 表内序号：第 257 个槽位（从 0 数起）
+- 表内序号：第 376 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Entity::trace_ray_without_liquids`](../rust/entity.md#Entity.trace_ray_without_liquids)
     - Go：[`Raw.ActorTraceWithoutLiquids`](../go/raw.md#Raw.ActorTraceWithoutLiquids)
 
 ## `PierActorNumProp` {#PierActorNumProp}
@@ -504,50 +1236,3 @@ bool (*actor_trace_without_liquids)(PierActorId actor, float max_dist, bool incl
 | <span id="PIER_ASTR_FILTERED_NAME"></span>`PIER_ASTR_FILTERED_NAME` | `3` | 取自 `Actor::getFilteredNameTag` |
 | <span id="PIER_ASTR_TAGS"></span>`PIER_ASTR_TAGS` | `4` | `Actor::getTags`，字符串组成的 JSON 数组 |
 | <span id="PIER_ASTR_OWNER_ID"></span>`PIER_ASTR_OWNER_ID` | `5` | `Actor::getOwnerId`，十进制的实体 id，没有主人时为 -1 |
-
-## `PierActorAction` {#PierActorAction}
-
-`actor_action` 的动作。参数是 (sarg, a, b, c)；注明了有结果的动作，`out` 会收到结果。
-
-| 名称 | 值 | 说明 |
-|---|---|---|
-| <span id="PIER_AACT_KILL"></span>`PIER_AACT_KILL` | `0` | 调用 `Actor::kill` |
-| <span id="PIER_AACT_DESPAWN"></span>`PIER_AACT_DESPAWN` | `1` | 调用 `Actor::despawn` |
-| <span id="PIER_AACT_HEAL"></span>`PIER_AACT_HEAL` | `2` | `a` 为治疗量，调用 `Actor::heal` |
-| <span id="PIER_AACT_SET_ON_FIRE"></span>`PIER_AACT_SET_ON_FIRE` | `3` | `a` 为秒数，调用 `Actor::setOnFire` |
-| <span id="PIER_AACT_TELEPORT"></span>`PIER_AACT_TELEPORT` | `4` | `a`、`b`、`c` 为坐标，`sarg` 为维度（`"0"` 到 `"2"`），调用 `Actor::teleport` |
-| <span id="PIER_AACT_SET_NAME_TAG"></span>`PIER_AACT_SET_NAME_TAG` | `5` | `sarg` 为名字，调用 `Actor::setNameTag` |
-| <span id="PIER_AACT_ADD_TAG"></span>`PIER_AACT_ADD_TAG` | `6` | `sarg` 为标签，输出 `"0"` 或 `"1"`，调用 `Actor::addTag` |
-| <span id="PIER_AACT_REMOVE_TAG"></span>`PIER_AACT_REMOVE_TAG` | `7` | `sarg` 为标签，输出 `"0"` 或 `"1"`，调用 `Actor::removeTag` |
-| <span id="PIER_AACT_HAS_TAG"></span>`PIER_AACT_HAS_TAG` | `8` | `sarg` 为标签，输出 `"0"` 或 `"1"`，调用 `Actor::hasTag` |
-| <span id="PIER_AACT_ADD_EFFECT"></span>`PIER_AACT_ADD_EFFECT` | `9` | `sarg` 为效果名，`a` 为刻数，`b` 为效果等级，`c` 为是否显示粒子（0 或 1），经 `MobEffect::getByName` 和 `Actor::addEffect` 完成 |
-| <span id="PIER_AACT_REMOVE_EFFECT"></span>`PIER_AACT_REMOVE_EFFECT` | `10` | `sarg` 为效果名，调用 `Actor::removeEffect(id)` |
-| <span id="PIER_AACT_CLEAR_EFFECTS"></span>`PIER_AACT_CLEAR_EFFECTS` | `11` | 调用 `Actor::removeAllEffects` |
-| <span id="PIER_AACT_HURT"></span>`PIER_AACT_HURT` | `12` | `a` 为伤害值（通用伤害来源），调用 `Actor::hurt` |
-| <span id="PIER_AACT_ATTRIBUTE_GET"></span>`PIER_AACT_ATTRIBUTE_GET` | `13` | `sarg` 为属性名（`"minecraft:health"` 等），输出属性值 |
-| <span id="PIER_AACT_SET_VARIANT"></span>`PIER_AACT_SET_VARIANT` | `14` | `a` 为变种值，调用 `Actor::setVariant` |
-| <span id="PIER_AACT_SET_MARK_VARIANT"></span>`PIER_AACT_SET_MARK_VARIANT` | `15` | `a` 为变种值，调用 `Actor::setMarkVariant` |
-| <span id="PIER_AACT_SET_PERSISTENT"></span>`PIER_AACT_SET_PERSISTENT` | `16` | 调用 `Actor::setPersistent` |
-| <span id="PIER_AACT_SET_LEASH_HOLDER"></span>`PIER_AACT_SET_LEASH_HOLDER` | `17` | `a` 为牵引者的 `ActorUniqueID`，调用 `Actor::setLeashHolder` |
-| <span id="PIER_AACT_SET_INVISIBLE"></span>`PIER_AACT_SET_INVISIBLE` | `18` | `a` 为 0 或 1，调用 `Actor::setInvisible` |
-| <span id="PIER_AACT_SET_SNEAKING"></span>`PIER_AACT_SET_SNEAKING` | `19` | `a` 为 0 或 1，调用 `Actor::setSneaking` |
-| <span id="PIER_AACT_SET_NAME_TAG_VISIBLE"></span>`PIER_AACT_SET_NAME_TAG_VISIBLE` | `20` | `a` 为 0 或 1，调用 `Actor::setNameTagVisible` |
-| <span id="PIER_AACT_SET_TARGET"></span>`PIER_AACT_SET_TARGET` | `21` | `a` 为目标的 `ActorUniqueID`，调用 `Actor::setTarget` |
-| <span id="PIER_AACT_SET_OWNER"></span>`PIER_AACT_SET_OWNER` | `22` | `a` 为主人的 `ActorUniqueID`，调用 `Actor::setOwner` |
-| <span id="PIER_AACT_BURN"></span>`PIER_AACT_BURN` | `23` | `a` 为伤害值，调用 `Actor::burn` |
-| <span id="PIER_AACT_STOP_FIRE"></span>`PIER_AACT_STOP_FIRE` | `24` | 调用 `Actor::extinguishFire` |
-| <span id="PIER_AACT_SET_VELOCITY"></span>`PIER_AACT_SET_VELOCITY` | `25` | `a`、`b`、`c` 为速度，调用 `Actor::setVelocity` |
-| <span id="PIER_AACT_APPLY_IMPULSE"></span>`PIER_AACT_APPLY_IMPULSE` | `26` | `a`、`b`、`c` 为冲量，调用 `Actor::applyImpulse` |
-| <span id="PIER_AACT_SET_SCORE_TAG"></span>`PIER_AACT_SET_SCORE_TAG` | `27` | `sarg` 是计分文本。实体没有 `Score` 字段时返回失败。 |
-| <span id="PIER_AACT_SET_SKIN_ID"></span>`PIER_AACT_SET_SKIN_ID` | `28` | `a` 为皮肤 id，调用 `Actor::setSkinID` |
-| <span id="PIER_AACT_SET_STRENGTH"></span>`PIER_AACT_SET_STRENGTH` | `29` | `a` 为强度，调用 `Actor::setStrength` |
-| <span id="PIER_AACT_REMOVE_ALL_PASSENGERS"></span>`PIER_AACT_REMOVE_ALL_PASSENGERS` | `30` | 调用 `Actor::removeAllPassengers` |
-| <span id="PIER_AACT_EXECUTE_EVENT"></span>`PIER_AACT_EXECUTE_EVENT` | `31` | `sarg` 为事件名，调用 `Actor::executeEvent` |
-| <span id="PIER_AACT_SET_ROTATION"></span>`PIER_AACT_SET_ROTATION` | `32` | `a` 为俯仰角，`b` 为偏航角，调用 `Actor::setRotationWrapped` |
-| <span id="PIER_AACT_SET_SITTING"></span>`PIER_AACT_SET_SITTING` | `33` | a：非零时坐下。`Actor::setSitting` |
-| <span id="PIER_AACT_START_RIDING"></span>`PIER_AACT_START_RIDING` | `34` | sarg：载具的十进制实体 id，a：非零时强制。`Actor::startRiding` |
-| <span id="PIER_AACT_ATTRIBUTE_SET"></span>`PIER_AACT_ATTRIBUTE_SET` | `35` | sarg：属性名，a：值。`BaseAttributeMap::setCurrentValue` |
-| <span id="PIER_AACT_ATTRIBUTE_SET_MAX"></span>`PIER_AACT_ATTRIBUTE_SET_MAX` | `36` | sarg：属性名，a：最大值。`BaseAttributeMap::setMaxValue` |
-| <span id="PIER_AACT_ATTRIBUTE_SET_DEFAULT"></span>`PIER_AACT_ATTRIBUTE_SET_DEFAULT` | `37` | sarg：属性名，a：默认值。`BaseAttributeMap::setDefaultValue` |
-| <span id="PIER_AACT_ATTRIBUTE_LIST"></span>`PIER_AACT_ATTRIBUTE_LIST` | `38` | out：这个实体拥有的属性名组成的 JSON 数组，限于属性动作认识的那些 |
-| <span id="PIER_AACT_ATTRIBUTE_INFO"></span>`PIER_AACT_ATTRIBUTE_INFO` | `39` | sarg：属性名；out：JSON {current, min, max, default} |

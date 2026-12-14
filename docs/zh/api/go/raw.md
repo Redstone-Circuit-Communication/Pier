@@ -58,7 +58,8 @@ func (RawAPI) ScheduleCancel(taskId uint64) (bool, error)
 
 调用 `schedule_cancel` 槽位。
 
-这个模组排的某个任务如果还没运行，就把它丢掉。真的丢掉了一个待执行的任务时返回 true。可以从任何线程调用，也可以在另一个任务里调用。取消同样会泄漏 `user`，原因和上面一样，所以短任务最好让它跑完。
+丢弃本 mod 安排的、尚未运行的任务。确实丢弃了一个待运行任务时返回 true，
+ 并在返回之前调用它的 `release`。可以在任何线程、也可以在另一个任务内部调用。
 
 - 参数：
     - taskId : `uint64`
@@ -107,6 +108,20 @@ func (RawAPI) ListEvents() ([]string, error)
 
 - 返回值类型：`([]string, error)`
 - 对应槽位：[`list_events`](../cpp/events.md#list_events)
+
+### `Raw.ListEventsChecked` {#Raw.ListEventsChecked}
+
+```go
+func (RawAPI) ListEventsChecked() ([]string, bool, error)
+```
+
+调用 `list_events_checked` 槽位。
+
+在服务器线程上枚举事件 ID。返回 false 表示枚举没有完成，即使已经交给 sink 的 ID 也要丢弃。
+成功返回的空列表是有效的。
+
+- 返回值类型：`([]string, bool, error)`
+- 对应槽位：[`list_events_checked`](../cpp/events.md#list_events_checked)
 
 ## 命令 {#raw-commands}
 
@@ -392,7 +407,8 @@ func (RawAPI) GetModsRoot() ([]string, bool, error)
 
 调用 `get_mods_root` 槽位。
 
-返回模组根目录路径，如 Windows 上的 "C:\BDS\mods"。这是 LeviLamina 加载模组的目录（ll::mod::getModsRoot()）。回调为空时返回 false。
+返回 mods 根目录的路径，例如 Windows 上的 "C:\BDS\mods"。
+ LeviLamina 就是从这个目录加载 mod 的（ll::mod::getModsRoot()）。
 
 - 返回值类型：`([]string, bool, error)`
 - 对应槽位：[`get_mods_root`](../cpp/server.md#get_mods_root)
@@ -405,7 +421,8 @@ func (RawAPI) ListLoadedMods() ([]string, bool, error)
 
 调用 `list_loaded_mods` 槽位。
 
-枚举当前所有已加载的 Pier 子模组。对每个模组调用回调，传入 SNBT 格式的信息：{name:"mod_name",version:"1.0.0",dir:"C:/BDS/mods/mod_name"}。回调为空时返回 false。
+枚举当前已加载的所有 pier mod。对每个 mod，用 SNBT
+ {name:"mod_name",version:"1.0.0",dir:"C:/BDS/mods/mod_name"} 调用一次 sink。
 
 - 返回值类型：`([]string, bool, error)`
 - 对应槽位：[`list_loaded_mods`](../cpp/server.md#list_loaded_mods)
@@ -604,6 +621,23 @@ func (RawAPI) MapRemoveEntityTrackers(actor ActorID, singleMap bool, mapId int64
     - mapId : `int64`
 - 返回值类型：`(int64, error)`
 - 对应槽位：[`map_remove_entity_trackers`](../cpp/server.md#map_remove_entity_trackers)
+
+### `Raw.ModDir` {#Raw.ModDir}
+
+```go
+func (RawAPI) ModDir(which int32) ([]string, bool, error)
+```
+
+调用 `mod_dir` 槽位。
+
+输出 `mod` 的某个目录（一个 PIER_DIR_* 值），按 LeviLamina 为这个 mod 保存的位置：清单所在的目录，
+ 以及其下的 data、config、lang 目录。mod 在这里找自己的文件，从不按文件夹名拼路径——LeviLamina 改过这个名字。
+ 目录可能还不存在，由 mod 自己创建。`which` 未知或句柄不是已加载的 mod 时返回 false。
+
+- 参数：
+    - which : `int32`
+- 返回值类型：`([]string, bool, error)`
+- 对应槽位：[`mod_dir`](../cpp/server.md#mod_dir)
 
 ## 世界 {#raw-world}
 
@@ -1071,7 +1105,8 @@ func (RawAPI) WorldGetNum(dim int32, prop int32) (float64, bool, error)
 
 调用 `world_get_num` 槽位。
 
-把维度 `dim` 的一个 PIER_WPROP_* 值读入 *out。键未知、`out` 为空、维度不存在、或者 level 尚未就绪时返回 false，*out 保持不变。尚未构建的自定义维度会由这个调用构建，就像从它读取一个方块时会构建它一样。
+把维度 `dim` 的一个 PIER_WPROP_* 值读进 *out。键未知、维度不存在或关卡尚未就绪时返回 false，
+ *out 不变。还没构建的自定义维度会被这次调用构建，和从中读取一个方块时一样。
 
 - 参数：
     - dim : `int32`
@@ -1703,23 +1738,614 @@ func (RawAPI) PlayerSetNum(sel PlayerSel, prop int32, v float64) (bool, error)
 - 返回值类型：`(bool, error)`
 - 对应槽位：[`player_set_num`](../cpp/player.md#player_set_num)
 
-### `Raw.PlayerAction` {#Raw.PlayerAction}
+### `Raw.PlayerSetAbility` {#Raw.PlayerSetAbility}
 
 ```go
-func (RawAPI) PlayerAction(sel PlayerSel, action int32, sarg string, a float64, b float64, c float64) ([]string, bool, error)
+func (RawAPI) PlayerSetAbility(sel PlayerSel, ability int32, value float64) (bool, error)
 ```
 
-调用 `player_action` 槽位。
+调用 `player_set_ability` 槽位。
+
+把能力 `ability`（一个 AbilitiesIndex）设为 `value`：开关类能力写 0 或 1，FlySpeed 等数值类写数值。引擎的 LayeredAbilities::setAbility 会把玩家切到 Custom 权限等级，这个等级随能力层一起发给客户端，所以写完会把等级放回原来的值；改等级用 player_set_permission_level。玩家处在加载画面时（进服或换维度之后），引擎会在服务端挂一个只在服务端生效的 LoadingScreen 层，禁止建造、挖掘、门和开关、容器以及两种攻击；这时写这几位会先存下，等引擎撤掉这一层后生效，在那之前 player_can_use_ability 按这一层回答。专用服务器任何时候都可以写。客户端构建在玩家完成进入（Player::isPlayerInitialized）之前拒绝写入；模拟玩家不受限制。
 
 - 参数：
     - sel : `PlayerSel`
-    - action : `int32`
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
+    - ability : `int32`
+    - value : `float64`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`player_set_ability`](../cpp/player.md#player_set_ability)
+
+### `Raw.PlayerCanUseAbility` {#Raw.PlayerCanUseAbility}
+
+```go
+func (RawAPI) PlayerCanUseAbility(sel PlayerSel, ability int32) ([]string, bool, error)
+```
+
+调用 `player_can_use_ability` 槽位。
+
+玩家可以使用能力 `ability`（一个 AbilitiesIndex）时写入 "1"，否则写入 "0"。Player::canUseAbility。
+
+- 参数：
+    - sel : `PlayerSel`
+    - ability : `int32`
 - 返回值类型：`([]string, bool, error)`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
+- 对应槽位：[`player_can_use_ability`](../cpp/player.md#player_can_use_ability)
+
+### `Raw.PlayerSetSelectedSlot` {#Raw.PlayerSetSelectedSlot}
+
+```go
+func (RawAPI) PlayerSetSelectedSlot(sel PlayerSel, slot int32) (bool, error)
+```
+
+调用 `player_set_selected_slot` 槽位。
+
+选中快捷栏槽位 `slot`。Player::setSelectedSlot。
+
+- 参数：
+    - sel : `PlayerSel`
+    - slot : `int32`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`player_set_selected_slot`](../cpp/player.md#player_set_selected_slot)
+
+### `Raw.PlayerSwapInventorySlots` {#Raw.PlayerSwapInventorySlots}
+
+```go
+func (RawAPI) PlayerSwapInventorySlots(sel PlayerSel, from int32, to int32) (bool, error)
+```
+
+调用 `player_swap_inventory_slots` 槽位。
+
+在服务器上交换主物品栏的槽位 `from` 和 `to`；刷新物品栏才会把内容发给玩家。
+
+- 参数：
+    - sel : `PlayerSel`
+    - from : `int32`
+    - to : `int32`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`player_swap_inventory_slots`](../cpp/player.md#player_swap_inventory_slots)
+
+### `Raw.PlayerRequestInventorySwap` {#Raw.PlayerRequestInventorySwap}
+
+```go
+func (RawAPI) PlayerRequestInventorySwap(sel PlayerSel, from int32, to int32) (bool, error)
+```
+
+调用 `player_request_inventory_swap` 槽位。
+
+在客户端宿主上，通过一次正常的物品栏事务，请求服务器交换本地玩家主物品栏的槽位 `from` 和 `to`。
+ 没有本地玩家，或 `sel` 是其他玩家时返回 false。
+
+- 参数：
+    - sel : `PlayerSel`
+    - from : `int32`
+    - to : `int32`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`player_request_inventory_swap`](../cpp/player.md#player_request_inventory_swap)
+
+### `Raw.PlayerGiveItem` {#Raw.PlayerGiveItem}
+
+```go
+func (RawAPI) PlayerGiveItem(sel PlayerSel, itemSnbt string) (bool, error)
+```
+
+调用 `player_give_item` 槽位。
+
+把物品 `item_snbt` 给玩家。先 ItemStack::fromTag，再 Player::addAndRefresh。
+
+- 参数：
+    - sel : `PlayerSel`
+    - itemSnbt : `string`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`player_give_item`](../cpp/player.md#player_give_item)
+
+### `Raw.PlayerSetSpawnPoint` {#Raw.PlayerSetSpawnPoint}
+
+```go
+func (RawAPI) PlayerSetSpawnPoint(sel PlayerSel, dim int32, x int32, y int32, z int32) (bool, error)
+```
+
+调用 `player_set_spawn_point` 槽位。
+
+把玩家的重生点设为维度 `dim`（任何已注册维度）中的 x, y, z。Player::setRespawnPosition。
+
+- 参数：
+    - sel : `PlayerSel`
+    - dim : `int32`
+    - x : `int32`
+    - y : `int32`
+    - z : `int32`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`player_set_spawn_point`](../cpp/player.md#player_set_spawn_point)
+
+### `Raw.PlayerClearSpawnPoint` {#Raw.PlayerClearSpawnPoint}
+
+```go
+func (RawAPI) PlayerClearSpawnPoint(sel PlayerSel) (bool, error)
+```
+
+调用 `player_clear_spawn_point` 槽位。
+
+清除玩家自己的重生点（床、重生锚或命令设置的），改用世界的出生点。
+
+- 参数：
+    - sel : `PlayerSel`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`player_clear_spawn_point`](../cpp/player.md#player_clear_spawn_point)
+
+### `Raw.PlayerSetPersonalSpawn` {#Raw.PlayerSetPersonalSpawn}
+
+```go
+func (RawAPI) PlayerSetPersonalSpawn(sel PlayerSel, spawnSnbt string) (bool, error)
+```
+
+调用 `player_set_personal_spawn` 槽位。
+
+从 `spawn_snbt` 恢复精确的个人重生点，格式为 PIER_PSTR_PERSONAL_SPAWN 读出的 `{dim,x,y,z,bx,by,bz}`。
+
+- 参数：
+    - sel : `PlayerSel`
+    - spawnSnbt : `string`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`player_set_personal_spawn`](../cpp/player.md#player_set_personal_spawn)
+
+### `Raw.PlayerInventoryQuiescent` {#Raw.PlayerInventoryQuiescent}
+
+```go
+func (RawAPI) PlayerInventoryQuiescent(sel PlayerSel) (bool, error)
+```
+
+调用 `player_inventory_quiescent` 槽位。
+
+玩家没有打开外部容器、临时 UI 槽位（例如光标）里也没有物品时为 true。不做任何改动。
+
+- 参数：
+    - sel : `PlayerSel`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`player_inventory_quiescent`](../cpp/player.md#player_inventory_quiescent)
+
+### `Raw.PlayerCheckpointStable` {#Raw.PlayerCheckpointStable}
+
+```go
+func (RawAPI) PlayerCheckpointStable(sel PlayerSel) (bool, error)
+```
+
+调用 `player_checkpoint_stable` 槽位。
+
+引擎没有因为维度转移而暂缓保存这名玩家时为 true。
+
+- 参数：
+    - sel : `PlayerSel`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`player_checkpoint_stable`](../cpp/player.md#player_checkpoint_stable)
+
+### `Raw.PlayerCheckpointReady` {#Raw.PlayerCheckpointReady}
+
+```go
+func (RawAPI) PlayerCheckpointReady(sel PlayerSel) (bool, error)
+```
+
+调用 `player_checkpoint_ready` 槽位。
+
+player_checkpoint 现在能为这名玩家执行时为 true：已认证的玩家，且服务器的关卡存储已打开。
+ 不做任何改动。
+
+- 参数：
+    - sel : `PlayerSel`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`player_checkpoint_ready`](../cpp/player.md#player_checkpoint_ready)
+
+### `Raw.PlayerCheckpoint` {#Raw.PlayerCheckpoint}
+
+```go
+func (RawAPI) PlayerCheckpoint(sel PlayerSel, tag string) (bool, error)
+```
+
+调用 `player_checkpoint` 槽位。
+
+保存这名在线玩家，并确认保存的记录带有实体标签 `tag`。只能在服务器线程调用。
+
+- 参数：
+    - sel : `PlayerSel`
+    - tag : `string`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`player_checkpoint`](../cpp/player.md#player_checkpoint)
+
+### `Raw.PlayerClearTitle` {#Raw.PlayerClearTitle}
+
+```go
+func (RawAPI) PlayerClearTitle(sel PlayerSel) (bool, error)
+```
+
+调用 `player_clear_title` 槽位。
+
+用 SetTitlePacket 清除玩家屏幕上的标题。
+
+- 参数：
+    - sel : `PlayerSel`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`player_clear_title`](../cpp/player.md#player_clear_title)
+
+### `Raw.PlayerSetTitle` {#Raw.PlayerSetTitle}
+
+```go
+func (RawAPI) PlayerSetTitle(sel PlayerSel, text string, slot int32) (bool, error)
+```
+
+调用 `player_set_title` 槽位。
+
+在标题槽位 `slot` 显示 `text`：0 标题，1 副标题，2 动作栏。文本原样放进 SetTitlePacket。
+
+- 参数：
+    - sel : `PlayerSel`
+    - text : `string`
+    - slot : `int32`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`player_set_title`](../cpp/player.md#player_set_title)
+
+### `Raw.PlayerAddExperience` {#Raw.PlayerAddExperience}
+
+```go
+func (RawAPI) PlayerAddExperience(sel PlayerSel, xp int32) (bool, error)
+```
+
+调用 `player_add_experience` 槽位。
+
+增加 `xp` 点经验。Player::addExperience。
+
+- 参数：
+    - sel : `PlayerSel`
+    - xp : `int32`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`player_add_experience`](../cpp/player.md#player_add_experience)
+
+### `Raw.PlayerAddLevels` {#Raw.PlayerAddLevels}
+
+```go
+func (RawAPI) PlayerAddLevels(sel PlayerSel, levels int32) (bool, error)
+```
+
+调用 `player_add_levels` 槽位。
+
+增加 `levels` 级经验等级；负数则扣除。Player::addLevels。
+
+- 参数：
+    - sel : `PlayerSel`
+    - levels : `int32`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`player_add_levels`](../cpp/player.md#player_add_levels)
+
+### `Raw.PlayerStartRiding` {#Raw.PlayerStartRiding}
+
+```go
+func (RawAPI) PlayerStartRiding(sel PlayerSel, vehicle ActorID) (bool, error)
+```
+
+调用 `player_start_riding` 槽位。
+
+让玩家骑上实体 `vehicle`。Player::startRiding。
+
+- 参数：
+    - sel : `PlayerSel`
+    - vehicle : `ActorID`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`player_start_riding`](../cpp/player.md#player_start_riding)
+
+### `Raw.PlayerStopRiding` {#Raw.PlayerStopRiding}
+
+```go
+func (RawAPI) PlayerStopRiding(sel PlayerSel) (bool, error)
+```
+
+调用 `player_stop_riding` 槽位。
+
+让玩家下坐骑。Player::stopRiding。
+
+- 参数：
+    - sel : `PlayerSel`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`player_stop_riding`](../cpp/player.md#player_stop_riding)
+
+### `Raw.PlayerAttack` {#Raw.PlayerAttack}
+
+```go
+func (RawAPI) PlayerAttack(sel PlayerSel, target ActorID) (bool, error)
+```
+
+调用 `player_attack` 槽位。
+
+让玩家攻击实体 `target`。Player::attack。
+
+- 参数：
+    - sel : `PlayerSel`
+    - target : `ActorID`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`player_attack`](../cpp/player.md#player_attack)
+
+### `Raw.PlayerDrop` {#Raw.PlayerDrop}
+
+```go
+func (RawAPI) PlayerDrop(sel PlayerSel, itemSnbt string, randomly bool) (bool, error)
+```
+
+调用 `player_drop` 槽位。
+
+让玩家丢出物品 `item_snbt`，`randomly` 时朝随机方向抛出。Player::drop。
+
+- 参数：
+    - sel : `PlayerSel`
+    - itemSnbt : `string`
+    - randomly : `bool`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`player_drop`](../cpp/player.md#player_drop)
+
+### `Raw.PlayerInteract` {#Raw.PlayerInteract}
+
+```go
+func (RawAPI) PlayerInteract(sel PlayerSel, target ActorID) (bool, error)
+```
+
+调用 `player_interact` 槽位。
+
+让玩家与实体 `target` 交互，相当于右键。Player::interact。
+
+- 参数：
+    - sel : `PlayerSel`
+    - target : `ActorID`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`player_interact`](../cpp/player.md#player_interact)
+
+### `Raw.PlayerStartUsingItem` {#Raw.PlayerStartUsingItem}
+
+```go
+func (RawAPI) PlayerStartUsingItem(sel PlayerSel, itemSnbt string, duration int32) (bool, error)
+```
+
+调用 `player_start_using_item` 槽位。
+
+开始使用物品 `item_snbt`，持续 `duration` tick。Player::startUsingItem。
+
+- 参数：
+    - sel : `PlayerSel`
+    - itemSnbt : `string`
+    - duration : `int32`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`player_start_using_item`](../cpp/player.md#player_start_using_item)
+
+### `Raw.PlayerStopUsingItem` {#Raw.PlayerStopUsingItem}
+
+```go
+func (RawAPI) PlayerStopUsingItem(sel PlayerSel) (bool, error)
+```
+
+调用 `player_stop_using_item` 槽位。
+
+停止使用正在使用的物品。Player::stopUsingItem。
+
+- 参数：
+    - sel : `PlayerSel`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`player_stop_using_item`](../cpp/player.md#player_stop_using_item)
+
+### `Raw.PlayerSetChunkRadius` {#Raw.PlayerSetChunkRadius}
+
+```go
+func (RawAPI) PlayerSetChunkRadius(sel PlayerSel, radius int32) (bool, error)
+```
+
+调用 `player_set_chunk_radius` 槽位。
+
+把玩家的区块视距设为 `radius`。Player::setChunkRadius。
+
+- 参数：
+    - sel : `PlayerSel`
+    - radius : `int32`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`player_set_chunk_radius`](../cpp/player.md#player_set_chunk_radius)
+
+### `Raw.PlayerSetEnchantmentSeed` {#Raw.PlayerSetEnchantmentSeed}
+
+```go
+func (RawAPI) PlayerSetEnchantmentSeed(sel PlayerSel, seed int32) (bool, error)
+```
+
+调用 `player_set_enchantment_seed` 槽位。
+
+设置玩家附魔台选项的种子。Player::setEnchantmentSeed。
+
+- 参数：
+    - sel : `PlayerSel`
+    - seed : `int32`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`player_set_enchantment_seed`](../cpp/player.md#player_set_enchantment_seed)
+
+### `Raw.PlayerRegisterTrackedBoss` {#Raw.PlayerRegisterTrackedBoss}
+
+```go
+func (RawAPI) PlayerRegisterTrackedBoss(sel PlayerSel, boss ActorID) (bool, error)
+```
+
+调用 `player_register_tracked_boss` 槽位。
+
+向玩家显示实体 `boss` 的 Boss 血条。Player::registerTrackedBoss。
+
+- 参数：
+    - sel : `PlayerSel`
+    - boss : `ActorID`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`player_register_tracked_boss`](../cpp/player.md#player_register_tracked_boss)
+
+### `Raw.PlayerUnregisterTrackedBoss` {#Raw.PlayerUnregisterTrackedBoss}
+
+```go
+func (RawAPI) PlayerUnregisterTrackedBoss(sel PlayerSel, boss ActorID) (bool, error)
+```
+
+调用 `player_unregister_tracked_boss` 槽位。
+
+对玩家隐藏实体 `boss` 的 Boss 血条。Player::unRegisterTrackedBoss。
+
+- 参数：
+    - sel : `PlayerSel`
+    - boss : `ActorID`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`player_unregister_tracked_boss`](../cpp/player.md#player_unregister_tracked_boss)
+
+### `Raw.PlayerPlayEmote` {#Raw.PlayerPlayEmote}
+
+```go
+func (RawAPI) PlayerPlayEmote(sel PlayerSel, pieceId string) (bool, error)
+```
+
+调用 `player_play_emote` 槽位。
+
+播放部件 id 为 `piece_id` 的表情。Player::playEmote。
+
+- 参数：
+    - sel : `PlayerSel`
+    - pieceId : `string`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`player_play_emote`](../cpp/player.md#player_play_emote)
+
+### `Raw.PlayerResendAllChunks` {#Raw.PlayerResendAllChunks}
+
+```go
+func (RawAPI) PlayerResendAllChunks(sel PlayerSel) (bool, error)
+```
+
+调用 `player_resend_all_chunks` 槽位。
+
+把玩家周围的所有区块重新发送一遍。Player::resendAllChunks。
+
+- 参数：
+    - sel : `PlayerSel`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`player_resend_all_chunks`](../cpp/player.md#player_resend_all_chunks)
+
+### `Raw.PlayerOpenInventory` {#Raw.PlayerOpenInventory}
+
+```go
+func (RawAPI) PlayerOpenInventory(sel PlayerSel) (bool, error)
+```
+
+调用 `player_open_inventory` 槽位。
+
+打开玩家的物品栏界面。Player::openInventory。
+
+- 参数：
+    - sel : `PlayerSel`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`player_open_inventory`](../cpp/player.md#player_open_inventory)
+
+### `Raw.PlayerSidebarSet` {#Raw.PlayerSidebarSet}
+
+```go
+func (RawAPI) PlayerSidebarSet(sel PlayerSel, spec string) (bool, error)
+```
+
+调用 `player_sidebar_set` 槽位。
+
+只向这名玩家显示一个侧边栏。`spec` 依次是计分项名、标题，然后每行一条，用换行分隔。
+
+- 参数：
+    - sel : `PlayerSel`
+    - spec : `string`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`player_sidebar_set`](../cpp/player.md#player_sidebar_set)
+
+### `Raw.PlayerSidebarClear` {#Raw.PlayerSidebarClear}
+
+```go
+func (RawAPI) PlayerSidebarClear(sel PlayerSel, objective string) (bool, error)
+```
+
+调用 `player_sidebar_clear` 槽位。
+
+移除 player_sidebar_set 向这名玩家显示的侧边栏计分项 `objective`。
+
+- 参数：
+    - sel : `PlayerSel`
+    - objective : `string`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`player_sidebar_clear`](../cpp/player.md#player_sidebar_clear)
+
+### `Raw.PlayerStopSleeping` {#Raw.PlayerStopSleeping}
+
+```go
+func (RawAPI) PlayerStopSleeping(sel PlayerSel, forceful bool) (bool, error)
+```
+
+调用 `player_stop_sleeping` 槽位。
+
+叫醒玩家，`forceful` 时强制叫醒；玩家没在睡觉时返回 false。Player::stopSleepInBed。
+
+- 参数：
+    - sel : `PlayerSel`
+    - forceful : `bool`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`player_stop_sleeping`](../cpp/player.md#player_stop_sleeping)
+
+### `Raw.PlayerCauseExhaustion` {#Raw.PlayerCauseExhaustion}
+
+```go
+func (RawAPI) PlayerCauseExhaustion(sel PlayerSel, amount float64) (bool, error)
+```
+
+调用 `player_cause_exhaustion` 槽位。
+
+增加 `amount` 点饥饿消耗，`amount` 为正数。Player::causeFoodExhaustion。
+
+- 参数：
+    - sel : `PlayerSel`
+    - amount : `float64`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`player_cause_exhaustion`](../cpp/player.md#player_cause_exhaustion)
+
+### `Raw.PlayerSyncAbilities` {#Raw.PlayerSyncAbilities}
+
+```go
+func (RawAPI) PlayerSyncAbilities(sel PlayerSel) (bool, error)
+```
+
+调用 `player_sync_abilities` 槽位。
+
+向此玩家同步当前的能力层和权限。
+
+- 参数：
+    - sel : `PlayerSel`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`player_sync_abilities`](../cpp/player.md#player_sync_abilities)
+
+### `Raw.PlayerEat` {#Raw.PlayerEat}
+
+```go
+func (RawAPI) PlayerEat(sel PlayerSel, itemSnbt string) (bool, error)
+```
+
+调用 `player_eat` 槽位。
+
+让玩家获得物品 `item_snbt` 的食物值。Player::eat。
+
+- 参数：
+    - sel : `PlayerSel`
+    - itemSnbt : `string`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`player_eat`](../cpp/player.md#player_eat)
+
+### `Raw.PlayerSetPermissionLevel` {#Raw.PlayerSetPermissionLevel}
+
+```go
+func (RawAPI) PlayerSetPermissionLevel(sel PlayerSel, level int32) (bool, error)
+```
+
+调用 `player_set_permission_level` 槽位。
+
+设置权限等级：0 Visitor、1 Member、2 Operator、3 Custom。先 LayeredAbilities::setPlayerPermissions，再发一个 UpdateAbilitiesPacket；PIER_PPROP_PERMISSION_LEVEL 读取它。客户端构建在玩家完成进入之前拒绝，和 player_set_ability 一样。
+
+- 参数：
+    - sel : `PlayerSel`
+    - level : `int32`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`player_set_permission_level`](../cpp/player.md#player_set_permission_level)
 
 ### `Raw.PlayerSendMessageTyped` {#Raw.PlayerSendMessageTyped}
 
@@ -1851,7 +2477,7 @@ func (RawAPI) PlayerSendTitle(sel PlayerSel, typeArg int32, text string, fadeInT
 
 标题
 
-`PACT_SET_TITLE`（`player_action` 的第 6 号操作）是通过执行控制台命令 `title "<name>" title <text>` 送到客户端的。这样做有三个问题，三个都会真的发生：
+旧版玩家标题通过控制台命令 `title "<name>" title <text>` 送到客户端的。这样做有三个问题，三个都会真的发生：
 
 - 文本不加引号就拼进命令行，名叫 `He said "hi"` 的地皮会把命令截断；
 - `title` 的文本参数类型是 `message`，会展开选择器，名叫 `@e` 的地皮就成了一次命令注入；
@@ -1947,6 +2573,28 @@ func (RawAPI) PlayerRemoveReplica(id uint64) (bool, error)
 - 返回值类型：`(bool, error)`
 - 对应槽位：[`player_remove_replica`](../cpp/player.md#player_remove_replica)
 
+### `Raw.PlayerShowBlock` {#Raw.PlayerShowBlock}
+
+```go
+func (RawAPI) PlayerShowBlock(sel PlayerSel, x int32, y int32, z int32, block string) (bool, error)
+```
+
+调用 `player_show_block` 槽位。
+
+只对这个玩家，在他所在维度的 x y z 处显示方块 `block`（如 "minecraft:barrier" 这样的 id）；世界本身和其他玩家
+ 看到的仍是真实方块。`block` 为空时重新显示真实方块。客户端会一直显示收到的方块，直到那个方块变化或所在区块
+ 被重新发送，所以挪动显示位置的调用方要把旧位置恢复回来。玩家不在线、id 未知、或本版本构造的数据包格式不同时
+ 返回 false。仅限服务器线程。
+
+- 参数：
+    - sel : `PlayerSel`
+    - x : `int32`
+    - y : `int32`
+    - z : `int32`
+    - block : `string`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`player_show_block`](../cpp/player.md#player_show_block)
+
 ## 实体 {#raw-entity}
 
 ### `Raw.ActorSnapshot` {#Raw.ActorSnapshot}
@@ -1992,23 +2640,654 @@ func (RawAPI) ActorGetStr(id ActorID, prop int32) ([]string, bool, error)
 - 返回值类型：`([]string, bool, error)`
 - 对应槽位：[`actor_get_str`](../cpp/entity.md#actor_get_str)
 
-### `Raw.ActorAction` {#Raw.ActorAction}
+### `Raw.ActorKill` {#Raw.ActorKill}
 
 ```go
-func (RawAPI) ActorAction(id ActorID, action int32, sarg string, a float64, b float64, c float64) ([]string, bool, error)
+func (RawAPI) ActorKill(id ActorID) (bool, error)
 ```
 
-调用 `actor_action` 槽位。
+调用 `actor_kill` 槽位。
+
+杀死实体。Actor::kill。
 
 - 参数：
     - id : `ActorID`
-    - action : `int32`
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`actor_kill`](../cpp/entity.md#actor_kill)
+
+### `Raw.ActorDespawn` {#Raw.ActorDespawn}
+
+```go
+func (RawAPI) ActorDespawn(id ActorID) (bool, error)
+```
+
+调用 `actor_despawn` 槽位。
+
+移除实体而不杀死它，所以不会掉落任何东西。Actor::despawn。
+
+- 参数：
+    - id : `ActorID`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`actor_despawn`](../cpp/entity.md#actor_despawn)
+
+### `Raw.ActorHeal` {#Raw.ActorHeal}
+
+```go
+func (RawAPI) ActorHeal(id ActorID, amount int32) (bool, error)
+```
+
+调用 `actor_heal` 槽位。
+
+为实体恢复 `amount` 点生命。Actor::heal。
+
+- 参数：
+    - id : `ActorID`
+    - amount : `int32`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`actor_heal`](../cpp/entity.md#actor_heal)
+
+### `Raw.ActorSetOnFire` {#Raw.ActorSetOnFire}
+
+```go
+func (RawAPI) ActorSetOnFire(id ActorID, seconds int32) (bool, error)
+```
+
+调用 `actor_set_on_fire` 槽位。
+
+让实体着火 `seconds` 秒。Actor::setOnFire。
+
+- 参数：
+    - id : `ActorID`
+    - seconds : `int32`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`actor_set_on_fire`](../cpp/entity.md#actor_set_on_fire)
+
+### `Raw.ActorTeleport` {#Raw.ActorTeleport}
+
+```go
+func (RawAPI) ActorTeleport(id ActorID, dim int32, x float64, y float64, z float64) (bool, error)
+```
+
+调用 `actor_teleport` 槽位。
+
+把实体移到维度 `dim`（任何已注册维度）中的 x, y, z。Actor::teleport。
+
+- 参数：
+    - id : `ActorID`
+    - dim : `int32`
+    - x : `float64`
+    - y : `float64`
+    - z : `float64`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`actor_teleport`](../cpp/entity.md#actor_teleport)
+
+### `Raw.ActorSetNameTag` {#Raw.ActorSetNameTag}
+
+```go
+func (RawAPI) ActorSetNameTag(id ActorID, name string) (bool, error)
+```
+
+调用 `actor_set_name_tag` 槽位。
+
+把实体的名牌设为 `name`。Actor::setNameTag。
+
+- 参数：
+    - id : `ActorID`
+    - name : `string`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`actor_set_name_tag`](../cpp/entity.md#actor_set_name_tag)
+
+### `Raw.ActorAddTag` {#Raw.ActorAddTag}
+
+```go
+func (RawAPI) ActorAddTag(id ActorID, tag string) ([]string, bool, error)
+```
+
+调用 `actor_add_tag` 槽位。
+
+添加标签 `tag`；标签集合有变化时写入 "1"，否则写入 "0"。Actor::addTag。
+
+- 参数：
+    - id : `ActorID`
+    - tag : `string`
 - 返回值类型：`([]string, bool, error)`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
+- 对应槽位：[`actor_add_tag`](../cpp/entity.md#actor_add_tag)
+
+### `Raw.ActorRemoveTag` {#Raw.ActorRemoveTag}
+
+```go
+func (RawAPI) ActorRemoveTag(id ActorID, tag string) ([]string, bool, error)
+```
+
+调用 `actor_remove_tag` 槽位。
+
+移除标签 `tag`；标签集合有变化时写入 "1"，否则写入 "0"。Actor::removeTag。
+
+- 参数：
+    - id : `ActorID`
+    - tag : `string`
+- 返回值类型：`([]string, bool, error)`
+- 对应槽位：[`actor_remove_tag`](../cpp/entity.md#actor_remove_tag)
+
+### `Raw.ActorHasTag` {#Raw.ActorHasTag}
+
+```go
+func (RawAPI) ActorHasTag(id ActorID, tag string) ([]string, bool, error)
+```
+
+调用 `actor_has_tag` 槽位。
+
+实体带有标签 `tag` 时写入 "1"，否则写入 "0"。Actor::hasTag。
+
+- 参数：
+    - id : `ActorID`
+    - tag : `string`
+- 返回值类型：`([]string, bool, error)`
+- 对应槽位：[`actor_has_tag`](../cpp/entity.md#actor_has_tag)
+
+### `Raw.ActorAddEffect` {#Raw.ActorAddEffect}
+
+```go
+func (RawAPI) ActorAddEffect(id ActorID, effect string, ticks int32, amplifier int32, visible bool) (bool, error)
+```
+
+调用 `actor_add_effect` 槽位。
+
+给实体施加名为 `effect` 的效果，持续 `ticks` tick，等级为 `amplifier`，`visible` 时显示粒子。
+ 先 MobEffect::getByName，再 Actor::addEffect。
+
+- 参数：
+    - id : `ActorID`
+    - effect : `string`
+    - ticks : `int32`
+    - amplifier : `int32`
+    - visible : `bool`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`actor_add_effect`](../cpp/entity.md#actor_add_effect)
+
+### `Raw.ActorRemoveEffect` {#Raw.ActorRemoveEffect}
+
+```go
+func (RawAPI) ActorRemoveEffect(id ActorID, effect string) (bool, error)
+```
+
+调用 `actor_remove_effect` 槽位。
+
+移除名为 `effect` 的效果。Actor::removeEffect。
+
+- 参数：
+    - id : `ActorID`
+    - effect : `string`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`actor_remove_effect`](../cpp/entity.md#actor_remove_effect)
+
+### `Raw.ActorClearEffects` {#Raw.ActorClearEffects}
+
+```go
+func (RawAPI) ActorClearEffects(id ActorID) (bool, error)
+```
+
+调用 `actor_clear_effects` 槽位。
+
+移除所有效果。Actor::removeAllEffects。
+
+- 参数：
+    - id : `ActorID`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`actor_clear_effects`](../cpp/entity.md#actor_clear_effects)
+
+### `Raw.ActorHurt` {#Raw.ActorHurt}
+
+```go
+func (RawAPI) ActorHurt(id ActorID, damage float32) (bool, error)
+```
+
+调用 `actor_hurt` 槽位。
+
+以通用伤害来源对实体造成 `damage` 点伤害。Actor::hurt。
+
+- 参数：
+    - id : `ActorID`
+    - damage : `float32`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`actor_hurt`](../cpp/entity.md#actor_hurt)
+
+### `Raw.ActorAttributeGet` {#Raw.ActorAttributeGet}
+
+```go
+func (RawAPI) ActorAttributeGet(id ActorID, name string) ([]string, bool, error)
+```
+
+调用 `actor_attribute_get` 槽位。
+
+写入名为 `name` 的属性（例如 "minecraft:health"）的当前值。
+
+- 参数：
+    - id : `ActorID`
+    - name : `string`
+- 返回值类型：`([]string, bool, error)`
+- 对应槽位：[`actor_attribute_get`](../cpp/entity.md#actor_attribute_get)
+
+### `Raw.ActorAttributeInfo` {#Raw.ActorAttributeInfo}
+
+```go
+func (RawAPI) ActorAttributeInfo(id ActorID, name string) ([]string, bool, error)
+```
+
+调用 `actor_attribute_info` 槽位。
+
+把名为 `name` 的属性写成 JSON `{current, min, max, default}`。
+
+- 参数：
+    - id : `ActorID`
+    - name : `string`
+- 返回值类型：`([]string, bool, error)`
+- 对应槽位：[`actor_attribute_info`](../cpp/entity.md#actor_attribute_info)
+
+### `Raw.ActorSetVariant` {#Raw.ActorSetVariant}
+
+```go
+func (RawAPI) ActorSetVariant(id ActorID, variant float64) (bool, error)
+```
+
+调用 `actor_set_variant` 槽位。
+
+设置实体的变种。Actor::setVariant。
+
+- 参数：
+    - id : `ActorID`
+    - variant : `float64`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`actor_set_variant`](../cpp/entity.md#actor_set_variant)
+
+### `Raw.ActorSetMarkVariant` {#Raw.ActorSetMarkVariant}
+
+```go
+func (RawAPI) ActorSetMarkVariant(id ActorID, variant float64) (bool, error)
+```
+
+调用 `actor_set_mark_variant` 槽位。
+
+设置实体的标记变种。Actor::setMarkVariant。
+
+- 参数：
+    - id : `ActorID`
+    - variant : `float64`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`actor_set_mark_variant`](../cpp/entity.md#actor_set_mark_variant)
+
+### `Raw.ActorSetPersistent` {#Raw.ActorSetPersistent}
+
+```go
+func (RawAPI) ActorSetPersistent(id ActorID) (bool, error)
+```
+
+调用 `actor_set_persistent` 槽位。
+
+让实体不会自然消失。Actor::setPersistent。
+
+- 参数：
+    - id : `ActorID`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`actor_set_persistent`](../cpp/entity.md#actor_set_persistent)
+
+### `Raw.ActorSetLeashHolder` {#Raw.ActorSetLeashHolder}
+
+```go
+func (RawAPI) ActorSetLeashHolder(id ActorID, holder ActorID) (bool, error)
+```
+
+调用 `actor_set_leash_holder` 槽位。
+
+用拴绳把实体拴到实体 `holder` 上。Actor::setLeashHolder。
+
+- 参数：
+    - id : `ActorID`
+    - holder : `ActorID`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`actor_set_leash_holder`](../cpp/entity.md#actor_set_leash_holder)
+
+### `Raw.ActorSetInvisible` {#Raw.ActorSetInvisible}
+
+```go
+func (RawAPI) ActorSetInvisible(id ActorID, value bool) (bool, error)
+```
+
+调用 `actor_set_invisible` 槽位。
+
+让实体隐身，或恢复可见。Actor::setInvisible。
+
+- 参数：
+    - id : `ActorID`
+    - value : `bool`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`actor_set_invisible`](../cpp/entity.md#actor_set_invisible)
+
+### `Raw.ActorSetSneaking` {#Raw.ActorSetSneaking}
+
+```go
+func (RawAPI) ActorSetSneaking(id ActorID, value bool) (bool, error)
+```
+
+调用 `actor_set_sneaking` 槽位。
+
+让实体潜行，或站起。Actor::setSneaking。
+
+- 参数：
+    - id : `ActorID`
+    - value : `bool`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`actor_set_sneaking`](../cpp/entity.md#actor_set_sneaking)
+
+### `Raw.ActorSetNameTagVisible` {#Raw.ActorSetNameTagVisible}
+
+```go
+func (RawAPI) ActorSetNameTagVisible(id ActorID, value bool) (bool, error)
+```
+
+调用 `actor_set_name_tag_visible` 槽位。
+
+显示或隐藏实体的名牌。Actor::setNameTagVisible。
+
+- 参数：
+    - id : `ActorID`
+    - value : `bool`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`actor_set_name_tag_visible`](../cpp/entity.md#actor_set_name_tag_visible)
+
+### `Raw.ActorSetTarget` {#Raw.ActorSetTarget}
+
+```go
+func (RawAPI) ActorSetTarget(id ActorID, target ActorID) (bool, error)
+```
+
+调用 `actor_set_target` 槽位。
+
+把实体的目标设为实体 `target`。Actor::setTarget。
+
+- 参数：
+    - id : `ActorID`
+    - target : `ActorID`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`actor_set_target`](../cpp/entity.md#actor_set_target)
+
+### `Raw.ActorSetOwner` {#Raw.ActorSetOwner}
+
+```go
+func (RawAPI) ActorSetOwner(id ActorID, owner ActorID) (bool, error)
+```
+
+调用 `actor_set_owner` 槽位。
+
+把实体的主人设为实体 `owner`。Actor::setOwner。
+
+- 参数：
+    - id : `ActorID`
+    - owner : `ActorID`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`actor_set_owner`](../cpp/entity.md#actor_set_owner)
+
+### `Raw.ActorBurn` {#Raw.ActorBurn}
+
+```go
+func (RawAPI) ActorBurn(id ActorID, damage int32) (bool, error)
+```
+
+调用 `actor_burn` 槽位。
+
+造成 `damage` 点火焰伤害。Actor::burn。
+
+- 参数：
+    - id : `ActorID`
+    - damage : `int32`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`actor_burn`](../cpp/entity.md#actor_burn)
+
+### `Raw.ActorStopFire` {#Raw.ActorStopFire}
+
+```go
+func (RawAPI) ActorStopFire(id ActorID) (bool, error)
+```
+
+调用 `actor_stop_fire` 槽位。
+
+扑灭实体身上的火。Actor::extinguishFire。
+
+- 参数：
+    - id : `ActorID`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`actor_stop_fire`](../cpp/entity.md#actor_stop_fire)
+
+### `Raw.ActorSetVelocity` {#Raw.ActorSetVelocity}
+
+```go
+func (RawAPI) ActorSetVelocity(id ActorID, x float32, y float32, z float32) (bool, error)
+```
+
+调用 `actor_set_velocity` 槽位。
+
+把速度设为 x, y, z（每 tick 的方块数）。Actor::setVelocity。
+
+- 参数：
+    - id : `ActorID`
+    - x : `float32`
+    - y : `float32`
+    - z : `float32`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`actor_set_velocity`](../cpp/entity.md#actor_set_velocity)
+
+### `Raw.ActorApplyImpulse` {#Raw.ActorApplyImpulse}
+
+```go
+func (RawAPI) ActorApplyImpulse(id ActorID, x float32, y float32, z float32) (bool, error)
+```
+
+调用 `actor_apply_impulse` 槽位。
+
+把冲量 x, y, z 加到速度上。Actor::applyImpulse。
+
+- 参数：
+    - id : `ActorID`
+    - x : `float32`
+    - y : `float32`
+    - z : `float32`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`actor_apply_impulse`](../cpp/entity.md#actor_apply_impulse)
+
+### `Raw.ActorSetScoreTag` {#Raw.ActorSetScoreTag}
+
+```go
+func (RawAPI) ActorSetScoreTag(id ActorID, text string) (bool, error)
+```
+
+调用 `actor_set_score_tag` 槽位。
+
+设置显示在实体名字下方的文本；实体没有分数标签时返回 false。
+
+- 参数：
+    - id : `ActorID`
+    - text : `string`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`actor_set_score_tag`](../cpp/entity.md#actor_set_score_tag)
+
+### `Raw.ActorSetSkinId` {#Raw.ActorSetSkinId}
+
+```go
+func (RawAPI) ActorSetSkinId(id ActorID, skin int32) (bool, error)
+```
+
+调用 `actor_set_skin_id` 槽位。
+
+设置实体的皮肤 id。Actor::setSkinID。
+
+- 参数：
+    - id : `ActorID`
+    - skin : `int32`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`actor_set_skin_id`](../cpp/entity.md#actor_set_skin_id)
+
+### `Raw.ActorSetStrength` {#Raw.ActorSetStrength}
+
+```go
+func (RawAPI) ActorSetStrength(id ActorID, strength int32) (bool, error)
+```
+
+调用 `actor_set_strength` 槽位。
+
+设置实体的强度。Actor::setStrength。
+
+- 参数：
+    - id : `ActorID`
+    - strength : `int32`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`actor_set_strength`](../cpp/entity.md#actor_set_strength)
+
+### `Raw.ActorRemoveAllPassengers` {#Raw.ActorRemoveAllPassengers}
+
+```go
+func (RawAPI) ActorRemoveAllPassengers(id ActorID) (bool, error)
+```
+
+调用 `actor_remove_all_passengers` 槽位。
+
+让骑在实体上的所有东西下来。Actor::removeAllPassengers。
+
+- 参数：
+    - id : `ActorID`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`actor_remove_all_passengers`](../cpp/entity.md#actor_remove_all_passengers)
+
+### `Raw.ActorExecuteEvent` {#Raw.ActorExecuteEvent}
+
+```go
+func (RawAPI) ActorExecuteEvent(id ActorID, event string) (bool, error)
+```
+
+调用 `actor_execute_event` 槽位。
+
+在实体上触发名为 `event` 的实体事件。Actor::executeEvent。
+
+- 参数：
+    - id : `ActorID`
+    - event : `string`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`actor_execute_event`](../cpp/entity.md#actor_execute_event)
+
+### `Raw.ActorSetSitting` {#Raw.ActorSetSitting}
+
+```go
+func (RawAPI) ActorSetSitting(id ActorID, value bool) (bool, error)
+```
+
+调用 `actor_set_sitting` 槽位。
+
+让实体坐下，或站起。Actor::setSitting。
+
+- 参数：
+    - id : `ActorID`
+    - value : `bool`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`actor_set_sitting`](../cpp/entity.md#actor_set_sitting)
+
+### `Raw.ActorStartRiding` {#Raw.ActorStartRiding}
+
+```go
+func (RawAPI) ActorStartRiding(id ActorID, vehicleId ActorID, force bool) (bool, error)
+```
+
+调用 `actor_start_riding` 槽位。
+
+让实体骑上实体 `vehicle_id`；有 `force` 时即使坐骑没有空位也会骑上。Actor::startRiding。
+
+- 参数：
+    - id : `ActorID`
+    - vehicleId : `ActorID`
+    - force : `bool`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`actor_start_riding`](../cpp/entity.md#actor_start_riding)
+
+### `Raw.ActorAttributeSet` {#Raw.ActorAttributeSet}
+
+```go
+func (RawAPI) ActorAttributeSet(id ActorID, name string, amount float32) (bool, error)
+```
+
+调用 `actor_attribute_set` 槽位。
+
+设置名为 `name` 的属性的当前值。BaseAttributeMap::setCurrentValue。
+
+- 参数：
+    - id : `ActorID`
+    - name : `string`
+    - amount : `float32`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`actor_attribute_set`](../cpp/entity.md#actor_attribute_set)
+
+### `Raw.ActorAttributeSetMax` {#Raw.ActorAttributeSetMax}
+
+```go
+func (RawAPI) ActorAttributeSetMax(id ActorID, name string, amount float32) (bool, error)
+```
+
+调用 `actor_attribute_set_max` 槽位。
+
+设置名为 `name` 的属性的最大值。BaseAttributeMap::setMaxValue。
+
+- 参数：
+    - id : `ActorID`
+    - name : `string`
+    - amount : `float32`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`actor_attribute_set_max`](../cpp/entity.md#actor_attribute_set_max)
+
+### `Raw.ActorAttributeSetDefault` {#Raw.ActorAttributeSetDefault}
+
+```go
+func (RawAPI) ActorAttributeSetDefault(id ActorID, name string, amount float32) (bool, error)
+```
+
+调用 `actor_attribute_set_default` 槽位。
+
+设置名为 `name` 的属性的默认值。BaseAttributeMap::setDefaultValue。
+
+- 参数：
+    - id : `ActorID`
+    - name : `string`
+    - amount : `float32`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`actor_attribute_set_default`](../cpp/entity.md#actor_attribute_set_default)
+
+### `Raw.ActorAttributeList` {#Raw.ActorAttributeList}
+
+```go
+func (RawAPI) ActorAttributeList(id ActorID) ([]string, bool, error)
+```
+
+调用 `actor_attribute_list` 槽位。
+
+写入一个 JSON 数组，列出这个实体拥有的、属性槽位认识的那些属性的名字。
+
+- 参数：
+    - id : `ActorID`
+- 返回值类型：`([]string, bool, error)`
+- 对应槽位：[`actor_attribute_list`](../cpp/entity.md#actor_attribute_list)
+
+### `Raw.ActorSetRotation` {#Raw.ActorSetRotation}
+
+```go
+func (RawAPI) ActorSetRotation(id ActorID, pitch float64, yaw float64) (bool, error)
+```
+
+调用 `actor_set_rotation` 槽位。
+
+把实体的朝向设为俯仰角 `pitch` 和偏航角 `yaw`（单位为度）。Actor::setRotationWrapped。
+
+- 参数：
+    - id : `ActorID`
+    - pitch : `float64`
+    - yaw : `float64`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`actor_set_rotation`](../cpp/entity.md#actor_set_rotation)
 
 ### `Raw.SpawnMob` {#Raw.SpawnMob}
 
@@ -2279,23 +3558,62 @@ func (RawAPI) BlockGetStr(dim int32, x int32, y int32, z int32, prop int32) ([]s
 - 返回值类型：`([]string, bool, error)`
 - 对应槽位：[`block_get_str`](../cpp/block.md#block_get_str)
 
-### `Raw.BlockAction` {#Raw.BlockAction}
+### `Raw.BlockHasTag` {#Raw.BlockHasTag}
 
 ```go
-func (RawAPI) BlockAction(dim int32, x int32, y int32, z int32, action int32, sarg string) ([]string, bool, error)
+func (RawAPI) BlockHasTag(dim int32, x int32, y int32, z int32, tag string) ([]string, bool, error)
 ```
 
-调用 `block_action` 槽位。
+调用 `block_has_tag` 槽位。
+
+维度 `dim` 中 x, y, z 处的方块带有标签 `tag` 时写入 "1"，否则写入 "0"。Block::hasTag。
 
 - 参数：
     - dim : `int32`
     - x : `int32`
     - y : `int32`
     - z : `int32`
-    - action : `int32`
-    - sarg : `string`
+    - tag : `string`
 - 返回值类型：`([]string, bool, error)`
-- 对应槽位：[`block_action`](../cpp/block.md#block_action)
+- 对应槽位：[`block_has_tag`](../cpp/block.md#block_has_tag)
+
+### `Raw.BlockBreakWithDrops` {#Raw.BlockBreakWithDrops}
+
+```go
+func (RawAPI) BlockBreakWithDrops(dim int32, x int32, y int32, z int32) (bool, error)
+```
+
+调用 `block_break_with_drops` 槽位。
+
+连同掉落物破坏维度 `dim` 中 x, y, z 处的方块，和 /setblock 的 destroy 模式一样；没有破坏任何东西时
+ 返回 false。Level::destroyBlock。
+
+- 参数：
+    - dim : `int32`
+    - x : `int32`
+    - y : `int32`
+    - z : `int32`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`block_break_with_drops`](../cpp/block.md#block_break_with_drops)
+
+### `Raw.BlockAsItem` {#Raw.BlockAsItem}
+
+```go
+func (RawAPI) BlockAsItem(dim int32, x int32, y int32, z int32, options string) ([]string, bool, error)
+```
+
+调用 `block_as_item` 槽位。
+
+把维度 `dim` 中 x, y, z 处的方块写成物品 SNBT。`options` 为 "without_data" 时不包含其方块实体的数据。
+
+- 参数：
+    - dim : `int32`
+    - x : `int32`
+    - y : `int32`
+    - z : `int32`
+    - options : `string`
+- 返回值类型：`([]string, bool, error)`
+- 对应槽位：[`block_as_item`](../cpp/block.md#block_as_item)
 
 ### `Raw.BlockEntitySnbt` {#Raw.BlockEntitySnbt}
 
@@ -2400,23 +3718,213 @@ func (RawAPI) ItemGetStr(itemSnbt string, prop int32) ([]string, bool, error)
 - 返回值类型：`([]string, bool, error)`
 - 对应槽位：[`item_get_str`](../cpp/item.md#item_get_str)
 
-### `Raw.ItemTransform` {#Raw.ItemTransform}
+### `Raw.ItemSetCustomName` {#Raw.ItemSetCustomName}
 
 ```go
-func (RawAPI) ItemTransform(itemSnbt string, op int32, sarg string, narg float64) ([]string, bool, error)
+func (RawAPI) ItemSetCustomName(itemSnbt string, name string) ([]string, bool, error)
 ```
 
-调用 `item_transform` 槽位。
+调用 `item_set_custom_name` 槽位。
 
-先重建物品，再修改，最后序列化；`out` 收到的是**新的**物品 SNBT。
+写出改成自定义名称 `name` 的 `item_snbt`。ItemStackBase::setCustomName。
 
 - 参数：
     - itemSnbt : `string`
-    - op : `int32`
-    - sarg : `string`
-    - narg : `float64`
+    - name : `string`
 - 返回值类型：`([]string, bool, error)`
-- 对应槽位：[`item_transform`](../cpp/item.md#item_transform)
+- 对应槽位：[`item_set_custom_name`](../cpp/item.md#item_set_custom_name)
+
+### `Raw.ItemSetDamage` {#Raw.ItemSetDamage}
+
+```go
+func (RawAPI) ItemSetDamage(itemSnbt string, damage int32) ([]string, bool, error)
+```
+
+调用 `item_set_damage` 槽位。
+
+写出损耗值改为 `damage` 的 `item_snbt`。ItemStackBase::setDamageValue。
+
+- 参数：
+    - itemSnbt : `string`
+    - damage : `int32`
+- 返回值类型：`([]string, bool, error)`
+- 对应槽位：[`item_set_damage`](../cpp/item.md#item_set_damage)
+
+### `Raw.ItemSetCount` {#Raw.ItemSetCount}
+
+```go
+func (RawAPI) ItemSetCount(itemSnbt string, count int32) ([]string, bool, error)
+```
+
+调用 `item_set_count` 槽位。
+
+写出堆叠数量改为 `count` 的 `item_snbt`。
+
+- 参数：
+    - itemSnbt : `string`
+    - count : `int32`
+- 返回值类型：`([]string, bool, error)`
+- 对应槽位：[`item_set_count`](../cpp/item.md#item_set_count)
+
+### `Raw.ItemSetLore` {#Raw.ItemSetLore}
+
+```go
+func (RawAPI) ItemSetLore(itemSnbt string, loreSnbt string) ([]string, bool, error)
+```
+
+调用 `item_set_lore` 槽位。
+
+写出说明文字改为 `lore_snbt` 的 `item_snbt`；`lore_snbt` 是由各行组成的 SNBT 列表，例如
+ ["l1","l2"]。ItemStackBase::setCustomLore。
+
+- 参数：
+    - itemSnbt : `string`
+    - loreSnbt : `string`
+- 返回值类型：`([]string, bool, error)`
+- 对应槽位：[`item_set_lore`](../cpp/item.md#item_set_lore)
+
+### `Raw.ItemSetUnbreakable` {#Raw.ItemSetUnbreakable}
+
+```go
+func (RawAPI) ItemSetUnbreakable(itemSnbt string, unbreakable bool) ([]string, bool, error)
+```
+
+调用 `item_set_unbreakable` 槽位。
+
+写出设为不可破坏（或恢复可破坏）的 `item_snbt`。ItemStackBase::setUnbreakable。
+
+- 参数：
+    - itemSnbt : `string`
+    - unbreakable : `bool`
+- 返回值类型：`([]string, bool, error)`
+- 对应槽位：[`item_set_unbreakable`](../cpp/item.md#item_set_unbreakable)
+
+### `Raw.ItemHurtAndBreak` {#Raw.ItemHurtAndBreak}
+
+```go
+func (RawAPI) ItemHurtAndBreak(itemSnbt string, damage int32) ([]string, bool, error)
+```
+
+调用 `item_hurt_and_break` 槽位。
+
+写出承受 `damage` 点磨损之后的 `item_snbt`。ItemStackBase::hurtAndBreak。
+
+- 参数：
+    - itemSnbt : `string`
+    - damage : `int32`
+- 返回值类型：`([]string, bool, error)`
+- 对应槽位：[`item_hurt_and_break`](../cpp/item.md#item_hurt_and_break)
+
+### `Raw.ItemSetRepairCost` {#Raw.ItemSetRepairCost}
+
+```go
+func (RawAPI) ItemSetRepairCost(itemSnbt string, cost int32) ([]string, bool, error)
+```
+
+调用 `item_set_repair_cost` 槽位。
+
+写出铁砧修复花费改为 `cost` 的 `item_snbt`。ItemStackBase::setRepairCost。
+
+- 参数：
+    - itemSnbt : `string`
+    - cost : `int32`
+- 返回值类型：`([]string, bool, error)`
+- 对应槽位：[`item_set_repair_cost`](../cpp/item.md#item_set_repair_cost)
+
+### `Raw.ItemAddEnchant` {#Raw.ItemAddEnchant}
+
+```go
+func (RawAPI) ItemAddEnchant(itemSnbt string, enchant string) ([]string, bool, error)
+```
+
+调用 `item_add_enchant` 槽位。
+
+写出加上附魔 `enchant`（写作 "name:level"）的 `item_snbt`。
+
+- 参数：
+    - itemSnbt : `string`
+    - enchant : `string`
+- 返回值类型：`([]string, bool, error)`
+- 对应槽位：[`item_add_enchant`](../cpp/item.md#item_add_enchant)
+
+### `Raw.ItemRemoveEnchants` {#Raw.ItemRemoveEnchants}
+
+```go
+func (RawAPI) ItemRemoveEnchants(itemSnbt string) ([]string, bool, error)
+```
+
+调用 `item_remove_enchants` 槽位。
+
+写出去掉所有附魔的 `item_snbt`。ItemStackBase::removeEnchants。
+
+- 参数：
+    - itemSnbt : `string`
+- 返回值类型：`([]string, bool, error)`
+- 对应槽位：[`item_remove_enchants`](../cpp/item.md#item_remove_enchants)
+
+### `Raw.ItemClearLore` {#Raw.ItemClearLore}
+
+```go
+func (RawAPI) ItemClearLore(itemSnbt string) ([]string, bool, error)
+```
+
+调用 `item_clear_lore` 槽位。
+
+写出去掉说明文字的 `item_snbt`。ItemStackBase::clearCustomLore。
+
+- 参数：
+    - itemSnbt : `string`
+- 返回值类型：`([]string, bool, error)`
+- 对应槽位：[`item_clear_lore`](../cpp/item.md#item_clear_lore)
+
+### `Raw.ItemResetName` {#Raw.ItemResetName}
+
+```go
+func (RawAPI) ItemResetName(itemSnbt string) ([]string, bool, error)
+```
+
+调用 `item_reset_name` 槽位。
+
+写出去掉自定义名称的 `item_snbt`。ItemStackBase::resetHoverName。
+
+- 参数：
+    - itemSnbt : `string`
+- 返回值类型：`([]string, bool, error)`
+- 对应槽位：[`item_reset_name`](../cpp/item.md#item_reset_name)
+
+### `Raw.ItemSetCanDestroy` {#Raw.ItemSetCanDestroy}
+
+```go
+func (RawAPI) ItemSetCanDestroy(itemSnbt string, blocksSnbt string) ([]string, bool, error)
+```
+
+调用 `item_set_can_destroy` 槽位。
+
+写出只能破坏 `blocks_snbt` 中方块的 `item_snbt`；`blocks_snbt` 是方块名的 SNBT 列表。
+ ItemStackBase::setCanDestroy。
+
+- 参数：
+    - itemSnbt : `string`
+    - blocksSnbt : `string`
+- 返回值类型：`([]string, bool, error)`
+- 对应槽位：[`item_set_can_destroy`](../cpp/item.md#item_set_can_destroy)
+
+### `Raw.ItemSetCanPlaceOn` {#Raw.ItemSetCanPlaceOn}
+
+```go
+func (RawAPI) ItemSetCanPlaceOn(itemSnbt string, blocksSnbt string) ([]string, bool, error)
+```
+
+调用 `item_set_can_place_on` 槽位。
+
+写出只能放在 `blocks_snbt` 中方块上的 `item_snbt`；`blocks_snbt` 是方块名的 SNBT 列表。
+ ItemStackBase::setCanPlaceOn。
+
+- 参数：
+    - itemSnbt : `string`
+    - blocksSnbt : `string`
+- 返回值类型：`([]string, bool, error)`
+- 对应槽位：[`item_set_can_place_on`](../cpp/item.md#item_set_can_place_on)
 
 ### `Raw.ContainerSize` {#Raw.ContainerSize}
 
@@ -2581,23 +4089,163 @@ func (RawAPI) ContainerRefresh(ref ContainerRef) (bool, error)
 
 ## 计分板 {#raw-scoreboard}
 
-### `Raw.ScoreboardOp` {#Raw.ScoreboardOp}
+### `Raw.ScoreboardAddObjective` {#Raw.ScoreboardAddObjective}
 
 ```go
-func (RawAPI) ScoreboardOp(op int32, a string, b string, n int64) ([]string, bool, error)
+func (RawAPI) ScoreboardAddObjective(objective string, display string) (bool, error)
 ```
 
-调用 `scoreboard_op` 槽位。
+调用 `scoreboard_add_objective` 槽位。
 
-§F 计分板
+新增一个 dummy 类型的计分项 `objective`，显示名为 `display`。Scoreboard::addObjective。
 
 - 参数：
-    - op : `int32`
-    - a : `string`
-    - b : `string`
-    - n : `int64`
+    - objective : `string`
+    - display : `string`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`scoreboard_add_objective`](../cpp/scoreboard.md#scoreboard_add_objective)
+
+### `Raw.ScoreboardRemoveObjective` {#Raw.ScoreboardRemoveObjective}
+
+```go
+func (RawAPI) ScoreboardRemoveObjective(objective string) (bool, error)
+```
+
+调用 `scoreboard_remove_objective` 槽位。
+
+移除计分项 `objective`。Scoreboard::removeObjective。
+
+- 参数：
+    - objective : `string`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`scoreboard_remove_objective`](../cpp/scoreboard.md#scoreboard_remove_objective)
+
+### `Raw.ScoreboardListObjectives` {#Raw.ScoreboardListObjectives}
+
+```go
+func (RawAPI) ScoreboardListObjectives() ([]string, bool, error)
+```
+
+调用 `scoreboard_list_objectives` 槽位。
+
+把所有计分项写成 SNBT `[{name,display},…]`。Scoreboard::getObjectives。
+
 - 返回值类型：`([]string, bool, error)`
-- 对应槽位：[`scoreboard_op`](../cpp/scoreboard.md#scoreboard_op)
+- 对应槽位：[`scoreboard_list_objectives`](../cpp/scoreboard.md#scoreboard_list_objectives)
+
+### `Raw.ScoreboardGetScore` {#Raw.ScoreboardGetScore}
+
+```go
+func (RawAPI) ScoreboardGetScore(objective string, name string) ([]string, bool, error)
+```
+
+调用 `scoreboard_get_score` 槽位。
+
+写入 `name`（玩家名或虚拟玩家名）在 `objective` 中的分数。Objective::getPlayerScore。
+
+- 参数：
+    - objective : `string`
+    - name : `string`
+- 返回值类型：`([]string, bool, error)`
+- 对应槽位：[`scoreboard_get_score`](../cpp/scoreboard.md#scoreboard_get_score)
+
+### `Raw.ScoreboardSetScore` {#Raw.ScoreboardSetScore}
+
+```go
+func (RawAPI) ScoreboardSetScore(objective string, name string, value int64) ([]string, bool, error)
+```
+
+调用 `scoreboard_set_score` 槽位。
+
+把 `name` 在 `objective` 中的分数设为 `value`，并写入新分数。
+
+- 参数：
+    - objective : `string`
+    - name : `string`
+    - value : `int64`
+- 返回值类型：`([]string, bool, error)`
+- 对应槽位：[`scoreboard_set_score`](../cpp/scoreboard.md#scoreboard_set_score)
+
+### `Raw.ScoreboardAddScore` {#Raw.ScoreboardAddScore}
+
+```go
+func (RawAPI) ScoreboardAddScore(objective string, name string, value int64) ([]string, bool, error)
+```
+
+调用 `scoreboard_add_score` 槽位。
+
+给 `name` 在 `objective` 中的分数加上 `value`，并写入新分数。
+
+- 参数：
+    - objective : `string`
+    - name : `string`
+    - value : `int64`
+- 返回值类型：`([]string, bool, error)`
+- 对应槽位：[`scoreboard_add_score`](../cpp/scoreboard.md#scoreboard_add_score)
+
+### `Raw.ScoreboardReduceScore` {#Raw.ScoreboardReduceScore}
+
+```go
+func (RawAPI) ScoreboardReduceScore(objective string, name string, value int64) ([]string, bool, error)
+```
+
+调用 `scoreboard_reduce_score` 槽位。
+
+从 `name` 在 `objective` 中的分数里减去 `value`，并写入新分数。
+
+- 参数：
+    - objective : `string`
+    - name : `string`
+    - value : `int64`
+- 返回值类型：`([]string, bool, error)`
+- 对应槽位：[`scoreboard_reduce_score`](../cpp/scoreboard.md#scoreboard_reduce_score)
+
+### `Raw.ScoreboardResetScore` {#Raw.ScoreboardResetScore}
+
+```go
+func (RawAPI) ScoreboardResetScore(objective string, name string) (bool, error)
+```
+
+调用 `scoreboard_reset_score` 槽位。
+
+从 `objective` 中删除 `name` 的分数。Scoreboard::resetPlayerScore。
+
+- 参数：
+    - objective : `string`
+    - name : `string`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`scoreboard_reset_score`](../cpp/scoreboard.md#scoreboard_reset_score)
+
+### `Raw.ScoreboardSetDisplay` {#Raw.ScoreboardSetDisplay}
+
+```go
+func (RawAPI) ScoreboardSetDisplay(slot string, objective string) (bool, error)
+```
+
+调用 `scoreboard_set_display` 槽位。
+
+在显示位置 `slot`（"sidebar"、"list" 或 "belowname"）显示 `objective`。
+
+- 参数：
+    - slot : `string`
+    - objective : `string`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`scoreboard_set_display`](../cpp/scoreboard.md#scoreboard_set_display)
+
+### `Raw.ScoreboardClearDisplay` {#Raw.ScoreboardClearDisplay}
+
+```go
+func (RawAPI) ScoreboardClearDisplay(slot string) (bool, error)
+```
+
+调用 `scoreboard_clear_display` 槽位。
+
+清空显示位置 `slot`。
+
+- 参数：
+    - slot : `string`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`scoreboard_clear_display`](../cpp/scoreboard.md#scoreboard_clear_display)
 
 ## NBT 与键值数据库 {#raw-data}
 
@@ -2738,7 +4386,10 @@ func (RawAPI) NbtDisplay(source int32, actor ActorID, dim int32, x int32, y int3
 
 调用 `nbt_display` 槽位。
 
-在服务端线程按引擎的聊天栏颜色和缩进显示实时标签。source 为 0 时读取方块序列化数据，1 读取该处的方块实体，2 保存指定实体，3 保存指定玩家当前选中的物品。只有前两种使用 (dim,x,y,z)。path 是 JSON 数组：字符串代表复合标签键，无符号整数代表列表下标，[] 代表根标签。同步回调接收一次文本；来源不可用、路径缺失或无效、保存失败或缺少回调时返回 false。
+把一个实时的标签格式化成可在聊天里显示的文本，带引擎的颜色和缩进。服务器线程。source 为 0 读方块的
+ 序列化，1 读 (dim,x,y,z) 处的方块实体，2 保存实体，3 保存那名玩家选中的物品。只有方块来源使用坐标。
+ path 是由复合键（字符串）和列表下标（无符号整数）组成的 JSON 数组；[] 表示整个标签。同步的 sink
+ 只收到一次文本。来源不可用、路径缺失或无效、保存失败时返回 false。
 
 - 参数：
     - source : `int32`
@@ -3064,7 +4715,8 @@ func (RawAPI) ClientGetNum(prop int32) (float64, bool, error)
 
 调用 `client_get_num` 槽位。
 
-把一个 PIER_CPROP_* 值读入 *out。键未知、`out` 为空、客户端还没有实例、或者客户端不在世界里时读取关于本地玩家的键，都返回 false，*out 保持不变。布尔类的值读出 1 或 0。
+把一个 PIER_CPROP_* 值读进 *out。键未知、客户端还没有实例，或者询问本地玩家相关的键而客户端不在世界里
+ 时，返回 false，*out 不变。标志读为 1 或 0。
 
 - 参数：
     - prop : `int32`
@@ -3079,31 +4731,313 @@ func (RawAPI) ClientGetStr(prop int32) ([]string, bool, error)
 
 调用 `client_get_str` 槽位。
 
-通过 `sink` 读取一个 PIER_CSTR_* 值，sink 只调用一次。键未知、sink 为空、或者客户端还没有实例时返回 false，sink 不会被调用。
+通过 `sink` 读出一个 PIER_CSTR_* 值，sink 只调用一次。键未知或客户端还没有实例时返回 false，
+ 不写入任何内容。
 
 - 参数：
     - prop : `int32`
 - 返回值类型：`([]string, bool, error)`
 - 对应槽位：[`client_get_str`](../cpp/client.md#client_get_str)
 
-### `Raw.ClientAction` {#Raw.ClientAction}
+### `Raw.ClientShowMessage` {#Raw.ClientShowMessage}
 
 ```go
-func (RawAPI) ClientAction(action int32, sarg string, a float64, b float64, c float64) (bool, error)
+func (RawAPI) ClientShowMessage(message string) (bool, error)
 ```
 
-调用 `client_action` 槽位。
+调用 `client_show_message` 槽位。
 
-在这个客户端上执行一个 PIER_CACT_* 动作。动作未知、文本类动作给了空文本、或者客户端还没有实例时返回 false。文本类动作需要 HUD，HUD 在世界加载后才存在，之前一律返回 false。返回 true 表示调用到达了引擎，引擎不会回报任何结果。
+在本地玩家的聊天中显示 `message`。GuiData::displayClientMessage。
 
 - 参数：
-    - action : `int32`
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
+    - message : `string`
 - 返回值类型：`(bool, error)`
-- 对应槽位：[`client_action`](../cpp/client.md#client_action)
+- 对应槽位：[`client_show_message`](../cpp/client.md#client_show_message)
+
+### `Raw.ClientSetActionBar` {#Raw.ClientSetActionBar}
+
+```go
+func (RawAPI) ClientSetActionBar(message string) (bool, error)
+```
+
+调用 `client_set_action_bar` 槽位。
+
+在快捷栏上方显示 `message`。GuiData::setActionBarMessage。
+
+- 参数：
+    - message : `string`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`client_set_action_bar`](../cpp/client.md#client_set_action_bar)
+
+### `Raw.ClientSendCommand` {#Raw.ClientSendCommand}
+
+```go
+func (RawAPI) ClientSendCommand(command string) (bool, error)
+```
+
+调用 `client_send_command` 槽位。
+
+像本地玩家亲手输入一样执行 `command`。
+
+- 参数：
+    - command : `string`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`client_send_command`](../cpp/client.md#client_send_command)
+
+### `Raw.ClientPlayUiSound` {#Raw.ClientPlayUiSound}
+
+```go
+func (RawAPI) ClientPlayUiSound(sound string, volume float32, pitch float32) (bool, error)
+```
+
+调用 `client_play_ui_sound` 槽位。
+
+以 `volume` 和 `pitch` 播放名为 `sound` 的界面音效。IClientInstance::playUI。
+
+- 参数：
+    - sound : `string`
+    - volume : `float32`
+    - pitch : `float32`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`client_play_ui_sound`](../cpp/client.md#client_play_ui_sound)
+
+### `Raw.ClientGrabMouse` {#Raw.ClientGrabMouse}
+
+```go
+func (RawAPI) ClientGrabMouse() (bool, error)
+```
+
+调用 `client_grab_mouse` 槽位。
+
+让游戏捕获鼠标。IClientInstance::grabMouse。
+
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`client_grab_mouse`](../cpp/client.md#client_grab_mouse)
+
+### `Raw.ClientReleaseMouse` {#Raw.ClientReleaseMouse}
+
+```go
+func (RawAPI) ClientReleaseMouse() (bool, error)
+```
+
+调用 `client_release_mouse` 槽位。
+
+把鼠标释放给界面。IClientInstance::releaseMouse。
+
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`client_release_mouse`](../cpp/client.md#client_release_mouse)
+
+### `Raw.ClientSetInputDisabled` {#Raw.ClientSetInputDisabled}
+
+```go
+func (RawAPI) ClientSetInputDisabled(value bool) (bool, error)
+```
+
+调用 `client_set_input_disabled` 槽位。
+
+禁用游戏输入，或重新启用。IClientInstance::setDisableInput。
+
+- 参数：
+    - value : `bool`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`client_set_input_disabled`](../cpp/client.md#client_set_input_disabled)
+
+### `Raw.ClientLeaveLevel` {#Raw.ClientLeaveLevel}
+
+```go
+func (RawAPI) ClientLeaveLevel() (bool, error)
+```
+
+调用 `client_leave_level` 槽位。
+
+离开世界回到菜单，异步进行。IClientInstance::requestLeaveGame。
+
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`client_leave_level`](../cpp/client.md#client_leave_level)
+
+### `Raw.ClientSetSuspendInput` {#Raw.ClientSetSuspendInput}
+
+```go
+func (RawAPI) ClientSetSuspendInput(value bool) (bool, error)
+```
+
+调用 `client_set_suspend_input` 槽位。
+
+暂停输入，或恢复。IClientInstance::setSuspendInput。
+
+- 参数：
+    - value : `bool`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`client_set_suspend_input`](../cpp/client.md#client_set_suspend_input)
+
+### `Raw.ClientSetSuspendDirectionalInput` {#Raw.ClientSetSuspendDirectionalInput}
+
+```go
+func (RawAPI) ClientSetSuspendDirectionalInput(value bool) (bool, error)
+```
+
+调用 `client_set_suspend_directional_input` 槽位。
+
+暂停移动输入，或恢复。IClientInstance::setSuspendDirectionalInput。
+
+- 参数：
+    - value : `bool`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`client_set_suspend_directional_input`](../cpp/client.md#client_set_suspend_directional_input)
+
+### `Raw.ClientSetGameInputEnabled` {#Raw.ClientSetGameInputEnabled}
+
+```go
+func (RawAPI) ClientSetGameInputEnabled(value bool) (bool, error)
+```
+
+调用 `client_set_game_input_enabled` 槽位。
+
+启用游戏内输入，或禁用。IClientInstance::setInGameInputEnabled。
+
+- 参数：
+    - value : `bool`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`client_set_game_input_enabled`](../cpp/client.md#client_set_game_input_enabled)
+
+### `Raw.ClientRefocusMouse` {#Raw.ClientRefocusMouse}
+
+```go
+func (RawAPI) ClientRefocusMouse(value bool) (bool, error)
+```
+
+调用 `client_refocus_mouse` 槽位。
+
+重新聚焦鼠标；`value` 表示焦点是否曾丢失。IClientInstance::refocusMouse。
+
+- 参数：
+    - value : `bool`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`client_refocus_mouse`](../cpp/client.md#client_refocus_mouse)
+
+### `Raw.ClientMuteAudio` {#Raw.ClientMuteAudio}
+
+```go
+func (RawAPI) ClientMuteAudio() (bool, error)
+```
+
+调用 `client_mute_audio` 槽位。
+
+把游戏音频静音。IClientInstance::muteAudio。
+
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`client_mute_audio`](../cpp/client.md#client_mute_audio)
+
+### `Raw.ClientUnmuteAudio` {#Raw.ClientUnmuteAudio}
+
+```go
+func (RawAPI) ClientUnmuteAudio() (bool, error)
+```
+
+调用 `client_unmute_audio` 槽位。
+
+取消游戏音频静音。IClientInstance::unMuteAudio。
+
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`client_unmute_audio`](../cpp/client.md#client_unmute_audio)
+
+### `Raw.ClientFadeOutMusic` {#Raw.ClientFadeOutMusic}
+
+```go
+func (RawAPI) ClientFadeOutMusic() (bool, error)
+```
+
+调用 `client_fade_out_music` 槽位。
+
+让音乐淡出。IClientInstance::fadeOutMusic。
+
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`client_fade_out_music`](../cpp/client.md#client_fade_out_music)
+
+### `Raw.ClientSetGuiScaleOffset` {#Raw.ClientSetGuiScaleOffset}
+
+```go
+func (RawAPI) ClientSetGuiScaleOffset(offset int32) (bool, error)
+```
+
+调用 `client_set_gui_scale_offset` 槽位。
+
+设置界面缩放偏移。IClientInstance::setGuiScaleOffset。
+
+- 参数：
+    - offset : `int32`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`client_set_gui_scale_offset`](../cpp/client.md#client_set_gui_scale_offset)
+
+### `Raw.ClientResetPlayerMovement` {#Raw.ClientResetPlayerMovement}
+
+```go
+func (RawAPI) ClientResetPlayerMovement() (bool, error)
+```
+
+调用 `client_reset_player_movement` 槽位。
+
+重置本地玩家的移动输入。IClientInstance::resetPlayerMovement。
+
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`client_reset_player_movement`](../cpp/client.md#client_reset_player_movement)
+
+### `Raw.ClientPushLeaveGameScreen` {#Raw.ClientPushLeaveGameScreen}
+
+```go
+func (RawAPI) ClientPushLeaveGameScreen() (bool, error)
+```
+
+调用 `client_push_leave_game_screen` 槽位。
+
+打开离开游戏的界面。IClientInstance::tryPushLeaveGameScreen。
+
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`client_push_leave_game_screen`](../cpp/client.md#client_push_leave_game_screen)
+
+### `Raw.ClientOpenContentLogHistory` {#Raw.ClientOpenContentLogHistory}
+
+```go
+func (RawAPI) ClientOpenContentLogHistory() (bool, error)
+```
+
+调用 `client_open_content_log_history` 槽位。
+
+打开内容日志历史。IClientInstance::openContentLogHistory。
+
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`client_open_content_log_history`](../cpp/client.md#client_open_content_log_history)
+
+### `Raw.ClientNavigateHowToPlay` {#Raw.ClientNavigateHowToPlay}
+
+```go
+func (RawAPI) ClientNavigateHowToPlay(topic string) (bool, error)
+```
+
+调用 `client_navigate_how_to_play` 槽位。
+
+打开“游戏指南”界面并定位到 `topic`；`topic` 为空时定位到开头。
+ IClientInstance::navigateToHowToPlayScreen。
+
+- 参数：
+    - topic : `string`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`client_navigate_how_to_play`](../cpp/client.md#client_navigate_how_to_play)
+
+### `Raw.ClientSetClipboard` {#Raw.ClientSetClipboard}
+
+```go
+func (RawAPI) ClientSetClipboard(message string) (bool, error)
+```
+
+调用 `client_set_clipboard` 槽位。
+
+把 `message` 放进剪贴板；空消息会清空剪贴板。AppPlatform::setClipboard。
+
+- 参数：
+    - message : `string`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`client_set_clipboard`](../cpp/client.md#client_set_clipboard)
 
 ### `Raw.ClientListKeys` {#Raw.ClientListKeys}
 
@@ -3113,7 +5047,7 @@ func (RawAPI) ClientListKeys() ([]string, bool, error)
 
 调用 `client_list_keys` 槽位。
 
-把 ll::input::KeyRegistry 中每个绑定的名字逐个交给 `sink`，每个名字调用一次，不论是哪个模组注册的。只有 sink 为空时返回 false。
+把 ll::input::KeyRegistry 中每个按键绑定的名字交给 `sink`，每个一次，不管是哪个 mod 注册的。
 
 - 返回值类型：`([]string, bool, error)`
 - 对应槽位：[`client_list_keys`](../cpp/client.md#client_list_keys)
@@ -3126,7 +5060,8 @@ func (RawAPI) ClientOptionGet(key string) ([]string, bool, error)
 
 调用 `client_option_get` 槽位。
 
-按 options.txt 里的键通过 `sink` 读取一个选项，sink 只调用一次。键未知、sink 为空、或者客户端还没有实例时返回 false，sink 不会被调用。
+通过 `sink` 读出 options.txt 中某个键的选项值，sink 只调用一次。键未知或客户端还没有实例时
+ 返回 false，不写入任何内容。
 
 - 参数：
     - key : `string`
@@ -3492,7 +5427,7 @@ func (RawAPI) MdAddDimension(name string, specSnbt string) (int32, error)
 ### `Raw.MdRetireDimension` {#Raw.MdRetireDimension}
 
 ```go
-func (RawAPI) MdRetireDimension(name string) (bool, error)
+func (RawAPI) MdRetireDimension(name string) (int32, error)
 ```
 
 调用 `md_retire_dimension` 槽位。
@@ -3501,7 +5436,7 @@ func (RawAPI) MdRetireDimension(name string) (bool, error)
 
 - 参数：
     - name : `string`
-- 返回值类型：`(bool, error)`
+- 返回值类型：`(int32, error)`
 - 对应槽位：[`md_retire_dimension`](../cpp/dimensions.md#md_retire_dimension)
 
 ### `Raw.MdSetDimensionCells` {#Raw.MdSetDimensionCells}
@@ -3520,6 +5455,42 @@ func (RawAPI) MdSetDimensionCells(dimId int32, cell int32, gap int32) (bool, err
     - gap : `int32`
 - 返回值类型：`(bool, error)`
 - 对应槽位：[`md_set_dimension_cells`](../cpp/dimensions.md#md_set_dimension_cells)
+
+### `Raw.MdSetDimensionSuspended` {#Raw.MdSetDimensionSuspended}
+
+```go
+func (RawAPI) MdSetDimensionSuspended(dim int32, suspended bool) (bool, error)
+```
+
+调用 `md_set_dimension_suspended` 槽位。
+
+暂停或恢复一个自定义维度。暂停的维度不会被 tick：Dimension::tick 和 Dimension::tickRedstone 在引擎
+ 执行前就返回，所以里面什么都不动、不生长、不刷怪、不计算红石电路，没人持有的区块交给区块垃圾回收。
+ 维度对象、它的存档数据和 id 都保留，恢复时清除标志。里面的玩家会站在一个冻结的世界里：把玩家挡在
+ 外面、在有人进入之前恢复，是调用方的责任。暂停属于设置它的 mod，其他 mod 不能解除，该 mod 卸载时
+ 自动解除。dim 不是此宿主的自定义维度、另一个 mod 持有暂停，或钩子无法安装时返回 false。
+ 只能在服务器线程调用。
+
+- 参数：
+    - dim : `int32`
+    - suspended : `bool`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`md_set_dimension_suspended`](../cpp/dimensions.md#md_set_dimension_suspended)
+
+### `Raw.MdDimensionSuspended` {#Raw.MdDimensionSuspended}
+
+```go
+func (RawAPI) MdDimensionSuspended(dim int32) (int32, error)
+```
+
+调用 `md_dimension_suspended` 槽位。
+
+自定义维度处于暂停时为 1，运行时为 0，dim 不是此宿主的自定义维度时为 -1。
+
+- 参数：
+    - dim : `int32`
+- 返回值类型：`(int32, error)`
+- 对应槽位：[`md_dimension_suspended`](../cpp/dimensions.md#md_dimension_suspended)
 
 ## 跨模组：总线、服务与快速通道 {#raw-crossmod}
 
@@ -3652,7 +5623,8 @@ func (RawAPI) LaneRelease(lease uint64) (bool, error)
 
 调用 `lane_release` 槽位。
 
-归还一个租约，只能是这个模组持有的租约。提供方已经不在时返回 false：那时加载器已经替它调用过 `release`，再调用一次就是重复释放。
+归还一份租约。只能归还本 mod 持有的租约。提供方已经不在时返回 false：那时加载器已经替它调用过
+ release，再调用一次就是重复释放。和 lane_acquire 一样，任何线程都可以调用。
 
 - 参数：
     - lease : `uint64`
@@ -3684,6 +5656,25 @@ func (RawAPI) ServiceCaller() ([]string, error)
 
 - 返回值类型：`([]string, error)`
 - 对应槽位：[`service_caller`](../cpp/crossmod.md#service_caller)
+
+### `Raw.ServiceCallBound` {#Raw.ServiceCallBound}
+
+```go
+func (RawAPI) ServiceCallBound(name string, owner string, registration uint64, request string) ([]string, int32, error)
+```
+
+调用 `service_call_bound` 槽位。
+
+与 service_call 相同，但在同一把锁内解析名字，并核对提供方的清单名和注册 ID。端点过期或不匹配时
+ 返回 NOT_FOUND。
+
+- 参数：
+    - name : `string`
+    - owner : `string`
+    - registration : `uint64`
+    - request : `string`
+- 返回值类型：`([]string, int32, error)`
+- 对应槽位：[`service_call_bound`](../cpp/crossmod.md#service_call_bound)
 
 ## 注册表 {#raw-registry}
 

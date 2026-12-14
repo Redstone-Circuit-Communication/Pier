@@ -20,10 +20,9 @@
 pub fn is_available() -> bool
 ```
 
-这个宿主是不是为客户端目标构建的，也就是 `client_*` 槽位有没有填上。
+此宿主是否为客户端目标构建，即 `client_*` 槽位通到的是客户端，而不是服务器上的桩函数。
 
 - 返回值类型：`bool`
-- 对应槽位：[`client_is_in_level`](../cpp/client.md#client_is_in_level)
 
 ### `plugin::client::is_in_level` {#fn.is_in_level}
 
@@ -34,7 +33,6 @@ pub fn is_in_level() -> Result<bool>
 客户端当前是否在一个世界里。
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`client_is_in_level`](../cpp/client.md#client_is_in_level)
 
 ### `plugin::client::local_player_name` {#fn.local_player_name}
 
@@ -45,7 +43,6 @@ pub fn local_player_name() -> Result<String>
 本地玩家的名字。不在世界里时返回 `Err`。
 
 - 返回值类型：`Result<String>`
-- 对应槽位：[`client_get_local_player`](../cpp/client.md#client_get_local_player)
 
 ### `plugin::client::screen_name` {#fn.screen_name}
 
@@ -56,7 +53,6 @@ pub fn screen_name() -> Result<String>
 当前界面的名字，比如 `"hud_screen"` 或 `"pause_screen"`。
 
 - 返回值类型：`Result<String>`
-- 对应槽位：[`client_get_screen_name`](../cpp/client.md#client_get_screen_name)
 
 ### `plugin::client::register_key` {#fn.register_key}
 
@@ -79,7 +75,6 @@ pub fn register_key(
     - allow_remap : `bool`
     - handler : `impl Fn(KeyAction, i32) + Send + Sync + 'static`
 - 返回值类型：`Result<KeyBinding>`
-- 对应槽位：[`client_register_key`](../cpp/client.md#client_register_key)
 
 ### `plugin::client::property` {#fn.property}
 
@@ -94,7 +89,6 @@ pub fn property(prop: i32) -> Result<f64>
 - 参数：
     - prop : `i32`
 - 返回值类型：`Result<f64>`
-- 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
 ### `plugin::client::local_position` {#fn.local_position}
 
@@ -105,7 +99,6 @@ pub fn local_position() -> Result<[f64; 3]>
 本地玩家脚下的位置 `[x, y, z]`，与 `get_player_position` 报告的是同一个点。
 
 - 返回值类型：`Result<[f64; 3]>`
-- 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
 ### `plugin::client::local_rotation` {#fn.local_rotation}
 
@@ -116,7 +109,6 @@ pub fn local_rotation() -> Result<(f32, f32)>
 本地玩家的 `(pitch, yaw)`，单位为度；pitch 为负表示向上看。
 
 - 返回值类型：`Result<(f32, f32)>`
-- 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
 ### `plugin::client::local_dimension` {#fn.local_dimension}
 
@@ -127,7 +119,6 @@ pub fn local_dimension() -> Result<i32>
 本地玩家所在维度的 id。
 
 - 返回值类型：`Result<i32>`
-- 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
 ### `plugin::client::gui_scale` {#fn.gui_scale}
 
@@ -138,7 +129,6 @@ pub fn gui_scale() -> Result<f32>
 这个客户端绘制界面所用的 GUI 缩放。
 
 - 返回值类型：`Result<f32>`
-- 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
 ### `plugin::client::server_ping_ms` {#fn.server_ping_ms}
 
@@ -149,7 +139,6 @@ pub fn server_ping_ms() -> Result<u64>
 到服务器的往返延迟，单位毫秒，由这个客户端测得。
 
 - 返回值类型：`Result<u64>`
-- 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
 ### `plugin::client::is_showing_menu` {#fn.is_showing_menu}
 
@@ -160,7 +149,6 @@ pub fn is_showing_menu() -> Result<bool>
 是否正在显示菜单界面。
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
 ### `plugin::client::is_showing_pause_screen` {#fn.is_showing_pause_screen}
 
@@ -171,7 +159,6 @@ pub fn is_showing_pause_screen() -> Result<bool>
 是否正在显示暂停界面。
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
 ### `plugin::client::is_playing` {#fn.is_playing}
 
@@ -182,7 +169,6 @@ pub fn is_playing() -> Result<bool>
 客户端是否正在游玩一个世界。
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
 ### `plugin::client::is_in_realm` {#fn.is_in_realm}
 
@@ -193,7 +179,6 @@ pub fn is_in_realm() -> Result<bool>
 当前世界是否是 Realm。
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
 ### `plugin::client::is_game_input_enabled` {#fn.is_game_input_enabled}
 
@@ -204,7 +189,6 @@ pub fn is_game_input_enabled() -> Result<bool>
 游戏输入是否能到达世界；上层有界面时就不能。
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
 ### `plugin::client::top_screen_name` {#fn.top_screen_name}
 
@@ -215,7 +199,6 @@ pub fn top_screen_name() -> Result<String>
 客户端界面栈最顶层的界面。
 
 - 返回值类型：`Result<String>`
-- 对应槽位：[`client_get_str`](../cpp/client.md#client_get_str)
 
 ### `plugin::client::send_command` {#fn.send_command}
 
@@ -228,7 +211,6 @@ pub fn send_command(command: &str) -> Result<()>
 - 参数：
     - command : `&str`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`client_action`](../cpp/client.md#client_action)
 
 ### `plugin::client::show_message` {#fn.show_message}
 
@@ -241,33 +223,6 @@ pub fn show_message(text: &str) -> Result<()>
 - 参数：
     - text : `&str`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`client_action`](../cpp/client.md#client_action)
-
-### `plugin::client::set_title` {#fn.set_title}
-
-```rust
-pub fn set_title(text: &str) -> Result<()>
-```
-
-在这个客户端上把 `text` 显示为标题。
-
-- 参数：
-    - text : `&str`
-- 返回值类型：`Result<()>`
-- 对应槽位：[`client_action`](../cpp/client.md#client_action)
-
-### `plugin::client::set_subtitle` {#fn.set_subtitle}
-
-```rust
-pub fn set_subtitle(text: &str) -> Result<()>
-```
-
-在这个客户端上把 `text` 显示为副标题。
-
-- 参数：
-    - text : `&str`
-- 返回值类型：`Result<()>`
-- 对应槽位：[`client_action`](../cpp/client.md#client_action)
 
 ### `plugin::client::set_action_bar` {#fn.set_action_bar}
 
@@ -280,20 +235,6 @@ pub fn set_action_bar(text: &str) -> Result<()>
 - 参数：
     - text : `&str`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`client_action`](../cpp/client.md#client_action)
-
-### `plugin::client::show_tip` {#fn.show_tip}
-
-```rust
-pub fn show_tip(text: &str) -> Result<()>
-```
-
-在这个客户端上把 `text` 显示为提示。
-
-- 参数：
-    - text : `&str`
-- 返回值类型：`Result<()>`
-- 对应槽位：[`client_action`](../cpp/client.md#client_action)
 
 ### `plugin::client::play_ui_sound` {#fn.play_ui_sound}
 
@@ -308,7 +249,6 @@ pub fn play_ui_sound(name: &str, volume: f32, pitch: f32) -> Result<()>
     - volume : `f32`
     - pitch : `f32`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`client_action`](../cpp/client.md#client_action)
 
 ### `plugin::client::grab_mouse` {#fn.grab_mouse}
 
@@ -319,7 +259,6 @@ pub fn grab_mouse() -> Result<()>
 让游戏捕获鼠标，效果和点击进入世界一样。
 
 - 返回值类型：`Result<()>`
-- 对应槽位：[`client_action`](../cpp/client.md#client_action)
 
 ### `plugin::client::release_mouse` {#fn.release_mouse}
 
@@ -330,7 +269,6 @@ pub fn release_mouse() -> Result<()>
 把鼠标释放给界面。
 
 - 返回值类型：`Result<()>`
-- 对应槽位：[`client_action`](../cpp/client.md#client_action)
 
 ### `plugin::client::set_input_disabled` {#fn.set_input_disabled}
 
@@ -343,7 +281,6 @@ pub fn set_input_disabled(disabled: bool) -> Result<()>
 - 参数：
     - disabled : `bool`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`client_action`](../cpp/client.md#client_action)
 
 ### `plugin::client::leave_level` {#fn.leave_level}
 
@@ -354,7 +291,6 @@ pub fn leave_level() -> Result<()>
 离开当前世界回到菜单。引擎以异步方式完成。
 
 - 返回值类型：`Result<()>`
-- 对应槽位：[`client_action`](../cpp/client.md#client_action)
 
 ### `plugin::client::registered_keys` {#fn.registered_keys}
 
@@ -365,7 +301,6 @@ pub fn registered_keys() -> Result<Vec<String>>
 按键注册表里所有按键绑定的名字，不论是哪个模组注册的。
 
 - 返回值类型：`Result<Vec<String>>`
-- 对应槽位：[`client_list_keys`](../cpp/client.md#client_list_keys)
 
 ### `plugin::client::has_key` {#fn.has_key}
 
@@ -378,34 +313,6 @@ pub fn has_key(name: &str) -> Result<bool>
 - 参数：
     - name : `&str`
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`client_list_keys`](../cpp/client.md#client_list_keys)
-
-### `plugin::client::show_popup` {#fn.show_popup}
-
-```rust
-pub fn show_popup(message: &str, subtitle: &str) -> Result<()>
-```
-
-在这个客户端上显示一个弹出提示，副标题可以为空。
-
-- 参数：
-    - message : `&str`
-    - subtitle : `&str`
-- 返回值类型：`Result<()>`
-- 对应槽位：[`client_action`](../cpp/client.md#client_action)
-
-### `plugin::client::show_dev_console_message` {#fn.show_dev_console_message}
-
-```rust
-pub fn show_dev_console_message(text: &str) -> Result<()>
-```
-
-把 `text` 写入客户端的开发者控制台。
-
-- 参数：
-    - text : `&str`
-- 返回值类型：`Result<()>`
-- 对应槽位：[`client_action`](../cpp/client.md#client_action)
 
 ### `plugin::client::set_suspend_input` {#fn.set_suspend_input}
 
@@ -418,7 +325,6 @@ pub fn set_suspend_input(suspended: bool) -> Result<()>
 - 参数：
     - suspended : `bool`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`client_action`](../cpp/client.md#client_action)
 
 ### `plugin::client::set_suspend_directional_input` {#fn.set_suspend_directional_input}
 
@@ -431,7 +337,6 @@ pub fn set_suspend_directional_input(suspended: bool) -> Result<()>
 - 参数：
     - suspended : `bool`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`client_action`](../cpp/client.md#client_action)
 
 ### `plugin::client::set_game_input_enabled` {#fn.set_game_input_enabled}
 
@@ -444,7 +349,6 @@ pub fn set_game_input_enabled(enabled: bool) -> Result<()>
 - 参数：
     - enabled : `bool`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`client_action`](../cpp/client.md#client_action)
 
 ### `plugin::client::refocus_mouse` {#fn.refocus_mouse}
 
@@ -457,7 +361,6 @@ pub fn refocus_mouse(lost: bool) -> Result<()>
 - 参数：
     - lost : `bool`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`client_action`](../cpp/client.md#client_action)
 
 ### `plugin::client::mute_audio` {#fn.mute_audio}
 
@@ -468,7 +371,6 @@ pub fn mute_audio() -> Result<()>
 把客户端静音。
 
 - 返回值类型：`Result<()>`
-- 对应槽位：[`client_action`](../cpp/client.md#client_action)
 
 ### `plugin::client::unmute_audio` {#fn.unmute_audio}
 
@@ -479,7 +381,6 @@ pub fn unmute_audio() -> Result<()>
 取消客户端静音。
 
 - 返回值类型：`Result<()>`
-- 对应槽位：[`client_action`](../cpp/client.md#client_action)
 
 ### `plugin::client::fade_out_music` {#fn.fade_out_music}
 
@@ -490,7 +391,6 @@ pub fn fade_out_music() -> Result<()>
 让正在播放的音乐淡出。
 
 - 返回值类型：`Result<()>`
-- 对应槽位：[`client_action`](../cpp/client.md#client_action)
 
 ### `plugin::client::set_gui_scale_offset` {#fn.set_gui_scale_offset}
 
@@ -503,7 +403,6 @@ pub fn set_gui_scale_offset(offset: i32) -> Result<()>
 - 参数：
     - offset : `i32`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`client_action`](../cpp/client.md#client_action)
 
 ### `plugin::client::reset_player_movement` {#fn.reset_player_movement}
 
@@ -514,7 +413,6 @@ pub fn reset_player_movement() -> Result<()>
 重置本地玩家的移动输入。
 
 - 返回值类型：`Result<()>`
-- 对应槽位：[`client_action`](../cpp/client.md#client_action)
 
 ### `plugin::client::push_leave_game_screen` {#fn.push_leave_game_screen}
 
@@ -525,7 +423,6 @@ pub fn push_leave_game_screen() -> Result<()>
 打开询问是否离开世界的界面。
 
 - 返回值类型：`Result<()>`
-- 对应槽位：[`client_action`](../cpp/client.md#client_action)
 
 ### `plugin::client::open_content_log_history` {#fn.open_content_log_history}
 
@@ -536,7 +433,6 @@ pub fn open_content_log_history() -> Result<()>
 打开内容日志历史。
 
 - 返回值类型：`Result<()>`
-- 对应槽位：[`client_action`](../cpp/client.md#client_action)
 
 ### `plugin::client::set_clipboard` {#fn.set_clipboard}
 
@@ -549,7 +445,6 @@ pub fn set_clipboard(text: &str) -> Result<()>
 - 参数：
     - text : `&str`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`client_action`](../cpp/client.md#client_action)
 
 ### `plugin::client::navigate_how_to_play` {#fn.navigate_how_to_play}
 
@@ -562,7 +457,6 @@ pub fn navigate_how_to_play(topic: &str) -> Result<()>
 - 参数：
     - topic : `&str`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`client_action`](../cpp/client.md#client_action)
 
 ### `plugin::client::options` {#fn.options}
 
@@ -573,7 +467,6 @@ pub fn options() -> Result<Vec<(String, String)>>
 全部客户端选项，以 `(key, value)` 对的形式给出，值是 `options.txt` 保存时用的文本形式。
 
 - 返回值类型：`Result<Vec<(String, String)>>`
-- 对应槽位：[`client_option_list`](../cpp/client.md#client_option_list)
 
 ### `plugin::client::option` {#fn.option}
 
@@ -586,7 +479,6 @@ pub fn option(key: &str) -> Result<String>
 - 参数：
     - key : `&str`
 - 返回值类型：`Result<String>`
-- 对应槽位：[`client_option_get`](../cpp/client.md#client_option_get)
 
 ### `plugin::client::set_option` {#fn.set_option}
 
@@ -600,7 +492,6 @@ pub fn set_option(key: &str, value: &str) -> Result<()>
     - key : `&str`
     - value : `&str`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`client_option_set`](../cpp/client.md#client_option_set)
 
 ## `Client` {#Client}
 
@@ -619,7 +510,6 @@ pub fn pos_x(&self) -> Result<f64>
 ```
 
 - 返回值类型：`Result<f64>`
-- 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
 ### `Client::pos_y` {#Client.pos_y}
 
@@ -628,7 +518,6 @@ pub fn pos_y(&self) -> Result<f64>
 ```
 
 - 返回值类型：`Result<f64>`
-- 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
 ### `Client::pos_z` {#Client.pos_z}
 
@@ -637,7 +526,6 @@ pub fn pos_z(&self) -> Result<f64>
 ```
 
 - 返回值类型：`Result<f64>`
-- 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
 ### `Client::pitch` {#Client.pitch}
 
@@ -646,7 +534,6 @@ pub fn pitch(&self) -> Result<f64>
 ```
 
 - 返回值类型：`Result<f64>`
-- 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
 ### `Client::yaw` {#Client.yaw}
 
@@ -655,7 +542,6 @@ pub fn yaw(&self) -> Result<f64>
 ```
 
 - 返回值类型：`Result<f64>`
-- 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
 ### `Client::dimension` {#Client.dimension}
 
@@ -664,7 +550,6 @@ pub fn dimension(&self) -> Result<i32>
 ```
 
 - 返回值类型：`Result<i32>`
-- 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
 ### `Client::gui_scale` {#Client.gui_scale}
 
@@ -673,7 +558,6 @@ pub fn gui_scale(&self) -> Result<f64>
 ```
 
 - 返回值类型：`Result<f64>`
-- 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
 ### `Client::server_ping_ms` {#Client.server_ping_ms}
 
@@ -682,7 +566,6 @@ pub fn server_ping_ms(&self) -> Result<f64>
 ```
 
 - 返回值类型：`Result<f64>`
-- 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
 ### `Client::is_showing_menu` {#Client.is_showing_menu}
 
@@ -691,7 +574,6 @@ pub fn is_showing_menu(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
 ### `Client::is_showing_pause_screen` {#Client.is_showing_pause_screen}
 
@@ -700,7 +582,6 @@ pub fn is_showing_pause_screen(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
 ### `Client::is_playing` {#Client.is_playing}
 
@@ -709,7 +590,6 @@ pub fn is_playing(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
 ### `Client::is_in_realm` {#Client.is_in_realm}
 
@@ -718,7 +598,6 @@ pub fn is_in_realm(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
 ### `Client::is_game_input_enabled` {#Client.is_game_input_enabled}
 
@@ -727,7 +606,6 @@ pub fn is_game_input_enabled(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
 ### `Client::health` {#Client.health}
 
@@ -736,7 +614,6 @@ pub fn health(&self) -> Result<f64>
 ```
 
 - 返回值类型：`Result<f64>`
-- 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
 ### `Client::max_health` {#Client.max_health}
 
@@ -745,7 +622,6 @@ pub fn max_health(&self) -> Result<f64>
 ```
 
 - 返回值类型：`Result<f64>`
-- 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
 ### `Client::is_on_ground` {#Client.is_on_ground}
 
@@ -754,7 +630,6 @@ pub fn is_on_ground(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
 ### `Client::is_in_water` {#Client.is_in_water}
 
@@ -763,7 +638,6 @@ pub fn is_in_water(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
 ### `Client::is_sneaking` {#Client.is_sneaking}
 
@@ -772,7 +646,6 @@ pub fn is_sneaking(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
 ### `Client::is_sprinting` {#Client.is_sprinting}
 
@@ -781,7 +654,6 @@ pub fn is_sprinting(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
 ### `Client::is_swimming` {#Client.is_swimming}
 
@@ -790,7 +662,6 @@ pub fn is_swimming(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
 ### `Client::is_on_fire` {#Client.is_on_fire}
 
@@ -799,7 +670,6 @@ pub fn is_on_fire(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
 ### `Client::is_flying` {#Client.is_flying}
 
@@ -808,7 +678,6 @@ pub fn is_flying(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
 ### `Client::game_type` {#Client.game_type}
 
@@ -817,7 +686,6 @@ pub fn game_type(&self) -> Result<i32>
 ```
 
 - 返回值类型：`Result<i32>`
-- 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
 ### `Client::selected_slot` {#Client.selected_slot}
 
@@ -826,7 +694,6 @@ pub fn selected_slot(&self) -> Result<i32>
 ```
 
 - 返回值类型：`Result<i32>`
-- 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
 ### `Client::vel_x` {#Client.vel_x}
 
@@ -835,7 +702,6 @@ pub fn vel_x(&self) -> Result<f64>
 ```
 
 - 返回值类型：`Result<f64>`
-- 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
 ### `Client::vel_y` {#Client.vel_y}
 
@@ -844,7 +710,6 @@ pub fn vel_y(&self) -> Result<f64>
 ```
 
 - 返回值类型：`Result<f64>`
-- 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
 ### `Client::vel_z` {#Client.vel_z}
 
@@ -853,7 +718,6 @@ pub fn vel_z(&self) -> Result<f64>
 ```
 
 - 返回值类型：`Result<f64>`
-- 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
 ### `Client::xp_needed_next_level` {#Client.xp_needed_next_level}
 
@@ -862,7 +726,6 @@ pub fn xp_needed_next_level(&self) -> Result<f64>
 ```
 
 - 返回值类型：`Result<f64>`
-- 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
 ### `Client::is_leaving_game` {#Client.is_leaving_game}
 
@@ -871,7 +734,6 @@ pub fn is_leaving_game(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
 ### `Client::is_exiting_level` {#Client.is_exiting_level}
 
@@ -880,7 +742,6 @@ pub fn is_exiting_level(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
 ### `Client::is_in_bed_screen` {#Client.is_in_bed_screen}
 
@@ -889,7 +750,6 @@ pub fn is_in_bed_screen(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
 ### `Client::is_in_death_screen` {#Client.is_in_death_screen}
 
@@ -898,7 +758,6 @@ pub fn is_in_death_screen(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
 ### `Client::is_showing_loading_screen` {#Client.is_showing_loading_screen}
 
@@ -907,7 +766,6 @@ pub fn is_showing_loading_screen(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
 ### `Client::is_showing_progress_screen` {#Client.is_showing_progress_screen}
 
@@ -916,7 +774,6 @@ pub fn is_showing_progress_screen(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
 ### `Client::is_showing_world_progress_screen` {#Client.is_showing_world_progress_screen}
 
@@ -925,7 +782,6 @@ pub fn is_showing_world_progress_screen(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
 ### `Client::is_showing_death_screen` {#Client.is_showing_death_screen}
 
@@ -934,7 +790,6 @@ pub fn is_showing_death_screen(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
 ### `Client::is_showing_server_form` {#Client.is_showing_server_form}
 
@@ -943,7 +798,6 @@ pub fn is_showing_server_form(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
 ### `Client::is_in_world_without_menu` {#Client.is_in_world_without_menu}
 
@@ -952,7 +806,6 @@ pub fn is_in_world_without_menu(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
 ### `Client::is_world_active` {#Client.is_world_active}
 
@@ -961,7 +814,6 @@ pub fn is_world_active(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
 ### `Client::has_level` {#Client.has_level}
 
@@ -970,7 +822,6 @@ pub fn has_level(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
 ### `Client::is_pre_game` {#Client.is_pre_game}
 
@@ -979,7 +830,6 @@ pub fn is_pre_game(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
 ### `Client::is_in_multiplayer_game` {#Client.is_in_multiplayer_game}
 
@@ -988,7 +838,6 @@ pub fn is_in_multiplayer_game(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
 ### `Client::is_multiplayer_client` {#Client.is_multiplayer_client}
 
@@ -997,7 +846,6 @@ pub fn is_multiplayer_client(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
 ### `Client::is_primary_level_multiplayer` {#Client.is_primary_level_multiplayer}
 
@@ -1006,7 +854,6 @@ pub fn is_primary_level_multiplayer(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
 ### `Client::is_primary_level_cross_platform` {#Client.is_primary_level_cross_platform}
 
@@ -1015,7 +862,6 @@ pub fn is_primary_level_cross_platform(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
 ### `Client::is_keyboard_enabled` {#Client.is_keyboard_enabled}
 
@@ -1024,7 +870,6 @@ pub fn is_keyboard_enabled(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
 ### `Client::is_using_controller` {#Client.is_using_controller}
 
@@ -1033,7 +878,6 @@ pub fn is_using_controller(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
 ### `Client::is_using_touchscreen` {#Client.is_using_touchscreen}
 
@@ -1042,7 +886,6 @@ pub fn is_using_touchscreen(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
 ### `Client::is_mouse_grabbed` {#Client.is_mouse_grabbed}
 
@@ -1051,7 +894,6 @@ pub fn is_mouse_grabbed(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
 ### `Client::is_mouse_and_keyboard` {#Client.is_mouse_and_keyboard}
 
@@ -1060,7 +902,6 @@ pub fn is_mouse_and_keyboard(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
 ### `Client::has_connected_controller` {#Client.has_connected_controller}
 
@@ -1069,7 +910,6 @@ pub fn has_connected_controller(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
 ### `Client::controller_id` {#Client.controller_id}
 
@@ -1078,7 +918,6 @@ pub fn controller_id(&self) -> Result<i32>
 ```
 
 - 返回值类型：`Result<i32>`
-- 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
 ### `Client::is_touch_gameplay_allowed` {#Client.is_touch_gameplay_allowed}
 
@@ -1087,7 +926,6 @@ pub fn is_touch_gameplay_allowed(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
 ### `Client::is_split_screen_active` {#Client.is_split_screen_active}
 
@@ -1096,7 +934,6 @@ pub fn is_split_screen_active(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
 ### `Client::split_screen_count` {#Client.split_screen_count}
 
@@ -1105,7 +942,6 @@ pub fn split_screen_count(&self) -> Result<i32>
 ```
 
 - 返回值类型：`Result<i32>`
-- 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
 ### `Client::gui_scale_offset` {#Client.gui_scale_offset}
 
@@ -1114,7 +950,6 @@ pub fn gui_scale_offset(&self) -> Result<i32>
 ```
 
 - 返回值类型：`Result<i32>`
-- 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
 ### `Client::is_edu_mode` {#Client.is_edu_mode}
 
@@ -1123,7 +958,6 @@ pub fn is_edu_mode(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
 ### `Client::is_in_editor` {#Client.is_in_editor}
 
@@ -1132,7 +966,6 @@ pub fn is_in_editor(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
 ### `Client::is_ready_to_render` {#Client.is_ready_to_render}
 
@@ -1141,7 +974,6 @@ pub fn is_ready_to_render(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
 ### `Client::is_full_vanilla_pack_on_stack` {#Client.is_full_vanilla_pack_on_stack}
 
@@ -1150,7 +982,6 @@ pub fn is_full_vanilla_pack_on_stack(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
 ### `Client::server_connection_time` {#Client.server_connection_time}
 
@@ -1159,7 +990,6 @@ pub fn server_connection_time(&self) -> Result<f64>
 ```
 
 - 返回值类型：`Result<f64>`
-- 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
 ### `Client::remote_server_time_ms` {#Client.remote_server_time_ms}
 
@@ -1168,7 +998,6 @@ pub fn remote_server_time_ms(&self) -> Result<f64>
 ```
 
 - 返回值类型：`Result<f64>`
-- 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
 ### `Client::remote_server_network_time_ms` {#Client.remote_server_network_time_ms}
 
@@ -1177,7 +1006,6 @@ pub fn remote_server_network_time_ms(&self) -> Result<f64>
 ```
 
 - 返回值类型：`Result<f64>`
-- 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
 ### `Client::frame_alpha` {#Client.frame_alpha}
 
@@ -1186,7 +1014,6 @@ pub fn frame_alpha(&self) -> Result<f64>
 ```
 
 - 返回值类型：`Result<f64>`
-- 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
 ### `Client::game_update_seconds` {#Client.game_update_seconds}
 
@@ -1195,7 +1022,6 @@ pub fn game_update_seconds(&self) -> Result<f64>
 ```
 
 - 返回值类型：`Result<f64>`
-- 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
 ### `Client::is_primary_client` {#Client.is_primary_client}
 
@@ -1204,7 +1030,6 @@ pub fn is_primary_client(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
 ### `Client::user_id` {#Client.user_id}
 
@@ -1213,7 +1038,6 @@ pub fn user_id(&self) -> Result<i32>
 ```
 
 - 返回值类型：`Result<i32>`
-- 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
 ### `Client::is_gameplay_tips_enabled` {#Client.is_gameplay_tips_enabled}
 
@@ -1222,7 +1046,6 @@ pub fn is_gameplay_tips_enabled(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
 ### `Client::has_commands` {#Client.has_commands}
 
@@ -1231,7 +1054,6 @@ pub fn has_commands(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`client_get_num`](../cpp/client.md#client_get_num)
 
 ### `Client::screen_name` {#Client.screen_name}
 
@@ -1240,7 +1062,6 @@ pub fn screen_name(&self) -> Result<String>
 ```
 
 - 返回值类型：`Result<String>`
-- 对应槽位：[`client_get_str`](../cpp/client.md#client_get_str)
 
 ### `Client::top_screen_name` {#Client.top_screen_name}
 
@@ -1249,7 +1070,6 @@ pub fn top_screen_name(&self) -> Result<String>
 ```
 
 - 返回值类型：`Result<String>`
-- 对应槽位：[`client_get_str`](../cpp/client.md#client_get_str)
 
 ### `Client::platform_id` {#Client.platform_id}
 
@@ -1258,7 +1078,6 @@ pub fn platform_id(&self) -> Result<String>
 ```
 
 - 返回值类型：`Result<String>`
-- 对应槽位：[`client_get_str`](../cpp/client.md#client_get_str)
 
 ### `Client::platform_online_id` {#Client.platform_online_id}
 
@@ -1267,7 +1086,6 @@ pub fn platform_online_id(&self) -> Result<String>
 ```
 
 - 返回值类型：`Result<String>`
-- 对应槽位：[`client_get_str`](../cpp/client.md#client_get_str)
 
 ### `Client::local_xuid` {#Client.local_xuid}
 
@@ -1276,7 +1094,6 @@ pub fn local_xuid(&self) -> Result<String>
 ```
 
 - 返回值类型：`Result<String>`
-- 对应槽位：[`client_get_str`](../cpp/client.md#client_get_str)
 
 ### `Client::local_uuid` {#Client.local_uuid}
 
@@ -1285,7 +1102,6 @@ pub fn local_uuid(&self) -> Result<String>
 ```
 
 - 返回值类型：`Result<String>`
-- 对应槽位：[`client_get_str`](../cpp/client.md#client_get_str)
 
 ### `Client::local_name_tag` {#Client.local_name_tag}
 
@@ -1294,7 +1110,6 @@ pub fn local_name_tag(&self) -> Result<String>
 ```
 
 - 返回值类型：`Result<String>`
-- 对应槽位：[`client_get_str`](../cpp/client.md#client_get_str)
 
 ### `Client::clipboard` {#Client.clipboard}
 
@@ -1303,7 +1118,6 @@ pub fn clipboard(&self) -> Result<String>
 ```
 
 - 返回值类型：`Result<String>`
-- 对应槽位：[`client_get_str`](../cpp/client.md#client_get_str)
 
 ## `KeyBinding` {#KeyBinding}
 
@@ -1336,7 +1150,6 @@ pub fn key_codes(&self) -> Result<Vec<i32>>
 当前绑定的按键码。玩家重新绑定以后，就和默认值不同了。
 
 - 返回值类型：`Result<Vec<i32>>`
-- 对应槽位：[`client_get_key_codes`](../cpp/client.md#client_get_key_codes)
 
 ### `KeyBinding::forget` {#KeyBinding.forget}
 

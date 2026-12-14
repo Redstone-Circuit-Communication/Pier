@@ -42,9 +42,8 @@ bool (*send_packet)(PierPlayerSel sel, int32_t packet_id, uint8_t const* body, s
     - body_len : `size_t`
 - 返回值类型：`bool`
 - 所在分节：§I 二进制 NBT、KvDb（线程安全）、系统与服务器信息（`§I NBT binary, KvDb (thread-safe), system & server info`）
-- 表内序号：第 79 个槽位（从 0 数起）
+- 表内序号：第 178 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Player::send_packet`](../rust/player.md#Player.send_packet)
     - Go：[`Player.SendPacket`](../go/player.md#Player.SendPacket)、[`Raw.SendPacket`](../go/raw.md#Raw.SendPacket)
     - Zig：[`packet.send`](../zig/packet.md#packet.send)
 
@@ -69,9 +68,8 @@ PierPacketHookHandle (*packet_hook_register)(
     - user : `void*`
 - 返回值类型：`PierPacketHookHandle`
 - 所在分节：数据包拦截，追加的槽位，受 `struct_size` 约束（`Packet interception, appended and struct_size-gated.`）
-- 表内序号：第 136 个槽位（从 0 数起）
+- 表内序号：第 235 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Packets::intercept`](../rust/packet.md#Packets.intercept)、[`Packets::intercept_ids`](../rust/packet.md#Packets.intercept_ids)
     - Go：[`RegisterPacketHook`](../go/packet.md#RegisterPacketHook)
     - Zig：[`packet.intercept`](../zig/packet.md#packet.intercept)
 
@@ -89,9 +87,8 @@ bool (*packet_hook_unregister)(PierModHandle mod, PierPacketHookHandle handle);
     - handle : `PierPacketHookHandle`
 - 返回值类型：`bool`
 - 所在分节：数据包拦截，追加的槽位，受 `struct_size` 约束（`Packet interception, appended and struct_size-gated.`）
-- 表内序号：第 137 个槽位（从 0 数起）
+- 表内序号：第 236 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Packets::intercept`](../rust/packet.md#Packets.intercept)、[`Packets::intercept_ids`](../rust/packet.md#Packets.intercept_ids)
     - Go：[`PacketHook.Unregister`](../go/packet.md#PacketHook.Unregister)、[`Raw.PacketHookUnregister`](../go/raw.md#Raw.PacketHookUnregister)
     - Zig：[`packet.Hook.unregister`](../zig/packet.md#packet.Hook.unregister)
 
@@ -110,9 +107,8 @@ PierPacketHookHandle (*packet_conn_hook_register)(PierModHandle mod, PierConnCb 
     - user : `void*`
 - 返回值类型：`PierPacketHookHandle`
 - 所在分节：数据包拦截，追加的槽位，受 `struct_size` 约束（`Packet interception, appended and struct_size-gated.`）
-- 表内序号：第 138 个槽位（从 0 数起）
+- 表内序号：第 237 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Packets::on_connection`](../rust/packet.md#Packets.on_connection)
     - Go：[`RegisterConnHook`](../go/packet.md#RegisterConnHook)
     - Zig：[`packet.onConnection`](../zig/packet.md#packet.onConnection)
 
@@ -130,9 +126,8 @@ bool (*packet_conn_hook_unregister)(PierModHandle mod, PierPacketHookHandle hand
     - handle : `PierPacketHookHandle`
 - 返回值类型：`bool`
 - 所在分节：数据包拦截，追加的槽位，受 `struct_size` 约束（`Packet interception, appended and struct_size-gated.`）
-- 表内序号：第 139 个槽位（从 0 数起）
+- 表内序号：第 238 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Packets::on_connection`](../rust/packet.md#Packets.on_connection)
     - Go：[`PacketHook.Unregister`](../go/packet.md#PacketHook.Unregister)、[`Raw.PacketConnHookUnregister`](../go/raw.md#Raw.PacketConnHookUnregister)
     - Zig：[`packet.Hook.unregister`](../zig/packet.md#packet.Hook.unregister)
 
@@ -156,9 +151,8 @@ PierPacketHookHandle (*packet_hook_register_ids)(
     - user : `void*`
 - 返回值类型：`PierPacketHookHandle`
 - 所在分节：追加：按 id 过滤的数据包拦截（`Appended: packet interception filtered by id`）
-- 表内序号：第 188 个槽位（从 0 数起）
+- 表内序号：第 287 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Packets::intercept_ids`](../rust/packet.md#Packets.intercept_ids)
     - Go：[`RegisterPacketHookIDs`](../go/packet.md#RegisterPacketHookIDs)
     - Zig：[`packet.interceptIds`](../zig/packet.md#packet.interceptIds)
 

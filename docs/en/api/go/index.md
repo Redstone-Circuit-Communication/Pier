@@ -12,9 +12,9 @@ Module `github.com/Redstone-Circuit-Communication/pier/bindings/go`, package `le
 | [Server, ticks and system information](server.md) | 31 | 0 | 15 |
 | [World](world.md) | 33 | 7 | 0 |
 | [Bulk world editing](edit.md) | 3 | 0 | 0 |
-| [Players](player.md) | 126 | 6 | 91 |
-| [Actors](entity.md) | 123 | 7 | 114 |
-| [Blocks](block.md) | 65 | 2 | 51 |
+| [Players](player.md) | 133 | 6 | 59 |
+| [Actors](entity.md) | 123 | 7 | 74 |
+| [Blocks](block.md) | 65 | 2 | 47 |
 | [Items and containers](item.md) | 69 | 5 | 57 |
 | [Scoreboard](scoreboard.md) | 1 | 0 | 0 |
 | [Forms](form.md) | 1 | 0 | 0 |
@@ -22,10 +22,10 @@ Module `github.com/Redstone-Circuit-Communication/pier/bindings/go`, package `le
 | [Economy](money.md) | 10 | 2 | 4 |
 | [Packets](packet.md) | 8 | 5 | 3 |
 | [Simulated players](sim.md) | 4 | 0 | 0 |
-| [Client](client.md) | 117 | 2 | 103 |
+| [Client](client.md) | 112 | 2 | 77 |
 | [Native escape hatch](native.md) | 13 | 3 | 14 |
 | [Custom dimensions](dimensions.md) | 13 | 3 | 0 |
 | [Cross-mod](crossmod.md) | 26 | 11 | 4 |
 | [Registries](registry.md) | 1 | 0 | 0 |
 | [SNBT](nbt.md) | 14 | 2 | 12 |
-| [Raw](raw.md) | 234 | 1 | 0 |
+| [Raw](raw.md) | 359 | 1 | 0 |

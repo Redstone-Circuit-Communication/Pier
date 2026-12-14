@@ -581,7 +581,7 @@ Luck reads `PIER_PPROP_LUCK`: (G) `Player::getLuck`
 func (p Player) SelectedSlot() (float64, error)
 ```
 
-SelectedSlot reads `PIER_PPROP_SELECTED_SLOT`: (G) `Player::getSelectedItemSlot`; set via `PIER_PACT_SET_SELECTED_SLOT`
+SelectedSlot reads `PIER_PPROP_SELECTED_SLOT`: (G) `Player::getSelectedItemSlot`; set via `player_set_selected_slot`
 
 - Return type: `(float64, error)`
 - Slots: [`player_get_num`](../cpp/player.md#player_get_num)
@@ -713,7 +713,7 @@ ClientSubId reads `PIER_PPROP_CLIENT_SUB_ID`: (G) `Player::getClientSubId`
 func (p Player) CanUseAbility() (bool, error)
 ```
 
-CanUseAbility reads `PIER_PPROP_CAN_USE_ABILITY`: (G) `Player::canUseAbility`; the ability index is passed through the `player_action` GET path, see `PIER_PACT_CAN_USE_ABILITY`
+CanUseAbility reads `PIER_PPROP_CAN_USE_ABILITY`: (G) `Player::canUseAbility` needs an ability index: use `player_can_use_ability`
 
 - Return type: `(bool, error)`
 - Slots: [`player_get_num`](../cpp/player.md#player_get_num)
@@ -1092,599 +1092,513 @@ DeviceModel reads `PIER_PSTR_DEVICE_MODEL`: `ConnectionRequest::getDeviceModel`;
 - Return type: `(string, error)`
 - Slots: [`player_get_str`](../cpp/player.md#player_get_str)
 
+### `Player.PersonalSpawn` {#Player.PersonalSpawn}
+
+```go
+func (p Player) PersonalSpawn() (string, error)
+```
+
+PersonalSpawn reads `PIER_PSTR_PERSONAL_SPAWN`: raw player spawn point, empty if absent; not the world fallback
+
+- Return type: `(string, error)`
+- Slots: [`player_get_str`](../cpp/player.md#player_get_str)
+
 ### `Player.SetAbility` {#Player.SetAbility}
 
 ```go
-func (p Player) SetAbility(sarg string, a, b, c float64) (string, error)
+func (p Player) SetAbility(ability int32, value float64) error
 ```
 
-SetAbility runs `PIER_PACT_SET_ABILITY`: a=AbilitiesIndex, b=0/1 (bool slots) or float (FlySpeed etc.). Restores PlayerPermissionLevel to its pre-write value afterwards: the engine's `LayeredAbilities::setAbility` is the "switch to custom permissions" path and pushes the player to Custom, and that level ships to the client inside UpdateAbilitiesPacket together with the ability layer. To change the level, use `PIER_PACT_SET_PERMISSION_LEVEL`. Refused (false) until the player has finished joining (`Player::isPlayerInitialized`): an ability written while the client is still loading desynchronizes until the player rejoins. Simulated players are exempt.
-
-The output, when the verb has one, is returned; abi.h names each argument.
+SetAbility calls the `player_set_ability` slot.
 
 - Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `(string, error)`
-- Slots: [`player_action`](../cpp/player.md#player_action)
+    - ability : `int32`
+    - value : `float64`
+- Return type: `error`
+- Slots: [`player_set_ability`](../cpp/player.md#player_set_ability)
 
 ### `Player.CanUseAbilityAction` {#Player.CanUseAbilityAction}
 
 ```go
-func (p Player) CanUseAbilityAction(sarg string, a, b, c float64) (string, error)
+func (p Player) CanUseAbilityAction(ability int32) (string, error)
 ```
 
-CanUseAbilityAction runs `PIER_PACT_CAN_USE_ABILITY`: a=AbilitiesIndex → out "0"/"1" `Player::canUseAbility`
-
-The output, when the verb has one, is returned; abi.h names each argument.
+CanUseAbilityAction calls the `player_can_use_ability` slot.
 
 - Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
+    - ability : `int32`
 - Return type: `(string, error)`
-- Slots: [`player_action`](../cpp/player.md#player_action)
+- Slots: [`player_can_use_ability`](../cpp/player.md#player_can_use_ability)
 
 ### `Player.SetSelectedSlot` {#Player.SetSelectedSlot}
 
 ```go
-func (p Player) SetSelectedSlot(sarg string, a, b, c float64) (string, error)
+func (p Player) SetSelectedSlot(slot int32) error
 ```
 
-SetSelectedSlot runs `PIER_PACT_SET_SELECTED_SLOT`: a=slot `Player::setSelectedSlot`
-
-The output, when the verb has one, is returned; abi.h names each argument.
+SetSelectedSlot calls the `player_set_selected_slot` slot.
 
 - Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `(string, error)`
-- Slots: [`player_action`](../cpp/player.md#player_action)
-
-### `Player.GiveItem` {#Player.GiveItem}
-
-```go
-func (p Player) GiveItem(sarg string, a, b, c float64) (string, error)
-```
-
-GiveItem runs `PIER_PACT_GIVE_ITEM`: sarg=item SNBT `ItemStack::fromTag` + `Player::addAndRefresh`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `(string, error)`
-- Slots: [`player_action`](../cpp/player.md#player_action)
-
-### `Player.SetSpawnPoint` {#Player.SetSpawnPoint}
-
-```go
-func (p Player) SetSpawnPoint(sarg string, a, b, c float64) (string, error)
-```
-
-SetSpawnPoint runs `PIER_PACT_SET_SPAWN_POINT`: a,b,c=pos, sarg=dim id (any registered dim); native `Player::setRespawnPosition`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `(string, error)`
-- Slots: [`player_action`](../cpp/player.md#player_action)
-
-### `Player.ClearTitle` {#Player.ClearTitle}
-
-```go
-func (p Player) ClearTitle(sarg string, a, b, c float64) (string, error)
-```
-
-ClearTitle runs `PIER_PACT_CLEAR_TITLE`: native SetTitlePacket(Clear)
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `(string, error)`
-- Slots: [`player_action`](../cpp/player.md#player_action)
-
-### `Player.SetTitle` {#Player.SetTitle}
-
-```go
-func (p Player) SetTitle(sarg string, a, b, c float64) (string, error)
-```
-
-SetTitle runs `PIER_PACT_SET_TITLE`: sarg=text, a=slot(0 title,1 subtitle,2 actionbar); native SetTitlePacket, text sent verbatim
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `(string, error)`
-- Slots: [`player_action`](../cpp/player.md#player_action)
-
-### `Player.AddExperience` {#Player.AddExperience}
-
-```go
-func (p Player) AddExperience(sarg string, a, b, c float64) (string, error)
-```
-
-AddExperience runs `PIER_PACT_ADD_EXPERIENCE`: a=xp `Player::addExperience`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `(string, error)`
-- Slots: [`player_action`](../cpp/player.md#player_action)
-
-### `Player.AddLevels` {#Player.AddLevels}
-
-```go
-func (p Player) AddLevels(sarg string, a, b, c float64) (string, error)
-```
-
-AddLevels runs `PIER_PACT_ADD_LEVELS`: a=levels `Player::addLevels`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `(string, error)`
-- Slots: [`player_action`](../cpp/player.md#player_action)
-
-### `Player.StartCooldown` {#Player.StartCooldown}
-
-```go
-func (p Player) StartCooldown(sarg string, a, b, c float64) (string, error)
-```
-
-StartCooldown runs `PIER_PACT_START_COOLDOWN`: sarg=item name, a=ticks `Player::startItemCooldown`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `(string, error)`
-- Slots: [`player_action`](../cpp/player.md#player_action)
-
-### `Player.StartRiding` {#Player.StartRiding}
-
-```go
-func (p Player) StartRiding(sarg string, a, b, c float64) (string, error)
-```
-
-StartRiding runs `PIER_PACT_START_RIDING`: a=vehicle ActorUniqueID (lower 64b) `Player::startRiding`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `(string, error)`
-- Slots: [`player_action`](../cpp/player.md#player_action)
-
-### `Player.StopRiding` {#Player.StopRiding}
-
-```go
-func (p Player) StopRiding(sarg string, a, b, c float64) (string, error)
-```
-
-StopRiding runs `PIER_PACT_STOP_RIDING`: `Player::stopRiding`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `(string, error)`
-- Slots: [`player_action`](../cpp/player.md#player_action)
-
-### `Player.Attack` {#Player.Attack}
-
-```go
-func (p Player) Attack(sarg string, a, b, c float64) (string, error)
-```
-
-Attack runs `PIER_PACT_ATTACK`: a=target ActorUniqueID (lower 64b) `Player::attack`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `(string, error)`
-- Slots: [`player_action`](../cpp/player.md#player_action)
-
-### `Player.Drop` {#Player.Drop}
-
-```go
-func (p Player) Drop(sarg string, a, b, c float64) (string, error)
-```
-
-Drop runs `PIER_PACT_DROP`: sarg=item SNBT, a=random(0/1) `Player::drop`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `(string, error)`
-- Slots: [`player_action`](../cpp/player.md#player_action)
-
-### `Player.Interact` {#Player.Interact}
-
-```go
-func (p Player) Interact(sarg string, a, b, c float64) (string, error)
-```
-
-Interact runs `PIER_PACT_INTERACT`: a=target ActorUniqueID `Player::interact`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `(string, error)`
-- Slots: [`player_action`](../cpp/player.md#player_action)
-
-### `Player.StartUsingItem` {#Player.StartUsingItem}
-
-```go
-func (p Player) StartUsingItem(sarg string, a, b, c float64) (string, error)
-```
-
-StartUsingItem runs `PIER_PACT_START_USING_ITEM`: sarg=item SNBT, a=duration `Player::startUsingItem`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `(string, error)`
-- Slots: [`player_action`](../cpp/player.md#player_action)
-
-### `Player.StopUsingItem` {#Player.StopUsingItem}
-
-```go
-func (p Player) StopUsingItem(sarg string, a, b, c float64) (string, error)
-```
-
-StopUsingItem runs `PIER_PACT_STOP_USING_ITEM`: `Player::stopUsingItem`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `(string, error)`
-- Slots: [`player_action`](../cpp/player.md#player_action)
-
-### `Player.SetChunkRadius` {#Player.SetChunkRadius}
-
-```go
-func (p Player) SetChunkRadius(sarg string, a, b, c float64) (string, error)
-```
-
-SetChunkRadius runs `PIER_PACT_SET_CHUNK_RADIUS`: a=radius `Player::setChunkRadius`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `(string, error)`
-- Slots: [`player_action`](../cpp/player.md#player_action)
-
-### `Player.SetEnchantmentSeed` {#Player.SetEnchantmentSeed}
-
-```go
-func (p Player) SetEnchantmentSeed(sarg string, a, b, c float64) (string, error)
-```
-
-SetEnchantmentSeed runs `PIER_PACT_SET_ENCHANTMENT_SEED`: a=seed `Player::setEnchantmentSeed`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `(string, error)`
-- Slots: [`player_action`](../cpp/player.md#player_action)
-
-### `Player.RegisterTrackedBoss` {#Player.RegisterTrackedBoss}
-
-```go
-func (p Player) RegisterTrackedBoss(sarg string, a, b, c float64) (string, error)
-```
-
-RegisterTrackedBoss runs `PIER_PACT_REGISTER_TRACKED_BOSS`: a=boss ActorUniqueID `Player::registerTrackedBoss`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `(string, error)`
-- Slots: [`player_action`](../cpp/player.md#player_action)
-
-### `Player.UnregisterTrackedBoss` {#Player.UnregisterTrackedBoss}
-
-```go
-func (p Player) UnregisterTrackedBoss(sarg string, a, b, c float64) (string, error)
-```
-
-UnregisterTrackedBoss runs `PIER_PACT_UNREGISTER_TRACKED_BOSS`: a=boss ActorUniqueID `Player::unRegisterTrackedBoss`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `(string, error)`
-- Slots: [`player_action`](../cpp/player.md#player_action)
-
-### `Player.PlayEmote` {#Player.PlayEmote}
-
-```go
-func (p Player) PlayEmote(sarg string, a, b, c float64) (string, error)
-```
-
-PlayEmote runs `PIER_PACT_PLAY_EMOTE`: sarg=piece id `Player::playEmote`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `(string, error)`
-- Slots: [`player_action`](../cpp/player.md#player_action)
-
-### `Player.ResendAllChunks` {#Player.ResendAllChunks}
-
-```go
-func (p Player) ResendAllChunks(sarg string, a, b, c float64) (string, error)
-```
-
-ResendAllChunks runs `PIER_PACT_RESEND_ALL_CHUNKS`: `Player::resendAllChunks`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `(string, error)`
-- Slots: [`player_action`](../cpp/player.md#player_action)
-
-### `Player.OpenInventory` {#Player.OpenInventory}
-
-```go
-func (p Player) OpenInventory(sarg string, a, b, c float64) (string, error)
-```
-
-OpenInventory runs `PIER_PACT_OPEN_INVENTORY`: `Player::openInventory`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `(string, error)`
-- Slots: [`player_action`](../cpp/player.md#player_action)
-
-### `Player.SidebarSet` {#Player.SidebarSet}
-
-```go
-func (p Player) SidebarSet(sarg string, a, b, c float64) (string, error)
-```
-
-SidebarSet runs `PIER_PACT_SIDEBAR_SET`: sarg="obj\\ntitle\\nline…" per-player sidebar
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `(string, error)`
-- Slots: [`player_action`](../cpp/player.md#player_action)
-
-### `Player.SidebarClear` {#Player.SidebarClear}
-
-```go
-func (p Player) SidebarClear(sarg string, a, b, c float64) (string, error)
-```
-
-SidebarClear runs `PIER_PACT_SIDEBAR_CLEAR`: sarg=objective RemoveObjectivePacket
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `(string, error)`
-- Slots: [`player_action`](../cpp/player.md#player_action)
-
-### `Player.SetPermissionLevel` {#Player.SetPermissionLevel}
-
-```go
-func (p Player) SetPermissionLevel(sarg string, a, b, c float64) (string, error)
-```
-
-SetPermissionLevel runs `PIER_PACT_SET_PERMISSION_LEVEL`: a=PlayerPermissionLevel (0 Visitor, 1 Member, 2 Operator, 3 Custom). `LayeredAbilities::setPlayerPermissions` plus UpdateAbilitiesPacket. The read side is `PIER_PPROP_PERMISSION_LEVEL`. Refused until the player has finished joining, like `PIER_PACT_SET_ABILITY`.
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `(string, error)`
-- Slots: [`player_action`](../cpp/player.md#player_action)
-
-### `Player.StopSleeping` {#Player.StopSleeping}
-
-```go
-func (p Player) StopSleeping(sarg string, a, b, c float64) (string, error)
-```
-
-StopSleeping runs `PIER_PACT_STOP_SLEEPING`: a: non-zero wakes forcefully. `Player::stopSleepInBed`; false when not asleep
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `(string, error)`
-- Slots: [`player_action`](../cpp/player.md#player_action)
-
-### `Player.CauseExhaustion` {#Player.CauseExhaustion}
-
-```go
-func (p Player) CauseExhaustion(sarg string, a, b, c float64) (string, error)
-```
-
-CauseExhaustion runs `PIER_PACT_CAUSE_EXHAUSTION`: a: amount, positive. `Player::causeFoodExhaustion`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `(string, error)`
-- Slots: [`player_action`](../cpp/player.md#player_action)
-
-### `Player.Eat` {#Player.Eat}
-
-```go
-func (p Player) Eat(sarg string, a, b, c float64) (string, error)
-```
-
-Eat runs `PIER_PACT_EAT`: sarg: item SNBT. `Player::eat`, the food value of that item
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `(string, error)`
-- Slots: [`player_action`](../cpp/player.md#player_action)
-
-### `Player.SyncAbilities` {#Player.SyncAbilities}
-
-```go
-func (p Player) SyncAbilities(sarg string, a, b, c float64) (string, error)
-```
-
-SyncAbilities runs `PIER_PACT_SYNC_ABILITIES`: Sends the current ability layers and permissions to this player.
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `(string, error)`
-- Slots: [`player_action`](../cpp/player.md#player_action)
+    - slot : `int32`
+- Return type: `error`
+- Slots: [`player_set_selected_slot`](../cpp/player.md#player_set_selected_slot)
 
 ### `Player.SwapInventorySlots` {#Player.SwapInventorySlots}
 
 ```go
-func (p Player) SwapInventorySlots(sarg string, a, b, c float64) (string, error)
+func (p Player) SwapInventorySlots(from int32, to int32) error
 ```
 
-SwapInventorySlots runs `PIER_PACT_SWAP_INVENTORY_SLOTS`: a, b: integral main inventory slots. Applies the native exchange on the server. Refresh the inventory to send the contents to its owner.
-
-The output, when the verb has one, is returned; abi.h names each argument.
+SwapInventorySlots calls the `player_swap_inventory_slots` slot.
 
 - Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `(string, error)`
-- Slots: [`player_action`](../cpp/player.md#player_action)
+    - from : `int32`
+    - to : `int32`
+- Return type: `error`
+- Slots: [`player_swap_inventory_slots`](../cpp/player.md#player_swap_inventory_slots)
 
 ### `Player.RequestInventorySwap` {#Player.RequestInventorySwap}
 
 ```go
-func (p Player) RequestInventorySwap(sarg string, a, b, c float64) (string, error)
+func (p Player) RequestInventorySwap(from int32, to int32) error
 ```
 
-RequestInventorySwap runs `PIER_PACT_REQUEST_INVENTORY_SWAP`: a, b: integral main inventory slots. On a client host, sends a normal inventory transaction for the local player, using these slots as read from the selected player. Returns false without a local player or for a different player.
-
-The output, when the verb has one, is returned; abi.h names each argument.
+RequestInventorySwap calls the `player_request_inventory_swap` slot.
 
 - Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `(string, error)`
-- Slots: [`player_action`](../cpp/player.md#player_action)
+    - from : `int32`
+    - to : `int32`
+- Return type: `error`
+- Slots: [`player_request_inventory_swap`](../cpp/player.md#player_request_inventory_swap)
+
+### `Player.GiveItem` {#Player.GiveItem}
+
+```go
+func (p Player) GiveItem(itemSnbt string) error
+```
+
+GiveItem calls the `player_give_item` slot.
+
+- Parameters:
+    - itemSnbt : `string`
+- Return type: `error`
+- Slots: [`player_give_item`](../cpp/player.md#player_give_item)
+
+### `Player.SetSpawnPoint` {#Player.SetSpawnPoint}
+
+```go
+func (p Player) SetSpawnPoint(dim int32, x int32, y int32, z int32) error
+```
+
+SetSpawnPoint calls the `player_set_spawn_point` slot.
+
+- Parameters:
+    - dim : `int32`
+    - x : `int32`
+    - y : `int32`
+    - z : `int32`
+- Return type: `error`
+- Slots: [`player_set_spawn_point`](../cpp/player.md#player_set_spawn_point)
+
+### `Player.ClearSpawnPoint` {#Player.ClearSpawnPoint}
+
+```go
+func (p Player) ClearSpawnPoint() error
+```
+
+ClearSpawnPoint calls the `player_clear_spawn_point` slot.
+
+- Return type: `error`
+- Slots: [`player_clear_spawn_point`](../cpp/player.md#player_clear_spawn_point)
+
+### `Player.SetPersonalSpawn` {#Player.SetPersonalSpawn}
+
+```go
+func (p Player) SetPersonalSpawn(spawnSnbt string) error
+```
+
+SetPersonalSpawn calls the `player_set_personal_spawn` slot.
+
+- Parameters:
+    - spawnSnbt : `string`
+- Return type: `error`
+- Slots: [`player_set_personal_spawn`](../cpp/player.md#player_set_personal_spawn)
+
+### `Player.InventoryQuiescent` {#Player.InventoryQuiescent}
+
+```go
+func (p Player) InventoryQuiescent() (bool, error)
+```
+
+InventoryQuiescent calls the `player_inventory_quiescent` slot.
+
+- Return type: `(bool, error)`
+- Slots: [`player_inventory_quiescent`](../cpp/player.md#player_inventory_quiescent)
+
+### `Player.CheckpointStable` {#Player.CheckpointStable}
+
+```go
+func (p Player) CheckpointStable() (bool, error)
+```
+
+CheckpointStable calls the `player_checkpoint_stable` slot.
+
+- Return type: `(bool, error)`
+- Slots: [`player_checkpoint_stable`](../cpp/player.md#player_checkpoint_stable)
+
+### `Player.CheckpointReady` {#Player.CheckpointReady}
+
+```go
+func (p Player) CheckpointReady() (bool, error)
+```
+
+CheckpointReady calls the `player_checkpoint_ready` slot.
+
+- Return type: `(bool, error)`
+- Slots: [`player_checkpoint_ready`](../cpp/player.md#player_checkpoint_ready)
+
+### `Player.Checkpoint` {#Player.Checkpoint}
+
+```go
+func (p Player) Checkpoint(tag string) error
+```
+
+Checkpoint calls the `player_checkpoint` slot.
+
+- Parameters:
+    - tag : `string`
+- Return type: `error`
+- Slots: [`player_checkpoint`](../cpp/player.md#player_checkpoint)
+
+### `Player.ClearTitle` {#Player.ClearTitle}
+
+```go
+func (p Player) ClearTitle() error
+```
+
+ClearTitle calls the `player_clear_title` slot.
+
+- Return type: `error`
+- Slots: [`player_clear_title`](../cpp/player.md#player_clear_title)
+
+### `Player.SetTitle` {#Player.SetTitle}
+
+```go
+func (p Player) SetTitle(text string, slot int32) error
+```
+
+SetTitle calls the `player_set_title` slot.
+
+- Parameters:
+    - text : `string`
+    - slot : `int32`
+- Return type: `error`
+- Slots: [`player_set_title`](../cpp/player.md#player_set_title)
+
+### `Player.AddExperience` {#Player.AddExperience}
+
+```go
+func (p Player) AddExperience(xp int32) error
+```
+
+AddExperience calls the `player_add_experience` slot.
+
+- Parameters:
+    - xp : `int32`
+- Return type: `error`
+- Slots: [`player_add_experience`](../cpp/player.md#player_add_experience)
+
+### `Player.AddLevels` {#Player.AddLevels}
+
+```go
+func (p Player) AddLevels(levels int32) error
+```
+
+AddLevels calls the `player_add_levels` slot.
+
+- Parameters:
+    - levels : `int32`
+- Return type: `error`
+- Slots: [`player_add_levels`](../cpp/player.md#player_add_levels)
+
+### `Player.StartRiding` {#Player.StartRiding}
+
+```go
+func (p Player) StartRiding(vehicle ActorID) error
+```
+
+StartRiding calls the `player_start_riding` slot.
+
+- Parameters:
+    - vehicle : `ActorID`
+- Return type: `error`
+- Slots: [`player_start_riding`](../cpp/player.md#player_start_riding)
+
+### `Player.StopRiding` {#Player.StopRiding}
+
+```go
+func (p Player) StopRiding() error
+```
+
+StopRiding calls the `player_stop_riding` slot.
+
+- Return type: `error`
+- Slots: [`player_stop_riding`](../cpp/player.md#player_stop_riding)
+
+### `Player.Attack` {#Player.Attack}
+
+```go
+func (p Player) Attack(target ActorID) error
+```
+
+Attack calls the `player_attack` slot.
+
+- Parameters:
+    - target : `ActorID`
+- Return type: `error`
+- Slots: [`player_attack`](../cpp/player.md#player_attack)
+
+### `Player.Drop` {#Player.Drop}
+
+```go
+func (p Player) Drop(itemSnbt string, randomly bool) error
+```
+
+Drop calls the `player_drop` slot.
+
+- Parameters:
+    - itemSnbt : `string`
+    - randomly : `bool`
+- Return type: `error`
+- Slots: [`player_drop`](../cpp/player.md#player_drop)
+
+### `Player.Interact` {#Player.Interact}
+
+```go
+func (p Player) Interact(target ActorID) error
+```
+
+Interact calls the `player_interact` slot.
+
+- Parameters:
+    - target : `ActorID`
+- Return type: `error`
+- Slots: [`player_interact`](../cpp/player.md#player_interact)
+
+### `Player.StartUsingItem` {#Player.StartUsingItem}
+
+```go
+func (p Player) StartUsingItem(itemSnbt string, duration int32) error
+```
+
+StartUsingItem calls the `player_start_using_item` slot.
+
+- Parameters:
+    - itemSnbt : `string`
+    - duration : `int32`
+- Return type: `error`
+- Slots: [`player_start_using_item`](../cpp/player.md#player_start_using_item)
+
+### `Player.StopUsingItem` {#Player.StopUsingItem}
+
+```go
+func (p Player) StopUsingItem() error
+```
+
+StopUsingItem calls the `player_stop_using_item` slot.
+
+- Return type: `error`
+- Slots: [`player_stop_using_item`](../cpp/player.md#player_stop_using_item)
+
+### `Player.SetChunkRadius` {#Player.SetChunkRadius}
+
+```go
+func (p Player) SetChunkRadius(radius int32) error
+```
+
+SetChunkRadius calls the `player_set_chunk_radius` slot.
+
+- Parameters:
+    - radius : `int32`
+- Return type: `error`
+- Slots: [`player_set_chunk_radius`](../cpp/player.md#player_set_chunk_radius)
+
+### `Player.SetEnchantmentSeed` {#Player.SetEnchantmentSeed}
+
+```go
+func (p Player) SetEnchantmentSeed(seed int32) error
+```
+
+SetEnchantmentSeed calls the `player_set_enchantment_seed` slot.
+
+- Parameters:
+    - seed : `int32`
+- Return type: `error`
+- Slots: [`player_set_enchantment_seed`](../cpp/player.md#player_set_enchantment_seed)
+
+### `Player.RegisterTrackedBoss` {#Player.RegisterTrackedBoss}
+
+```go
+func (p Player) RegisterTrackedBoss(boss ActorID) error
+```
+
+RegisterTrackedBoss calls the `player_register_tracked_boss` slot.
+
+- Parameters:
+    - boss : `ActorID`
+- Return type: `error`
+- Slots: [`player_register_tracked_boss`](../cpp/player.md#player_register_tracked_boss)
+
+### `Player.UnregisterTrackedBoss` {#Player.UnregisterTrackedBoss}
+
+```go
+func (p Player) UnregisterTrackedBoss(boss ActorID) error
+```
+
+UnregisterTrackedBoss calls the `player_unregister_tracked_boss` slot.
+
+- Parameters:
+    - boss : `ActorID`
+- Return type: `error`
+- Slots: [`player_unregister_tracked_boss`](../cpp/player.md#player_unregister_tracked_boss)
+
+### `Player.PlayEmote` {#Player.PlayEmote}
+
+```go
+func (p Player) PlayEmote(pieceId string) error
+```
+
+PlayEmote calls the `player_play_emote` slot.
+
+- Parameters:
+    - pieceId : `string`
+- Return type: `error`
+- Slots: [`player_play_emote`](../cpp/player.md#player_play_emote)
+
+### `Player.ResendAllChunks` {#Player.ResendAllChunks}
+
+```go
+func (p Player) ResendAllChunks() error
+```
+
+ResendAllChunks calls the `player_resend_all_chunks` slot.
+
+- Return type: `error`
+- Slots: [`player_resend_all_chunks`](../cpp/player.md#player_resend_all_chunks)
+
+### `Player.OpenInventory` {#Player.OpenInventory}
+
+```go
+func (p Player) OpenInventory() error
+```
+
+OpenInventory calls the `player_open_inventory` slot.
+
+- Return type: `error`
+- Slots: [`player_open_inventory`](../cpp/player.md#player_open_inventory)
+
+### `Player.SidebarSet` {#Player.SidebarSet}
+
+```go
+func (p Player) SidebarSet(spec string) error
+```
+
+SidebarSet calls the `player_sidebar_set` slot.
+
+- Parameters:
+    - spec : `string`
+- Return type: `error`
+- Slots: [`player_sidebar_set`](../cpp/player.md#player_sidebar_set)
+
+### `Player.SidebarClear` {#Player.SidebarClear}
+
+```go
+func (p Player) SidebarClear(objective string) error
+```
+
+SidebarClear calls the `player_sidebar_clear` slot.
+
+- Parameters:
+    - objective : `string`
+- Return type: `error`
+- Slots: [`player_sidebar_clear`](../cpp/player.md#player_sidebar_clear)
+
+### `Player.StopSleeping` {#Player.StopSleeping}
+
+```go
+func (p Player) StopSleeping(forceful bool) error
+```
+
+StopSleeping calls the `player_stop_sleeping` slot.
+
+- Parameters:
+    - forceful : `bool`
+- Return type: `error`
+- Slots: [`player_stop_sleeping`](../cpp/player.md#player_stop_sleeping)
+
+### `Player.CauseExhaustion` {#Player.CauseExhaustion}
+
+```go
+func (p Player) CauseExhaustion(amount float64) error
+```
+
+CauseExhaustion calls the `player_cause_exhaustion` slot.
+
+- Parameters:
+    - amount : `float64`
+- Return type: `error`
+- Slots: [`player_cause_exhaustion`](../cpp/player.md#player_cause_exhaustion)
+
+### `Player.SyncAbilities` {#Player.SyncAbilities}
+
+```go
+func (p Player) SyncAbilities() error
+```
+
+SyncAbilities calls the `player_sync_abilities` slot.
+
+- Return type: `error`
+- Slots: [`player_sync_abilities`](../cpp/player.md#player_sync_abilities)
+
+### `Player.Eat` {#Player.Eat}
+
+```go
+func (p Player) Eat(itemSnbt string) error
+```
+
+Eat calls the `player_eat` slot.
+
+- Parameters:
+    - itemSnbt : `string`
+- Return type: `error`
+- Slots: [`player_eat`](../cpp/player.md#player_eat)
+
+### `Player.SetPermissionLevel` {#Player.SetPermissionLevel}
+
+```go
+func (p Player) SetPermissionLevel(level int32) error
+```
+
+SetPermissionLevel calls the `player_set_permission_level` slot.
+
+- Parameters:
+    - level : `int32`
+- Return type: `error`
+- Slots: [`player_set_permission_level`](../cpp/player.md#player_set_permission_level)
+
+### `Player.StartCooldown` {#Player.StartCooldown}
+
+```go
+func (p Player) StartCooldown(itemName string, ticks int32) error
+```
+
+StartCooldown calls the `player_start_cooldown` slot.
+
+- Parameters:
+    - itemName : `string`
+    - ticks : `int32`
+- Return type: `error`
+- Slots: [`player_start_cooldown`](../cpp/player.md#player_start_cooldown)
 
 ## `PlayerInfo` {#PlayerInfo}
 
@@ -1759,7 +1673,7 @@ PlayerPos is where a player is; Found is false when nobody matched.
 | <span id="PPropExhaustion"></span>`PPropExhaustion` | `5` | PPropExhaustion is `PIER_PPROP_EXHAUSTION`: (S) attribute `Player::EXHAUSTION()` |
 | <span id="PPropXpNeededNextLevel"></span>`PPropXpNeededNextLevel` | `6` | PPropXpNeededNextLevel is `PIER_PPROP_XP_NEEDED_NEXT_LEVEL`: (G) `Player::getXpNeededForNextLevel` |
 | <span id="PPropLuck"></span>`PPropLuck` | `7` | PPropLuck is `PIER_PPROP_LUCK`: (G) `Player::getLuck` |
-| <span id="PPropSelectedSlot"></span>`PPropSelectedSlot` | `8` | PPropSelectedSlot is `PIER_PPROP_SELECTED_SLOT`: (G) `Player::getSelectedItemSlot`; set via `PIER_PACT_SET_SELECTED_SLOT` |
+| <span id="PPropSelectedSlot"></span>`PPropSelectedSlot` | `8` | PPropSelectedSlot is `PIER_PPROP_SELECTED_SLOT`: (G) `Player::getSelectedItemSlot`; set via `player_set_selected_slot` |
 | <span id="PPropIsOperator"></span>`PPropIsOperator` | `9` | PPropIsOperator is `PIER_PPROP_IS_OPERATOR`: (G) `Player::isOperator` |
 | <span id="PPropCanUseOperatorBlocks"></span>`PPropCanUseOperatorBlocks` | `10` | PPropCanUseOperatorBlocks is `PIER_PPROP_CAN_USE_OPERATOR_BLOCKS`: (G) `Player::canUseOperatorBlocks` |
 | <span id="PPropIsFlying"></span>`PPropIsFlying` | `11` | PPropIsFlying is `PIER_PPROP_IS_FLYING`: (G) `Player::isFlying` |
@@ -1771,7 +1685,7 @@ PlayerPos is where a player is; Found is false when nobody matched.
 | <span id="PPropCanSleep"></span>`PPropCanSleep` | `17` | PPropCanSleep is `PIER_PPROP_CAN_SLEEP`: (G) `Player::canSleep` |
 | <span id="PPropHasRespawnPosition"></span>`PPropHasRespawnPosition` | `18` | PPropHasRespawnPosition is `PIER_PPROP_HAS_RESPAWN_POSITION`: (G) `Player::hasRespawnPosition` |
 | <span id="PPropClientSubId"></span>`PPropClientSubId` | `19` | PPropClientSubId is `PIER_PPROP_CLIENT_SUB_ID`: (G) `Player::getClientSubId` |
-| <span id="PPropCanUseAbility"></span>`PPropCanUseAbility` | `20` | PPropCanUseAbility is `PIER_PPROP_CAN_USE_ABILITY`: (G) `Player::canUseAbility`; the ability index is passed through the `player_action` GET path, see `PIER_PACT_CAN_USE_ABILITY` |
+| <span id="PPropCanUseAbility"></span>`PPropCanUseAbility` | `20` | PPropCanUseAbility is `PIER_PPROP_CAN_USE_ABILITY`: (G) `Player::canUseAbility` needs an ability index: use `player_can_use_ability` |
 | <span id="PPropDirection"></span>`PPropDirection` | `21` | PPropDirection is `PIER_PPROP_DIRECTION`: (G) `Player::getDirection` (0=S,1=W,2=N,3=E) |
 | <span id="PPropChunkRadius"></span>`PPropChunkRadius` | `22` | PPropChunkRadius is `PIER_PPROP_CHUNK_RADIUS`: (G) `Player::getChunkRadius` |
 | <span id="PPropNetworkRtt"></span>`PPropNetworkRtt` | `23` | PPropNetworkRtt is `PIER_PPROP_NETWORK_RTT`: (G) getNetworkStatus().mPing (ms) |
@@ -1811,41 +1725,4 @@ PlayerPos is where a player is; Found is false when nobody matched.
 | <span id="PStrRespawnPos"></span>`PStrRespawnPos` | `10` | PStrRespawnPos is `PIER_PSTR_RESPAWN_POS`: Expected respawn location as SNBT {x,y,z,dim}. Players without a personal respawn position use the world spawn. See `PIER_PPROP_HAS_RESPAWN_POSITION`. |
 | <span id="PStrSelectedItem"></span>`PStrSelectedItem` | `11` | PStrSelectedItem is `PIER_PSTR_SELECTED_ITEM`: `Player::getSelectedItem` as item SNBT |
 | <span id="PStrDeviceModel"></span>`PStrDeviceModel` | `12` | PStrDeviceModel is `PIER_PSTR_DEVICE_MODEL`: `ConnectionRequest::getDeviceModel`; fails for a player with no connection request |
-
-## `PAct*` {#PAct}
-
-| Name | Value | Description |
-|---|---|---|
-| <span id="PActSetAbility"></span>`PActSetAbility` | `0` | PActSetAbility is `PIER_PACT_SET_ABILITY`: a=AbilitiesIndex, b=0/1 (bool slots) or float (FlySpeed etc.). Restores PlayerPermissionLevel to its pre-write value afterwards: the engine's `LayeredAbilities::setAbility` is the "switch to custom permissions" path and pushes the player to Custom, and that level ships to the client inside UpdateAbilitiesPacket together with the ability layer. To change the level, use `PIER_PACT_SET_PERMISSION_LEVEL`. Refused (false) until the player has finished joining (`Player::isPlayerInitialized`): an ability written while the client is still loading desynchronizes until the player rejoins. Simulated players are exempt. |
-| <span id="PActCanUseAbility"></span>`PActCanUseAbility` | `1` | PActCanUseAbility is `PIER_PACT_CAN_USE_ABILITY`: a=AbilitiesIndex → out "0"/"1" `Player::canUseAbility` |
-| <span id="PActSetSelectedSlot"></span>`PActSetSelectedSlot` | `2` | PActSetSelectedSlot is `PIER_PACT_SET_SELECTED_SLOT`: a=slot `Player::setSelectedSlot` |
-| <span id="PActGiveItem"></span>`PActGiveItem` | `3` | PActGiveItem is `PIER_PACT_GIVE_ITEM`: sarg=item SNBT `ItemStack::fromTag` + `Player::addAndRefresh` |
-| <span id="PActSetSpawnPoint"></span>`PActSetSpawnPoint` | `4` | PActSetSpawnPoint is `PIER_PACT_SET_SPAWN_POINT`: a,b,c=pos, sarg=dim id (any registered dim); native `Player::setRespawnPosition` |
-| <span id="PActClearTitle"></span>`PActClearTitle` | `5` | PActClearTitle is `PIER_PACT_CLEAR_TITLE`: native SetTitlePacket(Clear) |
-| <span id="PActSetTitle"></span>`PActSetTitle` | `6` | PActSetTitle is `PIER_PACT_SET_TITLE`: sarg=text, a=slot(0 title,1 subtitle,2 actionbar); native SetTitlePacket, text sent verbatim |
-| <span id="PActAddExperience"></span>`PActAddExperience` | `7` | PActAddExperience is `PIER_PACT_ADD_EXPERIENCE`: a=xp `Player::addExperience` |
-| <span id="PActAddLevels"></span>`PActAddLevels` | `8` | PActAddLevels is `PIER_PACT_ADD_LEVELS`: a=levels `Player::addLevels` |
-| <span id="PActStartCooldown"></span>`PActStartCooldown` | `9` | PActStartCooldown is `PIER_PACT_START_COOLDOWN`: sarg=item name, a=ticks `Player::startItemCooldown` |
-| <span id="PActStartRiding"></span>`PActStartRiding` | `10` | PActStartRiding is `PIER_PACT_START_RIDING`: a=vehicle ActorUniqueID (lower 64b) `Player::startRiding` |
-| <span id="PActStopRiding"></span>`PActStopRiding` | `11` | PActStopRiding is `PIER_PACT_STOP_RIDING`: `Player::stopRiding` |
-| <span id="PActAttack"></span>`PActAttack` | `12` | PActAttack is `PIER_PACT_ATTACK`: a=target ActorUniqueID (lower 64b) `Player::attack` |
-| <span id="PActDrop"></span>`PActDrop` | `13` | PActDrop is `PIER_PACT_DROP`: sarg=item SNBT, a=random(0/1) `Player::drop` |
-| <span id="PActInteract"></span>`PActInteract` | `14` | PActInteract is `PIER_PACT_INTERACT`: a=target ActorUniqueID `Player::interact` |
-| <span id="PActStartUsingItem"></span>`PActStartUsingItem` | `15` | PActStartUsingItem is `PIER_PACT_START_USING_ITEM`: sarg=item SNBT, a=duration `Player::startUsingItem` |
-| <span id="PActStopUsingItem"></span>`PActStopUsingItem` | `16` | PActStopUsingItem is `PIER_PACT_STOP_USING_ITEM`: `Player::stopUsingItem` |
-| <span id="PActSetChunkRadius"></span>`PActSetChunkRadius` | `17` | PActSetChunkRadius is `PIER_PACT_SET_CHUNK_RADIUS`: a=radius `Player::setChunkRadius` |
-| <span id="PActSetEnchantmentSeed"></span>`PActSetEnchantmentSeed` | `18` | PActSetEnchantmentSeed is `PIER_PACT_SET_ENCHANTMENT_SEED`: a=seed `Player::setEnchantmentSeed` |
-| <span id="PActRegisterTrackedBoss"></span>`PActRegisterTrackedBoss` | `19` | PActRegisterTrackedBoss is `PIER_PACT_REGISTER_TRACKED_BOSS`: a=boss ActorUniqueID `Player::registerTrackedBoss` |
-| <span id="PActUnregisterTrackedBoss"></span>`PActUnregisterTrackedBoss` | `20` | PActUnregisterTrackedBoss is `PIER_PACT_UNREGISTER_TRACKED_BOSS`: a=boss ActorUniqueID `Player::unRegisterTrackedBoss` |
-| <span id="PActPlayEmote"></span>`PActPlayEmote` | `21` | PActPlayEmote is `PIER_PACT_PLAY_EMOTE`: sarg=piece id `Player::playEmote` |
-| <span id="PActResendAllChunks"></span>`PActResendAllChunks` | `22` | PActResendAllChunks is `PIER_PACT_RESEND_ALL_CHUNKS`: `Player::resendAllChunks` |
-| <span id="PActOpenInventory"></span>`PActOpenInventory` | `23` | PActOpenInventory is `PIER_PACT_OPEN_INVENTORY`: `Player::openInventory` |
-| <span id="PActSidebarSet"></span>`PActSidebarSet` | `24` | PActSidebarSet is `PIER_PACT_SIDEBAR_SET`: sarg="obj\\ntitle\\nline…" per-player sidebar |
-| <span id="PActSidebarClear"></span>`PActSidebarClear` | `25` | PActSidebarClear is `PIER_PACT_SIDEBAR_CLEAR`: sarg=objective RemoveObjectivePacket |
-| <span id="PActSetPermissionLevel"></span>`PActSetPermissionLevel` | `26` | PActSetPermissionLevel is `PIER_PACT_SET_PERMISSION_LEVEL`: a=PlayerPermissionLevel (0 Visitor, 1 Member, 2 Operator, 3 Custom). `LayeredAbilities::setPlayerPermissions` plus UpdateAbilitiesPacket. The read side is `PIER_PPROP_PERMISSION_LEVEL`. Refused until the player has finished joining, like `PIER_PACT_SET_ABILITY`. |
-| <span id="PActStopSleeping"></span>`PActStopSleeping` | `27` | PActStopSleeping is `PIER_PACT_STOP_SLEEPING`: a: non-zero wakes forcefully. `Player::stopSleepInBed`; false when not asleep |
-| <span id="PActCauseExhaustion"></span>`PActCauseExhaustion` | `28` | PActCauseExhaustion is `PIER_PACT_CAUSE_EXHAUSTION`: a: amount, positive. `Player::causeFoodExhaustion` |
-| <span id="PActEat"></span>`PActEat` | `29` | PActEat is `PIER_PACT_EAT`: sarg: item SNBT. `Player::eat`, the food value of that item |
-| <span id="PActSyncAbilities"></span>`PActSyncAbilities` | `30` | PActSyncAbilities is `PIER_PACT_SYNC_ABILITIES`: Sends the current ability layers and permissions to this player. |
-| <span id="PActSwapInventorySlots"></span>`PActSwapInventorySlots` | `31` | PActSwapInventorySlots is `PIER_PACT_SWAP_INVENTORY_SLOTS`: a, b: integral main inventory slots. Applies the native exchange on the server. Refresh the inventory to send the contents to its owner. |
-| <span id="PActRequestInventorySwap"></span>`PActRequestInventorySwap` | `32` | PActRequestInventorySwap is `PIER_PACT_REQUEST_INVENTORY_SWAP`: a, b: integral main inventory slots. On a client host, sends a normal inventory transaction for the local player, using these slots as read from the selected player. Returns false without a local player or for a different player. |
+| <span id="PStrPersonalSpawn"></span>`PStrPersonalSpawn` | `13` | PStrPersonalSpawn is `PIER_PSTR_PERSONAL_SPAWN`: raw player spawn point, empty if absent; not the world fallback |

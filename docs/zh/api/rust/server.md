@@ -42,7 +42,6 @@ pub fn set_tick_freeze(&self, on: bool) -> Result<()>
 - 参数：
     - on : `bool`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`tick_freeze`](../cpp/server.md#tick_freeze)
 
 ### `Server::step_ticks` {#Server.step_ticks}
 
@@ -55,7 +54,6 @@ pub fn step_ticks(&self, n: u32) -> Result<()>
 - 参数：
     - n : `u32`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`tick_step`](../cpp/server.md#tick_step)
 
 ### `Server::set_tick_warp` {#Server.set_tick_warp}
 
@@ -68,7 +66,6 @@ pub fn set_tick_warp(&self, factor: f64) -> Result<()>
 - 参数：
     - factor : `f64`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`tick_warp`](../cpp/server.md#tick_warp)
 
 ### `Server::begin_profile` {#Server.begin_profile}
 
@@ -81,7 +78,6 @@ pub fn begin_profile(&self, ticks: u32) -> Result<()>
 - 参数：
     - ticks : `u32`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`profile_begin`](../cpp/server.md#profile_begin)
 
 ### `Server::begin_detailed_profile` {#Server.begin_detailed_profile}
 
@@ -94,7 +90,6 @@ pub fn begin_detailed_profile(&self, ticks: u32) -> Result<()>
 - 参数：
     - ticks : `u32`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`profile_begin_detailed`](../cpp/server.md#profile_begin_detailed)
 
 ### `Server::profile_without_chunk_spawning` {#Server.profile_without_chunk_spawning}
 
@@ -107,7 +102,6 @@ pub fn profile_without_chunk_spawning(&self, ticks: u32) -> Result<()>
 - 参数：
     - ticks : `u32`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`profile_begin_detailed_with`](../cpp/server.md#profile_begin_detailed_with)
 
 ### `Server::take_detailed_profile` {#Server.take_detailed_profile}
 
@@ -118,7 +112,6 @@ pub fn take_detailed_profile(&self) -> Result<Option<DetailedProfile>>
 取走已完成的详细报告，同一窗口只能取一次；尚在采样时返回 None。基础窗口可用 take_profile 读取。
 
 - 返回值类型：`Result<Option<DetailedProfile>>`
-- 对应槽位：[`profile_take`](../cpp/server.md#profile_take)
 
 ### `Server::set_block_tick_limit` {#Server.set_block_tick_limit}
 
@@ -131,7 +124,6 @@ pub fn set_block_tick_limit(&self, limit: Option<u32>) -> Result<()>
 - 参数：
     - limit : `Option<u32>`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`set_block_tick_limit`](../cpp/server.md#set_block_tick_limit)
 
 ### `Server::take_profile` {#Server.take_profile}
 
@@ -146,7 +138,6 @@ pub fn take_profile(&self) -> Result<Option<NbtValue>>
 各项时间包含了嵌套的部分，所以要并排对照着看，不要相加。
 
 - 返回值类型：`Result<Option<NbtValue>>`
-- 对应槽位：[`profile_take`](../cpp/server.md#profile_take)
 
 ### `Server::simulation_clock` {#Server.simulation_clock}
 
@@ -157,7 +148,6 @@ pub fn simulation_clock(&self) -> Result<SimulationClock>
 在服务器线程读取引擎模拟计时器。
 
 - 返回值类型：`Result<SimulationClock>`
-- 对应槽位：[`simulation_clock`](../cpp/server.md#simulation_clock)
 
 ### `Server::set_simulation_scale` {#Server.set_simulation_scale}
 
@@ -170,7 +160,6 @@ pub fn set_simulation_scale(&self, scale: f32) -> Result<()>
 - 参数：
     - scale : `f32`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`simulation_set_scale`](../cpp/server.md#simulation_set_scale)
 
 ### `Server::set_simulation_paused` {#Server.set_simulation_paused}
 
@@ -183,7 +172,6 @@ pub fn set_simulation_paused(&self, paused: bool) -> Result<()>
 - 参数：
     - paused : `bool`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`simulation_set_paused`](../cpp/server.md#simulation_set_paused)
 
 ### `Server::step_simulation` {#Server.step_simulation}
 
@@ -196,7 +184,6 @@ pub fn step_simulation(&self, ticks: i32) -> Result<()>
 - 参数：
     - ticks : `i32`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`simulation_step`](../cpp/server.md#simulation_step)
 
 ### `Server::is_sim_paused` {#Server.is_sim_paused}
 
@@ -207,7 +194,6 @@ pub fn is_sim_paused(&self) -> Result<bool>
 模拟是否暂停。
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`get_sim_paused`](../cpp/server.md#get_sim_paused)
 
 ### `Server::tick_delta_time` {#Server.tick_delta_time}
 
@@ -222,7 +208,6 @@ pub fn tick_delta_time(&self) -> Result<f64>
 宿主读不出来时返回 -1.0，这里转成 `Err`：负的帧时长会让调用方在不知不觉中算出负的 TPS。
 
 - 返回值类型：`Result<f64>`
-- 对应槽位：[`get_tick_delta_time`](../cpp/server.md#get_tick_delta_time)
 
 ### `Server::tps` {#Server.tps}
 
@@ -237,7 +222,6 @@ pub fn tps(&self) -> Result<f64>
 宿主采样到第一帧之前返回 `Err`，启动后要等两刻。
 
 - 返回值类型：`Result<f64>`
-- 对应槽位：[`get_tps`](../cpp/server.md#get_tps)
 
 ### `Server::tps_over` {#Server.tps_over}
 
@@ -250,7 +234,6 @@ pub fn tps_over(&self, window_seconds: u32) -> Result<f64>
 - 参数：
     - window_seconds : `u32`
 - 返回值类型：`Result<f64>`
-- 对应槽位：[`get_tps`](../cpp/server.md#get_tps)
 
 ### `Server::last_tick_duration` {#Server.last_tick_duration}
 
@@ -261,7 +244,6 @@ pub fn last_tick_duration(&self) -> Result<std::time::Duration>
 引擎性能分析器记录的上一次服务器刻时长。
 
 - 返回值类型：`Result<std::time::Duration>`
-- 对应槽位：[`last_server_tick_ns`](../cpp/server.md#last_server_tick_ns)
 
 ### `Server::mspt` {#Server.mspt}
 
@@ -274,7 +256,6 @@ pub fn mspt(&self) -> Result<f64>
 它不包括帧与帧之间空闲的休眠：健康的服务器读数是几毫秒，只有满负荷时才接近 50。`tick_delta_time() * 1000` 和这个数是两回事，那是帧的周期，空闲的服务器上大约是 50。
 
 - 返回值类型：`Result<f64>`
-- 对应槽位：[`get_mspt`](../cpp/server.md#get_mspt)
 
 ### `Server::mspt_over` {#Server.mspt_over}
 
@@ -287,7 +268,6 @@ pub fn mspt_over(&self, window_seconds: u32) -> Result<f64>
 - 参数：
     - window_seconds : `u32`
 - 返回值类型：`Result<f64>`
-- 对应槽位：[`get_mspt`](../cpp/server.md#get_mspt)
 
 ## `Timing` {#Timing}
 

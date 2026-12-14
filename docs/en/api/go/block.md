@@ -709,62 +709,52 @@ DisplayName reads `PIER_BSTR_DISPLAY_NAME`: `Block::getDisplayName`
 ### `BlockAt.HasTag` {#BlockAt.HasTag}
 
 ```go
-func (b BlockAt) HasTag(sarg string) (string, error)
+func (b BlockAt) HasTag(tag string) (string, error)
 ```
 
-HasTag runs `PIER_BACT_HAS_TAG`: sarg=tag → out "0"/"1" `Block::hasTag`
-
-The output, when the verb has one, is returned; abi.h names each argument.
+HasTag calls the `block_has_tag` slot.
 
 - Parameters:
-    - sarg : `string`
+    - tag : `string`
 - Return type: `(string, error)`
-- Slots: [`block_action`](../cpp/block.md#block_action)
+- Slots: [`block_has_tag`](../cpp/block.md#block_has_tag)
 
-### `BlockAt.GetState` {#BlockAt.GetState}
+### `BlockAt.BreakWithDrops` {#BlockAt.BreakWithDrops}
 
 ```go
-func (b BlockAt) GetState(sarg string) (string, error)
+func (b BlockAt) BreakWithDrops() error
 ```
 
-GetState runs `PIER_BACT_GET_STATE`: sarg=state name → out value string `Block::getState`
+BreakWithDrops calls the `block_break_with_drops` slot.
 
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - sarg : `string`
-- Return type: `(string, error)`
-- Slots: [`block_action`](../cpp/block.md#block_action)
-
-### `BlockAt.PopResource` {#BlockAt.PopResource}
-
-```go
-func (b BlockAt) PopResource(sarg string) (string, error)
-```
-
-PopResource runs `PIER_BACT_POP_RESOURCE`: sarg=item SNBT → pop resource at pos `Block::popResource`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - sarg : `string`
-- Return type: `(string, error)`
-- Slots: [`block_action`](../cpp/block.md#block_action)
+- Return type: `error`
+- Slots: [`block_break_with_drops`](../cpp/block.md#block_break_with_drops)
 
 ### `BlockAt.AsItem` {#BlockAt.AsItem}
 
 ```go
-func (b BlockAt) AsItem(sarg string) (string, error)
+func (b BlockAt) AsItem(options string) (string, error)
 ```
 
-AsItem runs `PIER_BACT_AS_ITEM`: Item SNBT. sarg="`without_data`" omits block actor data.
-
-The output, when the verb has one, is returned; abi.h names each argument.
+AsItem calls the `block_as_item` slot.
 
 - Parameters:
-    - sarg : `string`
+    - options : `string`
 - Return type: `(string, error)`
-- Slots: [`block_action`](../cpp/block.md#block_action)
+- Slots: [`block_as_item`](../cpp/block.md#block_as_item)
+
+### `BlockAt.GetState` {#BlockAt.GetState}
+
+```go
+func (b BlockAt) GetState(stateName string) (string, error)
+```
+
+GetState calls the `block_get_state` slot.
+
+- Parameters:
+    - stateName : `string`
+- Return type: `(string, error)`
+- Slots: [`block_get_state`](../cpp/block.md#block_get_state)
 
 ## `BlockInfo` {#BlockInfo}
 
@@ -834,12 +824,3 @@ BlockInfo is one block: its cell, its type name and its block state as SNBT.
 | <span id="BStrCollisionShape"></span>`BStrCollisionShape` | `6` | BStrCollisionShape is `PIER_BSTR_COLLISION_SHAPE`: SNBT \[{min:\[x,y,z\],max:\[x,y,z\]},…\] |
 | <span id="BStrOutlineShape"></span>`BStrOutlineShape` | `7` | BStrOutlineShape is `PIER_BSTR_OUTLINE_SHAPE`: SNBT \[{min,max}\] render outline |
 | <span id="BStrDisplayName"></span>`BStrDisplayName` | `8` | BStrDisplayName is `PIER_BSTR_DISPLAY_NAME`: `Block::getDisplayName` |
-
-## `BAct*` {#BAct}
-
-| Name | Value | Description |
-|---|---|---|
-| <span id="BActHasTag"></span>`BActHasTag` | `0` | BActHasTag is `PIER_BACT_HAS_TAG`: sarg=tag → out "0"/"1" `Block::hasTag` |
-| <span id="BActGetState"></span>`BActGetState` | `1` | BActGetState is `PIER_BACT_GET_STATE`: sarg=state name → out value string `Block::getState` |
-| <span id="BActPopResource"></span>`BActPopResource` | `2` | BActPopResource is `PIER_BACT_POP_RESOURCE`: sarg=item SNBT → pop resource at pos `Block::popResource` |
-| <span id="BActAsItem"></span>`BActAsItem` | `3` | BActAsItem is `PIER_BACT_AS_ITEM`: Item SNBT. sarg="`without_data`" omits block actor data. |

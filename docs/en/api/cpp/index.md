@@ -1,6 +1,6 @@
 # C++ API
 
-A C++ mod compiled with the Pier SDK includes `sdk/abi.h` directly, receives the function table `PierApi` in `pier_main_v3`, and calls `api->slot_name(...)` from then on. The 273 slots of the table are spread over the pages below by subject. Each slot names its section in abi.h and its position in the table, and lists the interfaces of Rust, Go and Zig that call it.
+A C++ mod compiled with the Pier SDK includes `sdk/abi.h` directly, receives the function table `PierApi` in `pier_main_v3`, and calls `api->slot_name(...)` from then on. The 398 slots of the table are spread over the pages below by subject. Each slot names its section in abi.h and its position in the table, and lists the interfaces of Rust, Go and Zig that call it.
 
 Before a slot is called, two things are checked: that `struct_size` reaches the slot, and that the slot is not NULL. The [C++ binding](../../cpp/index.md) page shows how, with a complete mod.
 
@@ -9,25 +9,25 @@ Before a slot is called, two things are checked: that `struct_size` reaches the 
 | Page | Slots and macros | Types | Constants |
 |---|---|---|---|
 | [Core](core.md) | 14 | 5 | 0 |
-| [Events](events.md) | 3 | 2 | 0 |
+| [Events](events.md) | 4 | 2 | 0 |
 | [Commands](commands.md) | 6 | 2 | 0 |
-| [Server, ticks and system information](server.md) | 34 | 21 | 28 |
+| [Server, ticks and system information](server.md) | 35 | 21 | 32 |
 | [World](world.md) | 53 | 0 | 7 |
 | [Bulk world editing](edit.md) | 8 | 0 | 0 |
-| [Players](player.md) | 27 | 0 | 88 |
-| [Actors](entity.md) | 20 | 0 | 105 |
-| [Blocks](block.md) | 7 | 0 | 51 |
-| [Items and containers](item.md) | 16 | 0 | 65 |
-| [Scoreboard](scoreboard.md) | 1 | 0 | 10 |
+| [Players](player.md) | 65 | 0 | 56 |
+| [Actors](entity.md) | 59 | 0 | 65 |
+| [Blocks](block.md) | 9 | 0 | 47 |
+| [Items and containers](item.md) | 28 | 0 | 52 |
+| [Scoreboard](scoreboard.md) | 10 | 0 | 0 |
 | [Forms](form.md) | 1 | 1 | 0 |
 | [NBT and the key-value database](data.md) | 12 | 3 | 0 |
 | [Economy](money.md) | 10 | 1 | 4 |
 | [Packets](packet.md) | 6 | 5 | 7 |
 | [Simulated players](sim.md) | 4 | 0 | 0 |
-| [Client](client.md) | 18 | 4 | 103 |
+| [Client](client.md) | 38 | 4 | 77 |
 | [Native escape hatch](native.md) | 11 | 0 | 14 |
-| [Custom dimensions](dimensions.md) | 11 | 5 | 15 |
-| [Cross-mod](crossmod.md) | 16 | 5 | 8 |
+| [Custom dimensions](dimensions.md) | 13 | 5 | 20 |
+| [Cross-mod](crossmod.md) | 17 | 5 | 8 |
 | [Registries](registry.md) | 1 | 0 | 4 |
 | [Shared types](types.md) | 0 | 10 | 0 |
 
@@ -36,12 +36,12 @@ Before a slot is called, two things are checked: that `struct_size` reaches the 
 The file header states the conventions of the whole ABI:
 
 ```text
-Pier ABI — sdk/abi.h (ABI v2)
+Pier ABI — sdk/abi.h (ABI v3)
 
 This header is the product: the sole contract between the C++ host
 (pier-host plus the capability packages) and an SDK written in any language.
-The reference mirror is the pier-sys-rs crate under bindings/, hand-written with no
-bindgen, which doubles as readable annotation for this file.
+The reference mirror is the pier-sys-rs crate under bindings/, generated from this
+file without bindgen; its source reads as an annotated copy of this file.
 
 This file must parse as C. Consumers are "any language", so it uses C11 only:
 no std::string_view, no enum class, no nested types. The C++ convenience
@@ -50,31 +50,32 @@ language-specific type in the contract forces every other language to guess
 that type's layout. CI compiles this file once as C11 and once as C++20.
 
 Rules for changing this file. These are the only versioning rules anywhere.
-  1. Append at the end of PierApi only. Never reorder, remove, or change the
-     signature of an existing slot. Appending does NOT bump PIER_ABI_VERSION.
-  2. After appending, update every SDK mirror slot for slot; the
-     sys-mirrors-abi check enforces the ordering.
-  3. Only a non-append change (reorder, removal, signature change) advances
-     PIER_ABI_VERSION and PIER_ABI_MIN_SUPPORTED, both to the same number.
+  1. While PIER_ABI_VERSION stays the same, PierApi does not change: no slot is
+     added, removed, reordered or given another signature. Any change to it
+     advances PIER_ABI_VERSION, and the sys crate of a binding changes with it.
+  2. The binding mirrors and their layout tests are generated from this file,
+     and so is the table of stubs the host fills empty slots with
+     (tools/gen-abi-stubs.py); CI fails when any of them is stale.
 
-Appending does not bump the version because the version answers "which
-already-compiled mods still load". An appended slot invalidates no old mod:
-the old table is a byte-identical prefix of the new one, and an old mod can
-never reach the new slot. Bumping for it would announce an incompatibility
-that does not exist. Each direction has its own gate instead: a new host with
-an old mod is covered by the version range (see PIER_ABI_MIN_SUPPORTED); an
-old host with a new mod is covered by the mod comparing struct_size slot by
-slot, reporting "host lacks this capability" for the one call that overruns.
+A mod loads only on a host of its own ABI version, checked once at load: the
+versions are equal, the table is at least as long as the mod's, and no slot is
+NULL. After that no call tests a slot.
 
 The layout is identical across all build targets. PierApi carries no
 conditional compilation: slots for client-only and dimension capabilities are
-always present in the layout and are simply NULL when that package was not
-built into the host. "Capability present" means "slot is non-NULL", and the
-SDK reports "host does not provide X" from that. This buys three things:
-mirrors need no conditional compilation, a cross-target mismatch cannot call
-the wrong slot, and the struct has exactly one append point, the end.
+always present, and a slot whose package was not built into this host points at
+a generated stub that answers its declared failure value (zero, false or NULL,
+or for a signed status slot the status that means unavailable). Whether a
+capability is there is asked through its own query slot (md_is_available,
+native_enabled) or the client bit of host_flags.
+
+One verb is one slot with typed parameters. A slot that takes a verb number and
+generic arguments makes every verb decode and range-check its arguments, and
+every binding encode them again.
 
 Conventions for the whole file; per-slot comments record only the exceptions.
+  - A sink, callback or output pointer a slot takes is never NULL; a slot does not
+    test it. Where NULL means something (an optional result), the slot says so.
   - Strings are UTF-8 (ptr, len) views and are NOT guaranteed NUL-terminated.
   - A string passed into a callback is owned by the caller and valid only for
     that call; copy it to keep it.
@@ -169,8 +170,8 @@ comment on those fields in PierApi for the full contract.
 
 ```text
 FFI types for the client capability group. The type declarations are always
-present (they take no layout); whether the capability is available is decided
-by whether the client_* slots in PierApi are NULL.
+present (they take no layout); whether the capability is available is told by
+the client bit of PierApi.host_flags.
 ```
 
 ```text

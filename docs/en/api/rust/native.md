@@ -20,7 +20,6 @@ pub fn enabled() -> bool
 Whether the host answers the native calls, which its `config.json` decides.
 
 - Return type: `bool`
-- Slots: [`native_enabled`](../cpp/native.md#native_enabled), [`native_enabled`](../cpp/native.md#native_enabled)
 
 ### `integrations::native::resolve_symbol` {#fn.resolve_symbol}
 
@@ -33,7 +32,6 @@ The address of an engine function by its decorated symbol name.
 - Parameters:
     - symbol : `&str`
 - Return type: `Result<*mut c_void>`
-- Slots: [`native_resolve_symbol`](../cpp/native.md#native_resolve_symbol)
 
 ### `integrations::native::resolve_signature` {#fn.resolve_signature}
 
@@ -46,7 +44,6 @@ The first match of a byte pattern such as `"48 8B ?? 08"` in the engine executab
 - Parameters:
     - pattern : `&str`
 - Return type: `Result<*mut c_void>`
-- Slots: [`native_resolve_signature`](../cpp/native.md#native_resolve_signature)
 
 ### `integrations::native::module_export` {#fn.module_export}
 
@@ -61,7 +58,6 @@ engine executable. LeviLamina's API is an export of `LeviLamina.dll`.
     - module : `&str`
     - name : `&str`
 - Return type: `Result<*mut c_void>`
-- Slots: [`native_module_export`](../cpp/native.md#native_module_export)
 
 ### `integrations::native::object` {#fn.object}
 
@@ -74,7 +70,6 @@ The address of one engine service object. An `Err` while it does not exist yet.
 - Parameters:
     - kind : `NativeObject`
 - Return type: `Result<*mut c_void>`
-- Slots: [`native_object`](../cpp/native.md#native_object)
 
 ### `integrations::native::player` {#fn.player}
 
@@ -87,7 +82,6 @@ The engine's Player object of an online player. Valid while the player stays onl
 - Parameters:
     - player : `&crate::Player`
 - Return type: `Result<*mut c_void>`
-- Slots: [`native_player`](../cpp/native.md#native_player)
 
 ### `integrations::native::actor` {#fn.actor}
 
@@ -100,7 +94,6 @@ The engine's Actor object of a loaded actor. Valid while the actor stays loaded.
 - Parameters:
     - entity : `&crate::Entity`
 - Return type: `Result<*mut c_void>`
-- Slots: [`native_actor`](../cpp/native.md#native_actor)
 
 ### `integrations::native::dimension` {#fn.dimension}
 
@@ -113,7 +106,6 @@ The engine's Dimension object of a dimension id, custom dimensions included.
 - Parameters:
     - dim : `i32`
 - Return type: `Result<*mut c_void>`
-- Slots: [`native_dimension`](../cpp/native.md#native_dimension)
 
 ### `integrations::native::block_source` {#fn.block_source}
 
@@ -126,7 +118,6 @@ The engine's BlockSource of a dimension id.
 - Parameters:
     - dim : `i32`
 - Return type: `Result<*mut c_void>`
-- Slots: [`native_block_source`](../cpp/native.md#native_block_source)
 
 ### `integrations::native::hook_install` {#fn.hook_install}
 
@@ -152,7 +143,6 @@ unmapped, and does not wait for a call already inside it on another thread.
     - detour : `*mut c_void`
     - priority : `i32`
 - Return type: `Result<NativeHook>`
-- Slots: [`native_hook_install`](../cpp/native.md#native_hook_install)
 
 ### `integrations::native::hook_remove` {#fn.hook_remove}
 
@@ -165,7 +155,6 @@ Removes a detour this mod installed.
 - Parameters:
     - hook : `NativeHook`
 - Return type: `Result<()>`
-- Slots: [`native_hook_remove`](../cpp/native.md#native_hook_remove)
 
 ## `NativeObject` {#NativeObject}
 

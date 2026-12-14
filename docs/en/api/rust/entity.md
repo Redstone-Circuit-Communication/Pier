@@ -74,7 +74,6 @@ come up, and a caller tells them apart with `Host::gaming_status()`.
 - Parameters:
     - dim : `Option<i32>`
 - Return type: `Vec<ActorEntry>`
-- Slots: [`list_actors`](../cpp/entity.md#list_actors), [`list_actors`](../cpp/entity.md#list_actors)
 
 ### `Entity::exists` {#Entity.exists}
 
@@ -88,7 +87,6 @@ The criterion is whether the type name can be read: every actor that resolves ha
 and one that does not makes `actor_get_str` return false.
 
 - Return type: `bool`
-- Slots: [`actor_get_str`](../cpp/entity.md#actor_get_str)
 
 ### `Entity::snapshot` {#Entity.snapshot}
 
@@ -99,7 +97,6 @@ pub fn snapshot(&self) -> Result<NbtValue>
 Reads the current actor save data as an NBT compound.
 
 - Return type: `Result<NbtValue>`
-- Slots: [`actor_snapshot`](../cpp/entity.md#actor_snapshot)
 
 ### `Entity::num` {#Entity.num}
 
@@ -112,7 +109,6 @@ Reads a `PIER_APROP_*` numeric property.
 - Parameters:
     - prop : `i32`
 - Return type: `Result<f64>`
-- Slots: [`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::text` {#Entity.text}
 
@@ -125,7 +121,6 @@ Reads a `PIER_ASTR_*` string property.
 - Parameters:
     - prop : `i32`
 - Return type: `Result<String>`
-- Slots: [`actor_get_str`](../cpp/entity.md#actor_get_str)
 
 ### `Entity::pos` {#Entity.pos}
 
@@ -137,7 +132,6 @@ The position, from `Actor::getPosition`. For the feet coordinate of a player see
 [`Entity::feet_pos`](entity.md#Entity.feet_pos).
 
 - Return type: `Result<PositionF64>`
-- Slots: [`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::feet_pos` {#Entity.feet_pos}
 
@@ -148,7 +142,6 @@ pub fn feet_pos(&self) -> Result<PositionF64>
 Returns the actor position at its feet in world coordinates.
 
 - Return type: `Result<PositionF64>`
-- Slots: [`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::head_pos` {#Entity.head_pos}
 
@@ -159,7 +152,6 @@ pub fn head_pos(&self) -> Result<PositionF64>
 Returns the actor head position in world coordinates.
 
 - Return type: `Result<PositionF64>`
-- Slots: [`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::velocity` {#Entity.velocity}
 
@@ -170,7 +162,6 @@ pub fn velocity(&self) -> Result<PositionF64>
 Returns the actor velocity as `(x, y, z)` components.
 
 - Return type: `Result<PositionF64>`
-- Slots: [`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::view_vector` {#Entity.view_vector}
 
@@ -181,7 +172,6 @@ pub fn view_vector(&self) -> Result<PositionF64>
 The unit vector of the line of sight.
 
 - Return type: `Result<PositionF64>`
-- Slots: [`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::rotation` {#Entity.rotation}
 
@@ -192,25 +182,6 @@ pub fn rotation(&self) -> Result<(f64, f64)>
 `(pitch, yaw)`.
 
 - Return type: `Result<(f64, f64)>`
-- Slots: [`actor_get_num`](../cpp/entity.md#actor_get_num)
-
-### `Entity::act` {#Entity.act}
-
-```rust
-pub fn act(&self, action: i32, sarg: &str, a: f64, b: f64, c: f64) -> Result<String>
-```
-
-Runs one `PIER_AACT_*` action and returns its output, which is an empty string for most
-actions.
-
-- Parameters:
-    - action : `i32`
-    - sarg : `&str`
-    - a : `f64`
-    - b : `f64`
-    - c : `f64`
-- Return type: `Result<String>`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::kill` {#Entity.kill}
 
@@ -221,7 +192,6 @@ pub fn kill(&self) -> Result<()>
 Kills this entity.
 
 - Return type: `Result<()>`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::despawn` {#Entity.despawn}
 
@@ -232,7 +202,6 @@ pub fn despawn(&self) -> Result<()>
 Removes this entity without applying the kill action.
 
 - Return type: `Result<()>`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::clear_effects` {#Entity.clear_effects}
 
@@ -243,7 +212,6 @@ pub fn clear_effects(&self) -> Result<()>
 Removes all status effects from this entity.
 
 - Return type: `Result<()>`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::stop_fire` {#Entity.stop_fire}
 
@@ -254,7 +222,6 @@ pub fn stop_fire(&self) -> Result<()>
 Stops this entity from burning.
 
 - Return type: `Result<()>`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::remove_all_passengers` {#Entity.remove_all_passengers}
 
@@ -265,7 +232,6 @@ pub fn remove_all_passengers(&self) -> Result<()>
 Dismounts every passenger riding this entity.
 
 - Return type: `Result<()>`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::heal` {#Entity.heal}
 
@@ -278,7 +244,6 @@ Restores the specified amount of health.
 - Parameters:
     - amount : `f64`
 - Return type: `Result<()>`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::hurt` {#Entity.hurt}
 
@@ -291,7 +256,6 @@ Applies the specified amount of ordinary damage.
 - Parameters:
     - amount : `f64`
 - Return type: `Result<()>`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::burn` {#Entity.burn}
 
@@ -304,7 +268,6 @@ Applies fire damage without setting a burn duration.
 - Parameters:
     - damage : `f64`
 - Return type: `Result<()>`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::set_on_fire` {#Entity.set_on_fire}
 
@@ -317,7 +280,6 @@ Sets how long this entity burns, in seconds.
 - Parameters:
     - seconds : `i32`
 - Return type: `Result<()>`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::teleport` {#Entity.teleport}
 
@@ -332,7 +294,6 @@ Teleports elsewhere within the same dimension.
     - y : `f64`
     - z : `f64`
 - Return type: `Result<()>`
-- Slots: [`actor_get_num`](../cpp/entity.md#actor_get_num), [`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::teleport_to` {#Entity.teleport_to}
 
@@ -341,7 +302,8 @@ pub fn teleport_to(&self, dim: i32, x: f64, y: f64, z: f64) -> Result<()>
 ```
 
 Teleports into a given dimension. A custom dimension, with an id of 3 or above, goes
-through here too.
+through here too. A cross-dimension move can be asynchronous; `Ok` acknowledges
+submission. Re-resolve the actor and read its actual dimension and position to confirm arrival.
 
 - Parameters:
     - dim : `i32`
@@ -349,7 +311,6 @@ through here too.
     - y : `f64`
     - z : `f64`
 - Return type: `Result<()>`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::set_rotation` {#Entity.set_rotation}
 
@@ -363,7 +324,6 @@ Sets the entity rotation using pitch and yaw angles.
     - pitch : `f64`
     - yaw : `f64`
 - Return type: `Result<()>`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::tags` {#Entity.tags}
 
@@ -374,7 +334,6 @@ pub fn tags(&self) -> Result<Vec<String>>
 The tags the entity carries, the ones `/tag` lists.
 
 - Return type: `Result<Vec<String>>`
-- Slots: [`actor_get_str`](../cpp/entity.md#actor_get_str)
 
 ### `Entity::owner_id` {#Entity.owner_id}
 
@@ -385,7 +344,6 @@ pub fn owner_id(&self) -> Result<i64>
 The id of the entity's owner, or -1 when it has none.
 
 - Return type: `Result<i64>`
-- Slots: [`actor_get_str`](../cpp/entity.md#actor_get_str)
 
 ### `Entity::set_sitting` {#Entity.set_sitting}
 
@@ -398,7 +356,6 @@ Sets whether this entity is sitting.
 - Parameters:
     - sitting : `bool`
 - Return type: `Result<()>`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::start_riding` {#Entity.start_riding}
 
@@ -412,7 +369,6 @@ Mounts this entity on `vehicle`; `force` mounts it where the vehicle has no free
     - vehicle : `&Entity`
     - force : `bool`
 - Return type: `Result<()>`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::attribute_info` {#Entity.attribute_info}
 
@@ -426,7 +382,6 @@ The current, minimum, maximum and default value of one attribute, by a name such
 - Parameters:
     - name : `&str`
 - Return type: `Result<crate::data::types::AttributeValue>`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::set_attribute` {#Entity.set_attribute}
 
@@ -440,7 +395,6 @@ Sets the current value of a named attribute, such as `minecraft:health`.
     - name : `&str`
     - value : `f32`
 - Return type: `Result<()>`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::set_attribute_max` {#Entity.set_attribute_max}
 
@@ -454,7 +408,6 @@ Sets the maximum value of a named attribute.
     - name : `&str`
     - value : `f32`
 - Return type: `Result<()>`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::set_attribute_default` {#Entity.set_attribute_default}
 
@@ -468,7 +421,6 @@ Sets the default value of a named attribute.
     - name : `&str`
     - value : `f32`
 - Return type: `Result<()>`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::attribute_names` {#Entity.attribute_names}
 
@@ -479,7 +431,6 @@ pub fn attribute_names(&self) -> Result<Vec<String>>
 The names of the attributes the entity has, of the ones the attribute calls can name.
 
 - Return type: `Result<Vec<String>>`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::set_velocity` {#Entity.set_velocity}
 
@@ -494,7 +445,6 @@ Replaces the entity velocity with the supplied `(x, y, z)` components.
     - y : `f64`
     - z : `f64`
 - Return type: `Result<()>`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::apply_impulse` {#Entity.apply_impulse}
 
@@ -509,7 +459,6 @@ Adds an impulse with the supplied `(x, y, z)` components.
     - y : `f64`
     - z : `f64`
 - Return type: `Result<()>`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::set_name_tag` {#Entity.set_name_tag}
 
@@ -522,7 +471,6 @@ Sets the text displayed above the entity.
 - Parameters:
     - name : `&str`
 - Return type: `Result<()>`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::set_name_tag_visible` {#Entity.set_name_tag_visible}
 
@@ -535,7 +483,6 @@ Shows or hides the name tag above the entity.
 - Parameters:
     - on : `bool`
 - Return type: `Result<()>`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::set_score_tag` {#Entity.set_score_tag}
 
@@ -548,7 +495,6 @@ Sets the line below the name tag. Returns an error if the entity has no score fi
 - Parameters:
     - text : `&str`
 - Return type: `Result<()>`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::add_tag` {#Entity.add_tag}
 
@@ -561,7 +507,6 @@ Adds a tag and reports whether the tag set changed.
 - Parameters:
     - tag : `&str`
 - Return type: `Result<bool>`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::remove_tag` {#Entity.remove_tag}
 
@@ -574,7 +519,6 @@ Removes a tag and reports whether the tag set changed.
 - Parameters:
     - tag : `&str`
 - Return type: `Result<bool>`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::has_tag` {#Entity.has_tag}
 
@@ -587,7 +531,6 @@ Returns whether the entity currently has the given tag.
 - Parameters:
     - tag : `&str`
 - Return type: `Result<bool>`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::add_effect` {#Entity.add_effect}
 
@@ -609,7 +552,6 @@ Adds one status effect.
     - amplifier : `i32`
     - visible : `bool`
 - Return type: `Result<()>`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::remove_effect` {#Entity.remove_effect}
 
@@ -622,7 +564,6 @@ Removes the named status effect from the entity.
 - Parameters:
     - effect : `&str`
 - Return type: `Result<()>`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::attribute` {#Entity.attribute}
 
@@ -635,7 +576,6 @@ Reads the current value of one attribute, named as `minecraft:health` is.
 - Parameters:
     - name : `&str`
 - Return type: `Result<f64>`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::set_variant` {#Entity.set_variant}
 
@@ -648,7 +588,6 @@ Sets the entity variant value used by its type.
 - Parameters:
     - v : `i32`
 - Return type: `Result<()>`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::set_mark_variant` {#Entity.set_mark_variant}
 
@@ -661,7 +600,6 @@ Sets the entity mark-variant value used by its type.
 - Parameters:
     - v : `i32`
 - Return type: `Result<()>`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::set_persistent` {#Entity.set_persistent}
 
@@ -672,7 +610,6 @@ pub fn set_persistent(&self) -> Result<()>
 Marks the entity as persistent so it is not removed by normal despawn rules.
 
 - Return type: `Result<()>`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::set_invisible` {#Entity.set_invisible}
 
@@ -685,7 +622,6 @@ Sets whether the entity is invisible.
 - Parameters:
     - on : `bool`
 - Return type: `Result<()>`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::set_sneaking` {#Entity.set_sneaking}
 
@@ -698,7 +634,6 @@ Sets whether the entity is sneaking.
 - Parameters:
     - on : `bool`
 - Return type: `Result<()>`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::set_skin_id` {#Entity.set_skin_id}
 
@@ -711,7 +646,6 @@ Sets the numeric skin identifier in the entity metadata.
 - Parameters:
     - id : `i32`
 - Return type: `Result<()>`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::set_strength` {#Entity.set_strength}
 
@@ -724,7 +658,6 @@ Sets the entity strength value used by its type.
 - Parameters:
     - v : `i32`
 - Return type: `Result<()>`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::set_target` {#Entity.set_target}
 
@@ -737,7 +670,6 @@ Sets this entity's current target.
 - Parameters:
     - target : `Entity`
 - Return type: `Result<()>`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::set_owner` {#Entity.set_owner}
 
@@ -750,7 +682,6 @@ Sets the owning entity.
 - Parameters:
     - owner : `Entity`
 - Return type: `Result<()>`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::set_leash_holder` {#Entity.set_leash_holder}
 
@@ -763,7 +694,6 @@ Sets the entity holding this entity's leash.
 - Parameters:
     - holder : `Entity`
 - Return type: `Result<()>`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::execute_event` {#Entity.execute_event}
 
@@ -776,7 +706,6 @@ Runs a named entity event defined by the entity type.
 - Parameters:
     - event : `&str`
 - Return type: `Result<()>`
-- Slots: [`actor_action`](../cpp/entity.md#actor_action)
 
 ### `Entity::type_name` {#Entity.type_name}
 
@@ -785,7 +714,6 @@ pub fn type_name(&self) -> Result<String>
 ```
 
 - Return type: `Result<String>`
-- Slots: [`actor_get_str`](../cpp/entity.md#actor_get_str)
 
 ### `Entity::name_tag` {#Entity.name_tag}
 
@@ -796,7 +724,6 @@ pub fn name_tag(&self) -> Result<String>
 The name shown above the head.
 
 - Return type: `Result<String>`
-- Slots: [`actor_get_str`](../cpp/entity.md#actor_get_str)
 
 ### `Entity::score_tag` {#Entity.score_tag}
 
@@ -807,7 +734,6 @@ pub fn score_tag(&self) -> Result<String>
 The line below the name, or an error if the entity has no score field.
 
 - Return type: `Result<String>`
-- Slots: [`actor_get_str`](../cpp/entity.md#actor_get_str)
 
 ### `Entity::filtered_name` {#Entity.filtered_name}
 
@@ -818,7 +744,6 @@ pub fn filtered_name(&self) -> Result<String>
 The name after profanity filtering.
 
 - Return type: `Result<String>`
-- Slots: [`actor_get_str`](../cpp/entity.md#actor_get_str)
 
 ### `Entity::dimension` {#Entity.dimension}
 
@@ -827,7 +752,6 @@ pub fn dimension(&self) -> Result<i32>
 ```
 
 - Return type: `Result<i32>`
-- Slots: [`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::health` {#Entity.health}
 
@@ -836,7 +760,6 @@ pub fn health(&self) -> Result<f64>
 ```
 
 - Return type: `Result<f64>`
-- Slots: [`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::max_health` {#Entity.max_health}
 
@@ -845,7 +768,6 @@ pub fn max_health(&self) -> Result<f64>
 ```
 
 - Return type: `Result<f64>`
-- Slots: [`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::speed` {#Entity.speed}
 
@@ -856,7 +778,6 @@ pub fn speed(&self) -> Result<f64>
 The current movement speed, in blocks per tick.
 
 - Return type: `Result<f64>`
-- Slots: [`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::fall_distance` {#Entity.fall_distance}
 
@@ -867,7 +788,6 @@ pub fn fall_distance(&self) -> Result<f64>
 How many blocks the current fall has covered, used to compute fall damage on landing.
 
 - Return type: `Result<f64>`
-- Slots: [`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::scale` {#Entity.scale}
 
@@ -878,7 +798,6 @@ pub fn scale(&self) -> Result<f64>
 The size scale, where 1.0 is the original size.
 
 - Return type: `Result<f64>`
-- Slots: [`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::variant` {#Entity.variant}
 
@@ -889,7 +808,6 @@ pub fn variant(&self) -> Result<i32>
 The `variant` data value, whose meaning differs per actor kind.
 
 - Return type: `Result<i32>`
-- Slots: [`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::mark_variant` {#Entity.mark_variant}
 
@@ -900,7 +818,6 @@ pub fn mark_variant(&self) -> Result<i32>
 The `mark_variant` data value, a different numbering from [`Entity::variant`](entity.md#Entity.variant).
 
 - Return type: `Result<i32>`
-- Slots: [`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::death_time` {#Entity.death_time}
 
@@ -911,7 +828,6 @@ pub fn death_time(&self) -> Result<i32>
 How many ticks of the death animation have played.
 
 - Return type: `Result<i32>`
-- Slots: [`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::is_alive` {#Entity.is_alive}
 
@@ -920,7 +836,6 @@ pub fn is_alive(&self) -> Result<bool>
 ```
 
 - Return type: `Result<bool>`
-- Slots: [`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::is_on_ground` {#Entity.is_on_ground}
 
@@ -929,7 +844,6 @@ pub fn is_on_ground(&self) -> Result<bool>
 ```
 
 - Return type: `Result<bool>`
-- Slots: [`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::is_in_water` {#Entity.is_in_water}
 
@@ -938,7 +852,6 @@ pub fn is_in_water(&self) -> Result<bool>
 ```
 
 - Return type: `Result<bool>`
-- Slots: [`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::is_in_lava` {#Entity.is_in_lava}
 
@@ -947,7 +860,6 @@ pub fn is_in_lava(&self) -> Result<bool>
 ```
 
 - Return type: `Result<bool>`
-- Slots: [`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::is_on_fire` {#Entity.is_on_fire}
 
@@ -956,7 +868,6 @@ pub fn is_on_fire(&self) -> Result<bool>
 ```
 
 - Return type: `Result<bool>`
-- Slots: [`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::is_invisible` {#Entity.is_invisible}
 
@@ -965,7 +876,6 @@ pub fn is_invisible(&self) -> Result<bool>
 ```
 
 - Return type: `Result<bool>`
-- Slots: [`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::is_sneaking` {#Entity.is_sneaking}
 
@@ -974,7 +884,6 @@ pub fn is_sneaking(&self) -> Result<bool>
 ```
 
 - Return type: `Result<bool>`
-- Slots: [`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::is_baby` {#Entity.is_baby}
 
@@ -983,7 +892,6 @@ pub fn is_baby(&self) -> Result<bool>
 ```
 
 - Return type: `Result<bool>`
-- Slots: [`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::is_riding` {#Entity.is_riding}
 
@@ -992,7 +900,6 @@ pub fn is_riding(&self) -> Result<bool>
 ```
 
 - Return type: `Result<bool>`
-- Slots: [`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::is_tame` {#Entity.is_tame}
 
@@ -1001,7 +908,6 @@ pub fn is_tame(&self) -> Result<bool>
 ```
 
 - Return type: `Result<bool>`
-- Slots: [`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::is_persistent` {#Entity.is_persistent}
 
@@ -1012,7 +918,6 @@ pub fn is_persistent(&self) -> Result<bool>
 It is not despawned for being too far from a player.
 
 - Return type: `Result<bool>`
-- Slots: [`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::is_leashed` {#Entity.is_leashed}
 
@@ -1021,7 +926,6 @@ pub fn is_leashed(&self) -> Result<bool>
 ```
 
 - Return type: `Result<bool>`
-- Slots: [`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::is_invulnerable` {#Entity.is_invulnerable}
 
@@ -1030,7 +934,6 @@ pub fn is_invulnerable(&self) -> Result<bool>
 ```
 
 - Return type: `Result<bool>`
-- Slots: [`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::is_frozen` {#Entity.is_frozen}
 
@@ -1041,7 +944,6 @@ pub fn is_frozen(&self) -> Result<bool>
 Returns whether the entity has reached full freezing strength in powder snow.
 
 - Return type: `Result<bool>`
-- Slots: [`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::is_in_love` {#Entity.is_in_love}
 
@@ -1052,7 +954,6 @@ pub fn is_in_love(&self) -> Result<bool>
 In the breeding state.
 
 - Return type: `Result<bool>`
-- Slots: [`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::is_in_rain` {#Entity.is_in_rain}
 
@@ -1061,7 +962,6 @@ pub fn is_in_rain(&self) -> Result<bool>
 ```
 
 - Return type: `Result<bool>`
-- Slots: [`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::is_in_snow` {#Entity.is_in_snow}
 
@@ -1070,7 +970,6 @@ pub fn is_in_snow(&self) -> Result<bool>
 ```
 
 - Return type: `Result<bool>`
-- Slots: [`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::is_in_thunderstorm` {#Entity.is_in_thunderstorm}
 
@@ -1079,7 +978,6 @@ pub fn is_in_thunderstorm(&self) -> Result<bool>
 ```
 
 - Return type: `Result<bool>`
-- Slots: [`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::has_totem` {#Entity.has_totem}
 
@@ -1090,7 +988,6 @@ pub fn has_totem(&self) -> Result<bool>
 Holding a totem of undying in a hand or the off hand.
 
 - Return type: `Result<bool>`
-- Slots: [`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::has_passenger` {#Entity.has_passenger}
 
@@ -1099,7 +996,6 @@ pub fn has_passenger(&self) -> Result<bool>
 ```
 
 - Return type: `Result<bool>`
-- Slots: [`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::is_sprinting` {#Entity.is_sprinting}
 
@@ -1108,7 +1004,6 @@ pub fn is_sprinting(&self) -> Result<bool>
 ```
 
 - Return type: `Result<bool>`
-- Slots: [`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::is_swimming` {#Entity.is_swimming}
 
@@ -1117,7 +1012,6 @@ pub fn is_swimming(&self) -> Result<bool>
 ```
 
 - Return type: `Result<bool>`
-- Slots: [`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::is_sleeping` {#Entity.is_sleeping}
 
@@ -1126,7 +1020,6 @@ pub fn is_sleeping(&self) -> Result<bool>
 ```
 
 - Return type: `Result<bool>`
-- Slots: [`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::is_sitting` {#Entity.is_sitting}
 
@@ -1135,7 +1028,6 @@ pub fn is_sitting(&self) -> Result<bool>
 ```
 
 - Return type: `Result<bool>`
-- Slots: [`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::is_angry` {#Entity.is_angry}
 
@@ -1144,7 +1036,6 @@ pub fn is_angry(&self) -> Result<bool>
 ```
 
 - Return type: `Result<bool>`
-- Slots: [`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::strength` {#Entity.strength}
 
@@ -1153,7 +1044,6 @@ pub fn strength(&self) -> Result<i32>
 ```
 
 - Return type: `Result<i32>`
-- Slots: [`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::is_player` {#Entity.is_player}
 
@@ -1162,7 +1052,6 @@ pub fn is_player(&self) -> Result<bool>
 ```
 
 - Return type: `Result<bool>`
-- Slots: [`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::is_simulated_player` {#Entity.is_simulated_player}
 
@@ -1171,7 +1060,6 @@ pub fn is_simulated_player(&self) -> Result<bool>
 ```
 
 - Return type: `Result<bool>`
-- Slots: [`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::entity_type` {#Entity.entity_type}
 
@@ -1182,7 +1070,6 @@ pub fn entity_type(&self) -> Result<i32>
 The engine's actor type number, whose bits tell a mob, a monster and an animal apart.
 
 - Return type: `Result<i32>`
-- Slots: [`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::is_surface_mob` {#Entity.is_surface_mob}
 
@@ -1193,7 +1080,6 @@ pub fn is_surface_mob(&self) -> Result<bool>
 Whether the spawner classified this actor as a surface mob.
 
 - Return type: `Result<bool>`
-- Slots: [`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::can_fly` {#Entity.can_fly}
 
@@ -1202,7 +1088,6 @@ pub fn can_fly(&self) -> Result<bool>
 ```
 
 - Return type: `Result<bool>`
-- Slots: [`actor_get_num`](../cpp/entity.md#actor_get_num)
 
 ### `Entity::tags_json` {#Entity.tags_json}
 
@@ -1211,7 +1096,6 @@ pub fn tags_json(&self) -> Result<String>
 ```
 
 - Return type: `Result<String>`
-- Slots: [`actor_get_str`](../cpp/entity.md#actor_get_str)
 
 ### `Entity::owner_id_text` {#Entity.owner_id_text}
 
@@ -1220,7 +1104,6 @@ pub fn owner_id_text(&self) -> Result<String>
 ```
 
 - Return type: `Result<String>`
-- Slots: [`actor_get_str`](../cpp/entity.md#actor_get_str)
 
 ### `Entity::vehicle` {#Entity.vehicle}
 
@@ -1232,7 +1115,6 @@ The vehicle being ridden. Riding nothing gives `Ok(None)` and only a missing slo
 an `Err`.
 
 - Return type: `Result<Option<Entity>>`
-- Slots: [`actor_get_vehicle`](../cpp/entity.md#actor_get_vehicle)
 
 ### `Entity::first_passenger` {#Entity.first_passenger}
 
@@ -1243,7 +1125,6 @@ pub fn first_passenger(&self) -> Result<Option<Entity>>
 Returns the first passenger reported for this actor, or `None` if it has no passenger.
 
 - Return type: `Result<Option<Entity>>`
-- Slots: [`actor_get_first_passenger`](../cpp/entity.md#actor_get_first_passenger)
 
 ### `Entity::owner` {#Entity.owner}
 
@@ -1254,7 +1135,6 @@ pub fn owner(&self) -> Result<Option<Entity>>
 Returns the actor's owner, or `None` when the host reports no owner.
 
 - Return type: `Result<Option<Entity>>`
-- Slots: [`actor_get_owner`](../cpp/entity.md#actor_get_owner)
 
 ### `Entity::target` {#Entity.target}
 
@@ -1265,7 +1145,6 @@ pub fn target(&self) -> Result<Option<Entity>>
 Returns the actor's current attack target, or `None` when it has no target.
 
 - Return type: `Result<Option<Entity>>`
-- Slots: [`actor_get_target`](../cpp/entity.md#actor_get_target)
 
 ### `Entity::distance_to` {#Entity.distance_to}
 
@@ -1278,7 +1157,6 @@ The distance between two actors. The host returns a failure across dimensions.
 - Parameters:
     - other : `Entity`
 - Return type: `Result<f64>`
-- Slots: [`actor_distance_to`](../cpp/entity.md#actor_distance_to)
 
 ### `Entity::aabb` {#Entity.aabb}
 
@@ -1289,7 +1167,6 @@ pub fn aabb(&self) -> Result<Aabb>
 The bounding box.
 
 - Return type: `Result<Aabb>`
-- Slots: [`actor_get_aabb`](../cpp/entity.md#actor_get_aabb)
 
 ### `Entity::clone_at` {#Entity.clone_at}
 
@@ -1305,7 +1182,6 @@ Clones one to a given position.
     - y : `f64`
     - z : `f64`
 - Return type: `Result<Entity>`
-- Slots: [`actor_clone`](../cpp/entity.md#actor_clone)
 
 ### `Entity::equipped_item` {#Entity.equipped_item}
 
@@ -1318,7 +1194,6 @@ Reads the item equipped in `slot`. An empty slot is returned as an air item.
 - Parameters:
     - slot : `EquipSlot`
 - Return type: `Result<ItemStack>`
-- Slots: [`actor_get_equipped_item`](../cpp/entity.md#actor_get_equipped_item)
 
 ### `Entity::set_equipped_item` {#Entity.set_equipped_item}
 
@@ -1334,7 +1209,6 @@ Returns an error if the actor no longer exists or the item data is rejected.
     - slot : `EquipSlot`
     - item : `&ItemStack`
 - Return type: `Result<()>`
-- Slots: [`actor_set_equipped_item`](../cpp/entity.md#actor_set_equipped_item)
 
 ### `Entity::effects` {#Entity.effects}
 
@@ -1345,7 +1219,6 @@ pub fn effects(&self) -> Result<Vec<Effect>>
 Every status effect on it.
 
 - Return type: `Result<Vec<Effect>>`
-- Slots: [`actor_get_effects`](../cpp/entity.md#actor_get_effects)
 
 ### `Entity::status_flag` {#Entity.status_flag}
 
@@ -1363,7 +1236,6 @@ Call [`Entity::exists`](entity.md#Entity.exists) first when the two must be told
 - Parameters:
     - flag_index : `i32`
 - Return type: `Result<bool>`
-- Slots: [`actor_get_status_flag`](../cpp/entity.md#actor_get_status_flag)
 
 ### `Entity::set_status_flag` {#Entity.set_status_flag}
 
@@ -1379,7 +1251,6 @@ The host rejects an unknown or read-only flag and an actor that no longer exists
     - flag_index : `i32`
     - value : `bool`
 - Return type: `Result<()>`
-- Slots: [`actor_set_status_flag`](../cpp/entity.md#actor_set_status_flag)
 
 ### `Entity::trace_ray` {#Entity.trace_ray}
 
@@ -1400,7 +1271,6 @@ the actor ID or the block cell, face and name. A miss returns `RayHit::None`.
     - include_actors : `bool`
     - include_blocks : `bool`
 - Return type: `Result<RayHit>`
-- Slots: [`edit_trace_ray`](../cpp/edit.md#edit_trace_ray)
 
 ### `Entity::trace_ray_blocks` {#Entity.trace_ray_blocks}
 
@@ -1420,7 +1290,6 @@ Traces the same ray as [`Entity::trace_ray`](entity.md#Entity.trace_ray), includ
     - include_actors : `bool`
     - include_blocks : `bool`
 - Return type: `Result<RayHit>`
-- Slots: [`edit_trace_ray`](../cpp/edit.md#edit_trace_ray)
 
 ### `Entity::trace_ray_without_liquids` {#Entity.trace_ray_without_liquids}
 
@@ -1435,7 +1304,6 @@ to also consider actors along the ray. Returns `RayHit::None` on a miss.
     - max_dist : `f32`
     - include_actors : `bool`
 - Return type: `Result<RayHit>`
-- Slots: [`actor_trace_without_liquids`](../cpp/entity.md#actor_trace_without_liquids)
 
 ## `Effect` {#Effect}
 

@@ -90,7 +90,6 @@ pub fn read(&self) -> Result<BlockInfo>
 The type name and the full SNBT, both from one call.
 
 - Return type: `Result<BlockInfo>`
-- Slots: [`get_block`](../cpp/world.md#get_block)
 
 ### `Block::to_nbt` {#Block.to_nbt}
 
@@ -102,7 +101,6 @@ Parses the full serialization into an NBT tree. Writing it back unchanged uses
 [`Block::set_nbt`](block.md#Block.set_nbt), a path that does not go through the parser of this layer.
 
 - Return type: `Result<NbtValue>`
-- Slots: [`block_get_str`](../cpp/block.md#block_get_str)
 
 ### `Block::num` {#Block.num}
 
@@ -115,7 +113,6 @@ Reads a `PIER_BPROP_*` numeric property.
 - Parameters:
     - prop : `i32`
 - Return type: `Result<f64>`
-- Slots: [`block_get_num`](../cpp/block.md#block_get_num)
 
 ### `Block::text` {#Block.text}
 
@@ -128,7 +125,6 @@ Reads a `PIER_BSTR_*` string property.
 - Parameters:
     - prop : `i32`
 - Return type: `Result<String>`
-- Slots: [`block_get_str`](../cpp/block.md#block_get_str)
 
 ### `Block::tags` {#Block.tags}
 
@@ -139,21 +135,6 @@ pub fn tags(&self) -> Result<Vec<String>>
 The block tags.
 
 - Return type: `Result<Vec<String>>`
-- Slots: [`block_get_str`](../cpp/block.md#block_get_str)
-
-### `Block::act` {#Block.act}
-
-```rust
-pub fn act(&self, action: i32, sarg: &str) -> Result<String>
-```
-
-Runs a `PIER_BACT_*` action.
-
-- Parameters:
-    - action : `i32`
-    - sarg : `&str`
-- Return type: `Result<String>`
-- Slots: [`block_action`](../cpp/block.md#block_action)
 
 ### `Block::has_tag` {#Block.has_tag}
 
@@ -168,7 +149,6 @@ Returns an error if the host cannot read the block or run the tag action.
 - Parameters:
     - tag : `&str`
 - Return type: `Result<bool>`
-- Slots: [`block_action`](../cpp/block.md#block_action)
 
 ### `Block::as_item` {#Block.as_item}
 
@@ -179,7 +159,6 @@ pub fn as_item(&self) -> Result<crate::game::item::ItemStack>
 Treats this cell as an item, through `Block::asItemInstance`.
 
 - Return type: `Result<crate::game::item::ItemStack>`
-- Slots: [`block_action`](../cpp/block.md#block_action)
 
 ### `Block::pick_stack` {#Block.pick_stack}
 
@@ -192,20 +171,16 @@ Returns the stack produced by the engine pick-block action, optionally including
 - Parameters:
     - with_data : `bool`
 - Return type: `Result<crate::game::item::ItemStack>`
-- Slots: [`block_action`](../cpp/block.md#block_action)
 
-### `Block::pop_resource` {#Block.pop_resource}
+### `Block::break_with_drops` {#Block.break_with_drops}
 
 ```rust
-pub fn pop_resource(&self, item: &crate::game::item::ItemStack) -> Result<()>
+pub fn break_with_drops(&self) -> Result<()>
 ```
 
-Drops one item at this cell.
+Breaks the block with its drops, as `/setblock ... destroy` does.
 
-- Parameters:
-    - item : `&crate::game::item::ItemStack`
 - Return type: `Result<()>`
-- Slots: [`block_action`](../cpp/block.md#block_action)
 
 ### `Block::replace_preserving_entity` {#Block.replace_preserving_entity}
 
@@ -220,7 +195,6 @@ A replacement with a different block actor type is refused before the cell is ch
     - block_snbt : `&str`
     - update : `BlockUpdate`
 - Return type: `Result<()>`
-- Slots: [`replace_block_preserving_entity`](../cpp/edit.md#replace_block_preserving_entity)
 
 ### `Block::set` {#Block.set}
 
@@ -236,7 +210,6 @@ be a patch of purple-and-black in the world with no visible origin.
 - Parameters:
     - spec : `&str`
 - Return type: `Result<()>`
-- Slots: [`set_block`](../cpp/world.md#set_block)
 
 ### `Block::set_nbt` {#Block.set_nbt}
 
@@ -250,7 +223,6 @@ Places a block from full NBT, deciding the update flags yourself.
     - snbt : `&str`
     - update : `BlockUpdate`
 - Return type: `Result<()>`
-- Slots: [`edit_set_block_nbt`](../cpp/edit.md#edit_set_block_nbt)
 
 ### `Block::set_states` {#Block.set_states}
 
@@ -269,7 +241,6 @@ lands the block under a different set of state meanings.
     - states : `Option<&str>`
     - update : `BlockUpdate`
 - Return type: `Result<()>`
-- Slots: [`edit_set_block_states`](../cpp/edit.md#edit_set_block_states)
 
 ### `Block::extra` {#Block.extra}
 
@@ -281,7 +252,6 @@ Reads the liquid layer. An empty one reads back as `"minecraft:air"` and is not 
 error.
 
 - Return type: `Result<String>`
-- Slots: [`get_extra_block`](../cpp/world.md#get_extra_block)
 
 ### `Block::set_extra` {#Block.set_extra}
 
@@ -295,7 +265,6 @@ Writes the liquid layer. Writing `"minecraft:air"` clears it.
     - spec : `&str`
     - update : `BlockUpdate`
 - Return type: `Result<()>`
-- Slots: [`set_extra_block`](../cpp/world.md#set_extra_block)
 
 ### `Block::container` {#Block.container}
 
@@ -316,7 +285,6 @@ pub fn name(&self) -> Result<String>
 ```
 
 - Return type: `Result<String>`
-- Slots: [`block_get_str`](../cpp/block.md#block_get_str)
 
 ### `Block::snbt` {#Block.snbt}
 
@@ -325,7 +293,6 @@ pub fn snbt(&self) -> Result<String>
 ```
 
 - Return type: `Result<String>`
-- Slots: [`block_get_str`](../cpp/block.md#block_get_str)
 
 ### `Block::description_id` {#Block.description_id}
 
@@ -336,7 +303,6 @@ pub fn description_id(&self) -> Result<String>
 The localization key, not the text that is displayed.
 
 - Return type: `Result<String>`
-- Slots: [`block_get_str`](../cpp/block.md#block_get_str)
 
 ### `Block::display_name` {#Block.display_name}
 
@@ -347,7 +313,6 @@ pub fn display_name(&self) -> Result<String>
 The localized display name.
 
 - Return type: `Result<String>`
-- Slots: [`block_get_str`](../cpp/block.md#block_get_str)
 
 ### `Block::debug_string` {#Block.debug_string}
 
@@ -359,7 +324,6 @@ The engine's own debug string. Its format follows the version, so no decision re
 it.
 
 - Return type: `Result<String>`
-- Slots: [`block_get_str`](../cpp/block.md#block_get_str)
 
 ### `Block::is_air` {#Block.is_air}
 
@@ -368,7 +332,6 @@ pub fn is_air(&self) -> Result<bool>
 ```
 
 - Return type: `Result<bool>`
-- Slots: [`block_get_num`](../cpp/block.md#block_get_num)
 
 ### `Block::network_id` {#Block.network_id}
 
@@ -379,7 +342,6 @@ pub fn network_id(&self) -> Result<u32>
 Network palette ID of this exact block permutation.
 
 - Return type: `Result<u32>`
-- Slots: [`block_get_num`](../cpp/block.md#block_get_num)
 
 ### `Block::raw_brightness` {#Block.raw_brightness}
 
@@ -390,7 +352,6 @@ pub fn raw_brightness(&self) -> Result<i32>
 Cell brightness after the dimension's current sky darkening.
 
 - Return type: `Result<i32>`
-- Slots: [`block_get_num`](../cpp/block.md#block_get_num)
 
 ### `Block::has_comparator_signal` {#Block.has_comparator_signal}
 
@@ -401,7 +362,6 @@ pub fn has_comparator_signal(&self) -> Result<bool>
 Whether this block type provides a comparator output, including zero strength.
 
 - Return type: `Result<bool>`
-- Slots: [`block_get_num`](../cpp/block.md#block_get_num)
 
 ### `Block::supports_top` {#Block.supports_top}
 
@@ -412,7 +372,6 @@ pub fn supports_top(&self) -> Result<bool>
 Whether the top face can support a block requiring any support.
 
 - Return type: `Result<bool>`
-- Slots: [`block_get_num`](../cpp/block.md#block_get_num)
 
 ### `Block::is_solid` {#Block.is_solid}
 
@@ -421,7 +380,6 @@ pub fn is_solid(&self) -> Result<bool>
 ```
 
 - Return type: `Result<bool>`
-- Slots: [`block_get_num`](../cpp/block.md#block_get_num)
 
 ### `Block::is_container` {#Block.is_container}
 
@@ -430,7 +388,6 @@ pub fn is_container(&self) -> Result<bool>
 ```
 
 - Return type: `Result<bool>`
-- Slots: [`block_get_num`](../cpp/block.md#block_get_num)
 
 ### `Block::is_door` {#Block.is_door}
 
@@ -439,7 +396,6 @@ pub fn is_door(&self) -> Result<bool>
 ```
 
 - Return type: `Result<bool>`
-- Slots: [`block_get_num`](../cpp/block.md#block_get_num)
 
 ### `Block::is_fence` {#Block.is_fence}
 
@@ -448,7 +404,6 @@ pub fn is_fence(&self) -> Result<bool>
 ```
 
 - Return type: `Result<bool>`
-- Slots: [`block_get_num`](../cpp/block.md#block_get_num)
 
 ### `Block::is_rail` {#Block.is_rail}
 
@@ -457,7 +412,6 @@ pub fn is_rail(&self) -> Result<bool>
 ```
 
 - Return type: `Result<bool>`
-- Slots: [`block_get_num`](../cpp/block.md#block_get_num)
 
 ### `Block::is_slab` {#Block.is_slab}
 
@@ -466,7 +420,6 @@ pub fn is_slab(&self) -> Result<bool>
 ```
 
 - Return type: `Result<bool>`
-- Slots: [`block_get_num`](../cpp/block.md#block_get_num)
 
 ### `Block::is_stair` {#Block.is_stair}
 
@@ -475,7 +428,6 @@ pub fn is_stair(&self) -> Result<bool>
 ```
 
 - Return type: `Result<bool>`
-- Slots: [`block_get_num`](../cpp/block.md#block_get_num)
 
 ### `Block::is_wall` {#Block.is_wall}
 
@@ -484,7 +436,6 @@ pub fn is_wall(&self) -> Result<bool>
 ```
 
 - Return type: `Result<bool>`
-- Slots: [`block_get_num`](../cpp/block.md#block_get_num)
 
 ### `Block::is_crop` {#Block.is_crop}
 
@@ -493,7 +444,6 @@ pub fn is_crop(&self) -> Result<bool>
 ```
 
 - Return type: `Result<bool>`
-- Slots: [`block_get_num`](../cpp/block.md#block_get_num)
 
 ### `Block::is_unbreakable` {#Block.is_unbreakable}
 
@@ -502,7 +452,6 @@ pub fn is_unbreakable(&self) -> Result<bool>
 ```
 
 - Return type: `Result<bool>`
-- Slots: [`block_get_num`](../cpp/block.md#block_get_num)
 
 ### `Block::is_crafting_block` {#Block.is_crafting_block}
 
@@ -511,7 +460,6 @@ pub fn is_crafting_block(&self) -> Result<bool>
 ```
 
 - Return type: `Result<bool>`
-- Slots: [`block_get_num`](../cpp/block.md#block_get_num)
 
 ### `Block::is_interactive_block` {#Block.is_interactive_block}
 
@@ -520,7 +468,6 @@ pub fn is_interactive_block(&self) -> Result<bool>
 ```
 
 - Return type: `Result<bool>`
-- Slots: [`block_get_num`](../cpp/block.md#block_get_num)
 
 ### `Block::is_signal_source` {#Block.is_signal_source}
 
@@ -531,7 +478,6 @@ pub fn is_signal_source(&self) -> Result<bool>
 It can produce a redstone signal itself, as a lever or a button does.
 
 - Return type: `Result<bool>`
-- Slots: [`block_get_num`](../cpp/block.md#block_get_num)
 
 ### `Block::requires_tool` {#Block.requires_tool}
 
@@ -542,7 +488,6 @@ pub fn requires_tool(&self) -> Result<bool>
 It drops nothing unless mined with the right tool.
 
 - Return type: `Result<bool>`
-- Slots: [`block_get_num`](../cpp/block.md#block_get_num)
 
 ### `Block::has_block_entity` {#Block.has_block_entity}
 
@@ -551,7 +496,6 @@ pub fn has_block_entity(&self) -> Result<bool>
 ```
 
 - Return type: `Result<bool>`
-- Slots: [`block_get_num`](../cpp/block.md#block_get_num)
 
 ### `Block::data` {#Block.data}
 
@@ -562,7 +506,6 @@ pub fn data(&self) -> Result<i32>
 The legacy data value. A newer block uses [`Block::states`](block.md#Block.states).
 
 - Return type: `Result<i32>`
-- Slots: [`block_get_num`](../cpp/block.md#block_get_num)
 
 ### `Block::variant` {#Block.variant}
 
@@ -573,7 +516,6 @@ pub fn variant(&self) -> Result<i32>
 The `variant` data value, whose meaning differs per actor kind.
 
 - Return type: `Result<i32>`
-- Slots: [`block_get_num`](../cpp/block.md#block_get_num)
 
 ### `Block::block_item_id` {#Block.block_item_id}
 
@@ -584,7 +526,6 @@ pub fn block_item_id(&self) -> Result<i32>
 The numeric id of the matching item.
 
 - Return type: `Result<i32>`
-- Slots: [`block_get_num`](../cpp/block.md#block_get_num)
 
 ### `Block::light` {#Block.light}
 
@@ -595,7 +536,6 @@ pub fn light(&self) -> Result<i32>
 The light value of this block type. Use raw_brightness for ambient light at the cell.
 
 - Return type: `Result<i32>`
-- Slots: [`block_get_num`](../cpp/block.md#block_get_num)
 
 ### `Block::light_emission` {#Block.light_emission}
 
@@ -606,7 +546,6 @@ pub fn light_emission(&self) -> Result<i32>
 How much light this block emits itself.
 
 - Return type: `Result<i32>`
-- Slots: [`block_get_num`](../cpp/block.md#block_get_num)
 
 ### `Block::destroy_speed` {#Block.destroy_speed}
 
@@ -617,7 +556,6 @@ pub fn destroy_speed(&self) -> Result<f64>
 The mining hardness; larger is slower.
 
 - Return type: `Result<f64>`
-- Slots: [`block_get_num`](../cpp/block.md#block_get_num)
 
 ### `Block::explosion_resistance` {#Block.explosion_resistance}
 
@@ -628,7 +566,6 @@ pub fn explosion_resistance(&self) -> Result<f64>
 The blast resistance.
 
 - Return type: `Result<f64>`
-- Slots: [`block_get_num`](../cpp/block.md#block_get_num)
 
 ### `Block::friction` {#Block.friction}
 
@@ -639,7 +576,6 @@ pub fn friction(&self) -> Result<f64>
 The friction coefficient; ice is one of the low ones.
 
 - Return type: `Result<f64>`
-- Slots: [`block_get_num`](../cpp/block.md#block_get_num)
 
 ### `Block::bounciness` {#Block.bounciness}
 
@@ -650,7 +586,6 @@ pub fn bounciness(&self) -> Result<f64>
 The bounciness; a slime block is non-zero.
 
 - Return type: `Result<f64>`
-- Slots: [`block_get_num`](../cpp/block.md#block_get_num)
 
 ### `Block::burn_odds` {#Block.burn_odds}
 
@@ -661,7 +596,6 @@ pub fn burn_odds(&self) -> Result<i32>
 The probability weight of catching fire.
 
 - Return type: `Result<i32>`
-- Slots: [`block_get_num`](../cpp/block.md#block_get_num)
 
 ### `Block::flame_odds` {#Block.flame_odds}
 
@@ -672,7 +606,6 @@ pub fn flame_odds(&self) -> Result<i32>
 The probability weight of spreading fire to a neighbor.
 
 - Return type: `Result<i32>`
-- Slots: [`block_get_num`](../cpp/block.md#block_get_num)
 
 ### `Block::redstone_signal` {#Block.redstone_signal}
 
@@ -683,7 +616,6 @@ pub fn redstone_signal(&self) -> Result<i32>
 The redstone signal strength this cell outputs, from 0 to 15.
 
 - Return type: `Result<i32>`
-- Slots: [`block_get_num`](../cpp/block.md#block_get_num)
 
 ### `Block::comparator_signal` {#Block.comparator_signal}
 
@@ -695,7 +627,6 @@ The strength a comparator reads from this cell; a container computes it from how
 it is.
 
 - Return type: `Result<i32>`
-- Slots: [`block_get_num`](../cpp/block.md#block_get_num)
 
 ### `Block::is_thin_fence` {#Block.is_thin_fence}
 
@@ -704,7 +635,6 @@ pub fn is_thin_fence(&self) -> Result<bool>
 ```
 
 - Return type: `Result<bool>`
-- Slots: [`block_get_num`](../cpp/block.md#block_get_num)
 
 ### `Block::is_lever` {#Block.is_lever}
 
@@ -713,7 +643,6 @@ pub fn is_lever(&self) -> Result<bool>
 ```
 
 - Return type: `Result<bool>`
-- Slots: [`block_get_num`](../cpp/block.md#block_get_num)
 
 ### `Block::is_stem` {#Block.is_stem}
 
@@ -722,7 +651,6 @@ pub fn is_stem(&self) -> Result<bool>
 ```
 
 - Return type: `Result<bool>`
-- Slots: [`block_get_num`](../cpp/block.md#block_get_num)
 
 ### `Block::can_instatick` {#Block.can_instatick}
 
@@ -731,7 +659,6 @@ pub fn can_instatick(&self) -> Result<bool>
 ```
 
 - Return type: `Result<bool>`
-- Slots: [`block_get_num`](../cpp/block.md#block_get_num)
 
 ### `Block::map_color` {#Block.map_color}
 
@@ -742,7 +669,6 @@ pub fn map_color(&self) -> Result<i32>
 The color the block shows on a map, as 0xRRGGBB.
 
 - Return type: `Result<i32>`
-- Slots: [`block_get_num`](../cpp/block.md#block_get_num)
 
 ### `Block::display_nbt` {#Block.display_nbt}
 
@@ -779,7 +705,6 @@ Reads the value of one block state.
 - Parameters:
     - name : `&str`
 - Return type: `Result<String>`
-- Slots: [`block_get_state`](../cpp/block.md#block_get_state)
 
 ### `Block::states` {#Block.states}
 
@@ -790,7 +715,6 @@ pub fn states(&self) -> Result<NbtValue>
 Every block state.
 
 - Return type: `Result<NbtValue>`
-- Slots: [`block_get_str`](../cpp/block.md#block_get_str)
 
 ### `Block::set_state` {#Block.set_state}
 
@@ -806,7 +730,6 @@ The host rejects unknown state names and values outside the state range.
     - name : `&str`
     - value : `&str`
 - Return type: `Result<()>`
-- Slots: [`block_set_state`](../cpp/block.md#block_set_state)
 
 ### `Block::collision_shape` {#Block.collision_shape}
 
@@ -817,7 +740,6 @@ pub fn collision_shape(&self) -> Result<Vec<Bounds>>
 The collision box.
 
 - Return type: `Result<Vec<Bounds>>`
-- Slots: [`block_get_collision_shape`](../cpp/block.md#block_get_collision_shape)
 
 ### `Block::block_entity` {#Block.block_entity}
 
@@ -828,7 +750,6 @@ pub fn block_entity(&self) -> Result<Option<NbtValue>>
 The NBT of the block entity. A cell with no block entity gives `Ok(None)`.
 
 - Return type: `Result<Option<NbtValue>>`
-- Slots: [`block_entity_snbt`](../cpp/block.md#block_entity_snbt)
 
 ### `Block::set_block_entity` {#Block.set_block_entity}
 
@@ -842,7 +763,6 @@ The cell already has to hold the matching kind of block.
 - Parameters:
     - snbt : `&str`
 - Return type: `Result<()>`
-- Slots: [`edit_set_block_entity`](../cpp/edit.md#edit_set_block_entity)
 
 ## `BlockInfo` {#BlockInfo}
 

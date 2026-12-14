@@ -6,41 +6,201 @@
 
 ## Slots {#slots}
 
-### `scoreboard_op` {#scoreboard_op}
+### `scoreboard_add_objective` {#scoreboard_add_objective}
 
 ```c
-bool (*scoreboard_op)(int32_t op, PierStr a, PierStr b, int64_t n, void* ctx, PierStrSink out);
+bool (*scoreboard_add_objective)(PierStr objective, PierStr display);
 ```
 
-- Call: `api->scoreboard_op(op, a, b, n, ctx, out)`
+Adds a dummy objective `objective` shown as `display`. `Scoreboard::addObjective`.
+
+- Call: `api->scoreboard_add_objective(objective, display)`
 - Parameters:
-    - op : `int32_t`
-    - a : `PierStr`
-    - b : `PierStr`
-    - n : `int64_t`
+    - objective : `PierStr`
+    - display : `PierStr`
+- Return type: `bool`
+- Section of abi.h: §F scoreboard
+- Position in the table: slot 142, counting from 0
+- Callers in each binding:
+    - Go: [`Scoreboard`](../go/scoreboard.md#Scoreboard), [`Raw.ScoreboardAddObjective`](../go/raw.md#Raw.ScoreboardAddObjective)
+    - Zig: [`scoreboard.addObjective`](../zig/scoreboard.md#scoreboard.addObjective)
+
+### `scoreboard_remove_objective` {#scoreboard_remove_objective}
+
+```c
+bool (*scoreboard_remove_objective)(PierStr objective);
+```
+
+Removes objective `objective`. `Scoreboard::removeObjective`.
+
+- Call: `api->scoreboard_remove_objective(objective)`
+- Parameters:
+    - objective : `PierStr`
+- Return type: `bool`
+- Section of abi.h: §F scoreboard
+- Position in the table: slot 143, counting from 0
+- Callers in each binding:
+    - Go: [`Scoreboard`](../go/scoreboard.md#Scoreboard), [`Raw.ScoreboardRemoveObjective`](../go/raw.md#Raw.ScoreboardRemoveObjective)
+    - Zig: [`scoreboard.removeObjective`](../zig/scoreboard.md#scoreboard.removeObjective)
+
+### `scoreboard_list_objectives` {#scoreboard_list_objectives}
+
+```c
+bool (*scoreboard_list_objectives)(void* ctx, PierStrSink out);
+```
+
+Writes the objectives as SNBT `[{name,display},…]`. `Scoreboard::getObjectives`.
+
+- Call: `api->scoreboard_list_objectives(ctx, out)`
+- Parameters:
     - ctx : `void*`
     - out : `PierStrSink`
 - Return type: `bool`
 - Section of abi.h: §F scoreboard
-- Position in the table: slot 52, counting from 0
+- Position in the table: slot 144, counting from 0
 - Callers in each binding:
-    - Rust: [`Scoreboard::add_objective`](../rust/scoreboard.md#Scoreboard.add_objective), [`Scoreboard::remove_objective`](../rust/scoreboard.md#Scoreboard.remove_objective), [`Scoreboard::objectives`](../rust/scoreboard.md#Scoreboard.objectives), [`Scoreboard::score`](../rust/scoreboard.md#Scoreboard.score), [`Scoreboard::set_score`](../rust/scoreboard.md#Scoreboard.set_score), [`Scoreboard::add_score`](../rust/scoreboard.md#Scoreboard.add_score) and more, 10 in all
-    - Go: [`Scoreboard`](../go/scoreboard.md#Scoreboard), [`Raw.ScoreboardOp`](../go/raw.md#Raw.ScoreboardOp)
-    - Zig: [`scoreboard.addObjective`](../zig/scoreboard.md#scoreboard.addObjective), [`scoreboard.removeObjective`](../zig/scoreboard.md#scoreboard.removeObjective), [`scoreboard.objectives`](../zig/scoreboard.md#scoreboard.objectives), [`scoreboard.score`](../zig/scoreboard.md#scoreboard.score), [`scoreboard.setScore`](../zig/scoreboard.md#scoreboard.setScore), [`scoreboard.addScore`](../zig/scoreboard.md#scoreboard.addScore) and more, 10 in all
+    - Go: [`Scoreboard`](../go/scoreboard.md#Scoreboard), [`Raw.ScoreboardListObjectives`](../go/raw.md#Raw.ScoreboardListObjectives)
+    - Zig: [`scoreboard.objectives`](../zig/scoreboard.md#scoreboard.objectives)
 
-## `PierScoreboardOp` {#PierScoreboardOp}
+### `scoreboard_get_score` {#scoreboard_get_score}
 
-`scoreboard_op` verbs (args a=objective/slot, b=target, n=value).
+```c
+bool (*scoreboard_get_score)(PierStr objective, PierStr name, void* ctx, PierStrSink out);
+```
 
-| Name | Value | Description |
-|---|---|---|
-| <span id="PIER_SB_ADD_OBJECTIVE"></span>`PIER_SB_ADD_OBJECTIVE` | `0` | a=name, b=display name → out "1" `Scoreboard::addObjective`("dummy") |
-| <span id="PIER_SB_REMOVE_OBJECTIVE"></span>`PIER_SB_REMOVE_OBJECTIVE` | `1` | a=name `Scoreboard::removeObjective` |
-| <span id="PIER_SB_LIST_OBJECTIVES"></span>`PIER_SB_LIST_OBJECTIVES` | `2` | → out SNBT \[{name,display},…\] `Scoreboard::getObjectives` |
-| <span id="PIER_SB_GET_SCORE"></span>`PIER_SB_GET_SCORE` | `3` | a=objective, b=fake-player name → out value `Objective::getPlayerScore` |
-| <span id="PIER_SB_SET_SCORE"></span>`PIER_SB_SET_SCORE` | `4` | a=objective, b=name, n=value `Scoreboard::modifyPlayerScore`(Set) |
-| <span id="PIER_SB_ADD_SCORE"></span>`PIER_SB_ADD_SCORE` | `5` | a=objective, b=name, n=value … (Add) |
-| <span id="PIER_SB_REDUCE_SCORE"></span>`PIER_SB_REDUCE_SCORE` | `6` | a=objective, b=name, n=value … (Subtract) |
-| <span id="PIER_SB_RESET_SCORE"></span>`PIER_SB_RESET_SCORE` | `7` | a=objective, b=name `Scoreboard::resetPlayerScore` |
-| <span id="PIER_SB_SET_DISPLAY"></span>`PIER_SB_SET_DISPLAY` | `8` | a=slot("sidebar"/"list"/"belowname"), b=objective setDisplayObjective |
-| <span id="PIER_SB_CLEAR_DISPLAY"></span>`PIER_SB_CLEAR_DISPLAY` | `9` | a=slot clearDisplayObjective |
+Writes the score of `name`, a player or fake player name, in `objective`. `Objective::getPlayerScore`.
+
+- Call: `api->scoreboard_get_score(objective, name, ctx, out)`
+- Parameters:
+    - objective : `PierStr`
+    - name : `PierStr`
+    - ctx : `void*`
+    - out : `PierStrSink`
+- Return type: `bool`
+- Section of abi.h: §F scoreboard
+- Position in the table: slot 145, counting from 0
+- Callers in each binding:
+    - Go: [`Scoreboard`](../go/scoreboard.md#Scoreboard), [`Raw.ScoreboardGetScore`](../go/raw.md#Raw.ScoreboardGetScore)
+    - Zig: [`scoreboard.score`](../zig/scoreboard.md#scoreboard.score)
+
+### `scoreboard_set_score` {#scoreboard_set_score}
+
+```c
+bool (*scoreboard_set_score)(PierStr objective, PierStr name, int64_t value, void* ctx, PierStrSink out);
+```
+
+Sets the score of `name` in `objective` to `value` and writes the new score.
+
+- Call: `api->scoreboard_set_score(objective, name, value, ctx, out)`
+- Parameters:
+    - objective : `PierStr`
+    - name : `PierStr`
+    - value : `int64_t`
+    - ctx : `void*`
+    - out : `PierStrSink`
+- Return type: `bool`
+- Section of abi.h: §F scoreboard
+- Position in the table: slot 146, counting from 0
+- Callers in each binding:
+    - Go: [`Scoreboard`](../go/scoreboard.md#Scoreboard), [`Raw.ScoreboardSetScore`](../go/raw.md#Raw.ScoreboardSetScore)
+    - Zig: [`scoreboard.setScore`](../zig/scoreboard.md#scoreboard.setScore)
+
+### `scoreboard_add_score` {#scoreboard_add_score}
+
+```c
+bool (*scoreboard_add_score)(PierStr objective, PierStr name, int64_t value, void* ctx, PierStrSink out);
+```
+
+Adds `value` to the score of `name` in `objective` and writes the new score.
+
+- Call: `api->scoreboard_add_score(objective, name, value, ctx, out)`
+- Parameters:
+    - objective : `PierStr`
+    - name : `PierStr`
+    - value : `int64_t`
+    - ctx : `void*`
+    - out : `PierStrSink`
+- Return type: `bool`
+- Section of abi.h: §F scoreboard
+- Position in the table: slot 147, counting from 0
+- Callers in each binding:
+    - Go: [`Scoreboard`](../go/scoreboard.md#Scoreboard), [`Raw.ScoreboardAddScore`](../go/raw.md#Raw.ScoreboardAddScore)
+    - Zig: [`scoreboard.addScore`](../zig/scoreboard.md#scoreboard.addScore)
+
+### `scoreboard_reduce_score` {#scoreboard_reduce_score}
+
+```c
+bool (*scoreboard_reduce_score)(PierStr objective, PierStr name, int64_t value, void* ctx, PierStrSink out);
+```
+
+Takes `value` from the score of `name` in `objective` and writes the new score.
+
+- Call: `api->scoreboard_reduce_score(objective, name, value, ctx, out)`
+- Parameters:
+    - objective : `PierStr`
+    - name : `PierStr`
+    - value : `int64_t`
+    - ctx : `void*`
+    - out : `PierStrSink`
+- Return type: `bool`
+- Section of abi.h: §F scoreboard
+- Position in the table: slot 148, counting from 0
+- Callers in each binding:
+    - Go: [`Scoreboard`](../go/scoreboard.md#Scoreboard), [`Raw.ScoreboardReduceScore`](../go/raw.md#Raw.ScoreboardReduceScore)
+    - Zig: [`scoreboard.reduceScore`](../zig/scoreboard.md#scoreboard.reduceScore)
+
+### `scoreboard_reset_score` {#scoreboard_reset_score}
+
+```c
+bool (*scoreboard_reset_score)(PierStr objective, PierStr name);
+```
+
+Removes the score of `name` from `objective`. `Scoreboard::resetPlayerScore`.
+
+- Call: `api->scoreboard_reset_score(objective, name)`
+- Parameters:
+    - objective : `PierStr`
+    - name : `PierStr`
+- Return type: `bool`
+- Section of abi.h: §F scoreboard
+- Position in the table: slot 149, counting from 0
+- Callers in each binding:
+    - Go: [`Scoreboard`](../go/scoreboard.md#Scoreboard), [`Raw.ScoreboardResetScore`](../go/raw.md#Raw.ScoreboardResetScore)
+    - Zig: [`scoreboard.resetScore`](../zig/scoreboard.md#scoreboard.resetScore)
+
+### `scoreboard_set_display` {#scoreboard_set_display}
+
+```c
+bool (*scoreboard_set_display)(PierStr slot, PierStr objective);
+```
+
+Shows `objective` in display slot `slot`: "sidebar", "list" or "belowname".
+
+- Call: `api->scoreboard_set_display(slot, objective)`
+- Parameters:
+    - slot : `PierStr`
+    - objective : `PierStr`
+- Return type: `bool`
+- Section of abi.h: §F scoreboard
+- Position in the table: slot 150, counting from 0
+- Callers in each binding:
+    - Go: [`Scoreboard`](../go/scoreboard.md#Scoreboard), [`Raw.ScoreboardSetDisplay`](../go/raw.md#Raw.ScoreboardSetDisplay)
+    - Zig: [`scoreboard.setDisplay`](../zig/scoreboard.md#scoreboard.setDisplay)
+
+### `scoreboard_clear_display` {#scoreboard_clear_display}
+
+```c
+bool (*scoreboard_clear_display)(PierStr slot);
+```
+
+Clears display slot `slot`.
+
+- Call: `api->scoreboard_clear_display(slot)`
+- Parameters:
+    - slot : `PierStr`
+- Return type: `bool`
+- Section of abi.h: §F scoreboard
+- Position in the table: slot 151, counting from 0
+- Callers in each binding:
+    - Go: [`Scoreboard`](../go/scoreboard.md#Scoreboard), [`Raw.ScoreboardClearDisplay`](../go/raw.md#Raw.ScoreboardClearDisplay)
+    - Zig: [`scoreboard.clearDisplay`](../zig/scoreboard.md#scoreboard.clearDisplay)

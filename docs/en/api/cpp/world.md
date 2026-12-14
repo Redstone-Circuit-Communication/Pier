@@ -24,9 +24,9 @@
 
     Server thread only.
 
-    **Appended slots. Added at the tail only, guarded by struct\_size.**
+    **More slots. Removing an actor and healing one are actor\_despawn and actor\_heal;**
 
-    Removing an actor and healing one already exist as `actor_action`'s `AACT_DESPAWN` and `AACT_HEAL`. A separate slot would do the same job twice, and two implementations eventually drift.
+    a second slot for either would do the same job twice, and two implementations eventually drift.
 
     Actor enumeration already exists as `list_actors` (everything in a dimension, with type names); combined with `actor_get_num` for positions it filters to a box. An `actors_in_box` slot would do the same job twice, and two implementations eventually drift.
 
@@ -42,7 +42,7 @@
 
     **Host information. Thread-safe.**
 
-    World snapshots. Server thread. A successful call sinks one UTF-8 JSON value. False indicates an unavailable world or chunk, invalid arguments, or a null sink. Chunk queries never load a chunk. The snapshot is independent of later world changes.
+    World snapshots. Server thread. A successful call sinks one UTF-8 JSON value. False indicates an unavailable world or chunk, or invalid arguments. Chunk queries never load a chunk. The snapshot is independent of later world changes.
 
 ## Slots {#slots}
 
@@ -71,7 +71,6 @@ effect_name : e.g. "minecraft:basic_flame_particle" or
 - Section of abi.h: Appended
 - Position in the table: slot 13, counting from 0
 - Callers in each binding:
-    - Rust: [`World::spawn_particle`](../rust/world.md#World.spawn_particle)
     - Go: [`SpawnParticle`](../go/world.md#SpawnParticle), [`Raw.SpawnParticle`](../go/raw.md#Raw.SpawnParticle)
     - Zig: [`world.spawnParticle`](../zig/world.md#world.spawnParticle)
 
@@ -110,7 +109,6 @@ Scan a cuboid region, corners inclusive (order-independent). For every cell in t
 - Section of abi.h: Appended
 - Position in the table: slot 15, counting from 0
 - Callers in each binding:
-    - Rust: [`World::scan`](../rust/world.md#World.scan), [`World::scan_with`](../rust/world.md#World.scan_with)
     - Go: [`ScanRegion`](../go/world.md#ScanRegion)
     - Zig: [`world.scan`](../zig/world.md#world.scan)
 
@@ -134,7 +132,6 @@ Read one block: sink called once with (x,y,z, type name, full SNBT).
 - Section of abi.h: §A world read/write & clock
 - Position in the table: slot 16, counting from 0
 - Callers in each binding:
-    - Rust: [`Block::read`](../rust/block.md#Block.read)
     - Go: [`GetBlock`](../go/world.md#GetBlock), [`BlockAt.Info`](../go/block.md#BlockAt.Info)
     - Zig: [`world.getBlock`](../zig/world.md#world.getBlock)
 
@@ -157,7 +154,6 @@ Place a block natively (`BlockSource::setBlock`, DEFAULT update flags). `block_s
 - Section of abi.h: §A world read/write & clock
 - Position in the table: slot 17, counting from 0
 - Callers in each binding:
-    - Rust: [`Block::set`](../rust/block.md#Block.set)
     - Go: [`BlockAt.Set`](../go/block.md#BlockAt.Set), [`Raw.SetBlock`](../go/raw.md#Raw.SetBlock)
     - Zig: [`world.setBlock`](../zig/world.md#world.setBlock)
 
@@ -176,7 +172,6 @@ World time (`Level::getTime`).
 - Section of abi.h: §A world read/write & clock
 - Position in the table: slot 18, counting from 0
 - Callers in each binding:
-    - Rust: [`World::time`](../rust/world.md#World.time)
     - Go: [`Time`](../go/world.md#Time), [`Raw.GetTime`](../go/raw.md#Raw.GetTime)
     - Zig: [`world.time`](../zig/world.md#world.time)
 
@@ -195,7 +190,6 @@ Set world time natively (`Level::setTime`).
 - Section of abi.h: §A world read/write & clock
 - Position in the table: slot 19, counting from 0
 - Callers in each binding:
-    - Rust: [`World::set_time`](../rust/world.md#World.set_time)
     - Go: [`SetTime`](../go/world.md#SetTime), [`Raw.SetTime`](../go/raw.md#Raw.SetTime)
     - Zig: [`world.setTime`](../zig/world.md#world.setTime)
 
@@ -214,7 +208,6 @@ bool (*set_weather)(int32_t weather);
 - Section of abi.h: §A world read/write & clock
 - Position in the table: slot 20, counting from 0
 - Callers in each binding:
-    - Rust: [`World::set_weather`](../rust/world.md#World.set_weather)
     - Go: [`SetWeather`](../go/world.md#SetWeather), [`Raw.SetWeather`](../go/raw.md#Raw.SetWeather)
     - Zig: [`world.setWeather`](../zig/world.md#world.setWeather)
 
@@ -251,9 +244,8 @@ bool (*explode)(
     - allow_underwater : `bool`
 - Return type: `bool`
 - Section of abi.h: §C actors (players resolve here too, via player\_resolve)
-- Position in the table: slot 38, counting from 0
+- Position in the table: slot 114, counting from 0
 - Callers in each binding:
-    - Rust: [`World::explode`](../rust/world.md#World.explode)
     - Go: [`Explode`](../go/world.md#Explode), [`Raw.Explode`](../go/raw.md#Raw.Explode)
     - Zig: [`world.explode`](../zig/world.md#world.explode)
 
@@ -274,9 +266,8 @@ bool (*get_difficulty)(int32_t* out);
     - out : `int32_t*`
 - Return type: `bool`
 - Section of abi.h: §I NBT binary, KvDb (thread-safe), system & server info
-- Position in the table: slot 72, counting from 0
+- Position in the table: slot 171, counting from 0
 - Callers in each binding:
-    - Rust: [`World::difficulty`](../rust/world.md#World.difficulty)
     - Go: [`Difficulty`](../go/world.md#Difficulty), [`Raw.GetDifficulty`](../go/raw.md#Raw.GetDifficulty)
     - Zig: [`world.difficulty`](../zig/world.md#world.difficulty)
 
@@ -297,9 +288,8 @@ native `Level::setDifficulty`
     - d : `int32_t`
 - Return type: `bool`
 - Section of abi.h: §I NBT binary, KvDb (thread-safe), system & server info
-- Position in the table: slot 73, counting from 0
+- Position in the table: slot 172, counting from 0
 - Callers in each binding:
-    - Rust: [`World::set_difficulty`](../rust/world.md#World.set_difficulty)
     - Go: [`SetDifficulty`](../go/world.md#SetDifficulty), [`Raw.SetDifficulty`](../go/raw.md#Raw.SetDifficulty)
     - Zig: [`world.setDifficulty`](../zig/world.md#world.setDifficulty)
 
@@ -320,9 +310,8 @@ bool (*get_seed)(int64_t* out);
     - out : `int64_t*`
 - Return type: `bool`
 - Section of abi.h: §I NBT binary, KvDb (thread-safe), system & server info
-- Position in the table: slot 74, counting from 0
+- Position in the table: slot 173, counting from 0
 - Callers in each binding:
-    - Rust: [`World::seed`](../rust/world.md#World.seed)
     - Go: [`Seed`](../go/world.md#Seed), [`Raw.GetSeed`](../go/raw.md#Raw.GetSeed)
     - Zig: [`world.seed`](../zig/world.md#world.seed)
 
@@ -345,9 +334,8 @@ out sink receives SNBT {type:"bool"|"int"|"float", value:…}; false if unknown 
     - sink : `PierStrSink`
 - Return type: `bool`
 - Section of abi.h: §I NBT binary, KvDb (thread-safe), system & server info
-- Position in the table: slot 75, counting from 0
+- Position in the table: slot 174, counting from 0
 - Callers in each binding:
-    - Rust: [`World::game_rule`](../rust/world.md#World.game_rule)
     - Go: [`GameRule`](../go/world.md#GameRule), [`Raw.GameRuleGet`](../go/raw.md#Raw.GameRuleGet)
     - Zig: [`world.gameRule`](../zig/world.md#world.gameRule)
 
@@ -369,9 +357,8 @@ bool (*game_rule_set)(PierStr name, PierStr value);
     - value : `PierStr`
 - Return type: `bool`
 - Section of abi.h: §I NBT binary, KvDb (thread-safe), system & server info
-- Position in the table: slot 76, counting from 0
+- Position in the table: slot 175, counting from 0
 - Callers in each binding:
-    - Rust: [`World::set_game_rule`](../rust/world.md#World.set_game_rule)
     - Go: [`SetGameRule`](../go/world.md#SetGameRule), [`Raw.GameRuleSet`](../go/raw.md#Raw.GameRuleSet)
     - Zig: [`world.setGameRule`](../zig/world.md#world.setGameRule)
 
@@ -396,9 +383,8 @@ bool (*spawn_particle_for)(
     - z : `double`
 - Return type: `bool`
 - Section of abi.h: §I NBT binary, KvDb (thread-safe), system & server info
-- Position in the table: slot 78, counting from 0
+- Position in the table: slot 177, counting from 0
 - Callers in each binding:
-    - Rust: [`Player::spawn_particle`](../rust/player.md#Player.spawn_particle)
     - Go: [`Player.ShowParticle`](../go/player.md#Player.ShowParticle), [`Raw.SpawnParticleFor`](../go/raw.md#Raw.SpawnParticleFor)
     - Zig: [`world.spawnParticleFor`](../zig/world.md#world.spawnParticleFor)
 
@@ -420,9 +406,8 @@ Enumerate villages in a dimension. Each: {uuid, center:\[x,y,z\], bounds:{min,ma
     - ctx : `void*`
     - snbt_sink : `PierStrSink`
 - Section of abi.h: §I NBT binary, KvDb (thread-safe), system & server info
-- Position in the table: slot 89, counting from 0
+- Position in the table: slot 188, counting from 0
 - Callers in each binding:
-    - Rust: [`World::try_villages`](../rust/world.md#World.try_villages), [`World::villages`](../rust/world.md#World.villages), [`World::village_summaries`](../rust/world.md#World.village_summaries)
     - Go: [`Villages`](../go/world.md#Villages), [`Raw.Villages`](../go/raw.md#Raw.Villages)
     - Zig: [`world.villages`](../zig/world.md#world.villages)
 
@@ -450,9 +435,8 @@ Hardcoded spawn areas (nether fortress / witch hut / ocean monument / pillager o
     - ctx : `void*`
     - snbt_sink : `PierStrSink`
 - Section of abi.h: §I NBT binary, KvDb (thread-safe), system & server info
-- Position in the table: slot 90, counting from 0
+- Position in the table: slot 189, counting from 0
 - Callers in each binding:
-    - Rust: [`World::try_structures_near`](../rust/world.md#World.try_structures_near), [`World::structures_near`](../rust/world.md#World.structures_near)
     - Go: [`StructuresNear`](../go/world.md#StructuresNear), [`Raw.StructuresNear`](../go/raw.md#Raw.StructuresNear)
     - Zig: [`world.structuresNear`](../zig/world.md#world.structuresNear)
 
@@ -472,9 +456,8 @@ bool (*level_get_biome)(int32_t dim, int32_t x, int32_t y, int32_t z, void* ctx,
     - sink : `PierStrSink`
 - Return type: `bool`
 - Section of abi.h: Level: biome, spawn, save, weather, path, sleep (dedicated fns)
-- Position in the table: slot 129, counting from 0
+- Position in the table: slot 228, counting from 0
 - Callers in each binding:
-    - Rust: [`World::biome`](../rust/world.md#World.biome)
     - Go: [`BlockAt.Biome`](../go/block.md#BlockAt.Biome), [`Raw.LevelGetBiome`](../go/raw.md#Raw.LevelGetBiome)
     - Zig: [`world.biome`](../zig/world.md#world.biome)
 
@@ -491,9 +474,8 @@ bool (*level_get_default_spawn)(int32_t* x, int32_t* y, int32_t* z);
     - z : `int32_t*`
 - Return type: `bool`
 - Section of abi.h: Level: biome, spawn, save, weather, path, sleep (dedicated fns)
-- Position in the table: slot 130, counting from 0
+- Position in the table: slot 229, counting from 0
 - Callers in each binding:
-    - Rust: [`World::default_spawn`](../rust/world.md#World.default_spawn)
     - Go: [`DefaultSpawn`](../go/world.md#DefaultSpawn), [`Raw.LevelGetDefaultSpawn`](../go/raw.md#Raw.LevelGetDefaultSpawn)
     - Zig: [`world.defaultSpawn`](../zig/world.md#world.defaultSpawn)
 
@@ -510,9 +492,8 @@ bool (*level_set_default_spawn)(int32_t x, int32_t y, int32_t z);
     - z : `int32_t`
 - Return type: `bool`
 - Section of abi.h: Level: biome, spawn, save, weather, path, sleep (dedicated fns)
-- Position in the table: slot 131, counting from 0
+- Position in the table: slot 230, counting from 0
 - Callers in each binding:
-    - Rust: [`World::set_default_spawn`](../rust/world.md#World.set_default_spawn)
     - Go: [`SetDefaultSpawn`](../go/world.md#SetDefaultSpawn), [`Raw.LevelSetDefaultSpawn`](../go/raw.md#Raw.LevelSetDefaultSpawn)
     - Zig: [`world.setDefaultSpawn`](../zig/world.md#world.setDefaultSpawn)
 
@@ -525,9 +506,8 @@ bool (*level_save)(void);
 - Call: `api->level_save()`
 - Return type: `bool`
 - Section of abi.h: Level: biome, spawn, save, weather, path, sleep (dedicated fns)
-- Position in the table: slot 132, counting from 0
+- Position in the table: slot 231, counting from 0
 - Callers in each binding:
-    - Rust: [`World::save`](../rust/world.md#World.save)
     - Go: [`SaveLevel`](../go/world.md#SaveLevel), [`Raw.LevelSave`](../go/raw.md#Raw.LevelSave)
     - Zig: [`world.save`](../zig/world.md#world.save)
 
@@ -545,9 +525,8 @@ SNBT {sleeping, `total_players`, `active_sleeping`}
     - sink : `PierStrSink`
 - Return type: `bool`
 - Section of abi.h: Level: biome, spawn, save, weather, path, sleep (dedicated fns)
-- Position in the table: slot 133, counting from 0
+- Position in the table: slot 232, counting from 0
 - Callers in each binding:
-    - Rust: [`World::sleep_status`](../rust/world.md#World.sleep_status)
     - Go: [`LevelSleepStatus`](../go/world.md#LevelSleepStatus), [`Raw.LevelGetSleepStatus`](../go/raw.md#Raw.LevelGetSleepStatus)
     - Zig: [`world.sleepStatus`](../zig/world.md#world.sleepStatus)
 
@@ -565,9 +544,8 @@ bool (*level_update_weather)(float rain_level, int32_t rain_time, float lightnin
     - lightning_time : `int32_t`
 - Return type: `bool`
 - Section of abi.h: Level: biome, spawn, save, weather, path, sleep (dedicated fns)
-- Position in the table: slot 134, counting from 0
+- Position in the table: slot 233, counting from 0
 - Callers in each binding:
-    - Rust: [`World::update_weather`](../rust/world.md#World.update_weather)
     - Go: [`UpdateWeather`](../go/world.md#UpdateWeather), [`Raw.LevelUpdateWeather`](../go/raw.md#Raw.LevelUpdateWeather)
     - Zig: [`world.updateWeather`](../zig/world.md#world.updateWeather)
 
@@ -589,9 +567,8 @@ Preview a route without moving the actor. SNBT {nodes:\[{x,y,z},…\], reached:1
     - sink : `PierStrSink`
 - Return type: `bool`
 - Section of abi.h: Level: biome, spawn, save, weather, path, sleep (dedicated fns)
-- Position in the table: slot 135, counting from 0
+- Position in the table: slot 234, counting from 0
 - Callers in each binding:
-    - Rust: [`World::find_path`](../rust/world.md#World.find_path)
     - Go: [`FindPath`](../go/world.md#FindPath), [`Raw.LevelFindPath`](../go/raw.md#Raw.LevelFindPath)
     - Zig: [`world.findPath`](../zig/world.md#world.findPath)
 
@@ -610,9 +587,8 @@ Delete the persisted keys of one unloaded chunk. Returns the number of deleted k
     - chunk_z : `int32_t`
 - Return type: `int32_t`
 - Section of abi.h: Same-toolchain fast lane, appended and struct\_size-gated.
-- Position in the table: slot 178, counting from 0
+- Position in the table: slot 277, counting from 0
 - Callers in each binding:
-    - Rust: [`World::delete_chunk_keys`](../rust/world.md#World.delete_chunk_keys)
     - Go: [`DeleteChunkKeys`](../go/world.md#DeleteChunkKeys), [`Raw.LevelDeleteChunkKeys`](../go/raw.md#Raw.LevelDeleteChunkKeys)
     - Zig: [`world.deleteChunkKeys`](../zig/world.md#world.deleteChunkKeys)
 
@@ -643,9 +619,8 @@ Pure append: `PIER_ABI_VERSION` is unchanged, `struct_size` is the gate.
     - max_z : `int32_t`
 - Return type: `int32_t`
 - Section of abi.h: Same-toolchain fast lane, appended and struct\_size-gated.
-- Position in the table: slot 179, counting from 0
+- Position in the table: slot 278, counting from 0
 - Callers in each binding:
-    - Rust: [`World::chunks_loaded`](../rust/world.md#World.chunks_loaded)
     - Go: [`ChunksLoaded`](../go/world.md#ChunksLoaded), [`Raw.LevelChunksLoaded`](../go/raw.md#Raw.LevelChunksLoaded)
     - Zig: [`world.chunksLoaded`](../zig/world.md#world.chunksLoaded)
 
@@ -666,9 +641,8 @@ Report each full binary save key for one chunk and dimension. The view is borrow
     - sink : `PierStrSink`
 - Return type: `int32_t`
 - Section of abi.h: Same-toolchain fast lane, appended and struct\_size-gated.
-- Position in the table: slot 181, counting from 0
+- Position in the table: slot 280, counting from 0
 - Callers in each binding:
-    - Rust: [`World::chunk_keys`](../rust/world.md#World.chunk_keys)
     - Go: [`ChunkKeys`](../go/world.md#ChunkKeys), [`Raw.LevelChunkKeys`](../go/raw.md#Raw.LevelChunkKeys)
     - Zig: [`world.chunkKeys`](../zig/world.md#world.chunkKeys)
 
@@ -687,9 +661,8 @@ Companion to `level_chunk_keys`. The key's content is not interpreted: whatever 
     - key : `PierStr`
 - Return type: `bool`
 - Section of abi.h: Same-toolchain fast lane, appended and struct\_size-gated.
-- Position in the table: slot 182, counting from 0
+- Position in the table: slot 281, counting from 0
 - Callers in each binding:
-    - Rust: [`World::delete_key`](../rust/world.md#World.delete_key)
     - Go: [`DeleteSaveKey`](../go/world.md#DeleteSaveKey), [`Raw.LevelDeleteKey`](../go/raw.md#Raw.LevelDeleteKey)
     - Zig: [`world.deleteKey`](../zig/world.md#world.deleteKey)
 
@@ -717,10 +690,9 @@ Returns how many columns were set. 0 means none were, either because the chunks 
     - maxZ : `int32_t`
     - biome : `PierStr`
 - Return type: `int32_t`
-- Section of abi.h: Appended slots. Added at the tail only, guarded by struct\_size.
-- Position in the table: slot 183, counting from 0
+- Section of abi.h: More slots. Removing an actor and healing one are actor\_despawn and actor\_heal;
+- Position in the table: slot 282, counting from 0
 - Callers in each binding:
-    - Rust: [`World::set_biome`](../rust/world.md#World.set_biome)
     - Go: [`SetBiome`](../go/world.md#SetBiome), [`Raw.LevelSetBiome`](../go/raw.md#Raw.LevelSetBiome)
     - Zig: [`world.setBiome`](../zig/world.md#world.setBiome)
 
@@ -743,9 +715,8 @@ Read the liquid layer. The sink receives a block name such as "minecraft:water";
     - sink : `PierStrSink`
 - Return type: `bool`
 - Section of abi.h: Appended: the liquid layer (waterlogged blocks).
-- Position in the table: slot 184, counting from 0
+- Position in the table: slot 283, counting from 0
 - Callers in each binding:
-    - Rust: [`Block::extra`](../rust/block.md#Block.extra)
     - Go: [`BlockAt.ExtraBlock`](../go/block.md#BlockAt.ExtraBlock), [`Raw.GetExtraBlock`](../go/raw.md#Raw.GetExtraBlock)
     - Zig: [`world.getExtraBlock`](../zig/world.md#world.getExtraBlock)
 
@@ -768,9 +739,8 @@ Write the liquid layer. `block_spec` takes a bare block name or full SNBT; write
     - update_flags : `int32_t`
 - Return type: `bool`
 - Section of abi.h: Appended: the liquid layer (waterlogged blocks).
-- Position in the table: slot 185, counting from 0
+- Position in the table: slot 284, counting from 0
 - Callers in each binding:
-    - Rust: [`Block::set_extra`](../rust/block.md#Block.set_extra)
     - Go: [`BlockAt.SetExtraBlock`](../go/block.md#BlockAt.SetExtraBlock), [`Raw.SetExtraBlock`](../go/raw.md#Raw.SetExtraBlock)
     - Zig: [`world.setExtraBlock`](../zig/world.md#world.setExtraBlock)
 
@@ -798,9 +768,8 @@ As `scan_region` for blocks, but each distinct block state is serialized once th
     - cells : `PierCellSink`
 - Return type: `bool`
 - Section of abi.h: Appended: bulk block reads and writes
-- Position in the table: slot 189, counting from 0
+- Position in the table: slot 288, counting from 0
 - Callers in each binding:
-    - Rust: [`World::scan_indexed`](../rust/world.md#World.scan_indexed)
     - Go: [`ScanRegionIndexed`](../go/world.md#ScanRegionIndexed)
     - Zig: [`world.scanIndexed`](../zig/world.md#world.scanIndexed)
 
@@ -810,7 +779,7 @@ As `scan_region` for blocks, but each distinct block state is serialized once th
 bool (*world_get_num)(int32_t dim, int32_t prop, double* out);
 ```
 
-Reads one PIER\_WPROP\_\* value of dimension `dim` into \*out. Returns false, leaving \*out alone, for an unknown key, a null `out`, a dimension that does not exist, or a level that is not ready. A custom dimension not built yet is built by this call, the same as a block read from it would build it.
+Reads one PIER\_WPROP\_\* value of dimension `dim` into \*out. Returns false, leaving \*out alone, for an unknown key, a dimension that does not exist, or a level that is not ready. A custom dimension not built yet is built by this call, the same as a block read from it would build it.
 
 - Call: `api->world_get_num(dim, prop, out)`
 - Parameters:
@@ -819,9 +788,8 @@ Reads one PIER\_WPROP\_\* value of dimension `dim` into \*out. Returns false, le
     - out : `double*`
 - Return type: `bool`
 - Section of abi.h: World state readers. Server thread only.
-- Position in the table: slot 218, counting from 0
+- Position in the table: slot 337, counting from 0
 - Callers in each binding:
-    - Rust: [`World::weather_value`](../rust/world.md#World.weather_value), [`World::rain_level`](../rust/world.md#World.rain_level), [`World::target_rain_level`](../rust/world.md#World.target_rain_level), [`World::lightning_level`](../rust/world.md#World.lightning_level), [`World::target_lightning_level`](../rust/world.md#World.target_lightning_level), [`World::fog_level`](../rust/world.md#World.fog_level) and more, 7 in all
     - Go: [`Raw.WorldGetNum`](../go/raw.md#Raw.WorldGetNum)
     - Zig: [`world.weatherValue`](../zig/world.md#world.weatherValue), [`world.rainLevel`](../zig/world.md#world.rainLevel), [`world.targetRainLevel`](../zig/world.md#world.targetRainLevel), [`world.lightningLevel`](../zig/world.md#world.lightningLevel), [`world.targetLightningLevel`](../zig/world.md#world.targetLightningLevel), [`world.fogLevel`](../zig/world.md#world.fogLevel) and more, 7 in all
 
@@ -843,9 +811,8 @@ The next scheduled or random block ticks in a loaded chunk, in heap order, inclu
     - sink : `PierStrSink`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 221, counting from 0
+- Position in the table: slot 340, counting from 0
 - Callers in each binding:
-    - Rust: [`World::chunk_ticks`](../rust/world.md#World.chunk_ticks)
     - Go: [`Raw.ChunkTicks`](../go/raw.md#Raw.ChunkTicks)
 
 ### `chunk_structures` {#chunk_structures}
@@ -865,9 +832,8 @@ Structure spawn positions and structure-piece boxes in one loaded chunk. The JSO
     - sink : `PierStrSink`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 222, counting from 0
+- Position in the table: slot 341, counting from 0
 - Callers in each binding:
-    - Rust: [`World::chunk_structures`](../rust/world.md#World.chunk_structures)
     - Go: [`Raw.ChunkStructures`](../go/raw.md#Raw.ChunkStructures)
 
 ### `circuit_component` {#circuit_component}
@@ -888,9 +854,8 @@ The live circuit component at a loaded block, or JSON null for no component. Inc
     - sink : `PierStrSink`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 223, counting from 0
+- Position in the table: slot 342, counting from 0
 - Callers in each binding:
-    - Rust: [`World::circuit_component`](../rust/world.md#World.circuit_component)
     - Go: [`Raw.CircuitComponent`](../go/raw.md#Raw.CircuitComponent)
 
 ### `chunk_circuits` {#chunk_circuits}
@@ -910,9 +875,8 @@ Block positions of the active redstone components in one loaded chunk.
     - sink : `PierStrSink`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 224, counting from 0
+- Position in the table: slot 343, counting from 0
 - Callers in each binding:
-    - Rust: [`World::chunk_circuits`](../rust/world.md#World.chunk_circuits)
     - Go: [`Raw.ChunkCircuits`](../go/raw.md#Raw.ChunkCircuits)
 
 ### `village_details` {#village_details}
@@ -931,9 +895,8 @@ One village by UUID, or JSON null if it no longer exists. Contains `raid_bounds`
     - sink : `PierStrSink`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 225, counting from 0
+- Position in the table: slot 344, counting from 0
 - Callers in each binding:
-    - Rust: [`World::village_details`](../rust/world.md#World.village_details)
     - Go: [`Raw.VillageDetails`](../go/raw.md#Raw.VillageDetails)
 
 ### `portal_records` {#portal_records}
@@ -950,9 +913,8 @@ The portal manager records as an array of {dimension, pos, span, `x_step`, `z_st
     - sink : `PierStrSink`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 226, counting from 0
+- Position in the table: slot 345, counting from 0
 - Callers in each binding:
-    - Rust: [`World::portal_records`](../rust/world.md#World.portal_records)
     - Go: [`Raw.PortalRecords`](../go/raw.md#Raw.PortalRecords)
 
 ### `spawn_density` {#spawn_density}
@@ -972,9 +934,8 @@ Refreshes natural spawning counters for a loaded chunk and sinks one JSON snapsh
     - sink : `PierStrSink`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 232, counting from 0
+- Position in the table: slot 351, counting from 0
 - Callers in each binding:
-    - Rust: [`World::spawn_density`](../rust/world.md#World.spawn_density)
     - Go: [`Raw.SpawnDensity`](../go/raw.md#Raw.SpawnDensity)
 
 ### `spawn_conditions` {#spawn_conditions}
@@ -995,9 +956,8 @@ Evaluates biome spawn rules at this ground block. Sinks JSON null for a column w
     - sink : `PierStrSink`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 233, counting from 0
+- Position in the table: slot 352, counting from 0
 - Callers in each binding:
-    - Rust: [`World::spawn_conditions`](../rust/world.md#World.spawn_conditions)
     - Go: [`Raw.SpawnConditions`](../go/raw.md#Raw.SpawnConditions)
 
 ### `spawn_set_density_caps` {#spawn_set_density_caps}
@@ -1016,9 +976,7 @@ Replaces the seven natural spawning caps for one side of a dimension. Fractional
     - count : `size_t`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 234, counting from 0
-- Callers in each binding:
-    - Rust: [`World::set_spawn_density_caps`](../rust/world.md#World.set_spawn_density_caps)
+- Position in the table: slot 353, counting from 0
 
 ### `draw_geometry` {#draw_geometry}
 
@@ -1035,9 +993,8 @@ Creates a group from a JSON array of line, box, arrow, cylinder or text primitiv
     - shapes : `PierStr`
 - Return type: `uint64_t`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 235, counting from 0
+- Position in the table: slot 354, counting from 0
 - Callers in each binding:
-    - Rust: [`Drawing::new`](../rust/geometry.md#Drawing.new)
     - Go: [`Raw.DrawGeometry`](../go/raw.md#Raw.DrawGeometry)
 
 ### `remove_geometry` {#remove_geometry}
@@ -1054,9 +1011,8 @@ Removes a geometry group owned by the caller and all of its primitives. Remainin
     - id : `uint64_t`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 236, counting from 0
+- Position in the table: slot 355, counting from 0
 - Callers in each binding:
-    - Rust: [`Drawing::remove`](../rust/geometry.md#Drawing.remove)
     - Go: [`Raw.RemoveGeometry`](../go/raw.md#Raw.RemoveGeometry)
 
 ### `decoration_watch` {#decoration_watch}
@@ -1073,9 +1029,8 @@ Starts or stops collecting completed Nether and End decoration passes for this m
     - enable : `bool`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 239, counting from 0
+- Position in the table: slot 358, counting from 0
 - Callers in each binding:
-    - Rust: [`DecorationWatch::start`](../rust/world.md#DecorationWatch.start)
     - Go: [`Raw.DecorationWatch`](../go/raw.md#Raw.DecorationWatch)
 
 ### `decoration_take` {#decoration_take}
@@ -1093,9 +1048,8 @@ Drains completed decoration batches as one JSON array on the server thread. Each
     - sink : `PierStrSink`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 240, counting from 0
+- Position in the table: slot 359, counting from 0
 - Callers in each binding:
-    - Rust: [`DecorationWatch::take`](../rust/world.md#DecorationWatch.take)
     - Go: [`Raw.DecorationTake`](../go/raw.md#Raw.DecorationTake)
 
 ### `chunk_saved` {#chunk_saved}
@@ -1114,9 +1068,8 @@ Reads the storage-backed saved flag without loading or generating the chunk.
     - saved : `bool*`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 241, counting from 0
+- Position in the table: slot 360, counting from 0
 - Callers in each binding:
-    - Rust: [`World::is_chunk_saved`](../rust/world.md#World.is_chunk_saved)
     - Go: [`Raw.ChunkSaved`](../go/raw.md#Raw.ChunkSaved)
 
 ### `spawn_cluster` {#spawn_cluster}
@@ -1138,9 +1091,8 @@ Attempts an explicit natural herd at or below a loaded block. Applies biome, her
     - sink : `PierStrSink`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 246, counting from 0
+- Position in the table: slot 365, counting from 0
 - Callers in each binding:
-    - Rust: [`World::spawn_cluster`](../rust/world.md#World.spawn_cluster)
     - Go: [`Raw.SpawnCluster`](../go/raw.md#Raw.SpawnCluster)
 
 ### `spawn_set_global_cap` {#spawn_set_global_cap}
@@ -1157,9 +1109,8 @@ Overrides the natural global spawning limit after each mob-count update. Pass -1
     - cap : `int32_t`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 247, counting from 0
+- Position in the table: slot 366, counting from 0
 - Callers in each binding:
-    - Rust: [`World::set_global_spawn_cap`](../rust/world.md#World.set_global_spawn_cap)
     - Go: [`Raw.SpawnSetGlobalCap`](../go/raw.md#Raw.SpawnSetGlobalCap)
 
 ### `spawn_natural_mob` {#spawn_natural_mob}
@@ -1180,9 +1131,8 @@ Spawns one mob above a loaded floor position with the natural-spawn flag. The en
     - out : `PierActorId*`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 250, counting from 0
+- Position in the table: slot 369, counting from 0
 - Callers in each binding:
-    - Rust: [`World::spawn_natural_mob`](../rust/world.md#World.spawn_natural_mob)
     - Go: [`Raw.SpawnNaturalMob`](../go/raw.md#Raw.SpawnNaturalMob)
 
 ### `spawn_override_caps` {#spawn_override_caps}
@@ -1202,9 +1152,7 @@ Applies selected entries of a seven-float spawning pool on dimension initializat
     - caps : `float const*`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 251, counting from 0
-- Callers in each binding:
-    - Rust: [`World::override_spawn_caps`](../rust/world.md#World.override_spawn_caps)
+- Position in the table: slot 370, counting from 0
 
 ### `block_entities_in_box` {#block_entities_in_box}
 
@@ -1227,9 +1175,8 @@ Lists the \[x,y,z\] positions returned by the block source for a world-space sea
     - sink : `PierStrSink`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 255, counting from 0
+- Position in the table: slot 374, counting from 0
 - Callers in each binding:
-    - Rust: [`World::block_entities_in`](../rust/world.md#World.block_entities_in)
     - Go: [`Raw.BlockEntitiesInBox`](../go/raw.md#Raw.BlockEntitiesInBox)
 
 ### `decoration_watch_all` {#decoration_watch_all}
@@ -1245,9 +1192,8 @@ Collects every completed decoration pass for this mod until drained or stopped. 
     - mod : `PierModHandle`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 258, counting from 0
+- Position in the table: slot 377, counting from 0
 - Callers in each binding:
-    - Rust: [`DecorationWatch::start_lossless`](../rust/world.md#DecorationWatch.start_lossless)
     - Go: [`Raw.DecorationWatchAll`](../go/raw.md#Raw.DecorationWatchAll)
 
 ### `spawn_set_native_profile` {#spawn_set_native_profile}
@@ -1265,9 +1211,8 @@ Installs or replaces a data-only native natural-spawn candidate profile for one 
     - profile_snbt : `PierStr`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 272, counting from 0
+- Position in the table: slot 391, counting from 0
 - Callers in each binding:
-    - Rust: [`World::set_native_spawn_profile`](../rust/world.md#World.set_native_spawn_profile)
     - Go: [`Raw.SpawnSetNativeProfile`](../go/raw.md#Raw.SpawnSetNativeProfile)
 
 ## `PierWorldNumProp` {#PierWorldNumProp}

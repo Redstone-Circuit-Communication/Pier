@@ -222,7 +222,7 @@ pub fn luck(self: Player) core.Error!f64
 pub fn selectedSlot(self: Player) core.Error!f64
 ```
 
-`PIER_PPROP_SELECTED_SLOT`: (G) `Player::getSelectedItemSlot`; set via `PIER_PACT_SET_SELECTED_SLOT`
+`PIER_PPROP_SELECTED_SLOT`: (G) `Player::getSelectedItemSlot`; set via `player_set_selected_slot`
 
 - Return type: `core.Error!f64`
 - Slots: [`player_get_num`](../cpp/player.md#player_get_num)
@@ -354,7 +354,7 @@ pub fn clientSubId(self: Player) core.Error!f64
 pub fn canUseAbility(self: Player) core.Error!bool
 ```
 
-`PIER_PPROP_CAN_USE_ABILITY`: (G) `Player::canUseAbility`; the ability index is passed through the `player_action` GET path, see `PIER_PACT_CAN_USE_ABILITY`
+`PIER_PPROP_CAN_USE_ABILITY`: (G) `Player::canUseAbility` needs an ability index: use `player_can_use_ability`
 
 - Return type: `core.Error!bool`
 - Slots: [`player_get_num`](../cpp/player.md#player_get_num)
@@ -759,632 +759,516 @@ pub fn deviceModel(self: Player, allocator: std.mem.Allocator) core.Error![]u8
 - Return type: `core.Error![]u8`
 - Slots: [`player_get_str`](../cpp/player.md#player_get_str)
 
-### `Player.setAbility` {#Player.setAbility}
+### `Player.personalSpawn` {#Player.personalSpawn}
 
 ```zig
-pub fn setAbility(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
+pub fn personalSpawn(self: Player, allocator: std.mem.Allocator) core.Error![]u8
 ```
 
-`PIER_PACT_SET_ABILITY`: a=AbilitiesIndex, b=0/1 (bool slots) or float (FlySpeed etc.). Restores PlayerPermissionLevel to its pre-write value afterwards: the engine's `LayeredAbilities::setAbility` is the "switch to custom permissions" path and pushes the player to Custom, and that level ships to the client inside UpdateAbilitiesPacket together with the ability layer. To change the level, use `PIER_PACT_SET_PERMISSION_LEVEL`. Refused (false) until the player has finished joining (`Player::isPlayerInitialized`): an ability written while the client is still loading desynchronizes until the player rejoins. Simulated players are exempt.
-
-The output, when the verb has one, is returned; abi.h names each argument.
+`PIER_PSTR_PERSONAL_SPAWN`: raw player spawn point, empty if absent; not the world fallback
 
 - Parameters:
     - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
 - Return type: `core.Error![]u8`
-- Slots: [`player_action`](../cpp/player.md#player_action)
+- Slots: [`player_get_str`](../cpp/player.md#player_get_str)
+
+### `Player.setAbility` {#Player.setAbility}
+
+```zig
+pub fn setAbility(self: Player, arg_ability: i32, arg_value: f64) core.Error!void
+```
+
+setAbility calls the `player_set_ability` slot.
+
+- Parameters:
+    - arg_ability : `i32`
+    - arg_value : `f64`
+- Return type: `core.Error!void`
+- Slots: [`player_set_ability`](../cpp/player.md#player_set_ability)
 
 ### `Player.canUseAbilityAction` {#Player.canUseAbilityAction}
 
 ```zig
-pub fn canUseAbilityAction(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
+pub fn canUseAbilityAction(self: Player, allocator: std.mem.Allocator, arg_ability: i32) core.Error![]u8
 ```
 
-`PIER_PACT_CAN_USE_ABILITY`: a=AbilitiesIndex → out "0"/"1" `Player::canUseAbility`
-
-The output, when the verb has one, is returned; abi.h names each argument.
+canUseAbilityAction calls the `player_can_use_ability` slot.
 
 - Parameters:
     - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
+    - arg_ability : `i32`
 - Return type: `core.Error![]u8`
-- Slots: [`player_action`](../cpp/player.md#player_action)
+- Slots: [`player_can_use_ability`](../cpp/player.md#player_can_use_ability)
 
 ### `Player.setSelectedSlot` {#Player.setSelectedSlot}
 
 ```zig
-pub fn setSelectedSlot(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
+pub fn setSelectedSlot(self: Player, arg_slot: i32) core.Error!void
 ```
 
-`PIER_PACT_SET_SELECTED_SLOT`: a=slot `Player::setSelectedSlot`
-
-The output, when the verb has one, is returned; abi.h names each argument.
+setSelectedSlot calls the `player_set_selected_slot` slot.
 
 - Parameters:
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- Return type: `core.Error![]u8`
-- Slots: [`player_action`](../cpp/player.md#player_action)
-
-### `Player.giveItem` {#Player.giveItem}
-
-```zig
-pub fn giveItem(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_PACT_GIVE_ITEM`: sarg=item SNBT `ItemStack::fromTag` + `Player::addAndRefresh`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- Return type: `core.Error![]u8`
-- Slots: [`player_action`](../cpp/player.md#player_action)
-
-### `Player.setSpawnPoint` {#Player.setSpawnPoint}
-
-```zig
-pub fn setSpawnPoint(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_PACT_SET_SPAWN_POINT`: a,b,c=pos, sarg=dim id (any registered dim); native `Player::setRespawnPosition`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- Return type: `core.Error![]u8`
-- Slots: [`player_action`](../cpp/player.md#player_action)
-
-### `Player.clearTitle` {#Player.clearTitle}
-
-```zig
-pub fn clearTitle(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_PACT_CLEAR_TITLE`: native SetTitlePacket(Clear)
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- Return type: `core.Error![]u8`
-- Slots: [`player_action`](../cpp/player.md#player_action)
-
-### `Player.setTitle` {#Player.setTitle}
-
-```zig
-pub fn setTitle(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_PACT_SET_TITLE`: sarg=text, a=slot(0 title,1 subtitle,2 actionbar); native SetTitlePacket, text sent verbatim
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- Return type: `core.Error![]u8`
-- Slots: [`player_action`](../cpp/player.md#player_action)
-
-### `Player.addExperience` {#Player.addExperience}
-
-```zig
-pub fn addExperience(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_PACT_ADD_EXPERIENCE`: a=xp `Player::addExperience`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- Return type: `core.Error![]u8`
-- Slots: [`player_action`](../cpp/player.md#player_action)
-
-### `Player.addLevels` {#Player.addLevels}
-
-```zig
-pub fn addLevels(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_PACT_ADD_LEVELS`: a=levels `Player::addLevels`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- Return type: `core.Error![]u8`
-- Slots: [`player_action`](../cpp/player.md#player_action)
-
-### `Player.startCooldown` {#Player.startCooldown}
-
-```zig
-pub fn startCooldown(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_PACT_START_COOLDOWN`: sarg=item name, a=ticks `Player::startItemCooldown`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- Return type: `core.Error![]u8`
-- Slots: [`player_action`](../cpp/player.md#player_action)
-
-### `Player.startRiding` {#Player.startRiding}
-
-```zig
-pub fn startRiding(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_PACT_START_RIDING`: a=vehicle ActorUniqueID (lower 64b) `Player::startRiding`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- Return type: `core.Error![]u8`
-- Slots: [`player_action`](../cpp/player.md#player_action)
-
-### `Player.stopRiding` {#Player.stopRiding}
-
-```zig
-pub fn stopRiding(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_PACT_STOP_RIDING`: `Player::stopRiding`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- Return type: `core.Error![]u8`
-- Slots: [`player_action`](../cpp/player.md#player_action)
-
-### `Player.attack` {#Player.attack}
-
-```zig
-pub fn attack(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_PACT_ATTACK`: a=target ActorUniqueID (lower 64b) `Player::attack`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- Return type: `core.Error![]u8`
-- Slots: [`player_action`](../cpp/player.md#player_action)
-
-### `Player.drop` {#Player.drop}
-
-```zig
-pub fn drop(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_PACT_DROP`: sarg=item SNBT, a=random(0/1) `Player::drop`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- Return type: `core.Error![]u8`
-- Slots: [`player_action`](../cpp/player.md#player_action)
-
-### `Player.interact` {#Player.interact}
-
-```zig
-pub fn interact(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_PACT_INTERACT`: a=target ActorUniqueID `Player::interact`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- Return type: `core.Error![]u8`
-- Slots: [`player_action`](../cpp/player.md#player_action)
-
-### `Player.startUsingItem` {#Player.startUsingItem}
-
-```zig
-pub fn startUsingItem(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_PACT_START_USING_ITEM`: sarg=item SNBT, a=duration `Player::startUsingItem`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- Return type: `core.Error![]u8`
-- Slots: [`player_action`](../cpp/player.md#player_action)
-
-### `Player.stopUsingItem` {#Player.stopUsingItem}
-
-```zig
-pub fn stopUsingItem(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_PACT_STOP_USING_ITEM`: `Player::stopUsingItem`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- Return type: `core.Error![]u8`
-- Slots: [`player_action`](../cpp/player.md#player_action)
-
-### `Player.setChunkRadius` {#Player.setChunkRadius}
-
-```zig
-pub fn setChunkRadius(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_PACT_SET_CHUNK_RADIUS`: a=radius `Player::setChunkRadius`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- Return type: `core.Error![]u8`
-- Slots: [`player_action`](../cpp/player.md#player_action)
-
-### `Player.setEnchantmentSeed` {#Player.setEnchantmentSeed}
-
-```zig
-pub fn setEnchantmentSeed(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_PACT_SET_ENCHANTMENT_SEED`: a=seed `Player::setEnchantmentSeed`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- Return type: `core.Error![]u8`
-- Slots: [`player_action`](../cpp/player.md#player_action)
-
-### `Player.registerTrackedBoss` {#Player.registerTrackedBoss}
-
-```zig
-pub fn registerTrackedBoss(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_PACT_REGISTER_TRACKED_BOSS`: a=boss ActorUniqueID `Player::registerTrackedBoss`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- Return type: `core.Error![]u8`
-- Slots: [`player_action`](../cpp/player.md#player_action)
-
-### `Player.unregisterTrackedBoss` {#Player.unregisterTrackedBoss}
-
-```zig
-pub fn unregisterTrackedBoss(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_PACT_UNREGISTER_TRACKED_BOSS`: a=boss ActorUniqueID `Player::unRegisterTrackedBoss`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- Return type: `core.Error![]u8`
-- Slots: [`player_action`](../cpp/player.md#player_action)
-
-### `Player.playEmote` {#Player.playEmote}
-
-```zig
-pub fn playEmote(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_PACT_PLAY_EMOTE`: sarg=piece id `Player::playEmote`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- Return type: `core.Error![]u8`
-- Slots: [`player_action`](../cpp/player.md#player_action)
-
-### `Player.resendAllChunks` {#Player.resendAllChunks}
-
-```zig
-pub fn resendAllChunks(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_PACT_RESEND_ALL_CHUNKS`: `Player::resendAllChunks`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- Return type: `core.Error![]u8`
-- Slots: [`player_action`](../cpp/player.md#player_action)
-
-### `Player.openInventory` {#Player.openInventory}
-
-```zig
-pub fn openInventory(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_PACT_OPEN_INVENTORY`: `Player::openInventory`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- Return type: `core.Error![]u8`
-- Slots: [`player_action`](../cpp/player.md#player_action)
-
-### `Player.sidebarSet` {#Player.sidebarSet}
-
-```zig
-pub fn sidebarSet(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_PACT_SIDEBAR_SET`: sarg="obj\\ntitle\\nline…" per-player sidebar
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- Return type: `core.Error![]u8`
-- Slots: [`player_action`](../cpp/player.md#player_action)
-
-### `Player.sidebarClear` {#Player.sidebarClear}
-
-```zig
-pub fn sidebarClear(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_PACT_SIDEBAR_CLEAR`: sarg=objective RemoveObjectivePacket
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- Return type: `core.Error![]u8`
-- Slots: [`player_action`](../cpp/player.md#player_action)
-
-### `Player.setPermissionLevel` {#Player.setPermissionLevel}
-
-```zig
-pub fn setPermissionLevel(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_PACT_SET_PERMISSION_LEVEL`: a=PlayerPermissionLevel (0 Visitor, 1 Member, 2 Operator, 3 Custom). `LayeredAbilities::setPlayerPermissions` plus UpdateAbilitiesPacket. The read side is `PIER_PPROP_PERMISSION_LEVEL`. Refused until the player has finished joining, like `PIER_PACT_SET_ABILITY`.
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- Return type: `core.Error![]u8`
-- Slots: [`player_action`](../cpp/player.md#player_action)
-
-### `Player.stopSleeping` {#Player.stopSleeping}
-
-```zig
-pub fn stopSleeping(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_PACT_STOP_SLEEPING`: a: non-zero wakes forcefully. `Player::stopSleepInBed`; false when not asleep
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- Return type: `core.Error![]u8`
-- Slots: [`player_action`](../cpp/player.md#player_action)
-
-### `Player.causeExhaustion` {#Player.causeExhaustion}
-
-```zig
-pub fn causeExhaustion(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_PACT_CAUSE_EXHAUSTION`: a: amount, positive. `Player::causeFoodExhaustion`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- Return type: `core.Error![]u8`
-- Slots: [`player_action`](../cpp/player.md#player_action)
-
-### `Player.eat` {#Player.eat}
-
-```zig
-pub fn eat(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_PACT_EAT`: sarg: item SNBT. `Player::eat`, the food value of that item
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- Return type: `core.Error![]u8`
-- Slots: [`player_action`](../cpp/player.md#player_action)
-
-### `Player.syncAbilities` {#Player.syncAbilities}
-
-```zig
-pub fn syncAbilities(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_PACT_SYNC_ABILITIES`: Sends the current ability layers and permissions to this player.
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- Return type: `core.Error![]u8`
-- Slots: [`player_action`](../cpp/player.md#player_action)
+    - arg_slot : `i32`
+- Return type: `core.Error!void`
+- Slots: [`player_set_selected_slot`](../cpp/player.md#player_set_selected_slot)
 
 ### `Player.swapInventorySlots` {#Player.swapInventorySlots}
 
 ```zig
-pub fn swapInventorySlots(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
+pub fn swapInventorySlots(self: Player, arg_from: i32, arg_to: i32) core.Error!void
 ```
 
-`PIER_PACT_SWAP_INVENTORY_SLOTS`: a, b: integral main inventory slots. Applies the native exchange on the server. Refresh the inventory to send the contents to its owner.
-
-The output, when the verb has one, is returned; abi.h names each argument.
+swapInventorySlots calls the `player_swap_inventory_slots` slot.
 
 - Parameters:
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- Return type: `core.Error![]u8`
-- Slots: [`player_action`](../cpp/player.md#player_action)
+    - arg_from : `i32`
+    - arg_to : `i32`
+- Return type: `core.Error!void`
+- Slots: [`player_swap_inventory_slots`](../cpp/player.md#player_swap_inventory_slots)
 
 ### `Player.requestInventorySwap` {#Player.requestInventorySwap}
 
 ```zig
-pub fn requestInventorySwap(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
+pub fn requestInventorySwap(self: Player, arg_from: i32, arg_to: i32) core.Error!void
 ```
 
-`PIER_PACT_REQUEST_INVENTORY_SWAP`: a, b: integral main inventory slots. On a client host, sends a normal inventory transaction for the local player, using these slots as read from the selected player. Returns false without a local player or for a different player.
-
-The output, when the verb has one, is returned; abi.h names each argument.
+requestInventorySwap calls the `player_request_inventory_swap` slot.
 
 - Parameters:
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- Return type: `core.Error![]u8`
-- Slots: [`player_action`](../cpp/player.md#player_action)
+    - arg_from : `i32`
+    - arg_to : `i32`
+- Return type: `core.Error!void`
+- Slots: [`player_request_inventory_swap`](../cpp/player.md#player_request_inventory_swap)
+
+### `Player.giveItem` {#Player.giveItem}
+
+```zig
+pub fn giveItem(self: Player, arg_item_snbt: []const u8) core.Error!void
+```
+
+giveItem calls the `player_give_item` slot.
+
+- Parameters:
+    - arg_item_snbt : `[]const u8`
+- Return type: `core.Error!void`
+- Slots: [`player_give_item`](../cpp/player.md#player_give_item)
+
+### `Player.setSpawnPoint` {#Player.setSpawnPoint}
+
+```zig
+pub fn setSpawnPoint(self: Player, arg_dim: i32, arg_x: i32, arg_y: i32, arg_z: i32) core.Error!void
+```
+
+setSpawnPoint calls the `player_set_spawn_point` slot.
+
+- Parameters:
+    - arg_dim : `i32`
+    - arg_x : `i32`
+    - arg_y : `i32`
+    - arg_z : `i32`
+- Return type: `core.Error!void`
+- Slots: [`player_set_spawn_point`](../cpp/player.md#player_set_spawn_point)
+
+### `Player.clearSpawnPoint` {#Player.clearSpawnPoint}
+
+```zig
+pub fn clearSpawnPoint(self: Player) core.Error!void
+```
+
+clearSpawnPoint calls the `player_clear_spawn_point` slot.
+
+- Return type: `core.Error!void`
+- Slots: [`player_clear_spawn_point`](../cpp/player.md#player_clear_spawn_point)
+
+### `Player.setPersonalSpawn` {#Player.setPersonalSpawn}
+
+```zig
+pub fn setPersonalSpawn(self: Player, arg_spawn_snbt: []const u8) core.Error!void
+```
+
+setPersonalSpawn calls the `player_set_personal_spawn` slot.
+
+- Parameters:
+    - arg_spawn_snbt : `[]const u8`
+- Return type: `core.Error!void`
+- Slots: [`player_set_personal_spawn`](../cpp/player.md#player_set_personal_spawn)
+
+### `Player.inventoryQuiescent` {#Player.inventoryQuiescent}
+
+```zig
+pub fn inventoryQuiescent(self: Player) core.Error!bool
+```
+
+inventoryQuiescent calls the `player_inventory_quiescent` slot.
+
+- Return type: `core.Error!bool`
+- Slots: [`player_inventory_quiescent`](../cpp/player.md#player_inventory_quiescent)
+
+### `Player.checkpointStable` {#Player.checkpointStable}
+
+```zig
+pub fn checkpointStable(self: Player) core.Error!bool
+```
+
+checkpointStable calls the `player_checkpoint_stable` slot.
+
+- Return type: `core.Error!bool`
+- Slots: [`player_checkpoint_stable`](../cpp/player.md#player_checkpoint_stable)
+
+### `Player.checkpointReady` {#Player.checkpointReady}
+
+```zig
+pub fn checkpointReady(self: Player) core.Error!bool
+```
+
+checkpointReady calls the `player_checkpoint_ready` slot.
+
+- Return type: `core.Error!bool`
+- Slots: [`player_checkpoint_ready`](../cpp/player.md#player_checkpoint_ready)
+
+### `Player.checkpoint` {#Player.checkpoint}
+
+```zig
+pub fn checkpoint(self: Player, arg_tag: []const u8) core.Error!void
+```
+
+checkpoint calls the `player_checkpoint` slot.
+
+- Parameters:
+    - arg_tag : `[]const u8`
+- Return type: `core.Error!void`
+- Slots: [`player_checkpoint`](../cpp/player.md#player_checkpoint)
+
+### `Player.clearTitle` {#Player.clearTitle}
+
+```zig
+pub fn clearTitle(self: Player) core.Error!void
+```
+
+clearTitle calls the `player_clear_title` slot.
+
+- Return type: `core.Error!void`
+- Slots: [`player_clear_title`](../cpp/player.md#player_clear_title)
+
+### `Player.setTitle` {#Player.setTitle}
+
+```zig
+pub fn setTitle(self: Player, arg_text: []const u8, arg_slot: i32) core.Error!void
+```
+
+setTitle calls the `player_set_title` slot.
+
+- Parameters:
+    - arg_text : `[]const u8`
+    - arg_slot : `i32`
+- Return type: `core.Error!void`
+- Slots: [`player_set_title`](../cpp/player.md#player_set_title)
+
+### `Player.addExperience` {#Player.addExperience}
+
+```zig
+pub fn addExperience(self: Player, arg_xp: i32) core.Error!void
+```
+
+addExperience calls the `player_add_experience` slot.
+
+- Parameters:
+    - arg_xp : `i32`
+- Return type: `core.Error!void`
+- Slots: [`player_add_experience`](../cpp/player.md#player_add_experience)
+
+### `Player.addLevels` {#Player.addLevels}
+
+```zig
+pub fn addLevels(self: Player, arg_levels: i32) core.Error!void
+```
+
+addLevels calls the `player_add_levels` slot.
+
+- Parameters:
+    - arg_levels : `i32`
+- Return type: `core.Error!void`
+- Slots: [`player_add_levels`](../cpp/player.md#player_add_levels)
+
+### `Player.startRiding` {#Player.startRiding}
+
+```zig
+pub fn startRiding(self: Player, arg_vehicle: i64) core.Error!void
+```
+
+startRiding calls the `player_start_riding` slot.
+
+- Parameters:
+    - arg_vehicle : `i64`
+- Return type: `core.Error!void`
+- Slots: [`player_start_riding`](../cpp/player.md#player_start_riding)
+
+### `Player.stopRiding` {#Player.stopRiding}
+
+```zig
+pub fn stopRiding(self: Player) core.Error!void
+```
+
+stopRiding calls the `player_stop_riding` slot.
+
+- Return type: `core.Error!void`
+- Slots: [`player_stop_riding`](../cpp/player.md#player_stop_riding)
+
+### `Player.attack` {#Player.attack}
+
+```zig
+pub fn attack(self: Player, arg_target: i64) core.Error!void
+```
+
+attack calls the `player_attack` slot.
+
+- Parameters:
+    - arg_target : `i64`
+- Return type: `core.Error!void`
+- Slots: [`player_attack`](../cpp/player.md#player_attack)
+
+### `Player.drop` {#Player.drop}
+
+```zig
+pub fn drop(self: Player, arg_item_snbt: []const u8, arg_randomly: bool) core.Error!void
+```
+
+drop calls the `player_drop` slot.
+
+- Parameters:
+    - arg_item_snbt : `[]const u8`
+    - arg_randomly : `bool`
+- Return type: `core.Error!void`
+- Slots: [`player_drop`](../cpp/player.md#player_drop)
+
+### `Player.interact` {#Player.interact}
+
+```zig
+pub fn interact(self: Player, arg_target: i64) core.Error!void
+```
+
+interact calls the `player_interact` slot.
+
+- Parameters:
+    - arg_target : `i64`
+- Return type: `core.Error!void`
+- Slots: [`player_interact`](../cpp/player.md#player_interact)
+
+### `Player.startUsingItem` {#Player.startUsingItem}
+
+```zig
+pub fn startUsingItem(self: Player, arg_item_snbt: []const u8, arg_duration: i32) core.Error!void
+```
+
+startUsingItem calls the `player_start_using_item` slot.
+
+- Parameters:
+    - arg_item_snbt : `[]const u8`
+    - arg_duration : `i32`
+- Return type: `core.Error!void`
+- Slots: [`player_start_using_item`](../cpp/player.md#player_start_using_item)
+
+### `Player.stopUsingItem` {#Player.stopUsingItem}
+
+```zig
+pub fn stopUsingItem(self: Player) core.Error!void
+```
+
+stopUsingItem calls the `player_stop_using_item` slot.
+
+- Return type: `core.Error!void`
+- Slots: [`player_stop_using_item`](../cpp/player.md#player_stop_using_item)
+
+### `Player.setChunkRadius` {#Player.setChunkRadius}
+
+```zig
+pub fn setChunkRadius(self: Player, arg_radius: i32) core.Error!void
+```
+
+setChunkRadius calls the `player_set_chunk_radius` slot.
+
+- Parameters:
+    - arg_radius : `i32`
+- Return type: `core.Error!void`
+- Slots: [`player_set_chunk_radius`](../cpp/player.md#player_set_chunk_radius)
+
+### `Player.setEnchantmentSeed` {#Player.setEnchantmentSeed}
+
+```zig
+pub fn setEnchantmentSeed(self: Player, arg_seed: i32) core.Error!void
+```
+
+setEnchantmentSeed calls the `player_set_enchantment_seed` slot.
+
+- Parameters:
+    - arg_seed : `i32`
+- Return type: `core.Error!void`
+- Slots: [`player_set_enchantment_seed`](../cpp/player.md#player_set_enchantment_seed)
+
+### `Player.registerTrackedBoss` {#Player.registerTrackedBoss}
+
+```zig
+pub fn registerTrackedBoss(self: Player, arg_boss: i64) core.Error!void
+```
+
+registerTrackedBoss calls the `player_register_tracked_boss` slot.
+
+- Parameters:
+    - arg_boss : `i64`
+- Return type: `core.Error!void`
+- Slots: [`player_register_tracked_boss`](../cpp/player.md#player_register_tracked_boss)
+
+### `Player.unregisterTrackedBoss` {#Player.unregisterTrackedBoss}
+
+```zig
+pub fn unregisterTrackedBoss(self: Player, arg_boss: i64) core.Error!void
+```
+
+unregisterTrackedBoss calls the `player_unregister_tracked_boss` slot.
+
+- Parameters:
+    - arg_boss : `i64`
+- Return type: `core.Error!void`
+- Slots: [`player_unregister_tracked_boss`](../cpp/player.md#player_unregister_tracked_boss)
+
+### `Player.playEmote` {#Player.playEmote}
+
+```zig
+pub fn playEmote(self: Player, arg_piece_id: []const u8) core.Error!void
+```
+
+playEmote calls the `player_play_emote` slot.
+
+- Parameters:
+    - arg_piece_id : `[]const u8`
+- Return type: `core.Error!void`
+- Slots: [`player_play_emote`](../cpp/player.md#player_play_emote)
+
+### `Player.resendAllChunks` {#Player.resendAllChunks}
+
+```zig
+pub fn resendAllChunks(self: Player) core.Error!void
+```
+
+resendAllChunks calls the `player_resend_all_chunks` slot.
+
+- Return type: `core.Error!void`
+- Slots: [`player_resend_all_chunks`](../cpp/player.md#player_resend_all_chunks)
+
+### `Player.openInventory` {#Player.openInventory}
+
+```zig
+pub fn openInventory(self: Player) core.Error!void
+```
+
+openInventory calls the `player_open_inventory` slot.
+
+- Return type: `core.Error!void`
+- Slots: [`player_open_inventory`](../cpp/player.md#player_open_inventory)
+
+### `Player.sidebarSet` {#Player.sidebarSet}
+
+```zig
+pub fn sidebarSet(self: Player, arg_spec: []const u8) core.Error!void
+```
+
+sidebarSet calls the `player_sidebar_set` slot.
+
+- Parameters:
+    - arg_spec : `[]const u8`
+- Return type: `core.Error!void`
+- Slots: [`player_sidebar_set`](../cpp/player.md#player_sidebar_set)
+
+### `Player.sidebarClear` {#Player.sidebarClear}
+
+```zig
+pub fn sidebarClear(self: Player, arg_objective: []const u8) core.Error!void
+```
+
+sidebarClear calls the `player_sidebar_clear` slot.
+
+- Parameters:
+    - arg_objective : `[]const u8`
+- Return type: `core.Error!void`
+- Slots: [`player_sidebar_clear`](../cpp/player.md#player_sidebar_clear)
+
+### `Player.stopSleeping` {#Player.stopSleeping}
+
+```zig
+pub fn stopSleeping(self: Player, arg_forceful: bool) core.Error!void
+```
+
+stopSleeping calls the `player_stop_sleeping` slot.
+
+- Parameters:
+    - arg_forceful : `bool`
+- Return type: `core.Error!void`
+- Slots: [`player_stop_sleeping`](../cpp/player.md#player_stop_sleeping)
+
+### `Player.causeExhaustion` {#Player.causeExhaustion}
+
+```zig
+pub fn causeExhaustion(self: Player, arg_amount: f64) core.Error!void
+```
+
+causeExhaustion calls the `player_cause_exhaustion` slot.
+
+- Parameters:
+    - arg_amount : `f64`
+- Return type: `core.Error!void`
+- Slots: [`player_cause_exhaustion`](../cpp/player.md#player_cause_exhaustion)
+
+### `Player.syncAbilities` {#Player.syncAbilities}
+
+```zig
+pub fn syncAbilities(self: Player) core.Error!void
+```
+
+syncAbilities calls the `player_sync_abilities` slot.
+
+- Return type: `core.Error!void`
+- Slots: [`player_sync_abilities`](../cpp/player.md#player_sync_abilities)
+
+### `Player.eat` {#Player.eat}
+
+```zig
+pub fn eat(self: Player, arg_item_snbt: []const u8) core.Error!void
+```
+
+eat calls the `player_eat` slot.
+
+- Parameters:
+    - arg_item_snbt : `[]const u8`
+- Return type: `core.Error!void`
+- Slots: [`player_eat`](../cpp/player.md#player_eat)
+
+### `Player.setPermissionLevel` {#Player.setPermissionLevel}
+
+```zig
+pub fn setPermissionLevel(self: Player, arg_level: i32) core.Error!void
+```
+
+setPermissionLevel calls the `player_set_permission_level` slot.
+
+- Parameters:
+    - arg_level : `i32`
+- Return type: `core.Error!void`
+- Slots: [`player_set_permission_level`](../cpp/player.md#player_set_permission_level)
+
+### `Player.startCooldown` {#Player.startCooldown}
+
+```zig
+pub fn startCooldown(self: Player, arg_item_name: []const u8, arg_ticks: i32) core.Error!void
+```
+
+startCooldown calls the `player_start_cooldown` slot.
+
+- Parameters:
+    - arg_item_name : `[]const u8`
+    - arg_ticks : `i32`
+- Return type: `core.Error!void`
+- Slots: [`player_start_cooldown`](../cpp/player.md#player_start_cooldown)
 
 ### `Player.asEntity` {#Player.asEntity}
 

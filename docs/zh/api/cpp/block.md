@@ -4,7 +4,7 @@
 
     **§D 方块与方块实体（`§D blocks & block entities`）**
 
-    **方块：读写状态、碰撞形状（专用函数）（`Block: state get/set, collision shape (dedicated fns)`）**
+    **实体：关系、装备、效果、几何（专用函数）（`Actor: relationships, equipment, effects, geometry (dedicated fns)`）**
 
 ## 槽位 {#slots}
 
@@ -24,9 +24,8 @@ bool (*block_get_num)(int32_t dim, int32_t x, int32_t y, int32_t z, int32_t prop
     - out : `double*`
 - 返回值类型：`bool`
 - 所在分节：§D 方块与方块实体（`§D blocks & block entities`）
-- 表内序号：第 39 个槽位（从 0 数起）
+- 表内序号：第 115 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Block::num`](../rust/block.md#Block.num)、[`Block::is_air`](../rust/block.md#Block.is_air)、[`Block::network_id`](../rust/block.md#Block.network_id)、[`Block::raw_brightness`](../rust/block.md#Block.raw_brightness)、[`Block::has_comparator_signal`](../rust/block.md#Block.has_comparator_signal)、[`Block::supports_top`](../rust/block.md#Block.supports_top) 等，共 39 个
     - Go：[`BlockAt.IsAir`](../go/block.md#BlockAt.IsAir)、[`BlockAt.Data`](../go/block.md#BlockAt.Data)、[`BlockAt.BlockItemId`](../go/block.md#BlockAt.BlockItemId)、[`BlockAt.IsCraftingBlock`](../go/block.md#BlockAt.IsCraftingBlock)、[`BlockAt.IsInteractiveBlock`](../go/block.md#BlockAt.IsInteractiveBlock)、[`BlockAt.HasBlockEntity`](../go/block.md#BlockAt.HasBlockEntity) 等，共 39 个
     - Zig：[`BlockAt.isAir`](../zig/block.md#BlockAt.isAir)、[`BlockAt.data`](../zig/block.md#BlockAt.data)、[`BlockAt.blockItemId`](../zig/block.md#BlockAt.blockItemId)、[`BlockAt.isCraftingBlock`](../zig/block.md#BlockAt.isCraftingBlock)、[`BlockAt.isInteractiveBlock`](../zig/block.md#BlockAt.isInteractiveBlock)、[`BlockAt.hasBlockEntity`](../zig/block.md#BlockAt.hasBlockEntity) 等，共 38 个
 
@@ -47,44 +46,80 @@ bool (*block_get_str)(int32_t dim, int32_t x, int32_t y, int32_t z, int32_t prop
     - sink : `PierStrSink`
 - 返回值类型：`bool`
 - 所在分节：§D 方块与方块实体（`§D blocks & block entities`）
-- 表内序号：第 40 个槽位（从 0 数起）
+- 表内序号：第 116 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Block::to_nbt`](../rust/block.md#Block.to_nbt)、[`Block::text`](../rust/block.md#Block.text)、[`Block::tags`](../rust/block.md#Block.tags)、[`Block::name`](../rust/block.md#Block.name)、[`Block::snbt`](../rust/block.md#Block.snbt)、[`Block::description_id`](../rust/block.md#Block.description_id) 等，共 9 个
     - Go：[`BlockAt.TypeName`](../go/block.md#BlockAt.TypeName)、[`BlockAt.Snbt`](../go/block.md#BlockAt.Snbt)、[`BlockAt.DescriptionId`](../go/block.md#BlockAt.DescriptionId)、[`BlockAt.DebugString`](../go/block.md#BlockAt.DebugString)、[`BlockAt.Tags`](../go/block.md#BlockAt.Tags)、[`BlockAt.StateText`](../go/block.md#BlockAt.StateText) 等，共 10 个
     - Zig：[`BlockAt.typeName`](../zig/block.md#BlockAt.typeName)、[`BlockAt.snbt`](../zig/block.md#BlockAt.snbt)、[`BlockAt.descriptionId`](../zig/block.md#BlockAt.descriptionId)、[`BlockAt.debugString`](../zig/block.md#BlockAt.debugString)、[`BlockAt.tags`](../zig/block.md#BlockAt.tags)、[`BlockAt.state`](../zig/block.md#BlockAt.state) 等，共 9 个
 
-### `block_action` {#block_action}
+### `block_has_tag` {#block_has_tag}
 
 ```c
-bool (*block_action)(
-    int32_t dim,
-    int32_t x,
-    int32_t y,
-    int32_t z,
-    int32_t action,
-    PierStr sarg,
-    void* ctx,
-    PierStrSink out
-);
+bool (*block_has_tag)(int32_t dim, int32_t x, int32_t y, int32_t z, PierStr tag, void* ctx, PierStrSink out);
 ```
 
-- 调用形式：`api->block_action(dim, x, y, z, action, sarg, ctx, out)`
+维度 `dim` 中 x, y, z 处的方块带有标签 `tag` 时写入 "1"，否则写入 "0"。Block::hasTag。
+
+- 调用形式：`api->block_has_tag(dim, x, y, z, tag, ctx, out)`
 - 参数：
     - dim : `int32_t`
     - x : `int32_t`
     - y : `int32_t`
     - z : `int32_t`
-    - action : `int32_t`
-    - sarg : `PierStr`
+    - tag : `PierStr`
     - ctx : `void*`
     - out : `PierStrSink`
 - 返回值类型：`bool`
 - 所在分节：§D 方块与方块实体（`§D blocks & block entities`）
-- 表内序号：第 41 个槽位（从 0 数起）
+- 表内序号：第 117 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Block::act`](../rust/block.md#Block.act)、[`Block::has_tag`](../rust/block.md#Block.has_tag)、[`Block::as_item`](../rust/block.md#Block.as_item)、[`Block::pick_stack`](../rust/block.md#Block.pick_stack)、[`Block::pop_resource`](../rust/block.md#Block.pop_resource)
-    - Go：[`BlockAt.HasTag`](../go/block.md#BlockAt.HasTag)、[`BlockAt.GetState`](../go/block.md#BlockAt.GetState)、[`BlockAt.PopResource`](../go/block.md#BlockAt.PopResource)、[`BlockAt.AsItem`](../go/block.md#BlockAt.AsItem)、[`Raw.BlockAction`](../go/raw.md#Raw.BlockAction)
-    - Zig：[`BlockAt.hasTag`](../zig/block.md#BlockAt.hasTag)、[`BlockAt.getState`](../zig/block.md#BlockAt.getState)、[`BlockAt.popResource`](../zig/block.md#BlockAt.popResource)、[`BlockAt.asItem`](../zig/block.md#BlockAt.asItem)
+    - Go：[`BlockAt.HasTag`](../go/block.md#BlockAt.HasTag)、[`Raw.BlockHasTag`](../go/raw.md#Raw.BlockHasTag)
+    - Zig：[`BlockAt.hasTag`](../zig/block.md#BlockAt.hasTag)
+
+### `block_break_with_drops` {#block_break_with_drops}
+
+```c
+bool (*block_break_with_drops)(int32_t dim, int32_t x, int32_t y, int32_t z);
+```
+
+连同掉落物破坏维度 `dim` 中 x, y, z 处的方块，和 /setblock 的 destroy 模式一样；没有破坏任何东西时
+ 返回 false。Level::destroyBlock。
+
+- 调用形式：`api->block_break_with_drops(dim, x, y, z)`
+- 参数：
+    - dim : `int32_t`
+    - x : `int32_t`
+    - y : `int32_t`
+    - z : `int32_t`
+- 返回值类型：`bool`
+- 所在分节：§D 方块与方块实体（`§D blocks & block entities`）
+- 表内序号：第 118 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`BlockAt.BreakWithDrops`](../go/block.md#BlockAt.BreakWithDrops)、[`Raw.BlockBreakWithDrops`](../go/raw.md#Raw.BlockBreakWithDrops)
+    - Zig：[`BlockAt.breakWithDrops`](../zig/block.md#BlockAt.breakWithDrops)
+
+### `block_as_item` {#block_as_item}
+
+```c
+bool (*block_as_item)(int32_t dim, int32_t x, int32_t y, int32_t z, PierStr options, void* ctx, PierStrSink out);
+```
+
+把维度 `dim` 中 x, y, z 处的方块写成物品 SNBT。`options` 为 "without_data" 时不包含其方块实体的数据。
+
+- 调用形式：`api->block_as_item(dim, x, y, z, options, ctx, out)`
+- 参数：
+    - dim : `int32_t`
+    - x : `int32_t`
+    - y : `int32_t`
+    - z : `int32_t`
+    - options : `PierStr`
+    - ctx : `void*`
+    - out : `PierStrSink`
+- 返回值类型：`bool`
+- 所在分节：§D 方块与方块实体（`§D blocks & block entities`）
+- 表内序号：第 119 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`BlockAt.AsItem`](../go/block.md#BlockAt.AsItem)、[`Raw.BlockAsItem`](../go/raw.md#Raw.BlockAsItem)
+    - Zig：[`BlockAt.asItem`](../zig/block.md#BlockAt.asItem)
 
 ### `block_entity_snbt` {#block_entity_snbt}
 
@@ -104,9 +139,8 @@ bool (*block_entity_snbt)(int32_t dim, int32_t x, int32_t y, int32_t z, void* ct
     - sink : `PierStrSink`
 - 返回值类型：`bool`
 - 所在分节：§D 方块与方块实体（`§D blocks & block entities`）
-- 表内序号：第 42 个槽位（从 0 数起）
+- 表内序号：第 120 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Block::block_entity`](../rust/block.md#Block.block_entity)
     - Go：[`BlockAt.EntitySNBT`](../go/block.md#BlockAt.EntitySNBT)、[`Raw.BlockEntitySnbt`](../go/raw.md#Raw.BlockEntitySnbt)
     - Zig：[`BlockAt.blockEntity`](../zig/block.md#BlockAt.blockEntity)
 
@@ -116,6 +150,8 @@ bool (*block_entity_snbt)(int32_t dim, int32_t x, int32_t y, int32_t z, void* ct
 bool (*block_get_state)(int32_t dim, int32_t x, int32_t y, int32_t z, PierStr state_name, void* ctx,
                         PierStrSink sink);
 ```
+
+方块：读写状态、碰撞形状（专用函数）
 
 - 调用形式：`api->block_get_state(dim, x, y, z, state_name, ctx, sink)`
 - 参数：
@@ -127,12 +163,11 @@ bool (*block_get_state)(int32_t dim, int32_t x, int32_t y, int32_t z, PierStr st
     - ctx : `void*`
     - sink : `PierStrSink`
 - 返回值类型：`bool`
-- 所在分节：方块：读写状态、碰撞形状（专用函数）（`Block: state get/set, collision shape (dedicated fns)`）
-- 表内序号：第 122 个槽位（从 0 数起）
+- 所在分节：实体：关系、装备、效果、几何（专用函数）（`Actor: relationships, equipment, effects, geometry (dedicated fns)`）
+- 表内序号：第 221 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Block::state`](../rust/block.md#Block.state)
-    - Go：[`BlockAt.State`](../go/block.md#BlockAt.State)、[`Raw.BlockGetState`](../go/raw.md#Raw.BlockGetState)
-    - Zig：[`BlockAt.getStateValue`](../zig/block.md#BlockAt.getStateValue)
+    - Go：[`BlockAt.State`](../go/block.md#BlockAt.State)、[`BlockAt.GetState`](../go/block.md#BlockAt.GetState)、[`Raw.BlockGetState`](../go/raw.md#Raw.BlockGetState)
+    - Zig：[`BlockAt.getState`](../zig/block.md#BlockAt.getState)、[`BlockAt.getStateValue`](../zig/block.md#BlockAt.getStateValue)
 
 ### `block_set_state` {#block_set_state}
 
@@ -149,10 +184,9 @@ bool (*block_set_state)(int32_t dim, int32_t x, int32_t y, int32_t z, PierStr st
     - state_name : `PierStr`
     - value : `PierStr`
 - 返回值类型：`bool`
-- 所在分节：方块：读写状态、碰撞形状（专用函数）（`Block: state get/set, collision shape (dedicated fns)`）
-- 表内序号：第 123 个槽位（从 0 数起）
+- 所在分节：实体：关系、装备、效果、几何（专用函数）（`Actor: relationships, equipment, effects, geometry (dedicated fns)`）
+- 表内序号：第 222 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Block::set_state`](../rust/block.md#Block.set_state)
     - Go：[`BlockAt.SetState`](../go/block.md#BlockAt.SetState)、[`Raw.BlockSetState`](../go/raw.md#Raw.BlockSetState)
     - Zig：[`BlockAt.setStateValue`](../zig/block.md#BlockAt.setStateValue)
 
@@ -171,10 +205,9 @@ bool (*block_get_collision_shape)(int32_t dim, int32_t x, int32_t y, int32_t z, 
     - ctx : `void*`
     - sink : `PierStrSink`
 - 返回值类型：`bool`
-- 所在分节：方块：读写状态、碰撞形状（专用函数）（`Block: state get/set, collision shape (dedicated fns)`）
-- 表内序号：第 124 个槽位（从 0 数起）
+- 所在分节：实体：关系、装备、效果、几何（专用函数）（`Actor: relationships, equipment, effects, geometry (dedicated fns)`）
+- 表内序号：第 223 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Block::collision_shape`](../rust/block.md#Block.collision_shape)
     - Go：[`BlockAt.CollisionBox`](../go/block.md#BlockAt.CollisionBox)、[`Raw.BlockGetCollisionShape`](../go/raw.md#Raw.BlockGetCollisionShape)
     - Zig：[`BlockAt.collisionBox`](../zig/block.md#BlockAt.collisionBox)
 
@@ -238,14 +271,3 @@ bool (*block_get_collision_shape)(int32_t dim, int32_t x, int32_t y, int32_t z, 
 | <span id="PIER_BSTR_COLLISION_SHAPE"></span>`PIER_BSTR_COLLISION_SHAPE` | `6` | SNBT `[{min:[x,y,z],max:[x,y,z]},…]` |
 | <span id="PIER_BSTR_OUTLINE_SHAPE"></span>`PIER_BSTR_OUTLINE_SHAPE` | `7` | SNBT `[{min,max}]`，渲染用的轮廓 |
 | <span id="PIER_BSTR_DISPLAY_NAME"></span>`PIER_BSTR_DISPLAY_NAME` | `8` | 取自 `Block::getDisplayName` |
-
-## `PierBlockAction` {#PierBlockAction}
-
-`block_action` 的动作。
-
-| 名称 | 值 | 说明 |
-|---|---|---|
-| <span id="PIER_BACT_HAS_TAG"></span>`PIER_BACT_HAS_TAG` | `0` | `sarg` 为标签，输出 `"0"` 或 `"1"`，调用 `Block::hasTag` |
-| <span id="PIER_BACT_GET_STATE"></span>`PIER_BACT_GET_STATE` | `1` | `sarg` 为状态名，输出状态值的字符串，调用 `Block::getState` |
-| <span id="PIER_BACT_POP_RESOURCE"></span>`PIER_BACT_POP_RESOURCE` | `2` | `sarg` 为物品 SNBT，在这个位置掉落该物品，调用 `Block::popResource` |
-| <span id="PIER_BACT_AS_ITEM"></span>`PIER_BACT_AS_ITEM` | `3` | 物品的 SNBT。sarg 设为 without_data 可省略方块实体数据。 |

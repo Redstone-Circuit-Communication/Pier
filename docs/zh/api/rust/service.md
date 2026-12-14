@@ -22,7 +22,20 @@ pub fn call(name: &str, request: &str) -> CallResult<String>
     - name : `&str`
     - request : `&str`
 - 返回值类型：`CallResult<String>`
-- 对应槽位：[`service_call`](../cpp/crossmod.md#service_call)
+
+### `integrations::service::call_bound` {#fn.call_bound}
+
+```rust
+pub fn call_bound(endpoint: &ServiceInfo, request: &str) -> CallResult<String>
+```
+
+调用 [`list`](dimensions.md#fn.list) 记录下的那一次提供方注册。即使是同一个 mod 重新注册的替代者，也收不到
+ 正在进行中的调用方的请求。
+
+- 参数：
+    - endpoint : `&ServiceInfo`
+    - request : `&str`
+- 返回值类型：`CallResult<String>`
 
 ### `integrations::service::call_json` {#fn.call_json}
 
@@ -45,7 +58,6 @@ let worlds: Vec<World> = service::call_json("plot:worlds", "{}")?;
     - name : `&str`
     - request : `&str`
 - 返回值类型：`CallResult<T>`
-- 对应槽位：[`service_call`](../cpp/crossmod.md#service_call)
 
 ### `integrations::service::call_with` {#fn.call_with}
 
@@ -62,7 +74,6 @@ pub fn call_with<Q: serde::Serialize, T: DeserializeOwned>(
     - name : `&str`
     - request : `&Q`
 - 返回值类型：`CallResult<T>`
-- 对应槽位：[`service_call`](../cpp/crossmod.md#service_call)
 
 ### `integrations::service::call_optional` {#fn.call_optional}
 
@@ -78,7 +89,6 @@ pub fn call_optional(name: &str, request: &str) -> CallResult<Option<String>>
     - name : `&str`
     - request : `&str`
 - 返回值类型：`CallResult<Option<String>>`
-- 对应槽位：[`service_call`](../cpp/crossmod.md#service_call)
 
 ### `integrations::service::exists` {#fn.exists}
 
@@ -93,7 +103,6 @@ pub fn exists(name: &str) -> bool
 - 参数：
     - name : `&str`
 - 返回值类型：`bool`
-- 对应槽位：[`service_list`](../cpp/crossmod.md#service_list)
 
 ### `integrations::service::list_json` {#fn.list_json}
 
@@ -106,7 +115,6 @@ pub fn list_json() -> String
 用于 [`list`](dimensions.md#fn.list) 解析不了，或者宿主加了这一层不认识的字段的时候。
 
 - 返回值类型：`String`
-- 对应槽位：[`service_list`](../cpp/crossmod.md#service_list)
 
 ### `integrations::service::list` {#fn.list}
 
@@ -117,7 +125,6 @@ pub fn list() -> Vec<ServiceInfo>
 当前已注册的所有服务。
 
 - 返回值类型：`Vec<ServiceInfo>`
-- 对应槽位：[`service_list`](../cpp/crossmod.md#service_list)
 
 ### `integrations::service::caller` {#fn.caller}
 
@@ -125,14 +132,16 @@ pub fn list() -> Vec<ServiceInfo>
 pub fn caller() -> Option<String>
 ```
 
-正在运行的这个服务回调，是谁调用的；见 `abi.h` 里的 `service_caller`。
+当前正在运行的服务回调是谁调用的；见 `abi.h` 中的 `service_caller`。
 
-这是提供方对一个请求唯一能信任的东西。请求体想写谁就写谁，按它判断所有者或执行操作的玩家，凭的只是发送方的一面之词；这个函数去问宿主，宿主知道调用栈上是谁的 `service::call`。嵌套调用时，报告最内层的那一次。
+ 这是提供方对一个请求唯一可以信任的东西。请求体想写谁就写谁，提供方若按它来认定所有者或
+ 代行的玩家，凭的只是发送方的一面之词；这个函数问的是宿主，宿主知道栈上是谁的
+ `service::call`。嵌套调用时报告最内层的那个。
 
-在回调之外、调用没有带模组句柄，或者宿主太旧、没有这个槽位时，返回 `None`。最后一种情况很重要：想要归属的提供方必须决定拿不到归属时怎么办，「不算到任何人头上」和「拒绝」都说得过去，「算到空名字头上」就说不过去了。
+ 不在回调中，或调用时没有带 mod 句柄，则为 `None`。需要归属的提供方必须决定没有归属时怎么办：
+ “不归属给任何人”和“拒绝”都说得过去，“归属给空名字”则不行。
 
 - 返回值类型：`Option<String>`
-- 对应槽位：[`service_caller`](../cpp/crossmod.md#service_caller)
 
 ### `integrations::service::register` {#fn.register}
 
@@ -163,7 +172,6 @@ let _reg = service::register("plot:worlds", |_name, _req| {
     - provider : `impl Fn(&str, &str) -> std::result::Result<String`
     - String> + Send + Sync + 'static, : ``
 - 返回值类型：`Result<Registration>`
-- 对应槽位：[`service_register`](../cpp/crossmod.md#service_register)
 
 ### `integrations::service::register_json` {#fn.register_json}
 
@@ -183,7 +191,6 @@ where
     - name : `&str`
     - provider : `F`
 - 返回值类型：`Result<Registration>`
-- 对应槽位：[`service_register`](../cpp/crossmod.md#service_register)
 
 ## `Registration` {#Registration}
 
@@ -284,6 +291,9 @@ pub struct ServiceInfo {
     #[serde(default)]
     #[serde(rename = "mod")]
     pub owner: String,
+    /// Lifetime identity of this registration; zero on hosts without bound calls.
+    #[serde(default)]
+    pub registration: u64,
 }
 ```
 

@@ -40,9 +40,8 @@ bool (*send_packet)(PierPlayerSel sel, int32_t packet_id, uint8_t const* body, s
     - body_len : `size_t`
 - Return type: `bool`
 - Section of abi.h: §I NBT binary, KvDb (thread-safe), system & server info
-- Position in the table: slot 79, counting from 0
+- Position in the table: slot 178, counting from 0
 - Callers in each binding:
-    - Rust: [`Player::send_packet`](../rust/player.md#Player.send_packet)
     - Go: [`Player.SendPacket`](../go/player.md#Player.SendPacket), [`Raw.SendPacket`](../go/raw.md#Raw.SendPacket)
     - Zig: [`packet.send`](../zig/packet.md#packet.send)
 
@@ -67,9 +66,8 @@ Register a raw packet interceptor. `dir_mask` is `PIER_PKT_MASK_INBOUND` | `PIER
     - user : `void*`
 - Return type: `PierPacketHookHandle`
 - Section of abi.h: Packet interception, appended and struct\_size-gated.
-- Position in the table: slot 136, counting from 0
+- Position in the table: slot 235, counting from 0
 - Callers in each binding:
-    - Rust: [`Packets::intercept`](../rust/packet.md#Packets.intercept), [`Packets::intercept_ids`](../rust/packet.md#Packets.intercept_ids)
     - Go: [`RegisterPacketHook`](../go/packet.md#RegisterPacketHook)
     - Zig: [`packet.intercept`](../zig/packet.md#packet.intercept)
 
@@ -87,9 +85,8 @@ Unregister. Safe to call from inside the callback.
     - handle : `PierPacketHookHandle`
 - Return type: `bool`
 - Section of abi.h: Packet interception, appended and struct\_size-gated.
-- Position in the table: slot 137, counting from 0
+- Position in the table: slot 236, counting from 0
 - Callers in each binding:
-    - Rust: [`Packets::intercept`](../rust/packet.md#Packets.intercept), [`Packets::intercept_ids`](../rust/packet.md#Packets.intercept_ids)
     - Go: [`PacketHook.Unregister`](../go/packet.md#PacketHook.Unregister), [`Raw.PacketHookUnregister`](../go/raw.md#Raw.PacketHookUnregister)
     - Zig: [`packet.Hook.unregister`](../zig/packet.md#packet.Hook.unregister)
 
@@ -108,9 +105,8 @@ Register a connection open/close observer. Returns NULL on failure. The close no
     - user : `void*`
 - Return type: `PierPacketHookHandle`
 - Section of abi.h: Packet interception, appended and struct\_size-gated.
-- Position in the table: slot 138, counting from 0
+- Position in the table: slot 237, counting from 0
 - Callers in each binding:
-    - Rust: [`Packets::on_connection`](../rust/packet.md#Packets.on_connection)
     - Go: [`RegisterConnHook`](../go/packet.md#RegisterConnHook)
     - Zig: [`packet.onConnection`](../zig/packet.md#packet.onConnection)
 
@@ -128,9 +124,8 @@ Unregister. Safe to call from inside the callback.
     - handle : `PierPacketHookHandle`
 - Return type: `bool`
 - Section of abi.h: Packet interception, appended and struct\_size-gated.
-- Position in the table: slot 139, counting from 0
+- Position in the table: slot 238, counting from 0
 - Callers in each binding:
-    - Rust: [`Packets::on_connection`](../rust/packet.md#Packets.on_connection)
     - Go: [`PacketHook.Unregister`](../go/packet.md#PacketHook.Unregister), [`Raw.PacketConnHookUnregister`](../go/raw.md#Raw.PacketConnHookUnregister)
     - Zig: [`packet.Hook.unregister`](../zig/packet.md#packet.Hook.unregister)
 
@@ -154,9 +149,8 @@ As `packet_hook_register`, but the callback fires only for the listed packet ids
     - user : `void*`
 - Return type: `PierPacketHookHandle`
 - Section of abi.h: Appended: packet interception filtered by id
-- Position in the table: slot 188, counting from 0
+- Position in the table: slot 287, counting from 0
 - Callers in each binding:
-    - Rust: [`Packets::intercept_ids`](../rust/packet.md#Packets.intercept_ids)
     - Go: [`RegisterPacketHookIDs`](../go/packet.md#RegisterPacketHookIDs)
     - Zig: [`packet.interceptIds`](../zig/packet.md#packet.interceptIds)
 

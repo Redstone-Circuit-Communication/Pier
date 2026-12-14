@@ -16,7 +16,7 @@
 
     **Host information. Thread-safe.**
 
-    World snapshots. Server thread. A successful call sinks one UTF-8 JSON value. False indicates an unavailable world or chunk, invalid arguments, or a null sink. Chunk queries never load a chunk. The snapshot is independent of later world changes.
+    World snapshots. Server thread. A successful call sinks one UTF-8 JSON value. False indicates an unavailable world or chunk, or invalid arguments. Chunk queries never load a chunk. The snapshot is independent of later world changes.
 
 ## Slots {#slots}
 
@@ -33,9 +33,8 @@ bool (*item_get_num)(PierStr item_snbt, int32_t prop, double* out);
     - out : `double*`
 - Return type: `bool`
 - Section of abi.h: §E items (SNBT value objects) & containers
-- Position in the table: slot 43, counting from 0
+- Position in the table: slot 121, counting from 0
 - Callers in each binding:
-    - Rust: [`ItemStack::num`](../rust/item.md#ItemStack.num), [`ItemStack::count`](../rust/item.md#ItemStack.count), [`ItemStack::max_stack_size`](../rust/item.md#ItemStack.max_stack_size), [`ItemStack::aux_value`](../rust/item.md#ItemStack.aux_value), [`ItemStack::id`](../rust/item.md#ItemStack.id), [`ItemStack::damage`](../rust/item.md#ItemStack.damage) and more, 42 in all
     - Go: [`Item.Count`](../go/item.md#Item.Count), [`Item.MaxStackSize`](../go/item.md#Item.MaxStackSize), [`Item.AuxValue`](../go/item.md#Item.AuxValue), [`Item.Id`](../go/item.md#Item.Id), [`Item.Damage`](../go/item.md#Item.Damage), [`Item.IsNull`](../go/item.md#Item.IsNull) and more, 42 in all
     - Zig: [`Item.count`](../zig/item.md#Item.count), [`Item.maxStackSize`](../zig/item.md#Item.maxStackSize), [`Item.auxValue`](../zig/item.md#Item.auxValue), [`Item.id`](../zig/item.md#Item.id), [`Item.damage`](../zig/item.md#Item.damage), [`Item.isNull`](../zig/item.md#Item.isNull) and more, 41 in all
 
@@ -53,34 +52,279 @@ bool (*item_get_str)(PierStr item_snbt, int32_t prop, void* ctx, PierStrSink sin
     - sink : `PierStrSink`
 - Return type: `bool`
 - Section of abi.h: §E items (SNBT value objects) & containers
-- Position in the table: slot 44, counting from 0
+- Position in the table: slot 122, counting from 0
 - Callers in each binding:
-    - Rust: [`ItemStack::text`](../rust/item.md#ItemStack.text), [`ItemStack::type_name`](../rust/item.md#ItemStack.type_name), [`ItemStack::name`](../rust/item.md#ItemStack.name), [`ItemStack::custom_name`](../rust/item.md#ItemStack.custom_name), [`ItemStack::hover_name`](../rust/item.md#ItemStack.hover_name), [`ItemStack::raw_name_id`](../rust/item.md#ItemStack.raw_name_id) and more, 11 in all
     - Go: [`Item.TypeName`](../go/item.md#Item.TypeName), [`Item.Name`](../go/item.md#Item.Name), [`Item.CustomName`](../go/item.md#Item.CustomName), [`Item.RawNameId`](../go/item.md#Item.RawNameId), [`Item.Lore`](../go/item.md#Item.Lore), [`Item.CanDestroy`](../go/item.md#Item.CanDestroy) and more, 12 in all
     - Zig: [`Item.typeName`](../zig/item.md#Item.typeName), [`Item.name`](../zig/item.md#Item.name), [`Item.customName`](../zig/item.md#Item.customName), [`Item.rawNameId`](../zig/item.md#Item.rawNameId), [`Item.lore`](../zig/item.md#Item.lore), [`Item.canDestroy`](../zig/item.md#Item.canDestroy) and more, 11 in all
 
-### `item_transform` {#item_transform}
+### `item_set_custom_name` {#item_set_custom_name}
 
 ```c
-bool (*item_transform)(PierStr item_snbt, int32_t op, PierStr sarg, double narg, void* ctx, PierStrSink out);
+bool (*item_set_custom_name)(PierStr item_snbt, PierStr name, void* ctx, PierStrSink out);
 ```
 
-Rebuild → mutate → serialize; out receives the NEW item SNBT.
+Writes `item_snbt` with the custom name `name`. `ItemStackBase::setCustomName`.
 
-- Call: `api->item_transform(item_snbt, op, sarg, narg, ctx, out)`
+- Call: `api->item_set_custom_name(item_snbt, name, ctx, out)`
 - Parameters:
     - item_snbt : `PierStr`
-    - op : `int32_t`
-    - sarg : `PierStr`
-    - narg : `double`
+    - name : `PierStr`
     - ctx : `void*`
     - out : `PierStrSink`
 - Return type: `bool`
 - Section of abi.h: §E items (SNBT value objects) & containers
-- Position in the table: slot 45, counting from 0
+- Position in the table: slot 123, counting from 0
 - Callers in each binding:
-    - Rust: [`ItemStack::transform`](../rust/item.md#ItemStack.transform), [`ItemStack::set_custom_name`](../rust/item.md#ItemStack.set_custom_name), [`ItemStack::reset_name`](../rust/item.md#ItemStack.reset_name), [`ItemStack::set_damage`](../rust/item.md#ItemStack.set_damage), [`ItemStack::set_count`](../rust/item.md#ItemStack.set_count), [`ItemStack::set_unbreakable`](../rust/item.md#ItemStack.set_unbreakable) and more, 14 in all
-    - Go: [`Item.Transform`](../go/item.md#Item.Transform), [`Raw.ItemTransform`](../go/raw.md#Raw.ItemTransform)
+    - Go: [`Item.Transform`](../go/item.md#Item.Transform), [`Raw.ItemSetCustomName`](../go/raw.md#Raw.ItemSetCustomName)
+    - Zig: [`Item.transform`](../zig/item.md#Item.transform), [`Item.withCustomName`](../zig/item.md#Item.withCustomName), [`Item.withoutCustomName`](../zig/item.md#Item.withoutCustomName), [`Item.withDamage`](../zig/item.md#Item.withDamage), [`Item.withCount`](../zig/item.md#Item.withCount), [`Item.withUnbreakable`](../zig/item.md#Item.withUnbreakable) and more, 14 in all
+
+### `item_set_damage` {#item_set_damage}
+
+```c
+bool (*item_set_damage)(PierStr item_snbt, int32_t damage, void* ctx, PierStrSink out);
+```
+
+Writes `item_snbt` with damage `damage`. `ItemStackBase::setDamageValue`.
+
+- Call: `api->item_set_damage(item_snbt, damage, ctx, out)`
+- Parameters:
+    - item_snbt : `PierStr`
+    - damage : `int32_t`
+    - ctx : `void*`
+    - out : `PierStrSink`
+- Return type: `bool`
+- Section of abi.h: §E items (SNBT value objects) & containers
+- Position in the table: slot 124, counting from 0
+- Callers in each binding:
+    - Go: [`Item.Transform`](../go/item.md#Item.Transform), [`Raw.ItemSetDamage`](../go/raw.md#Raw.ItemSetDamage)
+    - Zig: [`Item.transform`](../zig/item.md#Item.transform), [`Item.withCustomName`](../zig/item.md#Item.withCustomName), [`Item.withoutCustomName`](../zig/item.md#Item.withoutCustomName), [`Item.withDamage`](../zig/item.md#Item.withDamage), [`Item.withCount`](../zig/item.md#Item.withCount), [`Item.withUnbreakable`](../zig/item.md#Item.withUnbreakable) and more, 14 in all
+
+### `item_set_count` {#item_set_count}
+
+```c
+bool (*item_set_count)(PierStr item_snbt, int32_t count, void* ctx, PierStrSink out);
+```
+
+Writes `item_snbt` with stack size `count`.
+
+- Call: `api->item_set_count(item_snbt, count, ctx, out)`
+- Parameters:
+    - item_snbt : `PierStr`
+    - count : `int32_t`
+    - ctx : `void*`
+    - out : `PierStrSink`
+- Return type: `bool`
+- Section of abi.h: §E items (SNBT value objects) & containers
+- Position in the table: slot 125, counting from 0
+- Callers in each binding:
+    - Go: [`Item.Transform`](../go/item.md#Item.Transform), [`Raw.ItemSetCount`](../go/raw.md#Raw.ItemSetCount)
+    - Zig: [`Item.transform`](../zig/item.md#Item.transform), [`Item.withCustomName`](../zig/item.md#Item.withCustomName), [`Item.withoutCustomName`](../zig/item.md#Item.withoutCustomName), [`Item.withDamage`](../zig/item.md#Item.withDamage), [`Item.withCount`](../zig/item.md#Item.withCount), [`Item.withUnbreakable`](../zig/item.md#Item.withUnbreakable) and more, 14 in all
+
+### `item_set_lore` {#item_set_lore}
+
+```c
+bool (*item_set_lore)(PierStr item_snbt, PierStr lore_snbt, void* ctx, PierStrSink out);
+```
+
+Writes `item_snbt` with the lore `lore_snbt`, an SNBT list of lines such as \["l1","l2"\]. `ItemStackBase::setCustomLore`.
+
+- Call: `api->item_set_lore(item_snbt, lore_snbt, ctx, out)`
+- Parameters:
+    - item_snbt : `PierStr`
+    - lore_snbt : `PierStr`
+    - ctx : `void*`
+    - out : `PierStrSink`
+- Return type: `bool`
+- Section of abi.h: §E items (SNBT value objects) & containers
+- Position in the table: slot 126, counting from 0
+- Callers in each binding:
+    - Go: [`Item.Transform`](../go/item.md#Item.Transform), [`Raw.ItemSetLore`](../go/raw.md#Raw.ItemSetLore)
+    - Zig: [`Item.transform`](../zig/item.md#Item.transform), [`Item.withCustomName`](../zig/item.md#Item.withCustomName), [`Item.withoutCustomName`](../zig/item.md#Item.withoutCustomName), [`Item.withDamage`](../zig/item.md#Item.withDamage), [`Item.withCount`](../zig/item.md#Item.withCount), [`Item.withUnbreakable`](../zig/item.md#Item.withUnbreakable) and more, 14 in all
+
+### `item_set_unbreakable` {#item_set_unbreakable}
+
+```c
+bool (*item_set_unbreakable)(PierStr item_snbt, bool unbreakable, void* ctx, PierStrSink out);
+```
+
+Writes `item_snbt` made unbreakable, or breakable again. `ItemStackBase::setUnbreakable`.
+
+- Call: `api->item_set_unbreakable(item_snbt, unbreakable, ctx, out)`
+- Parameters:
+    - item_snbt : `PierStr`
+    - unbreakable : `bool`
+    - ctx : `void*`
+    - out : `PierStrSink`
+- Return type: `bool`
+- Section of abi.h: §E items (SNBT value objects) & containers
+- Position in the table: slot 127, counting from 0
+- Callers in each binding:
+    - Go: [`Item.Transform`](../go/item.md#Item.Transform), [`Raw.ItemSetUnbreakable`](../go/raw.md#Raw.ItemSetUnbreakable)
+    - Zig: [`Item.transform`](../zig/item.md#Item.transform), [`Item.withCustomName`](../zig/item.md#Item.withCustomName), [`Item.withoutCustomName`](../zig/item.md#Item.withoutCustomName), [`Item.withDamage`](../zig/item.md#Item.withDamage), [`Item.withCount`](../zig/item.md#Item.withCount), [`Item.withUnbreakable`](../zig/item.md#Item.withUnbreakable) and more, 14 in all
+
+### `item_hurt_and_break` {#item_hurt_and_break}
+
+```c
+bool (*item_hurt_and_break)(PierStr item_snbt, int32_t damage, void* ctx, PierStrSink out);
+```
+
+Writes `item_snbt` after `damage` points of wear. `ItemStackBase::hurtAndBreak`.
+
+- Call: `api->item_hurt_and_break(item_snbt, damage, ctx, out)`
+- Parameters:
+    - item_snbt : `PierStr`
+    - damage : `int32_t`
+    - ctx : `void*`
+    - out : `PierStrSink`
+- Return type: `bool`
+- Section of abi.h: §E items (SNBT value objects) & containers
+- Position in the table: slot 128, counting from 0
+- Callers in each binding:
+    - Go: [`Item.Transform`](../go/item.md#Item.Transform), [`Raw.ItemHurtAndBreak`](../go/raw.md#Raw.ItemHurtAndBreak)
+    - Zig: [`Item.transform`](../zig/item.md#Item.transform), [`Item.withCustomName`](../zig/item.md#Item.withCustomName), [`Item.withoutCustomName`](../zig/item.md#Item.withoutCustomName), [`Item.withDamage`](../zig/item.md#Item.withDamage), [`Item.withCount`](../zig/item.md#Item.withCount), [`Item.withUnbreakable`](../zig/item.md#Item.withUnbreakable) and more, 14 in all
+
+### `item_set_repair_cost` {#item_set_repair_cost}
+
+```c
+bool (*item_set_repair_cost)(PierStr item_snbt, int32_t cost, void* ctx, PierStrSink out);
+```
+
+Writes `item_snbt` with anvil repair cost `cost`. `ItemStackBase::setRepairCost`.
+
+- Call: `api->item_set_repair_cost(item_snbt, cost, ctx, out)`
+- Parameters:
+    - item_snbt : `PierStr`
+    - cost : `int32_t`
+    - ctx : `void*`
+    - out : `PierStrSink`
+- Return type: `bool`
+- Section of abi.h: §E items (SNBT value objects) & containers
+- Position in the table: slot 129, counting from 0
+- Callers in each binding:
+    - Go: [`Item.Transform`](../go/item.md#Item.Transform), [`Raw.ItemSetRepairCost`](../go/raw.md#Raw.ItemSetRepairCost)
+    - Zig: [`Item.transform`](../zig/item.md#Item.transform), [`Item.withCustomName`](../zig/item.md#Item.withCustomName), [`Item.withoutCustomName`](../zig/item.md#Item.withoutCustomName), [`Item.withDamage`](../zig/item.md#Item.withDamage), [`Item.withCount`](../zig/item.md#Item.withCount), [`Item.withUnbreakable`](../zig/item.md#Item.withUnbreakable) and more, 14 in all
+
+### `item_add_enchant` {#item_add_enchant}
+
+```c
+bool (*item_add_enchant)(PierStr item_snbt, PierStr enchant, void* ctx, PierStrSink out);
+```
+
+Writes `item_snbt` with the enchantment `enchant`, written "name:level".
+
+- Call: `api->item_add_enchant(item_snbt, enchant, ctx, out)`
+- Parameters:
+    - item_snbt : `PierStr`
+    - enchant : `PierStr`
+    - ctx : `void*`
+    - out : `PierStrSink`
+- Return type: `bool`
+- Section of abi.h: §E items (SNBT value objects) & containers
+- Position in the table: slot 130, counting from 0
+- Callers in each binding:
+    - Go: [`Item.Transform`](../go/item.md#Item.Transform), [`Raw.ItemAddEnchant`](../go/raw.md#Raw.ItemAddEnchant)
+    - Zig: [`Item.transform`](../zig/item.md#Item.transform), [`Item.withCustomName`](../zig/item.md#Item.withCustomName), [`Item.withoutCustomName`](../zig/item.md#Item.withoutCustomName), [`Item.withDamage`](../zig/item.md#Item.withDamage), [`Item.withCount`](../zig/item.md#Item.withCount), [`Item.withUnbreakable`](../zig/item.md#Item.withUnbreakable) and more, 14 in all
+
+### `item_remove_enchants` {#item_remove_enchants}
+
+```c
+bool (*item_remove_enchants)(PierStr item_snbt, void* ctx, PierStrSink out);
+```
+
+Writes `item_snbt` without its enchantments. `ItemStackBase::removeEnchants`.
+
+- Call: `api->item_remove_enchants(item_snbt, ctx, out)`
+- Parameters:
+    - item_snbt : `PierStr`
+    - ctx : `void*`
+    - out : `PierStrSink`
+- Return type: `bool`
+- Section of abi.h: §E items (SNBT value objects) & containers
+- Position in the table: slot 131, counting from 0
+- Callers in each binding:
+    - Go: [`Item.Transform`](../go/item.md#Item.Transform), [`Raw.ItemRemoveEnchants`](../go/raw.md#Raw.ItemRemoveEnchants)
+    - Zig: [`Item.transform`](../zig/item.md#Item.transform), [`Item.withCustomName`](../zig/item.md#Item.withCustomName), [`Item.withoutCustomName`](../zig/item.md#Item.withoutCustomName), [`Item.withDamage`](../zig/item.md#Item.withDamage), [`Item.withCount`](../zig/item.md#Item.withCount), [`Item.withUnbreakable`](../zig/item.md#Item.withUnbreakable) and more, 14 in all
+
+### `item_clear_lore` {#item_clear_lore}
+
+```c
+bool (*item_clear_lore)(PierStr item_snbt, void* ctx, PierStrSink out);
+```
+
+Writes `item_snbt` without its lore. `ItemStackBase::clearCustomLore`.
+
+- Call: `api->item_clear_lore(item_snbt, ctx, out)`
+- Parameters:
+    - item_snbt : `PierStr`
+    - ctx : `void*`
+    - out : `PierStrSink`
+- Return type: `bool`
+- Section of abi.h: §E items (SNBT value objects) & containers
+- Position in the table: slot 132, counting from 0
+- Callers in each binding:
+    - Go: [`Item.Transform`](../go/item.md#Item.Transform), [`Raw.ItemClearLore`](../go/raw.md#Raw.ItemClearLore)
+    - Zig: [`Item.transform`](../zig/item.md#Item.transform), [`Item.withCustomName`](../zig/item.md#Item.withCustomName), [`Item.withoutCustomName`](../zig/item.md#Item.withoutCustomName), [`Item.withDamage`](../zig/item.md#Item.withDamage), [`Item.withCount`](../zig/item.md#Item.withCount), [`Item.withUnbreakable`](../zig/item.md#Item.withUnbreakable) and more, 14 in all
+
+### `item_reset_name` {#item_reset_name}
+
+```c
+bool (*item_reset_name)(PierStr item_snbt, void* ctx, PierStrSink out);
+```
+
+Writes `item_snbt` without its custom name. `ItemStackBase::resetHoverName`.
+
+- Call: `api->item_reset_name(item_snbt, ctx, out)`
+- Parameters:
+    - item_snbt : `PierStr`
+    - ctx : `void*`
+    - out : `PierStrSink`
+- Return type: `bool`
+- Section of abi.h: §E items (SNBT value objects) & containers
+- Position in the table: slot 133, counting from 0
+- Callers in each binding:
+    - Go: [`Item.Transform`](../go/item.md#Item.Transform), [`Raw.ItemResetName`](../go/raw.md#Raw.ItemResetName)
+    - Zig: [`Item.transform`](../zig/item.md#Item.transform), [`Item.withCustomName`](../zig/item.md#Item.withCustomName), [`Item.withoutCustomName`](../zig/item.md#Item.withoutCustomName), [`Item.withDamage`](../zig/item.md#Item.withDamage), [`Item.withCount`](../zig/item.md#Item.withCount), [`Item.withUnbreakable`](../zig/item.md#Item.withUnbreakable) and more, 14 in all
+
+### `item_set_can_destroy` {#item_set_can_destroy}
+
+```c
+bool (*item_set_can_destroy)(PierStr item_snbt, PierStr blocks_snbt, void* ctx, PierStrSink out);
+```
+
+Writes `item_snbt` that may break only the blocks in `blocks_snbt`, an SNBT list of names. `ItemStackBase::setCanDestroy`.
+
+- Call: `api->item_set_can_destroy(item_snbt, blocks_snbt, ctx, out)`
+- Parameters:
+    - item_snbt : `PierStr`
+    - blocks_snbt : `PierStr`
+    - ctx : `void*`
+    - out : `PierStrSink`
+- Return type: `bool`
+- Section of abi.h: §E items (SNBT value objects) & containers
+- Position in the table: slot 134, counting from 0
+- Callers in each binding:
+    - Go: [`Item.Transform`](../go/item.md#Item.Transform), [`Raw.ItemSetCanDestroy`](../go/raw.md#Raw.ItemSetCanDestroy)
+    - Zig: [`Item.transform`](../zig/item.md#Item.transform), [`Item.withCustomName`](../zig/item.md#Item.withCustomName), [`Item.withoutCustomName`](../zig/item.md#Item.withoutCustomName), [`Item.withDamage`](../zig/item.md#Item.withDamage), [`Item.withCount`](../zig/item.md#Item.withCount), [`Item.withUnbreakable`](../zig/item.md#Item.withUnbreakable) and more, 14 in all
+
+### `item_set_can_place_on` {#item_set_can_place_on}
+
+```c
+bool (*item_set_can_place_on)(PierStr item_snbt, PierStr blocks_snbt, void* ctx, PierStrSink out);
+```
+
+Writes `item_snbt` that may be placed only on the blocks in `blocks_snbt`, an SNBT list of names. `ItemStackBase::setCanPlaceOn`.
+
+- Call: `api->item_set_can_place_on(item_snbt, blocks_snbt, ctx, out)`
+- Parameters:
+    - item_snbt : `PierStr`
+    - blocks_snbt : `PierStr`
+    - ctx : `void*`
+    - out : `PierStrSink`
+- Return type: `bool`
+- Section of abi.h: §E items (SNBT value objects) & containers
+- Position in the table: slot 135, counting from 0
+- Callers in each binding:
+    - Go: [`Item.Transform`](../go/item.md#Item.Transform), [`Raw.ItemSetCanPlaceOn`](../go/raw.md#Raw.ItemSetCanPlaceOn)
     - Zig: [`Item.transform`](../zig/item.md#Item.transform), [`Item.withCustomName`](../zig/item.md#Item.withCustomName), [`Item.withoutCustomName`](../zig/item.md#Item.withoutCustomName), [`Item.withDamage`](../zig/item.md#Item.withDamage), [`Item.withCount`](../zig/item.md#Item.withCount), [`Item.withUnbreakable`](../zig/item.md#Item.withUnbreakable) and more, 14 in all
 
 ### `container_size` {#container_size}
@@ -95,9 +339,8 @@ bool (*container_size)(PierContainerRef ref, int32_t* out);
     - out : `int32_t*`
 - Return type: `bool`
 - Section of abi.h: §E items (SNBT value objects) & containers
-- Position in the table: slot 46, counting from 0
+- Position in the table: slot 136, counting from 0
 - Callers in each binding:
-    - Rust: [`Container::size`](../rust/container.md#Container.size), [`Container::items`](../rust/container.md#Container.items)
     - Go: [`Container.Size`](../go/item.md#Container.Size), [`Raw.ContainerSize`](../go/raw.md#Raw.ContainerSize)
     - Zig: [`container.Container.size`](../zig/item.md#container.Container.size)
 
@@ -117,9 +360,8 @@ Slot content as item SNBT (empty slots yield the air item's SNBT).
     - sink : `PierStrSink`
 - Return type: `bool`
 - Section of abi.h: §E items (SNBT value objects) & containers
-- Position in the table: slot 47, counting from 0
+- Position in the table: slot 137, counting from 0
 - Callers in each binding:
-    - Rust: [`Container::item`](../rust/container.md#Container.item), [`Container::items`](../rust/container.md#Container.items)
     - Go: [`Container.Item`](../go/item.md#Container.Item), [`Raw.ContainerGetItem`](../go/raw.md#Raw.ContainerGetItem)
     - Zig: [`container.Container.item`](../zig/item.md#container.Container.item)
 
@@ -136,9 +378,8 @@ bool (*container_set_item)(PierContainerRef ref, int32_t slot, PierStr item_snbt
     - item_snbt : `PierStr`
 - Return type: `bool`
 - Section of abi.h: §E items (SNBT value objects) & containers
-- Position in the table: slot 48, counting from 0
+- Position in the table: slot 138, counting from 0
 - Callers in each binding:
-    - Rust: [`Container::set_item`](../rust/container.md#Container.set_item)
     - Go: [`Container.SetItem`](../go/item.md#Container.SetItem), [`Raw.ContainerSetItem`](../go/raw.md#Raw.ContainerSetItem)
     - Zig: [`container.Container.setItem`](../zig/item.md#container.Container.setItem)
 
@@ -154,9 +395,8 @@ bool (*container_add_item)(PierContainerRef ref, PierStr item_snbt);
     - item_snbt : `PierStr`
 - Return type: `bool`
 - Section of abi.h: §E items (SNBT value objects) & containers
-- Position in the table: slot 49, counting from 0
+- Position in the table: slot 139, counting from 0
 - Callers in each binding:
-    - Rust: [`Container::add_item`](../rust/container.md#Container.add_item)
     - Go: [`Container.AddItem`](../go/item.md#Container.AddItem), [`Raw.ContainerAddItem`](../go/raw.md#Raw.ContainerAddItem)
     - Zig: [`container.Container.addItem`](../zig/item.md#container.Container.addItem)
 
@@ -173,9 +413,8 @@ bool (*container_remove_item)(PierContainerRef ref, int32_t slot, int32_t count)
     - count : `int32_t`
 - Return type: `bool`
 - Section of abi.h: §E items (SNBT value objects) & containers
-- Position in the table: slot 50, counting from 0
+- Position in the table: slot 140, counting from 0
 - Callers in each binding:
-    - Rust: [`Container::remove_item`](../rust/container.md#Container.remove_item)
     - Go: [`Container.RemoveItem`](../go/item.md#Container.RemoveItem), [`Raw.ContainerRemoveItem`](../go/raw.md#Raw.ContainerRemoveItem)
     - Zig: [`container.Container.removeItem`](../zig/item.md#container.Container.removeItem)
 
@@ -190,9 +429,8 @@ bool (*container_clear)(PierContainerRef ref);
     - ref : `PierContainerRef`
 - Return type: `bool`
 - Section of abi.h: §E items (SNBT value objects) & containers
-- Position in the table: slot 51, counting from 0
+- Position in the table: slot 141, counting from 0
 - Callers in each binding:
-    - Rust: [`Container::clear`](../rust/container.md#Container.clear)
     - Go: [`Container.Clear`](../go/item.md#Container.Clear), [`Raw.ContainerClear`](../go/raw.md#Raw.ContainerClear)
     - Zig: [`container.Container.clear`](../zig/item.md#container.Container.clear)
 
@@ -211,9 +449,8 @@ SNBT \[{id, level},…\]
     - sink : `PierStrSink`
 - Return type: `bool`
 - Section of abi.h: Item: enchants, matching, NBT (dedicated fns)
-- Position in the table: slot 125, counting from 0
+- Position in the table: slot 224, counting from 0
 - Callers in each binding:
-    - Rust: [`ItemStack::enchants`](../rust/item.md#ItemStack.enchants)
     - Go: [`Item.Enchants`](../go/item.md#Item.Enchants), [`Item.EnchantList`](../go/item.md#Item.EnchantList), [`Raw.ItemGetEnchants`](../go/raw.md#Raw.ItemGetEnchants)
     - Zig: [`Item.enchants`](../zig/item.md#Item.enchants)
 
@@ -233,9 +470,8 @@ Replace the enchantments on a snapshot. Input is \[{id,level},…\], with unique
     - out : `PierStrSink`
 - Return type: `bool`
 - Section of abi.h: Item: enchants, matching, NBT (dedicated fns)
-- Position in the table: slot 126, counting from 0
+- Position in the table: slot 225, counting from 0
 - Callers in each binding:
-    - Rust: [`ItemStack::with_enchants`](../rust/item.md#ItemStack.with_enchants)
     - Go: [`Item.WithEnchants`](../go/item.md#Item.WithEnchants), [`Raw.ItemSetEnchants`](../go/raw.md#Raw.ItemSetEnchants)
     - Zig: [`Item.withEnchants`](../zig/item.md#Item.withEnchants)
 
@@ -253,9 +489,8 @@ Compares two item snapshots with Bedrock's matchesItem, ignoring stack count. Re
     - b : `PierStr`
 - Return type: `bool`
 - Section of abi.h: Item: enchants, matching, NBT (dedicated fns)
-- Position in the table: slot 127, counting from 0
+- Position in the table: slot 226, counting from 0
 - Callers in each binding:
-    - Rust: [`ItemStack::matches`](../rust/item.md#ItemStack.matches)
     - Go: [`Item.Matches`](../go/item.md#Item.Matches), [`Raw.ItemMatches`](../go/raw.md#Raw.ItemMatches)
     - Zig: [`Item.matches`](../zig/item.md#Item.matches)
 
@@ -272,9 +507,8 @@ bool (*item_get_user_data)(PierStr item_snbt, void* ctx, PierStrSink sink);
     - sink : `PierStrSink`
 - Return type: `bool`
 - Section of abi.h: Item: enchants, matching, NBT (dedicated fns)
-- Position in the table: slot 128, counting from 0
+- Position in the table: slot 227, counting from 0
 - Callers in each binding:
-    - Rust: [`ItemStack::user_data`](../rust/item.md#ItemStack.user_data)
     - Go: [`Item.UserDataSNBT`](../go/item.md#Item.UserDataSNBT), [`Raw.ItemGetUserData`](../go/raw.md#Raw.ItemGetUserData)
     - Zig: [`Item.userDataSnbt`](../zig/item.md#Item.userDataSnbt)
 
@@ -291,9 +525,8 @@ Resend a player-owned container (which 0..3) to its owner. Returns false for blo
     - ref : `PierContainerRef`
 - Return type: `bool`
 - Section of abi.h: Client-side container resync
-- Position in the table: slot 155, counting from 0
+- Position in the table: slot 254, counting from 0
 - Callers in each binding:
-    - Rust: [`Container::refresh`](../rust/container.md#Container.refresh)
     - Go: [`Container.Refresh`](../go/item.md#Container.Refresh), [`Raw.ContainerRefresh`](../go/raw.md#Raw.ContainerRefresh)
     - Zig: [`container.Container.refresh`](../zig/item.md#container.Container.refresh)
 
@@ -312,9 +545,8 @@ Every slot of a container in one call: the sink receives (slot, item SNBT) for e
     - sink : `PierSlotSink`
 - Return type: `bool`
 - Section of abi.h: Appended: bulk block reads and writes
-- Position in the table: slot 192, counting from 0
+- Position in the table: slot 291, counting from 0
 - Callers in each binding:
-    - Rust: [`Container::items`](../rust/container.md#Container.items)
     - Go: [`ContainerItems`](../go/item.md#ContainerItems), [`Container.Items`](../go/item.md#Container.Items)
     - Zig: [`container.Container.items`](../zig/item.md#container.Container.items)
 
@@ -337,9 +569,7 @@ Evaluates the tool definition against a concrete block and the supplied stack co
     - speed : `float*`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 245, counting from 0
-- Callers in each binding:
-    - Rust: [`ItemStack::mining_speed`](../rust/item.md#ItemStack.mining_speed)
+- Position in the table: slot 364, counting from 0
 
 ## `PierItemNumProp` {#PierItemNumProp}
 
@@ -406,23 +636,3 @@ Evaluates the tool definition against a concrete block and the supplied stack co
 | <span id="PIER_ISTR_HOVER_NAME"></span>`PIER_ISTR_HOVER_NAME` | `8` | `ItemStackBase::getHoverName` |
 | <span id="PIER_ISTR_EFFECT_NAME"></span>`PIER_ISTR_EFFECT_NAME` | `9` | `ItemStackBase::getEffectName` |
 | <span id="PIER_ISTR_COLOR"></span>`PIER_ISTR_COLOR` | `10` | SNBT {r,g,b} `ItemStackBase::getColor` |
-
-## `PierItemOp` {#PierItemOp}
-
-`item_transform` ops: rebuild → mutate → serialize back (out = new SNBT).
-
-| Name | Value | Description |
-|---|---|---|
-| <span id="PIER_IOP_SET_CUSTOM_NAME"></span>`PIER_IOP_SET_CUSTOM_NAME` | `0` | sarg=name `ItemStackBase::setCustomName` |
-| <span id="PIER_IOP_SET_DAMAGE"></span>`PIER_IOP_SET_DAMAGE` | `1` | narg=damage `ItemStackBase::setDamageValue` |
-| <span id="PIER_IOP_SET_COUNT"></span>`PIER_IOP_SET_COUNT` | `2` | narg=count `ItemStackBase::mCount` |
-| <span id="PIER_IOP_SET_LORE"></span>`PIER_IOP_SET_LORE` | `3` | sarg=SNBT list \["l1","l2"\] `ItemStackBase::setCustomLore` |
-| <span id="PIER_IOP_SET_UNBREAKABLE"></span>`PIER_IOP_SET_UNBREAKABLE` | `4` | narg=0/1 `ItemStackBase::setUnbreakable` |
-| <span id="PIER_IOP_HURT_AND_BREAK"></span>`PIER_IOP_HURT_AND_BREAK` | `5` | narg=damage `ItemStackBase::hurtAndBreak` |
-| <span id="PIER_IOP_SET_REPAIR_COST"></span>`PIER_IOP_SET_REPAIR_COST` | `6` | narg=cost `ItemStackBase::setRepairCost` |
-| <span id="PIER_IOP_ADD_ENCHANT"></span>`PIER_IOP_ADD_ENCHANT` | `7` | sarg="name:level" saveEnchantsToUserData |
-| <span id="PIER_IOP_REMOVE_ENCHANTS"></span>`PIER_IOP_REMOVE_ENCHANTS` | `8` | `ItemStackBase::removeEnchants` |
-| <span id="PIER_IOP_CLEAR_LORE"></span>`PIER_IOP_CLEAR_LORE` | `9` | `ItemStackBase::clearCustomLore` |
-| <span id="PIER_IOP_RESET_NAME"></span>`PIER_IOP_RESET_NAME` | `10` | `ItemStackBase::resetHoverName` |
-| <span id="PIER_IOP_SET_CAN_DESTROY"></span>`PIER_IOP_SET_CAN_DESTROY` | `11` | sarg=SNBT list `ItemStackBase::setCanDestroy` |
-| <span id="PIER_IOP_SET_CAN_PLACE_ON"></span>`PIER_IOP_SET_CAN_PLACE_ON` | `12` | sarg=SNBT list `ItemStackBase::setCanPlaceOn` |

@@ -6,7 +6,7 @@
 
     **Host information. Thread-safe.**
 
-    World snapshots. Server thread. A successful call sinks one UTF-8 JSON value. False indicates an unavailable world or chunk, invalid arguments, or a null sink. Chunk queries never load a chunk. The snapshot is independent of later world changes.
+    World snapshots. Server thread. A successful call sinks one UTF-8 JSON value. False indicates an unavailable world or chunk, or invalid arguments. Chunk queries never load a chunk. The snapshot is independent of later world changes.
 
 ## Slots {#slots}
 
@@ -26,9 +26,8 @@ fmt: 0=disk little-endian, 1=network.
     - sink : `PierBytesSink`
 - Return type: `bool`
 - Section of abi.h: §I NBT binary, KvDb (thread-safe), system & server info
-- Position in the table: slot 58, counting from 0
+- Position in the table: slot 157, counting from 0
 - Callers in each binding:
-    - Rust: [`data::nbt::binary::to_binary`](../rust/nbt.md#fn.to_binary), [`NbtValue::to_binary`](../rust/nbt.md#NbtValue.to_binary)
     - Go: [`SnbtToBinary`](../go/data.md#SnbtToBinary)
     - Zig: [`nbt.snbtToBinary`](../zig/nbt.md#nbt.snbtToBinary)
 
@@ -47,9 +46,8 @@ bool (*nbt_binary_to_snbt)(uint8_t const* data, size_t len, int32_t fmt, void* c
     - sink : `PierStrSink`
 - Return type: `bool`
 - Section of abi.h: §I NBT binary, KvDb (thread-safe), system & server info
-- Position in the table: slot 59, counting from 0
+- Position in the table: slot 158, counting from 0
 - Callers in each binding:
-    - Rust: [`data::nbt::binary::from_binary`](../rust/nbt.md#fn.from_binary), [`NbtValue::from_binary`](../rust/nbt.md#NbtValue.from_binary)
     - Go: [`BinaryToSnbt`](../go/data.md#BinaryToSnbt), [`Raw.NbtBinaryToSnbt`](../go/raw.md#Raw.NbtBinaryToSnbt)
     - Zig: [`nbt.binaryToSnbt`](../zig/nbt.md#nbt.binaryToSnbt)
 
@@ -70,9 +68,8 @@ PierKvDbHandle (*kvdb_open)(PierModHandle mod, PierStr path, bool create_if_miss
     - create_if_missing : `bool`
 - Return type: `PierKvDbHandle`
 - Section of abi.h: §I NBT binary, KvDb (thread-safe), system & server info
-- Position in the table: slot 60, counting from 0
+- Position in the table: slot 159, counting from 0
 - Callers in each binding:
-    - Rust: [`KvDb::open`](../rust/kvdb.md#KvDb.open), [`KvDb::open_existing`](../rust/kvdb.md#KvDb.open_existing), [`KvDb::open_world`](../rust/kvdb.md#KvDb.open_world)
     - Go: [`OpenKvDb`](../go/data.md#OpenKvDb), [`Raw.KvdbOpen`](../go/raw.md#Raw.KvdbOpen)
 
 ### `kvdb_close` {#kvdb_close}
@@ -89,7 +86,7 @@ void (*kvdb_close)(PierKvDbHandle h);
 - Parameters:
     - h : `PierKvDbHandle`
 - Section of abi.h: §I NBT binary, KvDb (thread-safe), system & server info
-- Position in the table: slot 61, counting from 0
+- Position in the table: slot 160, counting from 0
 - Callers in each binding:
     - Go: [`KvDb.Close`](../go/data.md#KvDb.Close), [`Raw.KvdbClose`](../go/raw.md#Raw.KvdbClose)
     - Zig: [`kvdb.KvDb.close`](../zig/data.md#kvdb.KvDb.close)
@@ -112,9 +109,8 @@ bool (*kvdb_get)(PierKvDbHandle h, PierStr key, void* ctx, PierStrSink sink);
     - sink : `PierStrSink`
 - Return type: `bool`
 - Section of abi.h: §I NBT binary, KvDb (thread-safe), system & server info
-- Position in the table: slot 62, counting from 0
+- Position in the table: slot 161, counting from 0
 - Callers in each binding:
-    - Rust: [`KvDb::try_get`](../rust/kvdb.md#KvDb.try_get), [`KvDb::get`](../rust/kvdb.md#KvDb.get)
     - Go: [`KvDb.Get`](../go/data.md#KvDb.Get), [`Raw.KvdbGet`](../go/raw.md#Raw.KvdbGet)
     - Zig: [`kvdb.KvDb.get`](../zig/data.md#kvdb.KvDb.get)
 
@@ -135,9 +131,8 @@ bool (*kvdb_set)(PierKvDbHandle h, PierStr key, PierStr value);
     - value : `PierStr`
 - Return type: `bool`
 - Section of abi.h: §I NBT binary, KvDb (thread-safe), system & server info
-- Position in the table: slot 63, counting from 0
+- Position in the table: slot 162, counting from 0
 - Callers in each binding:
-    - Rust: [`KvDb::set`](../rust/kvdb.md#KvDb.set)
     - Go: [`KvDb.Set`](../go/data.md#KvDb.Set), [`Raw.KvdbSet`](../go/raw.md#Raw.KvdbSet)
     - Zig: [`kvdb.KvDb.set`](../zig/data.md#kvdb.KvDb.set)
 
@@ -157,9 +152,8 @@ bool (*kvdb_del)(PierKvDbHandle h, PierStr key);
     - key : `PierStr`
 - Return type: `bool`
 - Section of abi.h: §I NBT binary, KvDb (thread-safe), system & server info
-- Position in the table: slot 64, counting from 0
+- Position in the table: slot 163, counting from 0
 - Callers in each binding:
-    - Rust: [`KvDb::del`](../rust/kvdb.md#KvDb.del)
     - Go: [`KvDb.Delete`](../go/data.md#KvDb.Delete), [`Raw.KvdbDel`](../go/raw.md#Raw.KvdbDel)
     - Zig: [`kvdb.KvDb.del`](../zig/data.md#kvdb.KvDb.del)
 
@@ -179,9 +173,8 @@ bool (*kvdb_has)(PierKvDbHandle h, PierStr key);
     - key : `PierStr`
 - Return type: `bool`
 - Section of abi.h: §I NBT binary, KvDb (thread-safe), system & server info
-- Position in the table: slot 65, counting from 0
+- Position in the table: slot 164, counting from 0
 - Callers in each binding:
-    - Rust: [`KvDb::has`](../rust/kvdb.md#KvDb.has), [`KvDb::has`](../rust/kvdb.md#KvDb.has)
     - Go: [`KvDb.Has`](../go/data.md#KvDb.Has), [`Raw.KvdbHas`](../go/raw.md#Raw.KvdbHas)
     - Zig: [`kvdb.KvDb.has`](../zig/data.md#kvdb.KvDb.has)
 
@@ -200,9 +193,8 @@ bool (*kvdb_is_empty)(PierKvDbHandle h);
     - h : `PierKvDbHandle`
 - Return type: `bool`
 - Section of abi.h: §I NBT binary, KvDb (thread-safe), system & server info
-- Position in the table: slot 66, counting from 0
+- Position in the table: slot 165, counting from 0
 - Callers in each binding:
-    - Rust: [`KvDb::is_empty`](../rust/kvdb.md#KvDb.is_empty), [`KvDb::is_empty`](../rust/kvdb.md#KvDb.is_empty)
     - Go: [`KvDb.IsEmpty`](../go/data.md#KvDb.IsEmpty), [`Raw.KvdbIsEmpty`](../go/raw.md#Raw.KvdbIsEmpty)
     - Zig: [`kvdb.KvDb.isEmpty`](../zig/data.md#kvdb.KvDb.isEmpty)
 
@@ -222,9 +214,8 @@ void (*kvdb_iter)(PierKvDbHandle h, void* ctx, PierKvSink sink);
     - ctx : `void*`
     - sink : `PierKvSink`
 - Section of abi.h: §I NBT binary, KvDb (thread-safe), system & server info
-- Position in the table: slot 67, counting from 0
+- Position in the table: slot 166, counting from 0
 - Callers in each binding:
-    - Rust: [`KvDb::iter`](../rust/kvdb.md#KvDb.iter), [`KvDb::iter`](../rust/kvdb.md#KvDb.iter)
     - Go: [`KvDb.Iter`](../go/data.md#KvDb.Iter)
     - Zig: [`kvdb.KvDb.pairs`](../zig/data.md#kvdb.KvDb.pairs)
 
@@ -243,9 +234,8 @@ Opens a database under this mod's data directory for the current world. Returns 
     - create_if_missing : `bool`
 - Return type: `PierKvDbHandle`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 253, counting from 0
+- Position in the table: slot 372, counting from 0
 - Callers in each binding:
-    - Rust: [`KvDb::open`](../rust/kvdb.md#KvDb.open), [`KvDb::open_existing`](../rust/kvdb.md#KvDb.open_existing), [`KvDb::open_world`](../rust/kvdb.md#KvDb.open_world)
     - Go: [`Raw.KvdbOpenWorld`](../go/raw.md#Raw.KvdbOpenWorld)
 
 ### `nbt_display` {#nbt_display}
@@ -254,7 +244,7 @@ Opens a database under this mod's data directory for the current world. Returns 
 bool (*nbt_display)(int32_t source, PierActorId actor, int32_t dim, int32_t x, int32_t y, int32_t z, PierStr path, void* ctx, PierStrSink sink);
 ```
 
-Formats a live tag for display in chat, with engine colors and indentation. Server thread. source 0 reads block serialization, 1 reads its block entity at (dim,x,y,z), 2 saves actor, and 3 saves that player's selected item. Only block sources use the coordinates. path is a JSON array of compound keys (strings) and list indices (unsigned integers); \[\] selects the whole tag. The synchronous sink receives the text once. Returns false for an unavailable source, a missing or invalid path, a failed save or an absent sink.
+Formats a live tag for display in chat, with engine colors and indentation. Server thread. source 0 reads block serialization, 1 reads its block entity at (dim,x,y,z), 2 saves actor, and 3 saves that player's selected item. Only block sources use the coordinates. path is a JSON array of compound keys (strings) and list indices (unsigned integers); \[\] selects the whole tag. The synchronous sink receives the text once. Returns false for an unavailable source, a missing or invalid path, or a failed save.
 
 - Call: `api->nbt_display(source, actor, dim, x, y, z, path, ctx, sink)`
 - Parameters:
@@ -269,7 +259,7 @@ Formats a live tag for display in chat, with engine colors and indentation. Serv
     - sink : `PierStrSink`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 256, counting from 0
+- Position in the table: slot 375, counting from 0
 - Callers in each binding:
     - Go: [`Raw.NbtDisplay`](../go/raw.md#Raw.NbtDisplay)
 

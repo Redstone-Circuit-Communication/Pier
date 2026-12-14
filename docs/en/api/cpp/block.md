@@ -4,7 +4,7 @@
 
     **§D blocks & block entities**
 
-    **Block: state get/set, collision shape (dedicated fns)**
+    **Actor: relationships, equipment, effects, geometry (dedicated fns)**
 
 ## Slots {#slots}
 
@@ -24,9 +24,8 @@ bool (*block_get_num)(int32_t dim, int32_t x, int32_t y, int32_t z, int32_t prop
     - out : `double*`
 - Return type: `bool`
 - Section of abi.h: §D blocks & block entities
-- Position in the table: slot 39, counting from 0
+- Position in the table: slot 115, counting from 0
 - Callers in each binding:
-    - Rust: [`Block::num`](../rust/block.md#Block.num), [`Block::is_air`](../rust/block.md#Block.is_air), [`Block::network_id`](../rust/block.md#Block.network_id), [`Block::raw_brightness`](../rust/block.md#Block.raw_brightness), [`Block::has_comparator_signal`](../rust/block.md#Block.has_comparator_signal), [`Block::supports_top`](../rust/block.md#Block.supports_top) and more, 39 in all
     - Go: [`BlockAt.IsAir`](../go/block.md#BlockAt.IsAir), [`BlockAt.Data`](../go/block.md#BlockAt.Data), [`BlockAt.BlockItemId`](../go/block.md#BlockAt.BlockItemId), [`BlockAt.IsCraftingBlock`](../go/block.md#BlockAt.IsCraftingBlock), [`BlockAt.IsInteractiveBlock`](../go/block.md#BlockAt.IsInteractiveBlock), [`BlockAt.HasBlockEntity`](../go/block.md#BlockAt.HasBlockEntity) and more, 39 in all
     - Zig: [`BlockAt.isAir`](../zig/block.md#BlockAt.isAir), [`BlockAt.data`](../zig/block.md#BlockAt.data), [`BlockAt.blockItemId`](../zig/block.md#BlockAt.blockItemId), [`BlockAt.isCraftingBlock`](../zig/block.md#BlockAt.isCraftingBlock), [`BlockAt.isInteractiveBlock`](../zig/block.md#BlockAt.isInteractiveBlock), [`BlockAt.hasBlockEntity`](../zig/block.md#BlockAt.hasBlockEntity) and more, 38 in all
 
@@ -47,44 +46,79 @@ bool (*block_get_str)(int32_t dim, int32_t x, int32_t y, int32_t z, int32_t prop
     - sink : `PierStrSink`
 - Return type: `bool`
 - Section of abi.h: §D blocks & block entities
-- Position in the table: slot 40, counting from 0
+- Position in the table: slot 116, counting from 0
 - Callers in each binding:
-    - Rust: [`Block::to_nbt`](../rust/block.md#Block.to_nbt), [`Block::text`](../rust/block.md#Block.text), [`Block::tags`](../rust/block.md#Block.tags), [`Block::name`](../rust/block.md#Block.name), [`Block::snbt`](../rust/block.md#Block.snbt), [`Block::description_id`](../rust/block.md#Block.description_id) and more, 9 in all
     - Go: [`BlockAt.TypeName`](../go/block.md#BlockAt.TypeName), [`BlockAt.Snbt`](../go/block.md#BlockAt.Snbt), [`BlockAt.DescriptionId`](../go/block.md#BlockAt.DescriptionId), [`BlockAt.DebugString`](../go/block.md#BlockAt.DebugString), [`BlockAt.Tags`](../go/block.md#BlockAt.Tags), [`BlockAt.StateText`](../go/block.md#BlockAt.StateText) and more, 10 in all
     - Zig: [`BlockAt.typeName`](../zig/block.md#BlockAt.typeName), [`BlockAt.snbt`](../zig/block.md#BlockAt.snbt), [`BlockAt.descriptionId`](../zig/block.md#BlockAt.descriptionId), [`BlockAt.debugString`](../zig/block.md#BlockAt.debugString), [`BlockAt.tags`](../zig/block.md#BlockAt.tags), [`BlockAt.state`](../zig/block.md#BlockAt.state) and more, 9 in all
 
-### `block_action` {#block_action}
+### `block_has_tag` {#block_has_tag}
 
 ```c
-bool (*block_action)(
-    int32_t dim,
-    int32_t x,
-    int32_t y,
-    int32_t z,
-    int32_t action,
-    PierStr sarg,
-    void* ctx,
-    PierStrSink out
-);
+bool (*block_has_tag)(int32_t dim, int32_t x, int32_t y, int32_t z, PierStr tag, void* ctx, PierStrSink out);
 ```
 
-- Call: `api->block_action(dim, x, y, z, action, sarg, ctx, out)`
+Writes "1" when the block at x, y, z in `dim` has tag `tag`, else "0". `Block::hasTag`.
+
+- Call: `api->block_has_tag(dim, x, y, z, tag, ctx, out)`
 - Parameters:
     - dim : `int32_t`
     - x : `int32_t`
     - y : `int32_t`
     - z : `int32_t`
-    - action : `int32_t`
-    - sarg : `PierStr`
+    - tag : `PierStr`
     - ctx : `void*`
     - out : `PierStrSink`
 - Return type: `bool`
 - Section of abi.h: §D blocks & block entities
-- Position in the table: slot 41, counting from 0
+- Position in the table: slot 117, counting from 0
 - Callers in each binding:
-    - Rust: [`Block::act`](../rust/block.md#Block.act), [`Block::has_tag`](../rust/block.md#Block.has_tag), [`Block::as_item`](../rust/block.md#Block.as_item), [`Block::pick_stack`](../rust/block.md#Block.pick_stack), [`Block::pop_resource`](../rust/block.md#Block.pop_resource)
-    - Go: [`BlockAt.HasTag`](../go/block.md#BlockAt.HasTag), [`BlockAt.GetState`](../go/block.md#BlockAt.GetState), [`BlockAt.PopResource`](../go/block.md#BlockAt.PopResource), [`BlockAt.AsItem`](../go/block.md#BlockAt.AsItem), [`Raw.BlockAction`](../go/raw.md#Raw.BlockAction)
-    - Zig: [`BlockAt.hasTag`](../zig/block.md#BlockAt.hasTag), [`BlockAt.getState`](../zig/block.md#BlockAt.getState), [`BlockAt.popResource`](../zig/block.md#BlockAt.popResource), [`BlockAt.asItem`](../zig/block.md#BlockAt.asItem)
+    - Go: [`BlockAt.HasTag`](../go/block.md#BlockAt.HasTag), [`Raw.BlockHasTag`](../go/raw.md#Raw.BlockHasTag)
+    - Zig: [`BlockAt.hasTag`](../zig/block.md#BlockAt.hasTag)
+
+### `block_break_with_drops` {#block_break_with_drops}
+
+```c
+bool (*block_break_with_drops)(int32_t dim, int32_t x, int32_t y, int32_t z);
+```
+
+Breaks the block at x, y, z in `dim` with its drops, as /setblock does in destroy mode; false when nothing was broken. `Level::destroyBlock`.
+
+- Call: `api->block_break_with_drops(dim, x, y, z)`
+- Parameters:
+    - dim : `int32_t`
+    - x : `int32_t`
+    - y : `int32_t`
+    - z : `int32_t`
+- Return type: `bool`
+- Section of abi.h: §D blocks & block entities
+- Position in the table: slot 118, counting from 0
+- Callers in each binding:
+    - Go: [`BlockAt.BreakWithDrops`](../go/block.md#BlockAt.BreakWithDrops), [`Raw.BlockBreakWithDrops`](../go/raw.md#Raw.BlockBreakWithDrops)
+    - Zig: [`BlockAt.breakWithDrops`](../zig/block.md#BlockAt.breakWithDrops)
+
+### `block_as_item` {#block_as_item}
+
+```c
+bool (*block_as_item)(int32_t dim, int32_t x, int32_t y, int32_t z, PierStr options, void* ctx, PierStrSink out);
+```
+
+Writes the block at x, y, z in `dim` as item SNBT. `options` "`without_data`" leaves out the data of its block actor.
+
+- Call: `api->block_as_item(dim, x, y, z, options, ctx, out)`
+- Parameters:
+    - dim : `int32_t`
+    - x : `int32_t`
+    - y : `int32_t`
+    - z : `int32_t`
+    - options : `PierStr`
+    - ctx : `void*`
+    - out : `PierStrSink`
+- Return type: `bool`
+- Section of abi.h: §D blocks & block entities
+- Position in the table: slot 119, counting from 0
+- Callers in each binding:
+    - Go: [`BlockAt.AsItem`](../go/block.md#BlockAt.AsItem), [`Raw.BlockAsItem`](../go/raw.md#Raw.BlockAsItem)
+    - Zig: [`BlockAt.asItem`](../zig/block.md#BlockAt.asItem)
 
 ### `block_entity_snbt` {#block_entity_snbt}
 
@@ -104,9 +138,8 @@ bool (*block_entity_snbt)(int32_t dim, int32_t x, int32_t y, int32_t z, void* ct
     - sink : `PierStrSink`
 - Return type: `bool`
 - Section of abi.h: §D blocks & block entities
-- Position in the table: slot 42, counting from 0
+- Position in the table: slot 120, counting from 0
 - Callers in each binding:
-    - Rust: [`Block::block_entity`](../rust/block.md#Block.block_entity)
     - Go: [`BlockAt.EntitySNBT`](../go/block.md#BlockAt.EntitySNBT), [`Raw.BlockEntitySnbt`](../go/raw.md#Raw.BlockEntitySnbt)
     - Zig: [`BlockAt.blockEntity`](../zig/block.md#BlockAt.blockEntity)
 
@@ -116,6 +149,8 @@ bool (*block_entity_snbt)(int32_t dim, int32_t x, int32_t y, int32_t z, void* ct
 bool (*block_get_state)(int32_t dim, int32_t x, int32_t y, int32_t z, PierStr state_name, void* ctx,
                         PierStrSink sink);
 ```
+
+Block: state get/set, collision shape (dedicated fns)
 
 - Call: `api->block_get_state(dim, x, y, z, state_name, ctx, sink)`
 - Parameters:
@@ -127,12 +162,11 @@ bool (*block_get_state)(int32_t dim, int32_t x, int32_t y, int32_t z, PierStr st
     - ctx : `void*`
     - sink : `PierStrSink`
 - Return type: `bool`
-- Section of abi.h: Block: state get/set, collision shape (dedicated fns)
-- Position in the table: slot 122, counting from 0
+- Section of abi.h: Actor: relationships, equipment, effects, geometry (dedicated fns)
+- Position in the table: slot 221, counting from 0
 - Callers in each binding:
-    - Rust: [`Block::state`](../rust/block.md#Block.state)
-    - Go: [`BlockAt.State`](../go/block.md#BlockAt.State), [`Raw.BlockGetState`](../go/raw.md#Raw.BlockGetState)
-    - Zig: [`BlockAt.getStateValue`](../zig/block.md#BlockAt.getStateValue)
+    - Go: [`BlockAt.State`](../go/block.md#BlockAt.State), [`BlockAt.GetState`](../go/block.md#BlockAt.GetState), [`Raw.BlockGetState`](../go/raw.md#Raw.BlockGetState)
+    - Zig: [`BlockAt.getState`](../zig/block.md#BlockAt.getState), [`BlockAt.getStateValue`](../zig/block.md#BlockAt.getStateValue)
 
 ### `block_set_state` {#block_set_state}
 
@@ -149,10 +183,9 @@ bool (*block_set_state)(int32_t dim, int32_t x, int32_t y, int32_t z, PierStr st
     - state_name : `PierStr`
     - value : `PierStr`
 - Return type: `bool`
-- Section of abi.h: Block: state get/set, collision shape (dedicated fns)
-- Position in the table: slot 123, counting from 0
+- Section of abi.h: Actor: relationships, equipment, effects, geometry (dedicated fns)
+- Position in the table: slot 222, counting from 0
 - Callers in each binding:
-    - Rust: [`Block::set_state`](../rust/block.md#Block.set_state)
     - Go: [`BlockAt.SetState`](../go/block.md#BlockAt.SetState), [`Raw.BlockSetState`](../go/raw.md#Raw.BlockSetState)
     - Zig: [`BlockAt.setStateValue`](../zig/block.md#BlockAt.setStateValue)
 
@@ -171,10 +204,9 @@ bool (*block_get_collision_shape)(int32_t dim, int32_t x, int32_t y, int32_t z, 
     - ctx : `void*`
     - sink : `PierStrSink`
 - Return type: `bool`
-- Section of abi.h: Block: state get/set, collision shape (dedicated fns)
-- Position in the table: slot 124, counting from 0
+- Section of abi.h: Actor: relationships, equipment, effects, geometry (dedicated fns)
+- Position in the table: slot 223, counting from 0
 - Callers in each binding:
-    - Rust: [`Block::collision_shape`](../rust/block.md#Block.collision_shape)
     - Go: [`BlockAt.CollisionBox`](../go/block.md#BlockAt.CollisionBox), [`Raw.BlockGetCollisionShape`](../go/raw.md#Raw.BlockGetCollisionShape)
     - Zig: [`BlockAt.collisionBox`](../zig/block.md#BlockAt.collisionBox)
 
@@ -238,14 +270,3 @@ bool (*block_get_collision_shape)(int32_t dim, int32_t x, int32_t y, int32_t z, 
 | <span id="PIER_BSTR_COLLISION_SHAPE"></span>`PIER_BSTR_COLLISION_SHAPE` | `6` | SNBT \[{min:\[x,y,z\],max:\[x,y,z\]},…\] |
 | <span id="PIER_BSTR_OUTLINE_SHAPE"></span>`PIER_BSTR_OUTLINE_SHAPE` | `7` | SNBT \[{min,max}\] render outline |
 | <span id="PIER_BSTR_DISPLAY_NAME"></span>`PIER_BSTR_DISPLAY_NAME` | `8` | `Block::getDisplayName` |
-
-## `PierBlockAction` {#PierBlockAction}
-
-`block_action` verbs.
-
-| Name | Value | Description |
-|---|---|---|
-| <span id="PIER_BACT_HAS_TAG"></span>`PIER_BACT_HAS_TAG` | `0` | sarg=tag → out "0"/"1" `Block::hasTag` |
-| <span id="PIER_BACT_GET_STATE"></span>`PIER_BACT_GET_STATE` | `1` | sarg=state name → out value string `Block::getState` |
-| <span id="PIER_BACT_POP_RESOURCE"></span>`PIER_BACT_POP_RESOURCE` | `2` | sarg=item SNBT → pop resource at pos `Block::popResource` |
-| <span id="PIER_BACT_AS_ITEM"></span>`PIER_BACT_AS_ITEM` | `3` | Item SNBT. sarg="`without_data`" omits block actor data. |

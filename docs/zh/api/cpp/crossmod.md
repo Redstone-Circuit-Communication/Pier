@@ -37,6 +37,12 @@
 
     **追加：批量读写方块（`Appended: bulk block reads and writes`）**
 
+    **宿主信息。线程安全。（`Host information. Thread-safe.`）**
+
+    世界快照。服务器线程。成功的调用向 sink 写入一个 UTF-8 JSON 值。
+    返回 false 表示世界或区块不可用，或参数无效。
+    区块查询从不加载区块。快照与之后的世界变化无关。
+
 ## 槽位 {#slots}
 
 ### `bus_subscribe` {#bus_subscribe}
@@ -55,9 +61,8 @@ uint64_t (*bus_subscribe)(PierModHandle mod, PierStr topic, PierBusCb cb, void* 
     - user : `void*`
 - 返回值类型：`uint64_t`
 - 所在分节：跨模组事件总线（`Cross-mod event bus`）
-- 表内序号：第 157 个槽位（从 0 数起）
+- 表内序号：第 256 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`integrations::bus::subscribe`](../rust/bus.md#fn.subscribe)
     - Go：[`BusSubscribe`](../go/crossmod.md#BusSubscribe)
     - Zig：[`busSubscribe`](../zig/crossmod.md#busSubscribe)
 
@@ -75,7 +80,7 @@ bool (*bus_unsubscribe)(PierModHandle mod, uint64_t sub_id);
     - sub_id : `uint64_t`
 - 返回值类型：`bool`
 - 所在分节：跨模组事件总线（`Cross-mod event bus`）
-- 表内序号：第 158 个槽位（从 0 数起）
+- 表内序号：第 257 个槽位（从 0 数起）
 - 各绑定里的调用方：
     - Go：[`Subscription.Unsubscribe`](../go/crossmod.md#Subscription.Unsubscribe)、[`Raw.BusUnsubscribe`](../go/raw.md#Raw.BusUnsubscribe)
     - Zig：[`Subscription.unsubscribe`](../zig/crossmod.md#Subscription.unsubscribe)
@@ -95,9 +100,8 @@ uint32_t (*bus_publish)(PierModHandle mod, PierStr topic, PierStr payload);
     - payload : `PierStr`
 - 返回值类型：`uint32_t`
 - 所在分节：跨模组事件总线（`Cross-mod event bus`）
-- 表内序号：第 159 个槽位（从 0 数起）
+- 表内序号：第 258 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`integrations::bus::publish`](../rust/bus.md#fn.publish)
     - Go：[`BusPublish`](../go/crossmod.md#BusPublish)、[`Raw.BusPublish`](../go/raw.md#Raw.BusPublish)
     - Zig：[`busPublish`](../zig/crossmod.md#busPublish)
 
@@ -118,9 +122,8 @@ bool (*bus_publish_vetoable)(
     - out_delivered : `uint32_t*`
 - 返回值类型：`bool`
 - 所在分节：跨模组事件总线（`Cross-mod event bus`）
-- 表内序号：第 160 个槽位（从 0 数起）
+- 表内序号：第 259 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`integrations::bus::publish_vetoable`](../rust/bus.md#fn.publish_vetoable)
     - Go：[`BusPublishVetoable`](../go/crossmod.md#BusPublishVetoable)、[`Raw.BusPublishVetoable`](../go/raw.md#Raw.BusPublishVetoable)
     - Zig：[`busPublishVetoable`](../zig/crossmod.md#busPublishVetoable)
 
@@ -137,9 +140,8 @@ uint32_t (*bus_subscriber_count)(PierStr topic);
     - topic : `PierStr`
 - 返回值类型：`uint32_t`
 - 所在分节：跨模组事件总线（`Cross-mod event bus`）
-- 表内序号：第 161 个槽位（从 0 数起）
+- 表内序号：第 260 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`integrations::bus::subscriber_count`](../rust/bus.md#fn.subscriber_count)、[`integrations::bus::subscriber_count`](../rust/bus.md#fn.subscriber_count)
     - Go：[`BusSubscriberCount`](../go/crossmod.md#BusSubscriberCount)、[`Raw.BusSubscriberCount`](../go/raw.md#Raw.BusSubscriberCount)
     - Zig：[`busSubscriberCount`](../zig/crossmod.md#busSubscriberCount)
 
@@ -160,9 +162,8 @@ uint64_t (*service_register)(
     - user : `void*`
 - 返回值类型：`uint64_t`
 - 所在分节：跨模组服务注册表（查询式调用）（`Cross-mod service registry (query-style calls)`）
-- 表内序号：第 163 个槽位（从 0 数起）
+- 表内序号：第 262 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`integrations::service::register`](../rust/service.md#fn.register)、[`integrations::service::register_json`](../rust/service.md#fn.register_json)
     - Go：[`RegisterService`](../go/crossmod.md#RegisterService)
     - Zig：[`registerService`](../zig/crossmod.md#registerService)
 
@@ -180,7 +181,7 @@ bool (*service_unregister)(PierModHandle mod, uint64_t reg_id);
     - reg_id : `uint64_t`
 - 返回值类型：`bool`
 - 所在分节：跨模组服务注册表（查询式调用）（`Cross-mod service registry (query-style calls)`）
-- 表内序号：第 164 个槽位（从 0 数起）
+- 表内序号：第 263 个槽位（从 0 数起）
 - 各绑定里的调用方：
     - Go：[`ServiceRegistration.Unregister`](../go/crossmod.md#ServiceRegistration.Unregister)、[`Raw.ServiceUnregister`](../go/raw.md#Raw.ServiceUnregister)
     - Zig：[`ServiceRegistration.unregister`](../zig/crossmod.md#ServiceRegistration.unregister)
@@ -203,9 +204,8 @@ int32_t (*service_call)(
     - reply : `PierStrSink`
 - 返回值类型：`int32_t`
 - 所在分节：跨模组服务注册表（查询式调用）（`Cross-mod service registry (query-style calls)`）
-- 表内序号：第 165 个槽位（从 0 数起）
+- 表内序号：第 264 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`integrations::service::call`](../rust/service.md#fn.call)、[`integrations::service::call_json`](../rust/service.md#fn.call_json)、[`integrations::service::call_with`](../rust/service.md#fn.call_with)、[`integrations::service::call_optional`](../rust/service.md#fn.call_optional)
     - Go：[`CallService`](../go/crossmod.md#CallService)、[`CallServiceOptional`](../go/crossmod.md#CallServiceOptional)、[`Raw.ServiceCall`](../go/raw.md#Raw.ServiceCall)
     - Zig：[`callService`](../zig/crossmod.md#callService)
 
@@ -222,9 +222,8 @@ void (*service_list)(void* ctx, PierStrSink sink);
     - ctx : `void*`
     - sink : `PierStrSink`
 - 所在分节：跨模组服务注册表（查询式调用）（`Cross-mod service registry (query-style calls)`）
-- 表内序号：第 166 个槽位（从 0 数起）
+- 表内序号：第 265 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`integrations::service::exists`](../rust/service.md#fn.exists)、[`integrations::service::list_json`](../rust/service.md#fn.list_json)、[`integrations::service::list`](../rust/service.md#fn.list)
     - Go：[`ListServices`](../go/crossmod.md#ListServices)、[`ServiceExists`](../go/crossmod.md#ServiceExists)、[`Raw.ServiceList`](../go/raw.md#Raw.ServiceList)
     - Zig：[`listServicesJson`](../zig/crossmod.md#listServicesJson)
 
@@ -243,9 +242,8 @@ uint64_t (*lane_publish)(PierModHandle mod, PierStr name, PierLaneDesc const* de
     - desc : `PierLaneDesc const*`
 - 返回值类型：`uint64_t`
 - 所在分节：同工具链快速通道，追加的槽位，受 `struct_size` 约束（`Same-toolchain fast lane, appended and struct_size-gated.`）
-- 表内序号：第 172 个槽位（从 0 数起）
+- 表内序号：第 271 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`integrations::lane::publish`](../rust/lane.md#fn.publish)
     - Go：[`PublishLane`](../go/crossmod.md#PublishLane)
     - Zig：[`lane.publish`](../zig/crossmod.md#lane.publish)
 
@@ -263,7 +261,7 @@ bool (*lane_unpublish)(PierModHandle mod, uint64_t pub_id);
     - pub_id : `uint64_t`
 - 返回值类型：`bool`
 - 所在分节：同工具链快速通道，追加的槽位，受 `struct_size` 约束（`Same-toolchain fast lane, appended and struct_size-gated.`）
-- 表内序号：第 173 个槽位（从 0 数起）
+- 表内序号：第 272 个槽位（从 0 数起）
 - 各绑定里的调用方：
     - Go：[`LanePublication.Withdraw`](../go/crossmod.md#LanePublication.Withdraw)、[`Raw.LaneUnpublish`](../go/raw.md#Raw.LaneUnpublish)
     - Zig：[`lane.Publication.withdraw`](../zig/crossmod.md#lane.Publication.withdraw)
@@ -275,11 +273,16 @@ int32_t (*lane_acquire)(
     PierModHandle mod, PierStr name, uint64_t want_fingerprint, PierLaneRef* out);
 ```
 
-获取一个快速通道。`want_fingerprint` 必须是使用方自己算出来的值。
+获取一个通道。want_fingerprint 必须是消费方自己算出的值。
 
-0 不是有效的指纹，总是得到 `PIER_LANE_FINGERPRINT`。它不能表示「跳过检查」：这个调用交出的是原始的函数表指针和数据指针，使用方随后按自己的表偏移去调用，跳过检查就是类型混淆。要查看有哪些通道、它们的指纹是什么，请用 `lane_list`，它不交出任何指针。
+ 0 不是有效的指纹，总是得到 PIER_LANE_FINGERPRINT。它不能表示“跳过检查”：这个调用交出的是原始的
+ vtable 和数据指针，消费方随后按自己的表偏移去调用，跳过检查就是类型混淆。要查看有哪些通道、它们的
+ 指纹是什么，用 lane_list，它不交出任何指针。
 
-返回一个 `PIER_LANE_*` 值。获取成功以后必须调用 `lane_release`，否则提供方的状态会一直被保留。
+ 返回一个 PIER_LANE_* 值。获取成功后必须调用 lane_release，否则提供方的状态会一直被保留。
+
+ 线程：任何线程都可以调用。加载器用一把锁串行化它的通道表，所以租约可以在服务器线程获取，
+ 在区块工作线程上使用和归还。提供方的 retain 和 release 钩子也会在那个线程上运行。
 
 - 调用形式：`api->lane_acquire(mod, name, want_fingerprint, out)`
 - 参数：
@@ -289,9 +292,8 @@ int32_t (*lane_acquire)(
     - out : `PierLaneRef*`
 - 返回值类型：`int32_t`
 - 所在分节：同工具链快速通道，追加的槽位，受 `struct_size` 约束（`Same-toolchain fast lane, appended and struct_size-gated.`）
-- 表内序号：第 174 个槽位（从 0 数起）
+- 表内序号：第 273 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`integrations::lane::acquire`](../rust/lane.md#fn.acquire)、[`integrations::lane::acquire`](../rust/lane.md#fn.acquire)
     - Go：[`AcquireLane`](../go/crossmod.md#AcquireLane)
     - Zig：[`lane.acquire`](../zig/crossmod.md#lane.acquire)
 
@@ -301,7 +303,8 @@ int32_t (*lane_acquire)(
 bool (*lane_release)(PierModHandle mod, uint64_t lease);
 ```
 
-归还一个租约，只能是这个模组持有的租约。提供方已经不在时返回 false：那时加载器已经替它调用过 `release`，再调用一次就是重复释放。
+归还一份租约。只能归还本 mod 持有的租约。提供方已经不在时返回 false：那时加载器已经替它调用过
+ release，再调用一次就是重复释放。和 lane_acquire 一样，任何线程都可以调用。
 
 - 调用形式：`api->lane_release(mod, lease)`
 - 参数：
@@ -309,7 +312,7 @@ bool (*lane_release)(PierModHandle mod, uint64_t lease);
     - lease : `uint64_t`
 - 返回值类型：`bool`
 - 所在分节：同工具链快速通道，追加的槽位，受 `struct_size` 约束（`Same-toolchain fast lane, appended and struct_size-gated.`）
-- 表内序号：第 175 个槽位（从 0 数起）
+- 表内序号：第 274 个槽位（从 0 数起）
 - 各绑定里的调用方：
     - Go：[`LaneLease.Release`](../go/crossmod.md#LaneLease.Release)、[`Raw.LaneRelease`](../go/raw.md#Raw.LaneRelease)
     - Zig：[`lane.Lease.release`](../zig/crossmod.md#lane.Lease.release)
@@ -327,9 +330,8 @@ void (*lane_list)(void* ctx, PierStrSink sink);
     - ctx : `void*`
     - sink : `PierStrSink`
 - 所在分节：同工具链快速通道，追加的槽位，受 `struct_size` 约束（`Same-toolchain fast lane, appended and struct_size-gated.`）
-- 表内序号：第 176 个槽位（从 0 数起）
+- 表内序号：第 275 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`integrations::lane::list`](../rust/lane.md#fn.list)、[`integrations::lane::list`](../rust/lane.md#fn.list)、[`integrations::lane::list_json`](../rust/lane.md#fn.list_json)、[`integrations::lane::list_json`](../rust/lane.md#fn.list_json)
     - Go：[`Lanes`](../go/crossmod.md#Lanes)、[`Raw.LaneList`](../go/raw.md#Raw.LaneList)
     - Zig：[`lane.list`](../zig/crossmod.md#lane.list)、[`lane.listJson`](../zig/crossmod.md#lane.listJson)
 
@@ -350,11 +352,35 @@ void (*service_caller)(void* ctx, PierStrSink sink);
     - ctx : `void*`
     - sink : `PierStrSink`
 - 所在分节：追加：批量读写方块（`Appended: bulk block reads and writes`）
-- 表内序号：第 195 个槽位（从 0 数起）
+- 表内序号：第 294 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`integrations::service::caller`](../rust/service.md#fn.caller)
     - Go：[`ServiceCaller`](../go/crossmod.md#ServiceCaller)、[`Raw.ServiceCaller`](../go/raw.md#Raw.ServiceCaller)
     - Zig：[`serviceCaller`](../zig/crossmod.md#serviceCaller)
+
+### `service_call_bound` {#service_call_bound}
+
+```c
+int32_t (*service_call_bound)(PierModHandle mod, PierStr name, PierStr owner, uint64_t registration,
+                             PierStr request, void* ctx, PierStrSink reply);
+```
+
+与 service_call 相同，但在同一把锁内解析名字，并核对提供方的清单名和注册 ID。端点过期或不匹配时
+ 返回 NOT_FOUND。
+
+- 调用形式：`api->service_call_bound(mod, name, owner, registration, request, ctx, reply)`
+- 参数：
+    - mod : `PierModHandle`
+    - name : `PierStr`
+    - owner : `PierStr`
+    - registration : `uint64_t`
+    - request : `PierStr`
+    - ctx : `void*`
+    - reply : `PierStrSink`
+- 返回值类型：`int32_t`
+- 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
+- 表内序号：第 392 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Raw.ServiceCallBound`](../go/raw.md#Raw.ServiceCallBound)
 
 ## 宏 {#macros}
 
@@ -392,13 +418,16 @@ typedef bool (*PierServiceCb)(
     void* user, PierStr name, PierStr request, void* ctx, PierStrSink reply);
 ```
 
-跨模组服务注册表的提供方回调（查询式调用，和总线的单向广播不同）。
+跨 mod 服务注册表的提供方回调（查询式调用，区别于总线的单向广播）。
 
-通过 `reply(ctx, ...)` 写入回答，正好一次，然后返回 true。返回 false 表示失败；在此之前写入的内容会作为错误文本交给调用方，所以调用处能分清「没有这块地皮」和「数据库挂了」。
+通过 `reply(ctx, ...)` 写入答复——恰好一次——并返回 true。返回 false 表示失败；之前写入的内容会作为
+错误文本交给调用方，这样“没有这个地块”和“数据库挂了”在调用处才能区分开。
 
-`request` 和 `reply` 是两个模组在别处约定好的不透明 UTF-8。加载器从不查看里面的内容。
+`request` 和 `reply` 是两个 mod 私下约定的不透明 UTF-8，加载器从不查看其内容。
 
-在**调用方**的线程上、在 `service_call` 内部同步运行。提供方模组卸载以后永远不会被调用。提供方只是被禁用时**仍然**会被调用：`service_call` 有意不检查 `isEnabled()`（见 Services.cpp），因为 LeviLamina 要等所有的 `on_load` 都运行完才启用模组，服务如果在这段时间里够不着，每一个在自己的 `on_load` 里解析它的使用方都会出问题。
+在调用方线程上、于 `service_call` 内同步运行。提供方在两个阶段会应答：加载期间、首次启用之前——
+因为 LeviLamina 要等所有 on_load 都跑完才启用 mod，而消费方可能在自己的 on_load 中解析服务；以及启用期间。
+一旦被禁用过或正在卸载，调用直接返回 PIER_SERVICE_NOT_FOUND，不会调用它。
 
 ### `PierLaneRefFn` {#PierLaneRefFn}
 
@@ -406,11 +435,11 @@ typedef bool (*PierServiceCb)(
 typedef void (*PierLaneRefFn)(void* data);
 ```
 
-引用计数的钩子，在提供方自己的 dylib 里执行。
-
-加载器在 `lane_acquire` 和 `lane_release` 里调用它们；提供方卸载或者调用 `lane_unpublish` 时，加载器对每一个还没归还的租约调用 `release`。发布本身不占一个计数：加载器从不为交给 `lane_publish` 的数据调用 `release`，提供方在撤回之后自己回收它。
-
-它们不能回头调用加载器（任何 `lane_*` 槽位），那样会自己锁死自己。典型的实现是对提供方自己的引用计数做一次原子加或减，不碰任何锁。
+引用计数钩子，在提供方自己的动态库中执行。加载器在 lane_acquire 和 lane_release 中调用它们；提供方
+ 卸载或调用 lane_unpublish 时，会为每个未归还的租约调用 release。发布本身不持有计数：加载器从不为交给
+ lane_publish 的数据调用 release，提供方在取消发布后自己回收。它们不能回调加载器（任何 lane_* 槽位），
+ 否则会自锁。典型的实现是对提供方自己的引用计数做一次原子加或减，不碰任何锁。它们可能在任何线程上
+ 运行：lane_acquire 和 lane_release 可以在任何线程调用。
 
 ### `PierLaneDesc` {#PierLaneDesc}
 
@@ -500,7 +529,7 @@ typedef struct PierLaneRef
 | 名称 | 值 | 说明 |
 |---|---|---|
 | <span id="PIER_SERVICE_OK"></span>`PIER_SERVICE_OK` | `0` | 提供方运行了，并写了回答 |
-| <span id="PIER_SERVICE_NOT_FOUND"></span>`PIER_SERVICE_NOT_FOUND` | `1` | 没有模组提供这个名字（或者提供方已被禁用、已卸载） |
+| <span id="PIER_SERVICE_NOT_FOUND"></span>`PIER_SERVICE_NOT_FOUND` | `1` | 现在没有人提供：不存在、已禁用或正在卸载 |
 | <span id="PIER_SERVICE_ERROR"></span>`PIER_SERVICE_ERROR` | `2` | 提供方返回了 false；回答里是它的错误信息 |
 | <span id="PIER_SERVICE_REFUSED"></span>`PIER_SERVICE_REFUSED` | `3` | 名字不合法、调用了自己，或者超过了调用深度上限 |
 

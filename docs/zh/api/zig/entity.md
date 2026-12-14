@@ -751,762 +751,530 @@ pub fn ownerId(self: Entity, allocator: std.mem.Allocator) core.Error![]u8
 ### `Entity.kill` {#Entity.kill}
 
 ```zig
-pub fn kill(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
+pub fn kill(self: Entity) core.Error!void
 ```
 
-`PIER_AACT_KILL`：调用 `Actor::kill`
+调用 `actor_kill` 槽位。
 
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- 返回值类型：`core.Error![]u8`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
+- 返回值类型：`core.Error!void`
+- 对应槽位：[`actor_kill`](../cpp/entity.md#actor_kill)
 
 ### `Entity.despawn` {#Entity.despawn}
 
 ```zig
-pub fn despawn(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
+pub fn despawn(self: Entity) core.Error!void
 ```
 
-`PIER_AACT_DESPAWN`：调用 `Actor::despawn`
+调用 `actor_despawn` 槽位。
 
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- 返回值类型：`core.Error![]u8`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
+- 返回值类型：`core.Error!void`
+- 对应槽位：[`actor_despawn`](../cpp/entity.md#actor_despawn)
 
 ### `Entity.heal` {#Entity.heal}
 
 ```zig
-pub fn heal(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
+pub fn heal(self: Entity, arg_amount: i32) core.Error!void
 ```
 
-`PIER_AACT_HEAL`：`a` 为治疗量，调用 `Actor::heal`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
+调用 `actor_heal` 槽位。
 
 - 参数：
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- 返回值类型：`core.Error![]u8`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
+    - arg_amount : `i32`
+- 返回值类型：`core.Error!void`
+- 对应槽位：[`actor_heal`](../cpp/entity.md#actor_heal)
 
 ### `Entity.setOnFire` {#Entity.setOnFire}
 
 ```zig
-pub fn setOnFire(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
+pub fn setOnFire(self: Entity, arg_seconds: i32) core.Error!void
 ```
 
-`PIER_AACT_SET_ON_FIRE`：`a` 为秒数，调用 `Actor::setOnFire`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
+调用 `actor_set_on_fire` 槽位。
 
 - 参数：
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- 返回值类型：`core.Error![]u8`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
+    - arg_seconds : `i32`
+- 返回值类型：`core.Error!void`
+- 对应槽位：[`actor_set_on_fire`](../cpp/entity.md#actor_set_on_fire)
 
 ### `Entity.teleport` {#Entity.teleport}
 
 ```zig
-pub fn teleport(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
+pub fn teleport(self: Entity, arg_dim: i32, arg_x: f64, arg_y: f64, arg_z: f64) core.Error!void
 ```
 
-`PIER_AACT_TELEPORT`：`a`、`b`、`c` 为坐标，`sarg` 为维度（`"0"` 到 `"2"`），调用 `Actor::teleport`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
+调用 `actor_teleport` 槽位。
 
 - 参数：
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- 返回值类型：`core.Error![]u8`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
+    - arg_dim : `i32`
+    - arg_x : `f64`
+    - arg_y : `f64`
+    - arg_z : `f64`
+- 返回值类型：`core.Error!void`
+- 对应槽位：[`actor_teleport`](../cpp/entity.md#actor_teleport)
 
 ### `Entity.setNameTag` {#Entity.setNameTag}
 
 ```zig
-pub fn setNameTag(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
+pub fn setNameTag(self: Entity, arg_name: []const u8) core.Error!void
 ```
 
-`PIER_AACT_SET_NAME_TAG`：`sarg` 为名字，调用 `Actor::setNameTag`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
+调用 `actor_set_name_tag` 槽位。
 
 - 参数：
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- 返回值类型：`core.Error![]u8`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
+    - arg_name : `[]const u8`
+- 返回值类型：`core.Error!void`
+- 对应槽位：[`actor_set_name_tag`](../cpp/entity.md#actor_set_name_tag)
 
 ### `Entity.addTag` {#Entity.addTag}
 
 ```zig
-pub fn addTag(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
+pub fn addTag(self: Entity, allocator: std.mem.Allocator, arg_tag: []const u8) core.Error![]u8
 ```
 
-`PIER_AACT_ADD_TAG`：`sarg` 为标签，输出 `"0"` 或 `"1"`，调用 `Actor::addTag`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
+调用 `actor_add_tag` 槽位。
 
 - 参数：
     - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
+    - arg_tag : `[]const u8`
 - 返回值类型：`core.Error![]u8`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
+- 对应槽位：[`actor_add_tag`](../cpp/entity.md#actor_add_tag)
 
 ### `Entity.removeTag` {#Entity.removeTag}
 
 ```zig
-pub fn removeTag(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
+pub fn removeTag(self: Entity, allocator: std.mem.Allocator, arg_tag: []const u8) core.Error![]u8
 ```
 
-`PIER_AACT_REMOVE_TAG`：`sarg` 为标签，输出 `"0"` 或 `"1"`，调用 `Actor::removeTag`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
+调用 `actor_remove_tag` 槽位。
 
 - 参数：
     - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
+    - arg_tag : `[]const u8`
 - 返回值类型：`core.Error![]u8`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
+- 对应槽位：[`actor_remove_tag`](../cpp/entity.md#actor_remove_tag)
 
 ### `Entity.hasTag` {#Entity.hasTag}
 
 ```zig
-pub fn hasTag(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
+pub fn hasTag(self: Entity, allocator: std.mem.Allocator, arg_tag: []const u8) core.Error![]u8
 ```
 
-`PIER_AACT_HAS_TAG`：`sarg` 为标签，输出 `"0"` 或 `"1"`，调用 `Actor::hasTag`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
+调用 `actor_has_tag` 槽位。
 
 - 参数：
     - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
+    - arg_tag : `[]const u8`
 - 返回值类型：`core.Error![]u8`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
+- 对应槽位：[`actor_has_tag`](../cpp/entity.md#actor_has_tag)
 
 ### `Entity.addEffect` {#Entity.addEffect}
 
 ```zig
-pub fn addEffect(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
+pub fn addEffect(self: Entity, arg_effect: []const u8, arg_ticks: i32, arg_amplifier: i32, arg_visible: bool) core.Error!void
 ```
 
-`PIER_AACT_ADD_EFFECT`：`sarg` 为效果名，`a` 为刻数，`b` 为效果等级，`c` 为是否显示粒子（0 或 1），经 `MobEffect::getByName` 和 `Actor::addEffect` 完成
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
+调用 `actor_add_effect` 槽位。
 
 - 参数：
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- 返回值类型：`core.Error![]u8`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
+    - arg_effect : `[]const u8`
+    - arg_ticks : `i32`
+    - arg_amplifier : `i32`
+    - arg_visible : `bool`
+- 返回值类型：`core.Error!void`
+- 对应槽位：[`actor_add_effect`](../cpp/entity.md#actor_add_effect)
 
 ### `Entity.removeEffect` {#Entity.removeEffect}
 
 ```zig
-pub fn removeEffect(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
+pub fn removeEffect(self: Entity, arg_effect: []const u8) core.Error!void
 ```
 
-`PIER_AACT_REMOVE_EFFECT`：`sarg` 为效果名，调用 `Actor::removeEffect(id)`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
+调用 `actor_remove_effect` 槽位。
 
 - 参数：
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- 返回值类型：`core.Error![]u8`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
+    - arg_effect : `[]const u8`
+- 返回值类型：`core.Error!void`
+- 对应槽位：[`actor_remove_effect`](../cpp/entity.md#actor_remove_effect)
 
 ### `Entity.clearEffects` {#Entity.clearEffects}
 
 ```zig
-pub fn clearEffects(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
+pub fn clearEffects(self: Entity) core.Error!void
 ```
 
-`PIER_AACT_CLEAR_EFFECTS`：调用 `Actor::removeAllEffects`
+调用 `actor_clear_effects` 槽位。
 
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- 返回值类型：`core.Error![]u8`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
+- 返回值类型：`core.Error!void`
+- 对应槽位：[`actor_clear_effects`](../cpp/entity.md#actor_clear_effects)
 
 ### `Entity.hurt` {#Entity.hurt}
 
 ```zig
-pub fn hurt(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
+pub fn hurt(self: Entity, arg_damage: f32) core.Error!void
 ```
 
-`PIER_AACT_HURT`：`a` 为伤害值（通用伤害来源），调用 `Actor::hurt`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
+调用 `actor_hurt` 槽位。
 
 - 参数：
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- 返回值类型：`core.Error![]u8`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
+    - arg_damage : `f32`
+- 返回值类型：`core.Error!void`
+- 对应槽位：[`actor_hurt`](../cpp/entity.md#actor_hurt)
 
 ### `Entity.attributeGet` {#Entity.attributeGet}
 
 ```zig
-pub fn attributeGet(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
+pub fn attributeGet(self: Entity, allocator: std.mem.Allocator, arg_name: []const u8) core.Error![]u8
 ```
 
-`PIER_AACT_ATTRIBUTE_GET`：`sarg` 为属性名（`"minecraft:health"` 等），输出属性值
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
+调用 `actor_attribute_get` 槽位。
 
 - 参数：
     - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
+    - arg_name : `[]const u8`
 - 返回值类型：`core.Error![]u8`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.setVariant` {#Entity.setVariant}
-
-```zig
-pub fn setVariant(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_AACT_SET_VARIANT`：`a` 为变种值，调用 `Actor::setVariant`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- 返回值类型：`core.Error![]u8`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.setMarkVariant` {#Entity.setMarkVariant}
-
-```zig
-pub fn setMarkVariant(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_AACT_SET_MARK_VARIANT`：`a` 为变种值，调用 `Actor::setMarkVariant`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- 返回值类型：`core.Error![]u8`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.setPersistent` {#Entity.setPersistent}
-
-```zig
-pub fn setPersistent(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_AACT_SET_PERSISTENT`：调用 `Actor::setPersistent`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- 返回值类型：`core.Error![]u8`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.setLeashHolder` {#Entity.setLeashHolder}
-
-```zig
-pub fn setLeashHolder(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_AACT_SET_LEASH_HOLDER`：`a` 为牵引者的 `ActorUniqueID`，调用 `Actor::setLeashHolder`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- 返回值类型：`core.Error![]u8`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.setInvisible` {#Entity.setInvisible}
-
-```zig
-pub fn setInvisible(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_AACT_SET_INVISIBLE`：`a` 为 0 或 1，调用 `Actor::setInvisible`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- 返回值类型：`core.Error![]u8`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.setSneaking` {#Entity.setSneaking}
-
-```zig
-pub fn setSneaking(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_AACT_SET_SNEAKING`：`a` 为 0 或 1，调用 `Actor::setSneaking`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- 返回值类型：`core.Error![]u8`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.setNameTagVisible` {#Entity.setNameTagVisible}
-
-```zig
-pub fn setNameTagVisible(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_AACT_SET_NAME_TAG_VISIBLE`：`a` 为 0 或 1，调用 `Actor::setNameTagVisible`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- 返回值类型：`core.Error![]u8`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.setTarget` {#Entity.setTarget}
-
-```zig
-pub fn setTarget(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_AACT_SET_TARGET`：`a` 为目标的 `ActorUniqueID`，调用 `Actor::setTarget`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- 返回值类型：`core.Error![]u8`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.setOwner` {#Entity.setOwner}
-
-```zig
-pub fn setOwner(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_AACT_SET_OWNER`：`a` 为主人的 `ActorUniqueID`，调用 `Actor::setOwner`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- 返回值类型：`core.Error![]u8`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.burn` {#Entity.burn}
-
-```zig
-pub fn burn(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_AACT_BURN`：`a` 为伤害值，调用 `Actor::burn`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- 返回值类型：`core.Error![]u8`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.stopFire` {#Entity.stopFire}
-
-```zig
-pub fn stopFire(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_AACT_STOP_FIRE`：调用 `Actor::extinguishFire`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- 返回值类型：`core.Error![]u8`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.setVelocity` {#Entity.setVelocity}
-
-```zig
-pub fn setVelocity(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_AACT_SET_VELOCITY`：`a`、`b`、`c` 为速度，调用 `Actor::setVelocity`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- 返回值类型：`core.Error![]u8`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.applyImpulse` {#Entity.applyImpulse}
-
-```zig
-pub fn applyImpulse(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_AACT_APPLY_IMPULSE`：`a`、`b`、`c` 为冲量，调用 `Actor::applyImpulse`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- 返回值类型：`core.Error![]u8`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.setScoreTag` {#Entity.setScoreTag}
-
-```zig
-pub fn setScoreTag(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_AACT_SET_SCORE_TAG`：`sarg` 是计分文本。实体没有 `Score` 字段时返回失败。
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- 返回值类型：`core.Error![]u8`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.setSkinId` {#Entity.setSkinId}
-
-```zig
-pub fn setSkinId(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_AACT_SET_SKIN_ID`：`a` 为皮肤 id，调用 `Actor::setSkinID`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- 返回值类型：`core.Error![]u8`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.setStrength` {#Entity.setStrength}
-
-```zig
-pub fn setStrength(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_AACT_SET_STRENGTH`：`a` 为强度，调用 `Actor::setStrength`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- 返回值类型：`core.Error![]u8`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.removeAllPassengers` {#Entity.removeAllPassengers}
-
-```zig
-pub fn removeAllPassengers(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_AACT_REMOVE_ALL_PASSENGERS`：调用 `Actor::removeAllPassengers`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- 返回值类型：`core.Error![]u8`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.executeEvent` {#Entity.executeEvent}
-
-```zig
-pub fn executeEvent(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_AACT_EXECUTE_EVENT`：`sarg` 为事件名，调用 `Actor::executeEvent`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- 返回值类型：`core.Error![]u8`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.setRotation` {#Entity.setRotation}
-
-```zig
-pub fn setRotation(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_AACT_SET_ROTATION`：`a` 为俯仰角，`b` 为偏航角，调用 `Actor::setRotationWrapped`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- 返回值类型：`core.Error![]u8`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.setSitting` {#Entity.setSitting}
-
-```zig
-pub fn setSitting(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_AACT_SET_SITTING`：a：非零时坐下。`Actor::setSitting`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- 返回值类型：`core.Error![]u8`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.startRiding` {#Entity.startRiding}
-
-```zig
-pub fn startRiding(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_AACT_START_RIDING`：sarg：载具的十进制实体 id，a：非零时强制。`Actor::startRiding`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- 返回值类型：`core.Error![]u8`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.attributeSet` {#Entity.attributeSet}
-
-```zig
-pub fn attributeSet(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_AACT_ATTRIBUTE_SET`：sarg：属性名，a：值。`BaseAttributeMap::setCurrentValue`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- 返回值类型：`core.Error![]u8`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.attributeSetMax` {#Entity.attributeSetMax}
-
-```zig
-pub fn attributeSetMax(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_AACT_ATTRIBUTE_SET_MAX`：sarg：属性名，a：最大值。`BaseAttributeMap::setMaxValue`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- 返回值类型：`core.Error![]u8`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.attributeSetDefault` {#Entity.attributeSetDefault}
-
-```zig
-pub fn attributeSetDefault(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_AACT_ATTRIBUTE_SET_DEFAULT`：sarg：属性名，a：默认值。`BaseAttributeMap::setDefaultValue`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- 返回值类型：`core.Error![]u8`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.attributeList` {#Entity.attributeList}
-
-```zig
-pub fn attributeList(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_AACT_ATTRIBUTE_LIST`：out：这个实体拥有的属性名组成的 JSON 数组，限于属性动作认识的那些
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- 返回值类型：`core.Error![]u8`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
+- 对应槽位：[`actor_attribute_get`](../cpp/entity.md#actor_attribute_get)
 
 ### `Entity.attributeInfo` {#Entity.attributeInfo}
 
 ```zig
-pub fn attributeInfo(self: Entity, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
+pub fn attributeInfo(self: Entity, allocator: std.mem.Allocator, arg_name: []const u8) core.Error![]u8
 ```
 
-`PIER_AACT_ATTRIBUTE_INFO`：sarg：属性名；out：JSON {current, min, max, default}
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
+调用 `actor_attribute_info` 槽位。
 
 - 参数：
     - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
+    - arg_name : `[]const u8`
 - 返回值类型：`core.Error![]u8`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
+- 对应槽位：[`actor_attribute_info`](../cpp/entity.md#actor_attribute_info)
+
+### `Entity.setVariant` {#Entity.setVariant}
+
+```zig
+pub fn setVariant(self: Entity, arg_variant: f64) core.Error!void
+```
+
+调用 `actor_set_variant` 槽位。
+
+- 参数：
+    - arg_variant : `f64`
+- 返回值类型：`core.Error!void`
+- 对应槽位：[`actor_set_variant`](../cpp/entity.md#actor_set_variant)
+
+### `Entity.setMarkVariant` {#Entity.setMarkVariant}
+
+```zig
+pub fn setMarkVariant(self: Entity, arg_variant: f64) core.Error!void
+```
+
+调用 `actor_set_mark_variant` 槽位。
+
+- 参数：
+    - arg_variant : `f64`
+- 返回值类型：`core.Error!void`
+- 对应槽位：[`actor_set_mark_variant`](../cpp/entity.md#actor_set_mark_variant)
+
+### `Entity.setPersistent` {#Entity.setPersistent}
+
+```zig
+pub fn setPersistent(self: Entity) core.Error!void
+```
+
+调用 `actor_set_persistent` 槽位。
+
+- 返回值类型：`core.Error!void`
+- 对应槽位：[`actor_set_persistent`](../cpp/entity.md#actor_set_persistent)
+
+### `Entity.setLeashHolder` {#Entity.setLeashHolder}
+
+```zig
+pub fn setLeashHolder(self: Entity, arg_holder: i64) core.Error!void
+```
+
+调用 `actor_set_leash_holder` 槽位。
+
+- 参数：
+    - arg_holder : `i64`
+- 返回值类型：`core.Error!void`
+- 对应槽位：[`actor_set_leash_holder`](../cpp/entity.md#actor_set_leash_holder)
+
+### `Entity.setInvisible` {#Entity.setInvisible}
+
+```zig
+pub fn setInvisible(self: Entity, arg_value: bool) core.Error!void
+```
+
+调用 `actor_set_invisible` 槽位。
+
+- 参数：
+    - arg_value : `bool`
+- 返回值类型：`core.Error!void`
+- 对应槽位：[`actor_set_invisible`](../cpp/entity.md#actor_set_invisible)
+
+### `Entity.setSneaking` {#Entity.setSneaking}
+
+```zig
+pub fn setSneaking(self: Entity, arg_value: bool) core.Error!void
+```
+
+调用 `actor_set_sneaking` 槽位。
+
+- 参数：
+    - arg_value : `bool`
+- 返回值类型：`core.Error!void`
+- 对应槽位：[`actor_set_sneaking`](../cpp/entity.md#actor_set_sneaking)
+
+### `Entity.setNameTagVisible` {#Entity.setNameTagVisible}
+
+```zig
+pub fn setNameTagVisible(self: Entity, arg_value: bool) core.Error!void
+```
+
+调用 `actor_set_name_tag_visible` 槽位。
+
+- 参数：
+    - arg_value : `bool`
+- 返回值类型：`core.Error!void`
+- 对应槽位：[`actor_set_name_tag_visible`](../cpp/entity.md#actor_set_name_tag_visible)
+
+### `Entity.setTarget` {#Entity.setTarget}
+
+```zig
+pub fn setTarget(self: Entity, arg_target: i64) core.Error!void
+```
+
+调用 `actor_set_target` 槽位。
+
+- 参数：
+    - arg_target : `i64`
+- 返回值类型：`core.Error!void`
+- 对应槽位：[`actor_set_target`](../cpp/entity.md#actor_set_target)
+
+### `Entity.setOwner` {#Entity.setOwner}
+
+```zig
+pub fn setOwner(self: Entity, arg_owner: i64) core.Error!void
+```
+
+调用 `actor_set_owner` 槽位。
+
+- 参数：
+    - arg_owner : `i64`
+- 返回值类型：`core.Error!void`
+- 对应槽位：[`actor_set_owner`](../cpp/entity.md#actor_set_owner)
+
+### `Entity.burn` {#Entity.burn}
+
+```zig
+pub fn burn(self: Entity, arg_damage: i32) core.Error!void
+```
+
+调用 `actor_burn` 槽位。
+
+- 参数：
+    - arg_damage : `i32`
+- 返回值类型：`core.Error!void`
+- 对应槽位：[`actor_burn`](../cpp/entity.md#actor_burn)
+
+### `Entity.stopFire` {#Entity.stopFire}
+
+```zig
+pub fn stopFire(self: Entity) core.Error!void
+```
+
+调用 `actor_stop_fire` 槽位。
+
+- 返回值类型：`core.Error!void`
+- 对应槽位：[`actor_stop_fire`](../cpp/entity.md#actor_stop_fire)
+
+### `Entity.setVelocity` {#Entity.setVelocity}
+
+```zig
+pub fn setVelocity(self: Entity, arg_x: f32, arg_y: f32, arg_z: f32) core.Error!void
+```
+
+调用 `actor_set_velocity` 槽位。
+
+- 参数：
+    - arg_x : `f32`
+    - arg_y : `f32`
+    - arg_z : `f32`
+- 返回值类型：`core.Error!void`
+- 对应槽位：[`actor_set_velocity`](../cpp/entity.md#actor_set_velocity)
+
+### `Entity.applyImpulse` {#Entity.applyImpulse}
+
+```zig
+pub fn applyImpulse(self: Entity, arg_x: f32, arg_y: f32, arg_z: f32) core.Error!void
+```
+
+调用 `actor_apply_impulse` 槽位。
+
+- 参数：
+    - arg_x : `f32`
+    - arg_y : `f32`
+    - arg_z : `f32`
+- 返回值类型：`core.Error!void`
+- 对应槽位：[`actor_apply_impulse`](../cpp/entity.md#actor_apply_impulse)
+
+### `Entity.setScoreTag` {#Entity.setScoreTag}
+
+```zig
+pub fn setScoreTag(self: Entity, arg_text: []const u8) core.Error!void
+```
+
+调用 `actor_set_score_tag` 槽位。
+
+- 参数：
+    - arg_text : `[]const u8`
+- 返回值类型：`core.Error!void`
+- 对应槽位：[`actor_set_score_tag`](../cpp/entity.md#actor_set_score_tag)
+
+### `Entity.setSkinId` {#Entity.setSkinId}
+
+```zig
+pub fn setSkinId(self: Entity, arg_skin: i32) core.Error!void
+```
+
+调用 `actor_set_skin_id` 槽位。
+
+- 参数：
+    - arg_skin : `i32`
+- 返回值类型：`core.Error!void`
+- 对应槽位：[`actor_set_skin_id`](../cpp/entity.md#actor_set_skin_id)
+
+### `Entity.setStrength` {#Entity.setStrength}
+
+```zig
+pub fn setStrength(self: Entity, arg_strength: i32) core.Error!void
+```
+
+调用 `actor_set_strength` 槽位。
+
+- 参数：
+    - arg_strength : `i32`
+- 返回值类型：`core.Error!void`
+- 对应槽位：[`actor_set_strength`](../cpp/entity.md#actor_set_strength)
+
+### `Entity.removeAllPassengers` {#Entity.removeAllPassengers}
+
+```zig
+pub fn removeAllPassengers(self: Entity) core.Error!void
+```
+
+调用 `actor_remove_all_passengers` 槽位。
+
+- 返回值类型：`core.Error!void`
+- 对应槽位：[`actor_remove_all_passengers`](../cpp/entity.md#actor_remove_all_passengers)
+
+### `Entity.executeEvent` {#Entity.executeEvent}
+
+```zig
+pub fn executeEvent(self: Entity, arg_event: []const u8) core.Error!void
+```
+
+调用 `actor_execute_event` 槽位。
+
+- 参数：
+    - arg_event : `[]const u8`
+- 返回值类型：`core.Error!void`
+- 对应槽位：[`actor_execute_event`](../cpp/entity.md#actor_execute_event)
+
+### `Entity.setSitting` {#Entity.setSitting}
+
+```zig
+pub fn setSitting(self: Entity, arg_value: bool) core.Error!void
+```
+
+调用 `actor_set_sitting` 槽位。
+
+- 参数：
+    - arg_value : `bool`
+- 返回值类型：`core.Error!void`
+- 对应槽位：[`actor_set_sitting`](../cpp/entity.md#actor_set_sitting)
+
+### `Entity.startRiding` {#Entity.startRiding}
+
+```zig
+pub fn startRiding(self: Entity, arg_vehicle_id: i64, arg_force: bool) core.Error!void
+```
+
+调用 `actor_start_riding` 槽位。
+
+- 参数：
+    - arg_vehicle_id : `i64`
+    - arg_force : `bool`
+- 返回值类型：`core.Error!void`
+- 对应槽位：[`actor_start_riding`](../cpp/entity.md#actor_start_riding)
+
+### `Entity.attributeSet` {#Entity.attributeSet}
+
+```zig
+pub fn attributeSet(self: Entity, arg_name: []const u8, arg_amount: f32) core.Error!void
+```
+
+调用 `actor_attribute_set` 槽位。
+
+- 参数：
+    - arg_name : `[]const u8`
+    - arg_amount : `f32`
+- 返回值类型：`core.Error!void`
+- 对应槽位：[`actor_attribute_set`](../cpp/entity.md#actor_attribute_set)
+
+### `Entity.attributeSetMax` {#Entity.attributeSetMax}
+
+```zig
+pub fn attributeSetMax(self: Entity, arg_name: []const u8, arg_amount: f32) core.Error!void
+```
+
+调用 `actor_attribute_set_max` 槽位。
+
+- 参数：
+    - arg_name : `[]const u8`
+    - arg_amount : `f32`
+- 返回值类型：`core.Error!void`
+- 对应槽位：[`actor_attribute_set_max`](../cpp/entity.md#actor_attribute_set_max)
+
+### `Entity.attributeSetDefault` {#Entity.attributeSetDefault}
+
+```zig
+pub fn attributeSetDefault(self: Entity, arg_name: []const u8, arg_amount: f32) core.Error!void
+```
+
+调用 `actor_attribute_set_default` 槽位。
+
+- 参数：
+    - arg_name : `[]const u8`
+    - arg_amount : `f32`
+- 返回值类型：`core.Error!void`
+- 对应槽位：[`actor_attribute_set_default`](../cpp/entity.md#actor_attribute_set_default)
+
+### `Entity.attributeList` {#Entity.attributeList}
+
+```zig
+pub fn attributeList(self: Entity, allocator: std.mem.Allocator) core.Error![]u8
+```
+
+调用 `actor_attribute_list` 槽位。
+
+- 参数：
+    - allocator : `std.mem.Allocator`
+- 返回值类型：`core.Error![]u8`
+- 对应槽位：[`actor_attribute_list`](../cpp/entity.md#actor_attribute_list)
+
+### `Entity.setRotation` {#Entity.setRotation}
+
+```zig
+pub fn setRotation(self: Entity, arg_pitch: f64, arg_yaw: f64) core.Error!void
+```
+
+调用 `actor_set_rotation` 槽位。
+
+- 参数：
+    - arg_pitch : `f64`
+    - arg_yaw : `f64`
+- 返回值类型：`core.Error!void`
+- 对应槽位：[`actor_set_rotation`](../cpp/entity.md#actor_set_rotation)
 
 ### `Entity.snapshot` {#Entity.snapshot}
 

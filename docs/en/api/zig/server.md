@@ -497,6 +497,19 @@ Every event id the host can currently resolve, each owned by the caller with the
 - Return type: `core.Error![][]u8`
 - Slots: [`list_events`](../cpp/events.md#list_events)
 
+### `server.listEventsChecked` {#server.listEventsChecked}
+
+```zig
+pub fn listEventsChecked(allocator: Allocator) core.Error![][]u8
+```
+
+Includes provider IDs. Discard a partial list when the host reports failure.
+
+- Parameters:
+    - allocator : `Allocator`
+- Return type: `core.Error![][]u8`
+- Slots: [`list_events_checked`](../cpp/events.md#list_events_checked)
+
 ### `server.listPlayers` {#server.listPlayers}
 
 ```zig

@@ -434,6 +434,12 @@ translate-c 从 abi.h 读出来的 ABI：所有的类型、槽位和常量。
 
 宿主当前能解析的每个事件 id，每个都由调用方持有，切片也一样；用 `core.freeList` 释放。
 
+## ee68ff5370
+
+> Includes provider IDs. Discard a partial list when the host reports failure.
+
+结果包含提供方 ID。宿主报告失败时，丢弃已收到的不完整列表。
+
 ## efeb766f0e
 
 > Every online player.
@@ -1429,17 +1435,23 @@ translate-c 从 abi.h 读出来的 ABI：所有的类型、槽位和常量。
 
 在这个客户端的聊天栏里显示文字。不会向服务器发送任何东西。
 
-## c5c79dc4c2
+## d645d16590
 
-> Shows text as the title on this client.
+> Runs a command as the local player.
 
-在这个客户端上把文字显示为标题。
+以本地玩家的身份执行命令。
 
-## 20ffcb4577
+## ce5829566b
 
-> Shows text as the subtitle on this client.
+> ABI 3 has no client title slot. Returns NotProvided.
 
-在这个客户端上把文字显示为副标题。
+ABI 3 没有设置客户端标题的槽位，返回 `NotProvided`。
+
+## 6dc08bf5d3
+
+> ABI 3 has no client subtitle slot. Returns NotProvided.
+
+ABI 3 没有设置客户端副标题的槽位，返回 `NotProvided`。
 
 ## 51958ddbf5
 
@@ -1447,11 +1459,11 @@ translate-c 从 abi.h 读出来的 ABI：所有的类型、槽位和常量。
 
 在这个客户端的快捷栏上方显示文字。
 
-## 0a1f5d7a6f
+## a96164535d
 
-> Shows text as a tip on this client.
+> ABI 3 has no client tip slot. Returns NotProvided.
 
-在这个客户端上把文字显示为提示。
+ABI 3 没有在客户端显示提示的槽位，返回 `NotProvided`。
 
 ## e5fd28ef28
 
@@ -1459,17 +1471,17 @@ translate-c 从 abi.h 读出来的 ABI：所有的类型、槽位和常量。
 
 在这个客户端上按名字播放一个界面音效，例如 "random.click"。
 
-## 5976037d46
+## c295eadd9e
 
-> Shows a popup; a newline in text separates the message from a subtitle.
+> ABI 3 has no client popup slot. Returns NotProvided.
 
-显示一个弹出提示；文字里的换行把消息和副标题分开。
+ABI 3 没有在客户端显示弹窗的槽位，返回 `NotProvided`。
 
-## f15293df0b
+## f0956e79d6
 
-> Writes text to the developer console.
+> ABI 3 has no developer console message slot. Returns NotProvided.
 
-把文字写入开发者控制台。
+ABI 3 没有向开发者控制台写入消息的槽位，返回 `NotProvided`。
 
 ## 9a95ad3c00
 
@@ -2196,6 +2208,12 @@ double 总是带着小数点和 `d`。SNBT 表达不了的值，NaN 或无穷大
 
 游戏模式。取值是 ABI 的一部分，通过 `player_set_gamemode` 传递。注意 `spectator` 是 6 而不是 3：中间的值在引擎里另有含义，按顺序猜一个值会把玩家设成另一个模式。
 
+## e9c02f8dee
+
+> The player permission level, through `player_set_permission_level` and `PIER_PPROP_PERMISSION_LEVEL`.
+
+玩家的权限等级，通过 `player_set_permission_level` 设置，通过 `PIER_PPROP_PERMISSION_LEVEL` 读取。
+
 ## 01f6b94a19
 
 > The `SetTitlePacketPayload::TitleType` of `player_send_title`.
@@ -2208,13 +2226,13 @@ double 总是带着小数点和 `d`。SNBT 表达不了的值，NaN 或无穷大
 
 这种类型是否带文字。
 
-## 29158a8b16
+## e1f8869613
 
-> A player ability bit. The index of `PIER_PACT_SET_ABILITY` and `PIER_PACT_CAN_USE_ABILITY`.
+> A player ability bit. The index of `player_set_ability` and `player_can_use_ability`.
 >
 > The three carrying `speed` are floating-point abilities and the rest are boolean.
 
-玩家的一个能力位。是 `PIER_PACT_SET_ABILITY` 和 `PIER_PACT_CAN_USE_ABILITY` 的索引。带 `speed` 的三个是浮点能力，其余是布尔能力。
+玩家能力位，用作 `player_set_ability` 和 `player_can_use_ability` 的索引。名称中带 `speed` 的三项取浮点数，其余各项取布尔值。
 
 ## 9ccba54945
 
@@ -2282,8 +2300,8 @@ double 总是带着小数点和 `d`。SNBT 表达不了的值，NaN 或无穷大
 
 一名玩家脚下的位置，以及它所在的维度。
 
-## 38c3fb88bc
+## 4a147b3dff
 
-> The operations of `Item.transform`, the numbering of `item_transform`.
+> The operations of `Item.transform`, dispatched to the corresponding typed item slots.
 
-`Item.transform` 的各个操作，使用 `item_transform` 的编号。
+`Item.transform` 支持的物品操作，每项都调用对应的类型化槽位。

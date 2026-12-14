@@ -34,7 +34,6 @@ pub fn add_objective(&self, name: &str, display_name: &str) -> Result<()>
     - name : `&str`
     - display_name : `&str`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`scoreboard_op`](../cpp/scoreboard.md#scoreboard_op)
 
 ### `Scoreboard::remove_objective` {#Scoreboard.remove_objective}
 
@@ -47,7 +46,6 @@ pub fn remove_objective(&self, name: &str) -> Result<()>
 - 参数：
     - name : `&str`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`scoreboard_op`](../cpp/scoreboard.md#scoreboard_op)
 
 ### `Scoreboard::objectives` {#Scoreboard.objectives}
 
@@ -58,7 +56,6 @@ pub fn objectives(&self) -> Result<Vec<Objective>>
 列出服务端当前注册的记分项。
 
 - 返回值类型：`Result<Vec<Objective>>`
-- 对应槽位：[`scoreboard_op`](../cpp/scoreboard.md#scoreboard_op)
 
 ### `Scoreboard::score` {#Scoreboard.score}
 
@@ -72,7 +69,6 @@ pub fn score(&self, objective: &str, who: &str) -> Result<Option<i64>>
     - objective : `&str`
     - who : `&str`
 - 返回值类型：`Result<Option<i64>>`
-- 对应槽位：[`scoreboard_op`](../cpp/scoreboard.md#scoreboard_op)
 
 ### `Scoreboard::set_score` {#Scoreboard.set_score}
 
@@ -87,7 +83,6 @@ pub fn set_score(&self, objective: &str, who: &str, value: i64) -> Result<i64>
     - who : `&str`
     - value : `i64`
 - 返回值类型：`Result<i64>`
-- 对应槽位：[`scoreboard_op`](../cpp/scoreboard.md#scoreboard_op)
 
 ### `Scoreboard::add_score` {#Scoreboard.add_score}
 
@@ -102,7 +97,6 @@ pub fn add_score(&self, objective: &str, who: &str, delta: i64) -> Result<i64>
     - who : `&str`
     - delta : `i64`
 - 返回值类型：`Result<i64>`
-- 对应槽位：[`scoreboard_op`](../cpp/scoreboard.md#scoreboard_op)
 
 ### `Scoreboard::reduce_score` {#Scoreboard.reduce_score}
 
@@ -117,7 +111,6 @@ pub fn reduce_score(&self, objective: &str, who: &str, delta: i64) -> Result<i64
     - who : `&str`
     - delta : `i64`
 - 返回值类型：`Result<i64>`
-- 对应槽位：[`scoreboard_op`](../cpp/scoreboard.md#scoreboard_op)
 
 ### `Scoreboard::reset_score` {#Scoreboard.reset_score}
 
@@ -131,7 +124,6 @@ pub fn reset_score(&self, objective: &str, who: &str) -> Result<()>
     - objective : `&str`
     - who : `&str`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`scoreboard_op`](../cpp/scoreboard.md#scoreboard_op)
 
 ### `Scoreboard::set_display` {#Scoreboard.set_display}
 
@@ -145,7 +137,6 @@ pub fn set_display(&self, slot: DisplaySlot, objective: &str) -> Result<()>
     - slot : `DisplaySlot`
     - objective : `&str`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`scoreboard_op`](../cpp/scoreboard.md#scoreboard_op)
 
 ### `Scoreboard::clear_display` {#Scoreboard.clear_display}
 
@@ -158,7 +149,6 @@ pub fn clear_display(&self, slot: DisplaySlot) -> Result<()>
 - 参数：
     - slot : `DisplaySlot`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`scoreboard_op`](../cpp/scoreboard.md#scoreboard_op)
 
 ## `DisplaySlot` {#DisplaySlot}
 

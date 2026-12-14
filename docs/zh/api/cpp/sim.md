@@ -25,9 +25,8 @@ bool (*sim_spawn)(PierStr name, int32_t dimension, double x, double y, double z)
     - z : `double`
 - 返回值类型：`bool`
 - 所在分节：§I 二进制 NBT、KvDb（线程安全）、系统与服务器信息（`§I NBT binary, KvDb (thread-safe), system & server info`）
-- 表内序号：第 85 个槽位（从 0 数起）
+- 表内序号：第 184 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`game::simulation::spawn`](../rust/sim.md#fn.spawn)
     - Go：[`SimSpawn`](../go/sim.md#SimSpawn)、[`Raw.SimSpawn`](../go/raw.md#Raw.SimSpawn)
     - Zig：[`sim.SimPlayer.spawn`](../zig/sim.md#sim.SimPlayer.spawn)
 
@@ -48,9 +47,8 @@ bool (*sim_do)(PierPlayerSel sel, PierStr action, PierStr args_snbt);
     - args_snbt : `PierStr`
 - 返回值类型：`bool`
 - 所在分节：§I 二进制 NBT、KvDb（线程安全）、系统与服务器信息（`§I NBT binary, KvDb (thread-safe), system & server info`）
-- 表内序号：第 86 个槽位（从 0 数起）
+- 表内序号：第 185 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`SimPlayer::act`](../rust/sim.md#SimPlayer.act)、[`SimPlayer::despawn`](../rust/sim.md#SimPlayer.despawn)、[`SimPlayer::stop`](../rust/sim.md#SimPlayer.stop)、[`SimPlayer::jump`](../rust/sim.md#SimPlayer.jump)、[`SimPlayer::attack`](../rust/sim.md#SimPlayer.attack)、[`SimPlayer::interact`](../rust/sim.md#SimPlayer.interact) 等，共 20 个
     - Go：[`SimDo`](../go/sim.md#SimDo)、[`Raw.SimDo`](../go/raw.md#Raw.SimDo)
     - Zig：[`sim.SimPlayer.act`](../zig/sim.md#sim.SimPlayer.act)、[`sim.SimPlayer.despawn`](../zig/sim.md#sim.SimPlayer.despawn)、[`sim.SimPlayer.stop`](../zig/sim.md#sim.SimPlayer.stop)、[`sim.SimPlayer.jump`](../zig/sim.md#sim.SimPlayer.jump)、[`sim.SimPlayer.attack`](../zig/sim.md#sim.SimPlayer.attack)、[`sim.SimPlayer.interact`](../zig/sim.md#sim.SimPlayer.interact) 等，共 19 个
 
@@ -71,9 +69,8 @@ bool (*sim_is)(PierPlayerSel sel);
     - sel : `PierPlayerSel`
 - 返回值类型：`bool`
 - 所在分节：§I 二进制 NBT、KvDb（线程安全）、系统与服务器信息（`§I NBT binary, KvDb (thread-safe), system & server info`）
-- 表内序号：第 87 个槽位（从 0 数起）
+- 表内序号：第 186 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`SimPlayer::try_is_simulated`](../rust/sim.md#SimPlayer.try_is_simulated)、[`SimPlayer::is_simulated`](../rust/sim.md#SimPlayer.is_simulated)
     - Go：[`IsSimulated`](../go/sim.md#IsSimulated)、[`Raw.SimIs`](../go/raw.md#Raw.SimIs)
     - Zig：[`sim.SimPlayer.isSimulated`](../zig/sim.md#sim.SimPlayer.isSimulated)
 
@@ -94,8 +91,7 @@ void (*sim_list)(void* ctx, PierStrSink name_sink);
     - ctx : `void*`
     - name_sink : `PierStrSink`
 - 所在分节：§I 二进制 NBT、KvDb（线程安全）、系统与服务器信息（`§I NBT binary, KvDb (thread-safe), system & server info`）
-- 表内序号：第 88 个槽位（从 0 数起）
+- 表内序号：第 187 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`game::simulation::try_list`](../rust/sim.md#fn.try_list)、[`game::simulation::list`](../rust/sim.md#fn.list)
     - Go：[`SimList`](../go/sim.md#SimList)、[`Raw.SimList`](../go/raw.md#Raw.SimList)
     - Zig：[`sim.list`](../zig/sim.md#sim.list)

@@ -45,10 +45,10 @@ SLOT_RULES = [
     (r"simulation_\w+|set_block_tick_limit|last_server_tick_ns", "server"),
     (r"replace_block_preserving_entity", "edit"),
     (r"log|gaming_status|schedule\w*", "core"),
-    (r"subscribe_event|unsubscribe_event|list_events", "events"),
+    (r"subscribe_event|unsubscribe_event|list_events\w*", "events"),
     (r"execute_command|register_command\w*|update_command_soft_enum", "commands"),
     (r"get_current_tick|get_tick_delta_time|get_player_count|get_sim_paused|get_tps|get_mspt"
-     r"|tick_\w+|profile_\w+|server_info_str|sys_\w+|get_mods_root|list_loaded_mods", "server"),
+     r"|tick_\w+|profile_\w+|server_info_str|sys_\w+|get_mods_root|list_loaded_mods|mod_dir", "server"),
     (r"get_block|set_block|get_extra_block|set_extra_block|get_time|set_time|set_weather"
      r"|spawn_particle\w*|scan_region\w*|get_difficulty|set_difficulty|get_seed|game_rule_\w+"
      r"|level_\w+|villages|structures_near|explode", "world"),
@@ -57,7 +57,7 @@ SLOT_RULES = [
     (r"actor_\w+|list_actors|spawn_mob", "entity"),
     (r"block_\w+", "block"),
     (r"item_\w+|container_\w+", "item"),
-    (r"scoreboard_op", "scoreboard"),
+    (r"scoreboard_\w+", "scoreboard"),
     (r"form_send", "form"),
     (r"nbt_\w+|kvdb_\w+", "data"),
     (r"get_money|set_money|add_money|reduce_money|trans_money|money_\w+", "money"),
@@ -72,12 +72,11 @@ SLOT_RULES = [
 ]
 
 ENUM_PAGES = {
-    "PierPlayerNumProp": "player", "PierPlayerStrProp": "player", "PierPlayerAction": "player",
-    "PierActorNumProp": "entity", "PierActorStrProp": "entity", "PierActorAction": "entity",
-    "PierBlockNumProp": "block", "PierBlockStrProp": "block", "PierBlockAction": "block",
-    "PierItemNumProp": "item", "PierItemStrProp": "item", "PierItemOp": "item",
-    "PierScoreboardOp": "scoreboard", "PierDimRule": "dimensions", "PierPackStatus": "dimensions",
-    "PierClientNumProp": "client", "PierClientStrProp": "client", "PierClientAction": "client",
+    "PierPlayerNumProp": "player", "PierPlayerStrProp": "player",
+    "PierActorNumProp": "entity", "PierActorStrProp": "entity",
+    "PierBlockNumProp": "block", "PierBlockStrProp": "block",
+    "PierItemNumProp": "item", "PierItemStrProp": "item", "PierDimRule": "dimensions", "PierPackStatus": "dimensions",
+    "PierClientNumProp": "client", "PierClientStrProp": "client",
     "PierNativeObject": "native", "PierWorldNumProp": "world",
     "PierSysInfoProp": "server", "PierServerInfoProp": "server", "PierMoneyEvent": "money",
 }
@@ -89,6 +88,8 @@ DEFINE_RULES = [
     (r"PIER_PKT_\w+", "packet"),
     (r"PIER_REGISTRY_\w+", "registry"),
     (r"PIER_NATIVE_\w+", "native"),
+    (r"PIER_RETIRE_\w+", "dimensions"),
+    (r"PIER_DIR_\w+", "server"),
 ]
 
 TYPE_RULES = [

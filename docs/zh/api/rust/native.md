@@ -15,7 +15,6 @@ pub fn enabled() -> bool
 宿主是否响应原生调用，由它的 `config.json` 决定。
 
 - 返回值类型：`bool`
-- 对应槽位：[`native_enabled`](../cpp/native.md#native_enabled)、[`native_enabled`](../cpp/native.md#native_enabled)
 
 ### `integrations::native::resolve_symbol` {#fn.resolve_symbol}
 
@@ -28,7 +27,6 @@ pub fn resolve_symbol(symbol: &str) -> Result<*mut c_void>
 - 参数：
     - symbol : `&str`
 - 返回值类型：`Result<*mut c_void>`
-- 对应槽位：[`native_resolve_symbol`](../cpp/native.md#native_resolve_symbol)
 
 ### `integrations::native::resolve_signature` {#fn.resolve_signature}
 
@@ -41,7 +39,6 @@ pub fn resolve_signature(pattern: &str) -> Result<*mut c_void>
 - 参数：
     - pattern : `&str`
 - 返回值类型：`Result<*mut c_void>`
-- 对应槽位：[`native_resolve_signature`](../cpp/native.md#native_resolve_signature)
 
 ### `integrations::native::module_export` {#fn.module_export}
 
@@ -55,7 +52,6 @@ pub fn module_export(module: &str, name: &str) -> Result<*mut c_void>
     - module : `&str`
     - name : `&str`
 - 返回值类型：`Result<*mut c_void>`
-- 对应槽位：[`native_module_export`](../cpp/native.md#native_module_export)
 
 ### `integrations::native::object` {#fn.object}
 
@@ -68,7 +64,6 @@ pub fn object(kind: NativeObject) -> Result<*mut c_void>
 - 参数：
     - kind : `NativeObject`
 - 返回值类型：`Result<*mut c_void>`
-- 对应槽位：[`native_object`](../cpp/native.md#native_object)
 
 ### `integrations::native::player` {#fn.player}
 
@@ -81,7 +76,6 @@ pub fn player(player: &crate::Player) -> Result<*mut c_void>
 - 参数：
     - player : `&crate::Player`
 - 返回值类型：`Result<*mut c_void>`
-- 对应槽位：[`native_player`](../cpp/native.md#native_player)
 
 ### `integrations::native::actor` {#fn.actor}
 
@@ -94,7 +88,6 @@ pub fn actor(entity: &crate::Entity) -> Result<*mut c_void>
 - 参数：
     - entity : `&crate::Entity`
 - 返回值类型：`Result<*mut c_void>`
-- 对应槽位：[`native_actor`](../cpp/native.md#native_actor)
 
 ### `integrations::native::dimension` {#fn.dimension}
 
@@ -107,7 +100,6 @@ pub fn dimension(dim: i32) -> Result<*mut c_void>
 - 参数：
     - dim : `i32`
 - 返回值类型：`Result<*mut c_void>`
-- 对应槽位：[`native_dimension`](../cpp/native.md#native_dimension)
 
 ### `integrations::native::block_source` {#fn.block_source}
 
@@ -120,7 +112,6 @@ pub fn block_source(dim: i32) -> Result<*mut c_void>
 - 参数：
     - dim : `i32`
 - 返回值类型：`Result<*mut c_void>`
-- 对应槽位：[`native_block_source`](../cpp/native.md#native_block_source)
 
 ### `integrations::native::hook_install` {#fn.hook_install}
 
@@ -145,7 +136,6 @@ pub unsafe fn hook_install(
     - detour : `*mut c_void`
     - priority : `i32`
 - 返回值类型：`Result<NativeHook>`
-- 对应槽位：[`native_hook_install`](../cpp/native.md#native_hook_install)
 
 ### `integrations::native::hook_remove` {#fn.hook_remove}
 
@@ -158,7 +148,6 @@ pub fn hook_remove(hook: NativeHook) -> Result<()>
 - 参数：
     - hook : `NativeHook`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`native_hook_remove`](../cpp/native.md#native_hook_remove)
 
 ## `NativeObject` {#NativeObject}
 

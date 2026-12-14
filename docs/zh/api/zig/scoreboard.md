@@ -14,7 +14,7 @@ pub fn addObjective(name: []const u8, display_name: []const u8) core.Error!void
     - name : `[]const u8`
     - display_name : `[]const u8`
 - 返回值类型：`core.Error!void`
-- 对应槽位：[`scoreboard_op`](../cpp/scoreboard.md#scoreboard_op)
+- 对应槽位：[`scoreboard_add_objective`](../cpp/scoreboard.md#scoreboard_add_objective)
 
 ### `scoreboard.removeObjective` {#scoreboard.removeObjective}
 
@@ -25,7 +25,7 @@ pub fn removeObjective(name: []const u8) core.Error!void
 - 参数：
     - name : `[]const u8`
 - 返回值类型：`core.Error!void`
-- 对应槽位：[`scoreboard_op`](../cpp/scoreboard.md#scoreboard_op)
+- 对应槽位：[`scoreboard_remove_objective`](../cpp/scoreboard.md#scoreboard_remove_objective)
 
 ### `scoreboard.objectives` {#scoreboard.objectives}
 
@@ -38,7 +38,7 @@ pub fn objectives(allocator: Allocator) core.Error!types.Owned(Objective)
 - 参数：
     - allocator : `Allocator`
 - 返回值类型：`core.Error!types.Owned(Objective)`
-- 对应槽位：[`scoreboard_op`](../cpp/scoreboard.md#scoreboard_op)
+- 对应槽位：[`scoreboard_list_objectives`](../cpp/scoreboard.md#scoreboard_list_objectives)
 
 ### `scoreboard.score` {#scoreboard.score}
 
@@ -52,7 +52,7 @@ pub fn score(objective: []const u8, who: []const u8) core.Error!?i64
     - objective : `[]const u8`
     - who : `[]const u8`
 - 返回值类型：`core.Error!?i64`
-- 对应槽位：[`scoreboard_op`](../cpp/scoreboard.md#scoreboard_op)
+- 对应槽位：[`scoreboard_get_score`](../cpp/scoreboard.md#scoreboard_get_score)
 
 ### `scoreboard.setScore` {#scoreboard.setScore}
 
@@ -67,7 +67,7 @@ pub fn setScore(objective: []const u8, who: []const u8, value: i64) core.Error!i
     - who : `[]const u8`
     - value : `i64`
 - 返回值类型：`core.Error!i64`
-- 对应槽位：[`scoreboard_op`](../cpp/scoreboard.md#scoreboard_op)
+- 对应槽位：[`scoreboard_set_score`](../cpp/scoreboard.md#scoreboard_set_score)
 
 ### `scoreboard.addScore` {#scoreboard.addScore}
 
@@ -80,7 +80,7 @@ pub fn addScore(objective: []const u8, who: []const u8, delta: i64) core.Error!i
     - who : `[]const u8`
     - delta : `i64`
 - 返回值类型：`core.Error!i64`
-- 对应槽位：[`scoreboard_op`](../cpp/scoreboard.md#scoreboard_op)
+- 对应槽位：[`scoreboard_add_score`](../cpp/scoreboard.md#scoreboard_add_score)
 
 ### `scoreboard.reduceScore` {#scoreboard.reduceScore}
 
@@ -93,7 +93,7 @@ pub fn reduceScore(objective: []const u8, who: []const u8, delta: i64) core.Erro
     - who : `[]const u8`
     - delta : `i64`
 - 返回值类型：`core.Error!i64`
-- 对应槽位：[`scoreboard_op`](../cpp/scoreboard.md#scoreboard_op)
+- 对应槽位：[`scoreboard_reduce_score`](../cpp/scoreboard.md#scoreboard_reduce_score)
 
 ### `scoreboard.resetScore` {#scoreboard.resetScore}
 
@@ -107,7 +107,7 @@ pub fn resetScore(objective: []const u8, who: []const u8) core.Error!void
     - objective : `[]const u8`
     - who : `[]const u8`
 - 返回值类型：`core.Error!void`
-- 对应槽位：[`scoreboard_op`](../cpp/scoreboard.md#scoreboard_op)
+- 对应槽位：[`scoreboard_reset_score`](../cpp/scoreboard.md#scoreboard_reset_score)
 
 ### `scoreboard.setDisplay` {#scoreboard.setDisplay}
 
@@ -119,7 +119,7 @@ pub fn setDisplay(slot: DisplaySlot, objective: []const u8) core.Error!void
     - slot : `DisplaySlot`
     - objective : `[]const u8`
 - 返回值类型：`core.Error!void`
-- 对应槽位：[`scoreboard_op`](../cpp/scoreboard.md#scoreboard_op)
+- 对应槽位：[`scoreboard_set_display`](../cpp/scoreboard.md#scoreboard_set_display)
 
 ### `scoreboard.clearDisplay` {#scoreboard.clearDisplay}
 
@@ -130,7 +130,7 @@ pub fn clearDisplay(slot: DisplaySlot) core.Error!void
 - 参数：
     - slot : `DisplaySlot`
 - 返回值类型：`core.Error!void`
-- 对应槽位：[`scoreboard_op`](../cpp/scoreboard.md#scoreboard_op)
+- 对应槽位：[`scoreboard_clear_display`](../cpp/scoreboard.md#scoreboard_clear_display)
 
 ## `scoreboard.DisplaySlot` {#scoreboard.DisplaySlot}
 

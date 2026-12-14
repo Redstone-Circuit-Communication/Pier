@@ -15,7 +15,6 @@ pub fn blocks() -> Result<Vec<BlockType>>
 所有方块类型。
 
 - 返回值类型：`Result<Vec<BlockType>>`
-- 对应槽位：[`registry_list`](../cpp/registry.md#registry_list)
 
 ### `game::registry::items` {#fn.items}
 
@@ -26,7 +25,6 @@ pub fn items() -> Result<Vec<ItemType>>
 所有物品，每种以它完整的名字出现一次。
 
 - 返回值类型：`Result<Vec<ItemType>>`
-- 对应槽位：[`registry_list`](../cpp/registry.md#registry_list)
 
 ### `game::registry::entities` {#fn.entities}
 
@@ -37,7 +35,6 @@ pub fn entities() -> Result<Vec<EntityType>>
 关卡知道的所有实体。
 
 - 返回值类型：`Result<Vec<EntityType>>`
-- 对应槽位：[`registry_list`](../cpp/registry.md#registry_list)
 
 ### `game::registry::commands` {#fn.commands}
 
@@ -48,7 +45,6 @@ pub fn commands() -> Result<Vec<CommandType>>
 引擎注册表里的每一条命令，不论是哪个模组注册的。服务器建好注册表之前它并不存在，这时调用会返回错误。
 
 - 返回值类型：`Result<Vec<CommandType>>`
-- 对应槽位：[`registry_list`](../cpp/registry.md#registry_list)
 
 ## `EntityType` {#EntityType}
 

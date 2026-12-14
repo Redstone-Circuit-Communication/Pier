@@ -222,7 +222,7 @@ pub fn luck(self: Player) core.Error!f64
 pub fn selectedSlot(self: Player) core.Error!f64
 ```
 
-`PIER_PPROP_SELECTED_SLOT`：(G) `Player::getSelectedItemSlot`；设置用 `PIER_PACT_SET_SELECTED_SLOT`
+`PIER_PPROP_SELECTED_SLOT`：（G）Player::getSelectedItemSlot；写入用 player_set_selected_slot。
 
 - 返回值类型：`core.Error!f64`
 - 对应槽位：[`player_get_num`](../cpp/player.md#player_get_num)
@@ -354,7 +354,7 @@ pub fn clientSubId(self: Player) core.Error!f64
 pub fn canUseAbility(self: Player) core.Error!bool
 ```
 
-`PIER_PPROP_CAN_USE_ABILITY`：(G) `Player::canUseAbility`；能力编号要经 `player_action` 的读取路径传入，见 `PIER_PACT_CAN_USE_ABILITY`
+`PIER_PPROP_CAN_USE_ABILITY`：（G）Player::canUseAbility 需要能力编号：请用 player_can_use_ability。
 
 - 返回值类型：`core.Error!bool`
 - 对应槽位：[`player_get_num`](../cpp/player.md#player_get_num)
@@ -759,632 +759,516 @@ pub fn deviceModel(self: Player, allocator: std.mem.Allocator) core.Error![]u8
 - 返回值类型：`core.Error![]u8`
 - 对应槽位：[`player_get_str`](../cpp/player.md#player_get_str)
 
-### `Player.setAbility` {#Player.setAbility}
+### `Player.personalSpawn` {#Player.personalSpawn}
 
 ```zig
-pub fn setAbility(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
+pub fn personalSpawn(self: Player, allocator: std.mem.Allocator) core.Error![]u8
 ```
 
-`PIER_PACT_SET_ABILITY`：`a` 为 `AbilitiesIndex`，`b` 为 0 或 1（布尔类的能力）或者浮点数（`FlySpeed` 等）。写完以后会把 `PlayerPermissionLevel` 恢复成写之前的值：引擎的 `LayeredAbilities::setAbility` 走的是「切换到自定义权限」那条路，会把玩家推到 Custom，而这个等级会和能力层一起放进 `UpdateAbilitiesPacket` 发给客户端。要改权限等级，用 `PIER_PACT_SET_PERMISSION_LEVEL`。玩家加入完成之前（`Player::isPlayerInitialized`）调用会被拒绝，返回 false：客户端还在加载时写入的能力会一直不同步，直到玩家重新进入。模拟玩家不受这个限制。
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
+`PIER_PSTR_PERSONAL_SPAWN`：玩家自己的原始重生点，没有时为空；不是世界的后备出生点。
 
 - 参数：
     - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
 - 返回值类型：`core.Error![]u8`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
+- 对应槽位：[`player_get_str`](../cpp/player.md#player_get_str)
+
+### `Player.setAbility` {#Player.setAbility}
+
+```zig
+pub fn setAbility(self: Player, arg_ability: i32, arg_value: f64) core.Error!void
+```
+
+调用 `player_set_ability` 槽位。
+
+- 参数：
+    - arg_ability : `i32`
+    - arg_value : `f64`
+- 返回值类型：`core.Error!void`
+- 对应槽位：[`player_set_ability`](../cpp/player.md#player_set_ability)
 
 ### `Player.canUseAbilityAction` {#Player.canUseAbilityAction}
 
 ```zig
-pub fn canUseAbilityAction(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
+pub fn canUseAbilityAction(self: Player, allocator: std.mem.Allocator, arg_ability: i32) core.Error![]u8
 ```
 
-`PIER_PACT_CAN_USE_ABILITY`：`a` 为 `AbilitiesIndex`，输出 `"0"` 或 `"1"`，调用 `Player::canUseAbility`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
+调用 `player_can_use_ability` 槽位。
 
 - 参数：
     - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
+    - arg_ability : `i32`
 - 返回值类型：`core.Error![]u8`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
+- 对应槽位：[`player_can_use_ability`](../cpp/player.md#player_can_use_ability)
 
 ### `Player.setSelectedSlot` {#Player.setSelectedSlot}
 
 ```zig
-pub fn setSelectedSlot(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
+pub fn setSelectedSlot(self: Player, arg_slot: i32) core.Error!void
 ```
 
-`PIER_PACT_SET_SELECTED_SLOT`：`a` 为槽位，调用 `Player::setSelectedSlot`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
+调用 `player_set_selected_slot` 槽位。
 
 - 参数：
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- 返回值类型：`core.Error![]u8`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
-
-### `Player.giveItem` {#Player.giveItem}
-
-```zig
-pub fn giveItem(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_PACT_GIVE_ITEM`：`sarg` 为物品 SNBT，经 `ItemStack::fromTag` 和 `Player::addAndRefresh` 给出
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- 返回值类型：`core.Error![]u8`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
-
-### `Player.setSpawnPoint` {#Player.setSpawnPoint}
-
-```zig
-pub fn setSpawnPoint(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_PACT_SET_SPAWN_POINT`：`a`、`b`、`c` 为坐标，`sarg` 为维度 id（任何已注册的维度都可以）；原生调用 `Player::setRespawnPosition`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- 返回值类型：`core.Error![]u8`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
-
-### `Player.clearTitle` {#Player.clearTitle}
-
-```zig
-pub fn clearTitle(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_PACT_CLEAR_TITLE`：原生发送 `SetTitlePacket(Clear)`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- 返回值类型：`core.Error![]u8`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
-
-### `Player.setTitle` {#Player.setTitle}
-
-```zig
-pub fn setTitle(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_PACT_SET_TITLE`：`sarg` 为文本，`a` 为位置（0 主标题，1 副标题，2 动作栏）；原生发送 `SetTitlePacket`，文本原样发送
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- 返回值类型：`core.Error![]u8`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
-
-### `Player.addExperience` {#Player.addExperience}
-
-```zig
-pub fn addExperience(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_PACT_ADD_EXPERIENCE`：`a` 为经验值，调用 `Player::addExperience`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- 返回值类型：`core.Error![]u8`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
-
-### `Player.addLevels` {#Player.addLevels}
-
-```zig
-pub fn addLevels(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_PACT_ADD_LEVELS`：`a` 为等级数，调用 `Player::addLevels`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- 返回值类型：`core.Error![]u8`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
-
-### `Player.startCooldown` {#Player.startCooldown}
-
-```zig
-pub fn startCooldown(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_PACT_START_COOLDOWN`：`sarg` 为物品名，`a` 为刻数，调用 `Player::startItemCooldown`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- 返回值类型：`core.Error![]u8`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
-
-### `Player.startRiding` {#Player.startRiding}
-
-```zig
-pub fn startRiding(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_PACT_START_RIDING`：`a` 为坐骑的 `ActorUniqueID`（低 64 位），调用 `Player::startRiding`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- 返回值类型：`core.Error![]u8`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
-
-### `Player.stopRiding` {#Player.stopRiding}
-
-```zig
-pub fn stopRiding(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_PACT_STOP_RIDING`：调用 `Player::stopRiding`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- 返回值类型：`core.Error![]u8`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
-
-### `Player.attack` {#Player.attack}
-
-```zig
-pub fn attack(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_PACT_ATTACK`：`a` 为目标的 `ActorUniqueID`（低 64 位），调用 `Player::attack`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- 返回值类型：`core.Error![]u8`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
-
-### `Player.drop` {#Player.drop}
-
-```zig
-pub fn drop(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_PACT_DROP`：`sarg` 为物品 SNBT，`a` 为是否随机抛出（0 或 1），调用 `Player::drop`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- 返回值类型：`core.Error![]u8`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
-
-### `Player.interact` {#Player.interact}
-
-```zig
-pub fn interact(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_PACT_INTERACT`：`a` 为目标的 `ActorUniqueID`，调用 `Player::interact`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- 返回值类型：`core.Error![]u8`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
-
-### `Player.startUsingItem` {#Player.startUsingItem}
-
-```zig
-pub fn startUsingItem(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_PACT_START_USING_ITEM`：`sarg` 为物品 SNBT，`a` 为持续时间，调用 `Player::startUsingItem`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- 返回值类型：`core.Error![]u8`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
-
-### `Player.stopUsingItem` {#Player.stopUsingItem}
-
-```zig
-pub fn stopUsingItem(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_PACT_STOP_USING_ITEM`：调用 `Player::stopUsingItem`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- 返回值类型：`core.Error![]u8`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
-
-### `Player.setChunkRadius` {#Player.setChunkRadius}
-
-```zig
-pub fn setChunkRadius(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_PACT_SET_CHUNK_RADIUS`：`a` 为半径，调用 `Player::setChunkRadius`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- 返回值类型：`core.Error![]u8`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
-
-### `Player.setEnchantmentSeed` {#Player.setEnchantmentSeed}
-
-```zig
-pub fn setEnchantmentSeed(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_PACT_SET_ENCHANTMENT_SEED`：`a` 为种子，调用 `Player::setEnchantmentSeed`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- 返回值类型：`core.Error![]u8`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
-
-### `Player.registerTrackedBoss` {#Player.registerTrackedBoss}
-
-```zig
-pub fn registerTrackedBoss(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_PACT_REGISTER_TRACKED_BOSS`：`a` 为 Boss 的 `ActorUniqueID`，调用 `Player::registerTrackedBoss`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- 返回值类型：`core.Error![]u8`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
-
-### `Player.unregisterTrackedBoss` {#Player.unregisterTrackedBoss}
-
-```zig
-pub fn unregisterTrackedBoss(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_PACT_UNREGISTER_TRACKED_BOSS`：`a` 为 Boss 的 `ActorUniqueID`，调用 `Player::unRegisterTrackedBoss`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- 返回值类型：`core.Error![]u8`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
-
-### `Player.playEmote` {#Player.playEmote}
-
-```zig
-pub fn playEmote(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_PACT_PLAY_EMOTE`：`sarg` 为表情的 id，调用 `Player::playEmote`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- 返回值类型：`core.Error![]u8`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
-
-### `Player.resendAllChunks` {#Player.resendAllChunks}
-
-```zig
-pub fn resendAllChunks(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_PACT_RESEND_ALL_CHUNKS`：调用 `Player::resendAllChunks`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- 返回值类型：`core.Error![]u8`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
-
-### `Player.openInventory` {#Player.openInventory}
-
-```zig
-pub fn openInventory(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_PACT_OPEN_INVENTORY`：调用 `Player::openInventory`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- 返回值类型：`core.Error![]u8`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
-
-### `Player.sidebarSet` {#Player.sidebarSet}
-
-```zig
-pub fn sidebarSet(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_PACT_SIDEBAR_SET`：`sarg` 为 `"obj\ntitle\nline…"`，只对这名玩家显示的侧边栏
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- 返回值类型：`core.Error![]u8`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
-
-### `Player.sidebarClear` {#Player.sidebarClear}
-
-```zig
-pub fn sidebarClear(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_PACT_SIDEBAR_CLEAR`：`sarg` 为计分项，发送 `RemoveObjectivePacket`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- 返回值类型：`core.Error![]u8`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
-
-### `Player.setPermissionLevel` {#Player.setPermissionLevel}
-
-```zig
-pub fn setPermissionLevel(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_PACT_SET_PERMISSION_LEVEL`：`a` 为 `PlayerPermissionLevel`（0 Visitor，1 Member，2 Operator，3 Custom）。调用 `LayeredAbilities::setPlayerPermissions` 并发送 `UpdateAbilitiesPacket`。读取一侧是 `PIER_PPROP_PERMISSION_LEVEL`。和 `PIER_PACT_SET_ABILITY` 一样，玩家加入完成之前调用会被拒绝。
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- 返回值类型：`core.Error![]u8`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
-
-### `Player.stopSleeping` {#Player.stopSleeping}
-
-```zig
-pub fn stopSleeping(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_PACT_STOP_SLEEPING`：a：非零时强制唤醒。`Player::stopSleepInBed`；没在睡觉时返回 false
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- 返回值类型：`core.Error![]u8`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
-
-### `Player.causeExhaustion` {#Player.causeExhaustion}
-
-```zig
-pub fn causeExhaustion(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_PACT_CAUSE_EXHAUSTION`：a：数量，必须为正。`Player::causeFoodExhaustion`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- 返回值类型：`core.Error![]u8`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
-
-### `Player.eat` {#Player.eat}
-
-```zig
-pub fn eat(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_PACT_EAT`：sarg：物品 SNBT。`Player::eat`，按这个物品的食物值进食
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- 返回值类型：`core.Error![]u8`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
-
-### `Player.syncAbilities` {#Player.syncAbilities}
-
-```zig
-pub fn syncAbilities(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
-```
-
-`PIER_PACT_SYNC_ABILITIES`：向此玩家同步当前的能力层和权限。
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- 返回值类型：`core.Error![]u8`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
+    - arg_slot : `i32`
+- 返回值类型：`core.Error!void`
+- 对应槽位：[`player_set_selected_slot`](../cpp/player.md#player_set_selected_slot)
 
 ### `Player.swapInventorySlots` {#Player.swapInventorySlots}
 
 ```zig
-pub fn swapInventorySlots(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
+pub fn swapInventorySlots(self: Player, arg_from: i32, arg_to: i32) core.Error!void
 ```
 
-`PIER_PACT_SWAP_INVENTORY_SLOTS`：a 和 b 是主库存槽位的整数下标。在服务端执行原生交换。刷新库存后，其所有者会收到新内容。
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
+调用 `player_swap_inventory_slots` 槽位。
 
 - 参数：
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- 返回值类型：`core.Error![]u8`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
+    - arg_from : `i32`
+    - arg_to : `i32`
+- 返回值类型：`core.Error!void`
+- 对应槽位：[`player_swap_inventory_slots`](../cpp/player.md#player_swap_inventory_slots)
 
 ### `Player.requestInventorySwap` {#Player.requestInventorySwap}
 
 ```zig
-pub fn requestInventorySwap(self: Player, allocator: std.mem.Allocator, s_arg: []const u8, n_a: f64, n_b: f64, n_c: f64) core.Error![]u8
+pub fn requestInventorySwap(self: Player, arg_from: i32, arg_to: i32) core.Error!void
 ```
 
-`PIER_PACT_REQUEST_INVENTORY_SWAP`：a 和 b 是主库存槽位的整数下标。在客户端宿主上，读取选定玩家的两个槽位，为本地玩家发送普通库存事务。找不到本地玩家或选定了其他玩家时返回 false。
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
+调用 `player_request_inventory_swap` 槽位。
 
 - 参数：
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-    - n_a : `f64`
-    - n_b : `f64`
-    - n_c : `f64`
-- 返回值类型：`core.Error![]u8`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
+    - arg_from : `i32`
+    - arg_to : `i32`
+- 返回值类型：`core.Error!void`
+- 对应槽位：[`player_request_inventory_swap`](../cpp/player.md#player_request_inventory_swap)
+
+### `Player.giveItem` {#Player.giveItem}
+
+```zig
+pub fn giveItem(self: Player, arg_item_snbt: []const u8) core.Error!void
+```
+
+调用 `player_give_item` 槽位。
+
+- 参数：
+    - arg_item_snbt : `[]const u8`
+- 返回值类型：`core.Error!void`
+- 对应槽位：[`player_give_item`](../cpp/player.md#player_give_item)
+
+### `Player.setSpawnPoint` {#Player.setSpawnPoint}
+
+```zig
+pub fn setSpawnPoint(self: Player, arg_dim: i32, arg_x: i32, arg_y: i32, arg_z: i32) core.Error!void
+```
+
+调用 `player_set_spawn_point` 槽位。
+
+- 参数：
+    - arg_dim : `i32`
+    - arg_x : `i32`
+    - arg_y : `i32`
+    - arg_z : `i32`
+- 返回值类型：`core.Error!void`
+- 对应槽位：[`player_set_spawn_point`](../cpp/player.md#player_set_spawn_point)
+
+### `Player.clearSpawnPoint` {#Player.clearSpawnPoint}
+
+```zig
+pub fn clearSpawnPoint(self: Player) core.Error!void
+```
+
+调用 `player_clear_spawn_point` 槽位。
+
+- 返回值类型：`core.Error!void`
+- 对应槽位：[`player_clear_spawn_point`](../cpp/player.md#player_clear_spawn_point)
+
+### `Player.setPersonalSpawn` {#Player.setPersonalSpawn}
+
+```zig
+pub fn setPersonalSpawn(self: Player, arg_spawn_snbt: []const u8) core.Error!void
+```
+
+调用 `player_set_personal_spawn` 槽位。
+
+- 参数：
+    - arg_spawn_snbt : `[]const u8`
+- 返回值类型：`core.Error!void`
+- 对应槽位：[`player_set_personal_spawn`](../cpp/player.md#player_set_personal_spawn)
+
+### `Player.inventoryQuiescent` {#Player.inventoryQuiescent}
+
+```zig
+pub fn inventoryQuiescent(self: Player) core.Error!bool
+```
+
+调用 `player_inventory_quiescent` 槽位。
+
+- 返回值类型：`core.Error!bool`
+- 对应槽位：[`player_inventory_quiescent`](../cpp/player.md#player_inventory_quiescent)
+
+### `Player.checkpointStable` {#Player.checkpointStable}
+
+```zig
+pub fn checkpointStable(self: Player) core.Error!bool
+```
+
+调用 `player_checkpoint_stable` 槽位。
+
+- 返回值类型：`core.Error!bool`
+- 对应槽位：[`player_checkpoint_stable`](../cpp/player.md#player_checkpoint_stable)
+
+### `Player.checkpointReady` {#Player.checkpointReady}
+
+```zig
+pub fn checkpointReady(self: Player) core.Error!bool
+```
+
+调用 `player_checkpoint_ready` 槽位。
+
+- 返回值类型：`core.Error!bool`
+- 对应槽位：[`player_checkpoint_ready`](../cpp/player.md#player_checkpoint_ready)
+
+### `Player.checkpoint` {#Player.checkpoint}
+
+```zig
+pub fn checkpoint(self: Player, arg_tag: []const u8) core.Error!void
+```
+
+调用 `player_checkpoint` 槽位。
+
+- 参数：
+    - arg_tag : `[]const u8`
+- 返回值类型：`core.Error!void`
+- 对应槽位：[`player_checkpoint`](../cpp/player.md#player_checkpoint)
+
+### `Player.clearTitle` {#Player.clearTitle}
+
+```zig
+pub fn clearTitle(self: Player) core.Error!void
+```
+
+调用 `player_clear_title` 槽位。
+
+- 返回值类型：`core.Error!void`
+- 对应槽位：[`player_clear_title`](../cpp/player.md#player_clear_title)
+
+### `Player.setTitle` {#Player.setTitle}
+
+```zig
+pub fn setTitle(self: Player, arg_text: []const u8, arg_slot: i32) core.Error!void
+```
+
+调用 `player_set_title` 槽位。
+
+- 参数：
+    - arg_text : `[]const u8`
+    - arg_slot : `i32`
+- 返回值类型：`core.Error!void`
+- 对应槽位：[`player_set_title`](../cpp/player.md#player_set_title)
+
+### `Player.addExperience` {#Player.addExperience}
+
+```zig
+pub fn addExperience(self: Player, arg_xp: i32) core.Error!void
+```
+
+调用 `player_add_experience` 槽位。
+
+- 参数：
+    - arg_xp : `i32`
+- 返回值类型：`core.Error!void`
+- 对应槽位：[`player_add_experience`](../cpp/player.md#player_add_experience)
+
+### `Player.addLevels` {#Player.addLevels}
+
+```zig
+pub fn addLevels(self: Player, arg_levels: i32) core.Error!void
+```
+
+调用 `player_add_levels` 槽位。
+
+- 参数：
+    - arg_levels : `i32`
+- 返回值类型：`core.Error!void`
+- 对应槽位：[`player_add_levels`](../cpp/player.md#player_add_levels)
+
+### `Player.startRiding` {#Player.startRiding}
+
+```zig
+pub fn startRiding(self: Player, arg_vehicle: i64) core.Error!void
+```
+
+调用 `player_start_riding` 槽位。
+
+- 参数：
+    - arg_vehicle : `i64`
+- 返回值类型：`core.Error!void`
+- 对应槽位：[`player_start_riding`](../cpp/player.md#player_start_riding)
+
+### `Player.stopRiding` {#Player.stopRiding}
+
+```zig
+pub fn stopRiding(self: Player) core.Error!void
+```
+
+调用 `player_stop_riding` 槽位。
+
+- 返回值类型：`core.Error!void`
+- 对应槽位：[`player_stop_riding`](../cpp/player.md#player_stop_riding)
+
+### `Player.attack` {#Player.attack}
+
+```zig
+pub fn attack(self: Player, arg_target: i64) core.Error!void
+```
+
+调用 `player_attack` 槽位。
+
+- 参数：
+    - arg_target : `i64`
+- 返回值类型：`core.Error!void`
+- 对应槽位：[`player_attack`](../cpp/player.md#player_attack)
+
+### `Player.drop` {#Player.drop}
+
+```zig
+pub fn drop(self: Player, arg_item_snbt: []const u8, arg_randomly: bool) core.Error!void
+```
+
+调用 `player_drop` 槽位。
+
+- 参数：
+    - arg_item_snbt : `[]const u8`
+    - arg_randomly : `bool`
+- 返回值类型：`core.Error!void`
+- 对应槽位：[`player_drop`](../cpp/player.md#player_drop)
+
+### `Player.interact` {#Player.interact}
+
+```zig
+pub fn interact(self: Player, arg_target: i64) core.Error!void
+```
+
+调用 `player_interact` 槽位。
+
+- 参数：
+    - arg_target : `i64`
+- 返回值类型：`core.Error!void`
+- 对应槽位：[`player_interact`](../cpp/player.md#player_interact)
+
+### `Player.startUsingItem` {#Player.startUsingItem}
+
+```zig
+pub fn startUsingItem(self: Player, arg_item_snbt: []const u8, arg_duration: i32) core.Error!void
+```
+
+调用 `player_start_using_item` 槽位。
+
+- 参数：
+    - arg_item_snbt : `[]const u8`
+    - arg_duration : `i32`
+- 返回值类型：`core.Error!void`
+- 对应槽位：[`player_start_using_item`](../cpp/player.md#player_start_using_item)
+
+### `Player.stopUsingItem` {#Player.stopUsingItem}
+
+```zig
+pub fn stopUsingItem(self: Player) core.Error!void
+```
+
+调用 `player_stop_using_item` 槽位。
+
+- 返回值类型：`core.Error!void`
+- 对应槽位：[`player_stop_using_item`](../cpp/player.md#player_stop_using_item)
+
+### `Player.setChunkRadius` {#Player.setChunkRadius}
+
+```zig
+pub fn setChunkRadius(self: Player, arg_radius: i32) core.Error!void
+```
+
+调用 `player_set_chunk_radius` 槽位。
+
+- 参数：
+    - arg_radius : `i32`
+- 返回值类型：`core.Error!void`
+- 对应槽位：[`player_set_chunk_radius`](../cpp/player.md#player_set_chunk_radius)
+
+### `Player.setEnchantmentSeed` {#Player.setEnchantmentSeed}
+
+```zig
+pub fn setEnchantmentSeed(self: Player, arg_seed: i32) core.Error!void
+```
+
+调用 `player_set_enchantment_seed` 槽位。
+
+- 参数：
+    - arg_seed : `i32`
+- 返回值类型：`core.Error!void`
+- 对应槽位：[`player_set_enchantment_seed`](../cpp/player.md#player_set_enchantment_seed)
+
+### `Player.registerTrackedBoss` {#Player.registerTrackedBoss}
+
+```zig
+pub fn registerTrackedBoss(self: Player, arg_boss: i64) core.Error!void
+```
+
+调用 `player_register_tracked_boss` 槽位。
+
+- 参数：
+    - arg_boss : `i64`
+- 返回值类型：`core.Error!void`
+- 对应槽位：[`player_register_tracked_boss`](../cpp/player.md#player_register_tracked_boss)
+
+### `Player.unregisterTrackedBoss` {#Player.unregisterTrackedBoss}
+
+```zig
+pub fn unregisterTrackedBoss(self: Player, arg_boss: i64) core.Error!void
+```
+
+调用 `player_unregister_tracked_boss` 槽位。
+
+- 参数：
+    - arg_boss : `i64`
+- 返回值类型：`core.Error!void`
+- 对应槽位：[`player_unregister_tracked_boss`](../cpp/player.md#player_unregister_tracked_boss)
+
+### `Player.playEmote` {#Player.playEmote}
+
+```zig
+pub fn playEmote(self: Player, arg_piece_id: []const u8) core.Error!void
+```
+
+调用 `player_play_emote` 槽位。
+
+- 参数：
+    - arg_piece_id : `[]const u8`
+- 返回值类型：`core.Error!void`
+- 对应槽位：[`player_play_emote`](../cpp/player.md#player_play_emote)
+
+### `Player.resendAllChunks` {#Player.resendAllChunks}
+
+```zig
+pub fn resendAllChunks(self: Player) core.Error!void
+```
+
+调用 `player_resend_all_chunks` 槽位。
+
+- 返回值类型：`core.Error!void`
+- 对应槽位：[`player_resend_all_chunks`](../cpp/player.md#player_resend_all_chunks)
+
+### `Player.openInventory` {#Player.openInventory}
+
+```zig
+pub fn openInventory(self: Player) core.Error!void
+```
+
+调用 `player_open_inventory` 槽位。
+
+- 返回值类型：`core.Error!void`
+- 对应槽位：[`player_open_inventory`](../cpp/player.md#player_open_inventory)
+
+### `Player.sidebarSet` {#Player.sidebarSet}
+
+```zig
+pub fn sidebarSet(self: Player, arg_spec: []const u8) core.Error!void
+```
+
+调用 `player_sidebar_set` 槽位。
+
+- 参数：
+    - arg_spec : `[]const u8`
+- 返回值类型：`core.Error!void`
+- 对应槽位：[`player_sidebar_set`](../cpp/player.md#player_sidebar_set)
+
+### `Player.sidebarClear` {#Player.sidebarClear}
+
+```zig
+pub fn sidebarClear(self: Player, arg_objective: []const u8) core.Error!void
+```
+
+调用 `player_sidebar_clear` 槽位。
+
+- 参数：
+    - arg_objective : `[]const u8`
+- 返回值类型：`core.Error!void`
+- 对应槽位：[`player_sidebar_clear`](../cpp/player.md#player_sidebar_clear)
+
+### `Player.stopSleeping` {#Player.stopSleeping}
+
+```zig
+pub fn stopSleeping(self: Player, arg_forceful: bool) core.Error!void
+```
+
+调用 `player_stop_sleeping` 槽位。
+
+- 参数：
+    - arg_forceful : `bool`
+- 返回值类型：`core.Error!void`
+- 对应槽位：[`player_stop_sleeping`](../cpp/player.md#player_stop_sleeping)
+
+### `Player.causeExhaustion` {#Player.causeExhaustion}
+
+```zig
+pub fn causeExhaustion(self: Player, arg_amount: f64) core.Error!void
+```
+
+调用 `player_cause_exhaustion` 槽位。
+
+- 参数：
+    - arg_amount : `f64`
+- 返回值类型：`core.Error!void`
+- 对应槽位：[`player_cause_exhaustion`](../cpp/player.md#player_cause_exhaustion)
+
+### `Player.syncAbilities` {#Player.syncAbilities}
+
+```zig
+pub fn syncAbilities(self: Player) core.Error!void
+```
+
+调用 `player_sync_abilities` 槽位。
+
+- 返回值类型：`core.Error!void`
+- 对应槽位：[`player_sync_abilities`](../cpp/player.md#player_sync_abilities)
+
+### `Player.eat` {#Player.eat}
+
+```zig
+pub fn eat(self: Player, arg_item_snbt: []const u8) core.Error!void
+```
+
+调用 `player_eat` 槽位。
+
+- 参数：
+    - arg_item_snbt : `[]const u8`
+- 返回值类型：`core.Error!void`
+- 对应槽位：[`player_eat`](../cpp/player.md#player_eat)
+
+### `Player.setPermissionLevel` {#Player.setPermissionLevel}
+
+```zig
+pub fn setPermissionLevel(self: Player, arg_level: i32) core.Error!void
+```
+
+调用 `player_set_permission_level` 槽位。
+
+- 参数：
+    - arg_level : `i32`
+- 返回值类型：`core.Error!void`
+- 对应槽位：[`player_set_permission_level`](../cpp/player.md#player_set_permission_level)
+
+### `Player.startCooldown` {#Player.startCooldown}
+
+```zig
+pub fn startCooldown(self: Player, arg_item_name: []const u8, arg_ticks: i32) core.Error!void
+```
+
+调用 `player_start_cooldown` 槽位。
+
+- 参数：
+    - arg_item_name : `[]const u8`
+    - arg_ticks : `i32`
+- 返回值类型：`core.Error!void`
+- 对应槽位：[`player_start_cooldown`](../cpp/player.md#player_start_cooldown)
 
 ### `Player.asEntity` {#Player.asEntity}
 

@@ -36,7 +36,6 @@ pub fn gaming_status(&self) -> GamingStatus
 Which stage the server is in. The ABI marks it thread safe, so any thread may ask.
 
 - Return type: `GamingStatus`
-- Slots: [`gaming_status`](../cpp/core.md#gaming_status)
 
 ### `Host::schedule` {#Host.schedule}
 
@@ -50,7 +49,6 @@ The returned ticket can be canceled with [`Host::cancel`](host.md#Host.cancel).
 - Parameters:
     - f : `impl FnOnce() + Send + 'static`
 - Return type: `Result<TaskId>`
-- Slots: [`schedule_for`](../cpp/core.md#schedule_for)
 
 ### `Host::schedule_on_server` {#Host.schedule_on_server}
 
@@ -65,7 +63,6 @@ A remote-only client returns an error. A queued task belongs to the current serv
 - Parameters:
     - f : `impl FnOnce() + Send + 'static`
 - Return type: `Result<TaskId>`
-- Slots: [`schedule_on_server_for`](../cpp/core.md#schedule_on_server_for)
 
 ### `Host::schedule_after` {#Host.schedule_after}
 
@@ -92,7 +89,6 @@ wrapping would turn run in a year into run immediately.
     - delay : `std::time::Duration`
     - f : `impl FnOnce() + Send + 'static`
 - Return type: `Result<TaskId>`
-- Slots: [`schedule_after_for`](../cpp/core.md#schedule_after_for)
 
 ### `Host::cancel` {#Host.cancel}
 
@@ -103,14 +99,11 @@ pub fn cancel(&self, task: TaskId) -> bool
 Cancels a task that has not run yet. A ticket that already ran, was already cancelled,
 or does not belong to this mod returns `false`.
 
-Note that cancelling only voids the ticket. The closure itself is neither called nor
-freed when the host tears down and is reclaimed when the process ends. Avoiding a leak
-means not scheduling and cancelling in bulk on a hot path.
+A cancelled closure is dropped without being called, before this returns.
 
 - Parameters:
     - task : `TaskId`
 - Return type: `bool`
-- Slots: [`schedule_cancel`](../cpp/core.md#schedule_cancel)
 
 ### `Host::try_pending_tasks` {#Host.try_pending_tasks}
 
@@ -122,7 +115,6 @@ How many tasks under this mod have not run. Suited to asserting 0 in `on_unload`
 host that cannot count returns `Err`, which the assertion receives in place of a 0.
 
 - Return type: `Result<u32>`
-- Slots: [`schedule_pending_count`](../cpp/core.md#schedule_pending_count)
 
 ### `Host::pending_tasks` {#Host.pending_tasks}
 
@@ -137,7 +129,6 @@ pub fn pending_tasks(&self) -> u32
 How many tasks under this mod have not run, and 0 when the host cannot count.
 
 - Return type: `u32`
-- Slots: [`schedule_pending_count`](../cpp/core.md#schedule_pending_count)
 
 ### `Host::execute_command` {#Host.execute_command}
 
@@ -153,7 +144,6 @@ command itself failing, where `success == false` and the output holds the error.
 - Parameters:
     - cmd : `&str`
 - Return type: `Result<String>`
-- Slots: [`execute_command`](../cpp/commands.md#execute_command)
 
 ### `Host::list_events` {#Host.list_events}
 
@@ -167,7 +157,6 @@ Printing this list when a subscription fails is far more useful than a bare subs
 failed (contract §5.3: a log line has to answer what to do about it).
 
 - Return type: `Vec<String>`
-- Slots: [`list_events`](../cpp/events.md#list_events)
 
 ### `Host::sys_info` {#Host.sys_info}
 
@@ -180,7 +169,6 @@ Information at the operating-system level. `prop` comes from `sys::PIER_SYS_*`.
 - Parameters:
     - prop : `i32`
 - Return type: `Result<String>`
-- Slots: [`sys_info_str`](../cpp/server.md#sys_info_str)
 
 ### `Host::server_info` {#Host.server_info}
 
@@ -193,7 +181,6 @@ Information at the server level. `prop` comes from `sys::PIER_SRV_*`.
 - Parameters:
     - prop : `i32`
 - Return type: `Result<String>`
-- Slots: [`server_info_str`](../cpp/server.md#server_info_str)
 
 ### `Host::mods_root` {#Host.mods_root}
 
@@ -208,7 +195,20 @@ Mods can use this to construct paths to their own directories dynamically
 instead of hardcoding `"plugins/"` or `"mods/"`.
 
 - Return type: `Result<String>`
-- Slots: [`get_mods_root`](../cpp/server.md#get_mods_root)
+
+### `Host::dir` {#Host.dir}
+
+```rust
+pub fn dir(&self, which: ModDir) -> Result<std::path::PathBuf>
+```
+
+One of this mod's own directories. The path comes from LeviLamina, which decides where
+a mod lives, so a mod never builds it from a folder name; the directory may not exist
+yet, and the mod creates what it writes into.
+
+- Parameters:
+    - which : `ModDir`
+- Return type: `Result<std::path::PathBuf>`
 
 ### `Host::loaded_mods` {#Host.loaded_mods}
 
@@ -222,7 +222,6 @@ Returns a vector of `LoadedMod` structs. This allows mods to discover other
 loaded mods and their locations at runtime.
 
 - Return type: `Result<Vec<LoadedMod>>`
-- Slots: [`list_loaded_mods`](../cpp/server.md#list_loaded_mods)
 
 ### `Host::protocol_version` {#Host.protocol_version}
 
@@ -234,7 +233,6 @@ Returns the network protocol reported by the running loader, not the version
 stored in the save. See `Self::level_protocol_version` for the latter.
 
 - Return type: `Result<u32>`
-- Slots: [`server_info_str`](../cpp/server.md#server_info_str)
 
 ### `Host::level_protocol_version` {#Host.level_protocol_version}
 
@@ -248,7 +246,6 @@ This says how old the save is. It is not what the server speaks, and using it as
 such is the bug this pair of accessors was split to prevent.
 
 - Return type: `Result<u32>`
-- Slots: [`server_info_str`](../cpp/server.md#server_info_str)
 
 ### `Host::game_sem_version` {#Host.game_sem_version}
 
@@ -259,7 +256,6 @@ pub fn game_sem_version(&self) -> Result<String>
 Returns `major.minor.patch` for the running game build.
 
 - Return type: `Result<String>`
-- Slots: [`server_info_str`](../cpp/server.md#server_info_str)
 
 ### `Host::loader_version` {#Host.loader_version}
 
@@ -270,7 +266,6 @@ pub fn loader_version(&self) -> Result<String>
 The version of the LeviLamina this server runs.
 
 - Return type: `Result<String>`
-- Slots: [`server_info_str`](../cpp/server.md#server_info_str)
 
 ### `Host::process_id` {#Host.process_id}
 
@@ -281,7 +276,6 @@ pub fn process_id(&self) -> Result<u32>
 The id of the server process.
 
 - Return type: `Result<u32>`
-- Slots: [`sys_info_str`](../cpp/server.md#sys_info_str)
 
 ### `Host::level_name` {#Host.level_name}
 
@@ -292,7 +286,6 @@ pub fn level_name(&self) -> Result<String>
 The name of the loaded world.
 
 - Return type: `Result<String>`
-- Slots: [`server_info_str`](../cpp/server.md#server_info_str)
 
 ### `Host::server_tick` {#Host.server_tick}
 
@@ -303,7 +296,6 @@ pub fn server_tick(&self) -> Result<u64>
 Reads the authoritative server tick ID used for player interactions and HUD updates.
 
 - Return type: `Result<u64>`
-- Slots: [`server_info_str`](../cpp/server.md#server_info_str)
 
 ### `Host::is_hardcore` {#Host.is_hardcore}
 
@@ -314,7 +306,6 @@ pub fn is_hardcore(&self) -> Result<bool>
 Returns whether the current world uses hardcore rules.
 
 - Return type: `Result<bool>`
-- Slots: [`server_info_str`](../cpp/server.md#server_info_str)
 
 ### `Host::world_start_count` {#Host.world_start_count}
 
@@ -325,7 +316,6 @@ pub fn world_start_count(&self) -> Result<u32>
 How many times the world has been opened.
 
 - Return type: `Result<u32>`
-- Slots: [`server_info_str`](../cpp/server.md#server_info_str)
 
 ### `Host::education_features_enabled` {#Host.education_features_enabled}
 
@@ -336,7 +326,6 @@ pub fn education_features_enabled(&self) -> Result<bool>
 Returns whether education edition features are enabled.
 
 - Return type: `Result<bool>`
-- Slots: [`server_info_str`](../cpp/server.md#server_info_str)
 
 ### `Host::bds_version` {#Host.bds_version}
 
@@ -347,7 +336,6 @@ pub fn bds_version(&self) -> Result<String>
 The BDS version string, from `Common::getGameVersionString`.
 
 - Return type: `Result<String>`
-- Slots: [`server_info_str`](../cpp/server.md#server_info_str)
 
 ### `Host::packets` {#Host.packets}
 
@@ -368,7 +356,6 @@ pub fn current_tick(&self) -> Option<u64>
 Returns the current server tick when the host can report it.
 
 - Return type: `Option<u64>`
-- Slots: [`get_current_tick`](../cpp/server.md#get_current_tick)
 
 ### `Host::player_count` {#Host.player_count}
 
@@ -379,7 +366,6 @@ pub fn player_count(&self) -> Option<i32>
 Returns the online player count when the host can report it.
 
 - Return type: `Option<i32>`
-- Slots: [`get_player_count`](../cpp/server.md#get_player_count)
 
 ### `Host::env` {#Host.env}
 
@@ -396,7 +382,6 @@ existing empty variable in a process environment is the same as an absent one.
 - Parameters:
     - name : `&str`
 - Return type: `Result<String>`
-- Slots: [`sys_get_env`](../cpp/server.md#sys_get_env)
 
 ### `Host::set_env` {#Host.set_env}
 
@@ -410,7 +395,6 @@ Sets an environment variable. It affects this process only.
     - name : `&str`
     - value : `&str`
 - Return type: `Result<()>`
-- Slots: [`sys_set_env`](../cpp/server.md#sys_set_env)
 
 ### `Host::try_is_wine` {#Host.try_is_wine}
 
@@ -424,7 +408,6 @@ Worth asking on its own: some Windows APIs behave differently under Wine than on
 Windows, and the symptom usually appears far from the cause.
 
 - Return type: `Result<bool>`
-- Slots: [`sys_is_wine`](../cpp/server.md#sys_is_wine)
 
 ### `Host::is_wine` {#Host.is_wine}
 
@@ -439,7 +422,6 @@ pub fn is_wine(&self) -> bool
 Whether this host runs under Wine, and `false` when the host cannot tell.
 
 - Return type: `bool`
-- Slots: [`sys_is_wine`](../cpp/server.md#sys_is_wine)
 
 ### `Host::os_name` {#Host.os_name}
 
@@ -450,7 +432,6 @@ pub fn os_name(&self) -> Result<String>
 Returns the operating-system name reported by the host.
 
 - Return type: `Result<String>`
-- Slots: [`sys_info_str`](../cpp/server.md#sys_info_str)
 
 ### `Host::os_version` {#Host.os_version}
 
@@ -461,7 +442,6 @@ pub fn os_version(&self) -> Result<String>
 The operating system version string.
 
 - Return type: `Result<String>`
-- Slots: [`sys_info_str`](../cpp/server.md#sys_info_str)
 
 ### `Host::locale` {#Host.locale}
 
@@ -472,7 +452,6 @@ pub fn locale(&self) -> Result<String>
 Returns the server locale identifier, when available.
 
 - Return type: `Result<String>`
-- Slots: [`sys_info_str`](../cpp/server.md#sys_info_str)
 
 ### `Host::local_time` {#Host.local_time}
 
@@ -483,7 +462,6 @@ pub fn local_time(&self) -> Result<crate::data::types::LocalTime>
 Returns the host local date and time.
 
 - Return type: `Result<crate::data::types::LocalTime>`
-- Slots: [`sys_info_str`](../cpp/server.md#sys_info_str)
 
 ### `Host::world` {#Host.world}
 
@@ -533,6 +511,25 @@ pub enum GamingStatus {
 The run stage of the server, mirroring `ll::GamingStatus`.
 
 - Implements: `Debug`, `Clone`, `Copy`, `PartialEq`, `Eq`, `From`
+
+## `ModDir` {#ModDir}
+
+```rust
+pub enum ModDir {
+        /// Where the manifest and the dll are.
+        Mod,
+        /// What the mod writes and keeps.
+        Data,
+        /// What the operator edits.
+        Config,
+        /// The wording files.
+        Lang,
+}
+```
+
+One of this mod's own directories, as LeviLamina keeps them for it.
+
+- Implements: `Debug`, `Clone`, `Copy`, `PartialEq`, `Eq`
 
 ## `LoadedMod` {#LoadedMod}
 

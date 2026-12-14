@@ -26,7 +26,6 @@ pub fn new(dimension: i32, shapes: &[Shape]) -> Result<Self>
     - dimension : `i32`
     - shapes : `&[Shape]`
 - 返回值类型：`Result<Self>`
-- 对应槽位：[`draw_geometry`](../cpp/world.md#draw_geometry)
 
 ### `Drawing::remove` {#Drawing.remove}
 
@@ -37,7 +36,6 @@ pub fn remove(&mut self) -> Result<()>
 立即移除整组图元。后端报告失败时保留句柄，可稍后重试。
 
 - 返回值类型：`Result<()>`
-- 对应槽位：[`remove_geometry`](../cpp/world.md#remove_geometry)
 
 ## `Point` {#Point}
 

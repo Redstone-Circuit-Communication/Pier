@@ -172,33 +172,44 @@ pub fn showMessage(text: []const u8) core.Error!void
 - 参数：
     - text : `[]const u8`
 - 返回值类型：`core.Error!void`
-- 对应槽位：[`client_action`](../cpp/client.md#client_action)
+- 对应槽位：[`client_show_message`](../cpp/client.md#client_show_message)
+
+### `client.sendCommand` {#client.sendCommand}
+
+```zig
+pub fn sendCommand(command: []const u8) core.Error!void
+```
+
+以本地玩家的身份执行命令。
+
+- 参数：
+    - command : `[]const u8`
+- 返回值类型：`core.Error!void`
+- 对应槽位：[`client_send_command`](../cpp/client.md#client_send_command)
 
 ### `client.setTitle` {#client.setTitle}
 
 ```zig
-pub fn setTitle(text: []const u8) core.Error!void
+pub fn setTitle(_: []const u8) core.Error!void
 ```
 
-在这个客户端上把文字显示为标题。
+ABI 3 没有设置客户端标题的槽位，返回 `NotProvided`。
 
 - 参数：
-    - text : `[]const u8`
+    - _ : `[]const u8`
 - 返回值类型：`core.Error!void`
-- 对应槽位：[`client_action`](../cpp/client.md#client_action)
 
 ### `client.setSubtitle` {#client.setSubtitle}
 
 ```zig
-pub fn setSubtitle(text: []const u8) core.Error!void
+pub fn setSubtitle(_: []const u8) core.Error!void
 ```
 
-在这个客户端上把文字显示为副标题。
+ABI 3 没有设置客户端副标题的槽位，返回 `NotProvided`。
 
 - 参数：
-    - text : `[]const u8`
+    - _ : `[]const u8`
 - 返回值类型：`core.Error!void`
-- 对应槽位：[`client_action`](../cpp/client.md#client_action)
 
 ### `client.setActionBar` {#client.setActionBar}
 
@@ -211,20 +222,19 @@ pub fn setActionBar(text: []const u8) core.Error!void
 - 参数：
     - text : `[]const u8`
 - 返回值类型：`core.Error!void`
-- 对应槽位：[`client_action`](../cpp/client.md#client_action)
+- 对应槽位：[`client_set_action_bar`](../cpp/client.md#client_set_action_bar)
 
 ### `client.showTip` {#client.showTip}
 
 ```zig
-pub fn showTip(text: []const u8) core.Error!void
+pub fn showTip(_: []const u8) core.Error!void
 ```
 
-在这个客户端上把文字显示为提示。
+ABI 3 没有在客户端显示提示的槽位，返回 `NotProvided`。
 
 - 参数：
-    - text : `[]const u8`
+    - _ : `[]const u8`
 - 返回值类型：`core.Error!void`
-- 对应槽位：[`client_action`](../cpp/client.md#client_action)
 
 ### `client.playUiSound` {#client.playUiSound}
 
@@ -239,7 +249,7 @@ pub fn playUiSound(name: []const u8, volume: f64, pitch: f64) core.Error!void
     - volume : `f64`
     - pitch : `f64`
 - 返回值类型：`core.Error!void`
-- 对应槽位：[`client_action`](../cpp/client.md#client_action)
+- 对应槽位：[`client_play_ui_sound`](../cpp/client.md#client_play_ui_sound)
 
 ### `client.grabMouse` {#client.grabMouse}
 
@@ -250,7 +260,7 @@ pub fn grabMouse() core.Error!void
 让游戏捕获鼠标，效果和点击进入世界一样。
 
 - 返回值类型：`core.Error!void`
-- 对应槽位：[`client_action`](../cpp/client.md#client_action)
+- 对应槽位：[`client_grab_mouse`](../cpp/client.md#client_grab_mouse)
 
 ### `client.releaseMouse` {#client.releaseMouse}
 
@@ -261,7 +271,7 @@ pub fn releaseMouse() core.Error!void
 把鼠标释放给界面。
 
 - 返回值类型：`core.Error!void`
-- 对应槽位：[`client_action`](../cpp/client.md#client_action)
+- 对应槽位：[`client_release_mouse`](../cpp/client.md#client_release_mouse)
 
 ### `client.setInputDisabled` {#client.setInputDisabled}
 
@@ -274,7 +284,7 @@ pub fn setInputDisabled(disabled: bool) core.Error!void
 - 参数：
     - disabled : `bool`
 - 返回值类型：`core.Error!void`
-- 对应槽位：[`client_action`](../cpp/client.md#client_action)
+- 对应槽位：[`client_set_input_disabled`](../cpp/client.md#client_set_input_disabled)
 
 ### `client.leaveLevel` {#client.leaveLevel}
 
@@ -285,7 +295,7 @@ pub fn leaveLevel() core.Error!void
 离开当前世界回到菜单。引擎以异步方式完成。
 
 - 返回值类型：`core.Error!void`
-- 对应槽位：[`client_action`](../cpp/client.md#client_action)
+- 对应槽位：[`client_leave_level`](../cpp/client.md#client_leave_level)
 
 ### `client.health` {#client.health}
 
@@ -984,28 +994,26 @@ pub fn clipboard(allocator: std.mem.Allocator) (core.Error || std.mem.Allocator.
 ### `client.showPopup` {#client.showPopup}
 
 ```zig
-pub fn showPopup(text: []const u8) core.Error!void
+pub fn showPopup(_: []const u8) core.Error!void
 ```
 
-显示一个弹出提示；文字里的换行把消息和副标题分开。
+ABI 3 没有在客户端显示弹窗的槽位，返回 `NotProvided`。
 
 - 参数：
-    - text : `[]const u8`
+    - _ : `[]const u8`
 - 返回值类型：`core.Error!void`
-- 对应槽位：[`client_action`](../cpp/client.md#client_action)
 
 ### `client.showDevConsoleMessage` {#client.showDevConsoleMessage}
 
 ```zig
-pub fn showDevConsoleMessage(text: []const u8) core.Error!void
+pub fn showDevConsoleMessage(_: []const u8) core.Error!void
 ```
 
-把文字写入开发者控制台。
+ABI 3 没有向开发者控制台写入消息的槽位，返回 `NotProvided`。
 
 - 参数：
-    - text : `[]const u8`
+    - _ : `[]const u8`
 - 返回值类型：`core.Error!void`
-- 对应槽位：[`client_action`](../cpp/client.md#client_action)
 
 ### `client.setSuspendInput` {#client.setSuspendInput}
 
@@ -1018,7 +1026,7 @@ pub fn setSuspendInput(suspended: bool) core.Error!void
 - 参数：
     - suspended : `bool`
 - 返回值类型：`core.Error!void`
-- 对应槽位：[`client_action`](../cpp/client.md#client_action)
+- 对应槽位：[`client_set_suspend_input`](../cpp/client.md#client_set_suspend_input)
 
 ### `client.setSuspendDirectionalInput` {#client.setSuspendDirectionalInput}
 
@@ -1031,7 +1039,7 @@ pub fn setSuspendDirectionalInput(suspended: bool) core.Error!void
 - 参数：
     - suspended : `bool`
 - 返回值类型：`core.Error!void`
-- 对应槽位：[`client_action`](../cpp/client.md#client_action)
+- 对应槽位：[`client_set_suspend_directional_input`](../cpp/client.md#client_set_suspend_directional_input)
 
 ### `client.setGameInputEnabled` {#client.setGameInputEnabled}
 
@@ -1044,7 +1052,7 @@ pub fn setGameInputEnabled(enabled: bool) core.Error!void
 - 参数：
     - enabled : `bool`
 - 返回值类型：`core.Error!void`
-- 对应槽位：[`client_action`](../cpp/client.md#client_action)
+- 对应槽位：[`client_set_game_input_enabled`](../cpp/client.md#client_set_game_input_enabled)
 
 ### `client.refocusMouse` {#client.refocusMouse}
 
@@ -1057,7 +1065,7 @@ pub fn refocusMouse(lost: bool) core.Error!void
 - 参数：
     - lost : `bool`
 - 返回值类型：`core.Error!void`
-- 对应槽位：[`client_action`](../cpp/client.md#client_action)
+- 对应槽位：[`client_refocus_mouse`](../cpp/client.md#client_refocus_mouse)
 
 ### `client.muteAudio` {#client.muteAudio}
 
@@ -1068,7 +1076,7 @@ pub fn muteAudio() core.Error!void
 把客户端静音。
 
 - 返回值类型：`core.Error!void`
-- 对应槽位：[`client_action`](../cpp/client.md#client_action)
+- 对应槽位：[`client_mute_audio`](../cpp/client.md#client_mute_audio)
 
 ### `client.unmuteAudio` {#client.unmuteAudio}
 
@@ -1079,7 +1087,7 @@ pub fn unmuteAudio() core.Error!void
 取消客户端静音。
 
 - 返回值类型：`core.Error!void`
-- 对应槽位：[`client_action`](../cpp/client.md#client_action)
+- 对应槽位：[`client_unmute_audio`](../cpp/client.md#client_unmute_audio)
 
 ### `client.fadeOutMusic` {#client.fadeOutMusic}
 
@@ -1090,7 +1098,7 @@ pub fn fadeOutMusic() core.Error!void
 让正在播放的音乐淡出。
 
 - 返回值类型：`core.Error!void`
-- 对应槽位：[`client_action`](../cpp/client.md#client_action)
+- 对应槽位：[`client_fade_out_music`](../cpp/client.md#client_fade_out_music)
 
 ### `client.setGuiScaleOffset` {#client.setGuiScaleOffset}
 
@@ -1103,7 +1111,7 @@ pub fn setGuiScaleOffset(offset: i32) core.Error!void
 - 参数：
     - offset : `i32`
 - 返回值类型：`core.Error!void`
-- 对应槽位：[`client_action`](../cpp/client.md#client_action)
+- 对应槽位：[`client_set_gui_scale_offset`](../cpp/client.md#client_set_gui_scale_offset)
 
 ### `client.resetPlayerMovement` {#client.resetPlayerMovement}
 
@@ -1114,7 +1122,7 @@ pub fn resetPlayerMovement() core.Error!void
 重置本地玩家的移动输入。
 
 - 返回值类型：`core.Error!void`
-- 对应槽位：[`client_action`](../cpp/client.md#client_action)
+- 对应槽位：[`client_reset_player_movement`](../cpp/client.md#client_reset_player_movement)
 
 ### `client.pushLeaveGameScreen` {#client.pushLeaveGameScreen}
 
@@ -1125,7 +1133,7 @@ pub fn pushLeaveGameScreen() core.Error!void
 打开询问是否离开世界的界面。
 
 - 返回值类型：`core.Error!void`
-- 对应槽位：[`client_action`](../cpp/client.md#client_action)
+- 对应槽位：[`client_push_leave_game_screen`](../cpp/client.md#client_push_leave_game_screen)
 
 ### `client.openContentLogHistory` {#client.openContentLogHistory}
 
@@ -1136,7 +1144,7 @@ pub fn openContentLogHistory() core.Error!void
 打开内容日志历史。
 
 - 返回值类型：`core.Error!void`
-- 对应槽位：[`client_action`](../cpp/client.md#client_action)
+- 对应槽位：[`client_open_content_log_history`](../cpp/client.md#client_open_content_log_history)
 
 ### `client.setClipboard` {#client.setClipboard}
 
@@ -1149,7 +1157,7 @@ pub fn setClipboard(value: []const u8) core.Error!void
 - 参数：
     - value : `[]const u8`
 - 返回值类型：`core.Error!void`
-- 对应槽位：[`client_action`](../cpp/client.md#client_action)
+- 对应槽位：[`client_set_clipboard`](../cpp/client.md#client_set_clipboard)
 
 ### `client.navigateHowToPlay` {#client.navigateHowToPlay}
 
@@ -1162,7 +1170,7 @@ pub fn navigateHowToPlay(topic: []const u8) core.Error!void
 - 参数：
     - topic : `[]const u8`
 - 返回值类型：`core.Error!void`
-- 对应槽位：[`client_action`](../cpp/client.md#client_action)
+- 对应槽位：[`client_navigate_how_to_play`](../cpp/client.md#client_navigate_how_to_play)
 
 ### `client.options` {#client.options}
 

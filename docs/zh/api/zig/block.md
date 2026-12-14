@@ -565,66 +565,55 @@ pub fn displayName(self: BlockAt, allocator: std.mem.Allocator) core.Error![]u8
 ### `BlockAt.hasTag` {#BlockAt.hasTag}
 
 ```zig
-pub fn hasTag(self: BlockAt, allocator: std.mem.Allocator, s_arg: []const u8) core.Error![]u8
+pub fn hasTag(self: BlockAt, allocator: std.mem.Allocator, arg_tag: []const u8) core.Error![]u8
 ```
 
-`PIER_BACT_HAS_TAG`：`sarg` 为标签，输出 `"0"` 或 `"1"`，调用 `Block::hasTag`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
+调用 `block_has_tag` 槽位。
 
 - 参数：
     - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
+    - arg_tag : `[]const u8`
 - 返回值类型：`core.Error![]u8`
-- 对应槽位：[`block_action`](../cpp/block.md#block_action)
+- 对应槽位：[`block_has_tag`](../cpp/block.md#block_has_tag)
 
-### `BlockAt.getState` {#BlockAt.getState}
+### `BlockAt.breakWithDrops` {#BlockAt.breakWithDrops}
 
 ```zig
-pub fn getState(self: BlockAt, allocator: std.mem.Allocator, s_arg: []const u8) core.Error![]u8
+pub fn breakWithDrops(self: BlockAt) core.Error!void
 ```
 
-`PIER_BACT_GET_STATE`：`sarg` 为状态名，输出状态值的字符串，调用 `Block::getState`
+调用 `block_break_with_drops` 槽位。
 
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-- 返回值类型：`core.Error![]u8`
-- 对应槽位：[`block_action`](../cpp/block.md#block_action)
-
-### `BlockAt.popResource` {#BlockAt.popResource}
-
-```zig
-pub fn popResource(self: BlockAt, allocator: std.mem.Allocator, s_arg: []const u8) core.Error![]u8
-```
-
-`PIER_BACT_POP_RESOURCE`：`sarg` 为物品 SNBT，在这个位置掉落该物品，调用 `Block::popResource`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-- 返回值类型：`core.Error![]u8`
-- 对应槽位：[`block_action`](../cpp/block.md#block_action)
+- 返回值类型：`core.Error!void`
+- 对应槽位：[`block_break_with_drops`](../cpp/block.md#block_break_with_drops)
 
 ### `BlockAt.asItem` {#BlockAt.asItem}
 
 ```zig
-pub fn asItem(self: BlockAt, allocator: std.mem.Allocator, s_arg: []const u8) core.Error![]u8
+pub fn asItem(self: BlockAt, allocator: std.mem.Allocator, arg_options: []const u8) core.Error![]u8
 ```
 
-`PIER_BACT_AS_ITEM`：物品的 SNBT。sarg 设为 without_data 可省略方块实体数据。
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
+调用 `block_as_item` 槽位。
 
 - 参数：
     - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
+    - arg_options : `[]const u8`
 - 返回值类型：`core.Error![]u8`
-- 对应槽位：[`block_action`](../cpp/block.md#block_action)
+- 对应槽位：[`block_as_item`](../cpp/block.md#block_as_item)
+
+### `BlockAt.getState` {#BlockAt.getState}
+
+```zig
+pub fn getState(self: BlockAt, allocator: std.mem.Allocator, arg_state_name: []const u8) core.Error![]u8
+```
+
+调用 `block_get_state` 槽位。
+
+- 参数：
+    - allocator : `std.mem.Allocator`
+    - arg_state_name : `[]const u8`
+- 返回值类型：`core.Error![]u8`
+- 对应槽位：[`block_get_state`](../cpp/block.md#block_get_state)
 
 ### `BlockAt.getStateValue` {#BlockAt.getStateValue}
 

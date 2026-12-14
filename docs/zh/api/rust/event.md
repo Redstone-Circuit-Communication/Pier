@@ -38,7 +38,6 @@ let l = event::subscribe(names::PLAYER_CHAT, |ev| {
     - id : `&str`
     - handler : `impl Fn(&mut Event<'_>) + Send + Sync + 'static`
 - 返回值类型：`Result<Listener>`
-- 对应槽位：[`subscribe_event`](../cpp/events.md#subscribe_event)
 
 ### `plugin::event::subscribe_with` {#fn.subscribe_with}
 
@@ -57,7 +56,6 @@ pub fn subscribe_with(
     - priority : `Priority`
     - handler : `impl Fn(&mut Event<'_>) + Send + Sync + 'static`
 - 返回值类型：`Result<Listener>`
-- 对应槽位：[`subscribe_event`](../cpp/events.md#subscribe_event)
 
 ### `plugin::event::list` {#fn.list}
 
@@ -70,7 +68,6 @@ pub fn list() -> Vec<String>
 事件名拼错时，读一读它比去猜强。
 
 - 返回值类型：`Vec<String>`
-- 对应槽位：[`list_events`](../cpp/events.md#list_events)
 
 ### `plugin::event::try_list` {#fn.try_list}
 
@@ -78,10 +75,10 @@ pub fn list() -> Vec<String>
 pub fn try_list() -> Result<Vec<String>>
 ```
 
-列出已注册的 ID；宿主没有注册表枚举槽位时返回错误。多个事件源可能注册同一个 ID。
+只有在宿主确认注册表和所有提供方都遍历过之后才列出已注册的 ID。缺少已检查的能力，
+ 或回调流不完整，都不等于空列表。
 
 - 返回值类型：`Result<Vec<String>>`
-- 对应槽位：[`list_events`](../cpp/events.md#list_events)
 
 ### `plugin::event::exists` {#fn.exists}
 
@@ -94,7 +91,6 @@ pub fn exists(id: &str) -> bool
 - 参数：
     - id : `&str`
 - 返回值类型：`bool`
-- 对应槽位：[`list_events`](../cpp/events.md#list_events)
 
 ## `Event` {#Event}
 
@@ -528,7 +524,6 @@ pub fn arm(mut self) -> Result<Wiring>
 执行订阅。任何一项失败都让整体失败，已经成功的会在返回前取消订阅，因为挂了一半的保护比没有保护更危险：有的点拦得住，有的拦不住，没有人知道是哪些。
 
 - 返回值类型：`Result<Wiring>`
-- 对应槽位：[`subscribe_event`](../cpp/events.md#subscribe_event)
 
 ### `Wiring::arm_lenient` {#Wiring.arm_lenient}
 
@@ -539,7 +534,6 @@ pub fn arm_lenient(mut self) -> Wiring
 宽松的写法：失败的记录下来，成功的照常挂上。适合有了更好、没有也行的可选功能。
 
 - 返回值类型：`Wiring`
-- 对应槽位：[`subscribe_event`](../cpp/events.md#subscribe_event)
 
 ### `Wiring::failures` {#Wiring.failures}
 

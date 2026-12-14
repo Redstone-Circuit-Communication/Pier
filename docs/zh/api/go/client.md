@@ -980,470 +980,259 @@ func ClientClipboard() (string, error)
 ### `ClientShowMessage` {#ClientShowMessage}
 
 ```go
-func ClientShowMessage(sarg string, a, b, c float64) error
+func ClientShowMessage(message string) error
 ```
 
-执行 `PIER_CACT_SHOW_MESSAGE`：sarg：文本。GuiData::displayClientMessage
-
-每个参数的含义见 abi.h；用不到的参数会被忽略。
+调用 `client_show_message` 槽位。
 
 - 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
+    - message : `string`
 - 返回值类型：`error`
-- 对应槽位：[`client_action`](../cpp/client.md#client_action)
-
-### `ClientSetTitle` {#ClientSetTitle}
-
-```go
-func ClientSetTitle(sarg string, a, b, c float64) error
-```
-
-执行 `PIER_CACT_SET_TITLE`：sarg 为文本。当前客户端目标未导出 GuiData::setTitle，因此该动作返回 false。
-
-每个参数的含义见 abi.h；用不到的参数会被忽略。
-
-- 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`error`
-- 对应槽位：[`client_action`](../cpp/client.md#client_action)
-
-### `ClientSetSubtitle` {#ClientSetSubtitle}
-
-```go
-func ClientSetSubtitle(sarg string, a, b, c float64) error
-```
-
-执行 `PIER_CACT_SET_SUBTITLE`：sarg 为文本。当前客户端目标未导出 GuiData::setSubtitle，因此该动作返回 false。
-
-每个参数的含义见 abi.h；用不到的参数会被忽略。
-
-- 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`error`
-- 对应槽位：[`client_action`](../cpp/client.md#client_action)
+- 对应槽位：[`client_show_message`](../cpp/client.md#client_show_message)
 
 ### `ClientSetActionBar` {#ClientSetActionBar}
 
 ```go
-func ClientSetActionBar(sarg string, a, b, c float64) error
+func ClientSetActionBar(message string) error
 ```
 
-执行 `PIER_CACT_SET_ACTION_BAR`：sarg：文本。GuiData::setActionBarMessage
-
-每个参数的含义见 abi.h；用不到的参数会被忽略。
+调用 `client_set_action_bar` 槽位。
 
 - 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
+    - message : `string`
 - 返回值类型：`error`
-- 对应槽位：[`client_action`](../cpp/client.md#client_action)
-
-### `ClientShowTip` {#ClientShowTip}
-
-```go
-func ClientShowTip(sarg string, a, b, c float64) error
-```
-
-执行 `PIER_CACT_SHOW_TIP`：sarg 为文本。当前客户端目标未导出 GuiData::showTipMessage，因此该动作返回 false。
-
-每个参数的含义见 abi.h；用不到的参数会被忽略。
-
-- 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`error`
-- 对应槽位：[`client_action`](../cpp/client.md#client_action)
-
-### `ClientPlayUiSound` {#ClientPlayUiSound}
-
-```go
-func ClientPlayUiSound(sarg string, a, b, c float64) error
-```
-
-执行 `PIER_CACT_PLAY_UI_SOUND`：sarg：音效名，a：音量，b：音调。IClientInstance::playUI
-
-每个参数的含义见 abi.h；用不到的参数会被忽略。
-
-- 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`error`
-- 对应槽位：[`client_action`](../cpp/client.md#client_action)
-
-### `ClientGrabMouse` {#ClientGrabMouse}
-
-```go
-func ClientGrabMouse(sarg string, a, b, c float64) error
-```
-
-执行 `PIER_CACT_GRAB_MOUSE`：IClientInstance::grabMouse
-
-每个参数的含义见 abi.h；用不到的参数会被忽略。
-
-- 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`error`
-- 对应槽位：[`client_action`](../cpp/client.md#client_action)
-
-### `ClientReleaseMouse` {#ClientReleaseMouse}
-
-```go
-func ClientReleaseMouse(sarg string, a, b, c float64) error
-```
-
-执行 `PIER_CACT_RELEASE_MOUSE`：IClientInstance::releaseMouse
-
-每个参数的含义见 abi.h；用不到的参数会被忽略。
-
-- 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`error`
-- 对应槽位：[`client_action`](../cpp/client.md#client_action)
-
-### `ClientSetInputDisabled` {#ClientSetInputDisabled}
-
-```go
-func ClientSetInputDisabled(sarg string, a, b, c float64) error
-```
-
-执行 `PIER_CACT_SET_INPUT_DISABLED`：a：非零时禁用游戏输入。IClientInstance::setDisableInput
-
-每个参数的含义见 abi.h；用不到的参数会被忽略。
-
-- 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`error`
-- 对应槽位：[`client_action`](../cpp/client.md#client_action)
-
-### `ClientLeaveLevel` {#ClientLeaveLevel}
-
-```go
-func ClientLeaveLevel(sarg string, a, b, c float64) error
-```
-
-执行 `PIER_CACT_LEAVE_LEVEL`：IClientInstance::requestLeaveGame(true, false)：离开世界回到菜单，异步完成
-
-每个参数的含义见 abi.h；用不到的参数会被忽略。
-
-- 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`error`
-- 对应槽位：[`client_action`](../cpp/client.md#client_action)
-
-### `ClientShowPopup` {#ClientShowPopup}
-
-```go
-func ClientShowPopup(sarg string, a, b, c float64) error
-```
-
-执行 `PIER_CACT_SHOW_POPUP`：sarg 为消息，可在换行后附加副标题。当前客户端目标未导出 GuiData::showPopupNotice，因此该动作返回 false。
-
-每个参数的含义见 abi.h；用不到的参数会被忽略。
-
-- 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`error`
-- 对应槽位：[`client_action`](../cpp/client.md#client_action)
-
-### `ClientShowDevConsoleMessage` {#ClientShowDevConsoleMessage}
-
-```go
-func ClientShowDevConsoleMessage(sarg string, a, b, c float64) error
-```
-
-执行 `PIER_CACT_SHOW_DEV_CONSOLE_MESSAGE`：sarg 为文本。当前客户端目标未导出 GuiData::displayDevConsoleMessage，因此该动作返回 false。
-
-每个参数的含义见 abi.h；用不到的参数会被忽略。
-
-- 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`error`
-- 对应槽位：[`client_action`](../cpp/client.md#client_action)
-
-### `ClientSetSuspendInput` {#ClientSetSuspendInput}
-
-```go
-func ClientSetSuspendInput(sarg string, a, b, c float64) error
-```
-
-执行 `PIER_CACT_SET_SUSPEND_INPUT`：a：非零时暂停输入。`IClientInstance::setSuspendInput`
-
-每个参数的含义见 abi.h；用不到的参数会被忽略。
-
-- 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`error`
-- 对应槽位：[`client_action`](../cpp/client.md#client_action)
-
-### `ClientSetSuspendDirectionalInput` {#ClientSetSuspendDirectionalInput}
-
-```go
-func ClientSetSuspendDirectionalInput(sarg string, a, b, c float64) error
-```
-
-执行 `PIER_CACT_SET_SUSPEND_DIRECTIONAL_INPUT`：a：非零时暂停移动输入。`IClientInstance::setSuspendDirectionalInput`
-
-每个参数的含义见 abi.h；用不到的参数会被忽略。
-
-- 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`error`
-- 对应槽位：[`client_action`](../cpp/client.md#client_action)
-
-### `ClientSetGameInputEnabled` {#ClientSetGameInputEnabled}
-
-```go
-func ClientSetGameInputEnabled(sarg string, a, b, c float64) error
-```
-
-执行 `PIER_CACT_SET_GAME_INPUT_ENABLED`：a：非零时启用。`IClientInstance::setInGameInputEnabled`
-
-每个参数的含义见 abi.h；用不到的参数会被忽略。
-
-- 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`error`
-- 对应槽位：[`client_action`](../cpp/client.md#client_action)
-
-### `ClientRefocusMouse` {#ClientRefocusMouse}
-
-```go
-func ClientRefocusMouse(sarg string, a, b, c float64) error
-```
-
-执行 `PIER_CACT_REFOCUS_MOUSE`：a：鼠标丢失时为非零。`IClientInstance::refocusMouse`
-
-每个参数的含义见 abi.h；用不到的参数会被忽略。
-
-- 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`error`
-- 对应槽位：[`client_action`](../cpp/client.md#client_action)
-
-### `ClientMuteAudio` {#ClientMuteAudio}
-
-```go
-func ClientMuteAudio(sarg string, a, b, c float64) error
-```
-
-执行 `PIER_CACT_MUTE_AUDIO`：`IClientInstance::muteAudio`
-
-每个参数的含义见 abi.h；用不到的参数会被忽略。
-
-- 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`error`
-- 对应槽位：[`client_action`](../cpp/client.md#client_action)
-
-### `ClientUnmuteAudio` {#ClientUnmuteAudio}
-
-```go
-func ClientUnmuteAudio(sarg string, a, b, c float64) error
-```
-
-执行 `PIER_CACT_UNMUTE_AUDIO`：`IClientInstance::unMuteAudio`
-
-每个参数的含义见 abi.h；用不到的参数会被忽略。
-
-- 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`error`
-- 对应槽位：[`client_action`](../cpp/client.md#client_action)
-
-### `ClientFadeOutMusic` {#ClientFadeOutMusic}
-
-```go
-func ClientFadeOutMusic(sarg string, a, b, c float64) error
-```
-
-执行 `PIER_CACT_FADE_OUT_MUSIC`：`IClientInstance::fadeOutMusic`
-
-每个参数的含义见 abi.h；用不到的参数会被忽略。
-
-- 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`error`
-- 对应槽位：[`client_action`](../cpp/client.md#client_action)
-
-### `ClientSetGuiScaleOffset` {#ClientSetGuiScaleOffset}
-
-```go
-func ClientSetGuiScaleOffset(sarg string, a, b, c float64) error
-```
-
-执行 `PIER_CACT_SET_GUI_SCALE_OFFSET`：a：偏移量。`IClientInstance::setGuiScaleOffset`
-
-每个参数的含义见 abi.h；用不到的参数会被忽略。
-
-- 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`error`
-- 对应槽位：[`client_action`](../cpp/client.md#client_action)
-
-### `ClientResetPlayerMovement` {#ClientResetPlayerMovement}
-
-```go
-func ClientResetPlayerMovement(sarg string, a, b, c float64) error
-```
-
-执行 `PIER_CACT_RESET_PLAYER_MOVEMENT`：`IClientInstance::resetPlayerMovement`
-
-每个参数的含义见 abi.h；用不到的参数会被忽略。
-
-- 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`error`
-- 对应槽位：[`client_action`](../cpp/client.md#client_action)
-
-### `ClientPushLeaveGameScreen` {#ClientPushLeaveGameScreen}
-
-```go
-func ClientPushLeaveGameScreen(sarg string, a, b, c float64) error
-```
-
-执行 `PIER_CACT_PUSH_LEAVE_GAME_SCREEN`：`IClientInstance::tryPushLeaveGameScreen`
-
-每个参数的含义见 abi.h；用不到的参数会被忽略。
-
-- 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`error`
-- 对应槽位：[`client_action`](../cpp/client.md#client_action)
-
-### `ClientOpenContentLogHistory` {#ClientOpenContentLogHistory}
-
-```go
-func ClientOpenContentLogHistory(sarg string, a, b, c float64) error
-```
-
-执行 `PIER_CACT_OPEN_CONTENT_LOG_HISTORY`：`IClientInstance::openContentLogHistory`
-
-每个参数的含义见 abi.h；用不到的参数会被忽略。
-
-- 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`error`
-- 对应槽位：[`client_action`](../cpp/client.md#client_action)
-
-### `ClientSetClipboard` {#ClientSetClipboard}
-
-```go
-func ClientSetClipboard(sarg string, a, b, c float64) error
-```
-
-执行 `PIER_CACT_SET_CLIPBOARD`：sarg：文本，可以为空。`AppPlatform::setClipboard`
-
-每个参数的含义见 abi.h；用不到的参数会被忽略。
-
-- 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`error`
-- 对应槽位：[`client_action`](../cpp/client.md#client_action)
-
-### `ClientNavigateHowToPlay` {#ClientNavigateHowToPlay}
-
-```go
-func ClientNavigateHowToPlay(sarg string, a, b, c float64) error
-```
-
-执行 `PIER_CACT_NAVIGATE_HOW_TO_PLAY`：sarg：主题，可以为空。`IClientInstance::navigateToHowToPlayScreen`
-
-每个参数的含义见 abi.h；用不到的参数会被忽略。
-
-- 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`error`
-- 对应槽位：[`client_action`](../cpp/client.md#client_action)
+- 对应槽位：[`client_set_action_bar`](../cpp/client.md#client_set_action_bar)
 
 ### `ClientSendCommand` {#ClientSendCommand}
 
 ```go
-func ClientSendCommand(sarg string, a, b, c float64) error
+func ClientSendCommand(command string) error
 ```
 
-执行 `PIER_CACT_SEND_COMMAND`：sarg：本地玩家请求执行的命令。
-
-每个参数的含义见 abi.h；用不到的参数会被忽略。
+调用 `client_send_command` 槽位。
 
 - 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
+    - command : `string`
 - 返回值类型：`error`
-- 对应槽位：[`client_action`](../cpp/client.md#client_action)
+- 对应槽位：[`client_send_command`](../cpp/client.md#client_send_command)
+
+### `ClientPlayUiSound` {#ClientPlayUiSound}
+
+```go
+func ClientPlayUiSound(sound string, volume float32, pitch float32) error
+```
+
+调用 `client_play_ui_sound` 槽位。
+
+- 参数：
+    - sound : `string`
+    - volume : `float32`
+    - pitch : `float32`
+- 返回值类型：`error`
+- 对应槽位：[`client_play_ui_sound`](../cpp/client.md#client_play_ui_sound)
+
+### `ClientGrabMouse` {#ClientGrabMouse}
+
+```go
+func ClientGrabMouse() error
+```
+
+调用 `client_grab_mouse` 槽位。
+
+- 返回值类型：`error`
+- 对应槽位：[`client_grab_mouse`](../cpp/client.md#client_grab_mouse)
+
+### `ClientReleaseMouse` {#ClientReleaseMouse}
+
+```go
+func ClientReleaseMouse() error
+```
+
+调用 `client_release_mouse` 槽位。
+
+- 返回值类型：`error`
+- 对应槽位：[`client_release_mouse`](../cpp/client.md#client_release_mouse)
+
+### `ClientSetInputDisabled` {#ClientSetInputDisabled}
+
+```go
+func ClientSetInputDisabled(value bool) error
+```
+
+调用 `client_set_input_disabled` 槽位。
+
+- 参数：
+    - value : `bool`
+- 返回值类型：`error`
+- 对应槽位：[`client_set_input_disabled`](../cpp/client.md#client_set_input_disabled)
+
+### `ClientLeaveLevel` {#ClientLeaveLevel}
+
+```go
+func ClientLeaveLevel() error
+```
+
+调用 `client_leave_level` 槽位。
+
+- 返回值类型：`error`
+- 对应槽位：[`client_leave_level`](../cpp/client.md#client_leave_level)
+
+### `ClientSetSuspendInput` {#ClientSetSuspendInput}
+
+```go
+func ClientSetSuspendInput(value bool) error
+```
+
+调用 `client_set_suspend_input` 槽位。
+
+- 参数：
+    - value : `bool`
+- 返回值类型：`error`
+- 对应槽位：[`client_set_suspend_input`](../cpp/client.md#client_set_suspend_input)
+
+### `ClientSetSuspendDirectionalInput` {#ClientSetSuspendDirectionalInput}
+
+```go
+func ClientSetSuspendDirectionalInput(value bool) error
+```
+
+调用 `client_set_suspend_directional_input` 槽位。
+
+- 参数：
+    - value : `bool`
+- 返回值类型：`error`
+- 对应槽位：[`client_set_suspend_directional_input`](../cpp/client.md#client_set_suspend_directional_input)
+
+### `ClientSetGameInputEnabled` {#ClientSetGameInputEnabled}
+
+```go
+func ClientSetGameInputEnabled(value bool) error
+```
+
+调用 `client_set_game_input_enabled` 槽位。
+
+- 参数：
+    - value : `bool`
+- 返回值类型：`error`
+- 对应槽位：[`client_set_game_input_enabled`](../cpp/client.md#client_set_game_input_enabled)
+
+### `ClientRefocusMouse` {#ClientRefocusMouse}
+
+```go
+func ClientRefocusMouse(value bool) error
+```
+
+调用 `client_refocus_mouse` 槽位。
+
+- 参数：
+    - value : `bool`
+- 返回值类型：`error`
+- 对应槽位：[`client_refocus_mouse`](../cpp/client.md#client_refocus_mouse)
+
+### `ClientMuteAudio` {#ClientMuteAudio}
+
+```go
+func ClientMuteAudio() error
+```
+
+调用 `client_mute_audio` 槽位。
+
+- 返回值类型：`error`
+- 对应槽位：[`client_mute_audio`](../cpp/client.md#client_mute_audio)
+
+### `ClientUnmuteAudio` {#ClientUnmuteAudio}
+
+```go
+func ClientUnmuteAudio() error
+```
+
+调用 `client_unmute_audio` 槽位。
+
+- 返回值类型：`error`
+- 对应槽位：[`client_unmute_audio`](../cpp/client.md#client_unmute_audio)
+
+### `ClientFadeOutMusic` {#ClientFadeOutMusic}
+
+```go
+func ClientFadeOutMusic() error
+```
+
+调用 `client_fade_out_music` 槽位。
+
+- 返回值类型：`error`
+- 对应槽位：[`client_fade_out_music`](../cpp/client.md#client_fade_out_music)
+
+### `ClientSetGuiScaleOffset` {#ClientSetGuiScaleOffset}
+
+```go
+func ClientSetGuiScaleOffset(offset int32) error
+```
+
+调用 `client_set_gui_scale_offset` 槽位。
+
+- 参数：
+    - offset : `int32`
+- 返回值类型：`error`
+- 对应槽位：[`client_set_gui_scale_offset`](../cpp/client.md#client_set_gui_scale_offset)
+
+### `ClientResetPlayerMovement` {#ClientResetPlayerMovement}
+
+```go
+func ClientResetPlayerMovement() error
+```
+
+调用 `client_reset_player_movement` 槽位。
+
+- 返回值类型：`error`
+- 对应槽位：[`client_reset_player_movement`](../cpp/client.md#client_reset_player_movement)
+
+### `ClientPushLeaveGameScreen` {#ClientPushLeaveGameScreen}
+
+```go
+func ClientPushLeaveGameScreen() error
+```
+
+调用 `client_push_leave_game_screen` 槽位。
+
+- 返回值类型：`error`
+- 对应槽位：[`client_push_leave_game_screen`](../cpp/client.md#client_push_leave_game_screen)
+
+### `ClientOpenContentLogHistory` {#ClientOpenContentLogHistory}
+
+```go
+func ClientOpenContentLogHistory() error
+```
+
+调用 `client_open_content_log_history` 槽位。
+
+- 返回值类型：`error`
+- 对应槽位：[`client_open_content_log_history`](../cpp/client.md#client_open_content_log_history)
+
+### `ClientNavigateHowToPlay` {#ClientNavigateHowToPlay}
+
+```go
+func ClientNavigateHowToPlay(topic string) error
+```
+
+调用 `client_navigate_how_to_play` 槽位。
+
+- 参数：
+    - topic : `string`
+- 返回值类型：`error`
+- 对应槽位：[`client_navigate_how_to_play`](../cpp/client.md#client_navigate_how_to_play)
+
+### `ClientSetClipboard` {#ClientSetClipboard}
+
+```go
+func ClientSetClipboard(message string) error
+```
+
+调用 `client_set_clipboard` 槽位。
+
+- 参数：
+    - message : `string`
+- 返回值类型：`error`
+- 对应槽位：[`client_set_clipboard`](../cpp/client.md#client_set_clipboard)
 
 ## `KeyBinding` {#KeyBinding}
 
@@ -1582,34 +1371,3 @@ func (h KeyHandle) IsZero() bool
 | <span id="CStrLocalUuid"></span>`CStrLocalUuid` | `5` | 即 `PIER_CSTR_LOCAL_UUID`：本地玩家的 `Player::getUuid`，规范字符串形式 |
 | <span id="CStrLocalNameTag"></span>`CStrLocalNameTag` | `6` | 即 `PIER_CSTR_LOCAL_NAME_TAG`：本地玩家的 `Actor::getNameTag` |
 | <span id="CStrClipboard"></span>`CStrClipboard` | `7` | 即 `PIER_CSTR_CLIPBOARD`：`AppPlatform::getClipboardText`，系统剪贴板 |
-
-## `CAct*` {#CAct}
-
-| 名称 | 值 | 说明 |
-|---|---|---|
-| <span id="CActShowMessage"></span>`CActShowMessage` | `0` | 即 `PIER_CACT_SHOW_MESSAGE`：sarg：文本。GuiData::displayClientMessage |
-| <span id="CActSetTitle"></span>`CActSetTitle` | `1` | 即 `PIER_CACT_SET_TITLE`：sarg 为文本。当前客户端目标未导出 GuiData::setTitle，因此该动作返回 false。 |
-| <span id="CActSetSubtitle"></span>`CActSetSubtitle` | `2` | 即 `PIER_CACT_SET_SUBTITLE`：sarg 为文本。当前客户端目标未导出 GuiData::setSubtitle，因此该动作返回 false。 |
-| <span id="CActSetActionBar"></span>`CActSetActionBar` | `3` | 即 `PIER_CACT_SET_ACTION_BAR`：sarg：文本。GuiData::setActionBarMessage |
-| <span id="CActShowTip"></span>`CActShowTip` | `4` | 即 `PIER_CACT_SHOW_TIP`：sarg 为文本。当前客户端目标未导出 GuiData::showTipMessage，因此该动作返回 false。 |
-| <span id="CActPlayUiSound"></span>`CActPlayUiSound` | `5` | 即 `PIER_CACT_PLAY_UI_SOUND`：sarg：音效名，a：音量，b：音调。IClientInstance::playUI |
-| <span id="CActGrabMouse"></span>`CActGrabMouse` | `6` | 即 `PIER_CACT_GRAB_MOUSE`：IClientInstance::grabMouse |
-| <span id="CActReleaseMouse"></span>`CActReleaseMouse` | `7` | 即 `PIER_CACT_RELEASE_MOUSE`：IClientInstance::releaseMouse |
-| <span id="CActSetInputDisabled"></span>`CActSetInputDisabled` | `8` | 即 `PIER_CACT_SET_INPUT_DISABLED`：a：非零时禁用游戏输入。IClientInstance::setDisableInput |
-| <span id="CActLeaveLevel"></span>`CActLeaveLevel` | `9` | 即 `PIER_CACT_LEAVE_LEVEL`：IClientInstance::requestLeaveGame(true, false)：离开世界回到菜单，异步完成 |
-| <span id="CActShowPopup"></span>`CActShowPopup` | `10` | 即 `PIER_CACT_SHOW_POPUP`：sarg 为消息，可在换行后附加副标题。当前客户端目标未导出 GuiData::showPopupNotice，因此该动作返回 false。 |
-| <span id="CActShowDevConsoleMessage"></span>`CActShowDevConsoleMessage` | `11` | 即 `PIER_CACT_SHOW_DEV_CONSOLE_MESSAGE`：sarg 为文本。当前客户端目标未导出 GuiData::displayDevConsoleMessage，因此该动作返回 false。 |
-| <span id="CActSetSuspendInput"></span>`CActSetSuspendInput` | `12` | 即 `PIER_CACT_SET_SUSPEND_INPUT`：a：非零时暂停输入。`IClientInstance::setSuspendInput` |
-| <span id="CActSetSuspendDirectionalInput"></span>`CActSetSuspendDirectionalInput` | `13` | 即 `PIER_CACT_SET_SUSPEND_DIRECTIONAL_INPUT`：a：非零时暂停移动输入。`IClientInstance::setSuspendDirectionalInput` |
-| <span id="CActSetGameInputEnabled"></span>`CActSetGameInputEnabled` | `14` | 即 `PIER_CACT_SET_GAME_INPUT_ENABLED`：a：非零时启用。`IClientInstance::setInGameInputEnabled` |
-| <span id="CActRefocusMouse"></span>`CActRefocusMouse` | `15` | 即 `PIER_CACT_REFOCUS_MOUSE`：a：鼠标丢失时为非零。`IClientInstance::refocusMouse` |
-| <span id="CActMuteAudio"></span>`CActMuteAudio` | `16` | 即 `PIER_CACT_MUTE_AUDIO`：`IClientInstance::muteAudio` |
-| <span id="CActUnmuteAudio"></span>`CActUnmuteAudio` | `17` | 即 `PIER_CACT_UNMUTE_AUDIO`：`IClientInstance::unMuteAudio` |
-| <span id="CActFadeOutMusic"></span>`CActFadeOutMusic` | `18` | 即 `PIER_CACT_FADE_OUT_MUSIC`：`IClientInstance::fadeOutMusic` |
-| <span id="CActSetGuiScaleOffset"></span>`CActSetGuiScaleOffset` | `19` | 即 `PIER_CACT_SET_GUI_SCALE_OFFSET`：a：偏移量。`IClientInstance::setGuiScaleOffset` |
-| <span id="CActResetPlayerMovement"></span>`CActResetPlayerMovement` | `20` | 即 `PIER_CACT_RESET_PLAYER_MOVEMENT`：`IClientInstance::resetPlayerMovement` |
-| <span id="CActPushLeaveGameScreen"></span>`CActPushLeaveGameScreen` | `21` | 即 `PIER_CACT_PUSH_LEAVE_GAME_SCREEN`：`IClientInstance::tryPushLeaveGameScreen` |
-| <span id="CActOpenContentLogHistory"></span>`CActOpenContentLogHistory` | `22` | 即 `PIER_CACT_OPEN_CONTENT_LOG_HISTORY`：`IClientInstance::openContentLogHistory` |
-| <span id="CActSetClipboard"></span>`CActSetClipboard` | `23` | 即 `PIER_CACT_SET_CLIPBOARD`：sarg：文本，可以为空。`AppPlatform::setClipboard` |
-| <span id="CActNavigateHowToPlay"></span>`CActNavigateHowToPlay` | `24` | 即 `PIER_CACT_NAVIGATE_HOW_TO_PLAY`：sarg：主题，可以为空。`IClientInstance::navigateToHowToPlayScreen` |
-| <span id="CActSendCommand"></span>`CActSendCommand` | `25` | 即 `PIER_CACT_SEND_COMMAND`：sarg：本地玩家请求执行的命令。 |

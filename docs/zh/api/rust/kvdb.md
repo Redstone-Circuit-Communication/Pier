@@ -33,7 +33,6 @@ pub fn open(path: &str) -> Result<KvDb>
 - 参数：
     - path : `&str`
 - 返回值类型：`Result<KvDb>`
-- 对应槽位：[`kvdb_open_world`](../cpp/data.md#kvdb_open_world)、[`kvdb_open`](../cpp/data.md#kvdb_open)
 
 ### `KvDb::open_existing` {#KvDb.open_existing}
 
@@ -46,7 +45,6 @@ pub fn open_existing(path: &str) -> Result<KvDb>
 - 参数：
     - path : `&str`
 - 返回值类型：`Result<KvDb>`
-- 对应槽位：[`kvdb_open_world`](../cpp/data.md#kvdb_open_world)、[`kvdb_open`](../cpp/data.md#kvdb_open)
 
 ### `KvDb::open_world` {#KvDb.open_world}
 
@@ -59,7 +57,6 @@ pub fn open_world(path: &str) -> Result<KvDb>
 - 参数：
     - path : `&str`
 - 返回值类型：`Result<KvDb>`
-- 对应槽位：[`kvdb_open_world`](../cpp/data.md#kvdb_open_world)、[`kvdb_open`](../cpp/data.md#kvdb_open)
 
 ### `KvDb::path` {#KvDb.path}
 
@@ -84,7 +81,6 @@ pub fn try_get(&self, key: &str) -> Result<Option<String>>
 - 参数：
     - key : `&str`
 - 返回值类型：`Result<Option<String>>`
-- 对应槽位：[`kvdb_get`](../cpp/data.md#kvdb_get)
 
 ### `KvDb::get` {#KvDb.get}
 
@@ -97,7 +93,6 @@ pub fn get(&self, key: &str) -> Option<String>
 - 参数：
     - key : `&str`
 - 返回值类型：`Option<String>`
-- 对应槽位：[`kvdb_get`](../cpp/data.md#kvdb_get)
 
 ### `KvDb::set` {#KvDb.set}
 
@@ -111,7 +106,6 @@ pub fn set(&self, key: &str, value: &str) -> Result<()>
     - key : `&str`
     - value : `&str`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`kvdb_set`](../cpp/data.md#kvdb_set)
 
 ### `KvDb::del` {#KvDb.del}
 
@@ -124,7 +118,6 @@ pub fn del(&self, key: &str) -> Result<()>
 - 参数：
     - key : `&str`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`kvdb_del`](../cpp/data.md#kvdb_del)
 
 ### `KvDb::has` {#KvDb.has}
 
@@ -137,7 +130,6 @@ pub fn has(&self, key: &str) -> bool
 - 参数：
     - key : `&str`
 - 返回值类型：`bool`
-- 对应槽位：[`kvdb_has`](../cpp/data.md#kvdb_has)、[`kvdb_has`](../cpp/data.md#kvdb_has)
 
 ### `KvDb::is_empty` {#KvDb.is_empty}
 
@@ -148,7 +140,6 @@ pub fn is_empty(&self) -> bool
 判断存储是否为空。宿主缺少相应 ABI 槽位时按空存储处理。
 
 - 返回值类型：`bool`
-- 对应槽位：[`kvdb_is_empty`](../cpp/data.md#kvdb_is_empty)、[`kvdb_is_empty`](../cpp/data.md#kvdb_is_empty)
 
 ### `KvDb::iter` {#KvDb.iter}
 
@@ -159,4 +150,3 @@ pub fn iter(&self) -> Vec<(String, String)>
 所有的键值对。整个存储都会读进内存，所以大的存储要当心。
 
 - 返回值类型：`Vec<(String, String)>`
-- 对应槽位：[`kvdb_iter`](../cpp/data.md#kvdb_iter)、[`kvdb_iter`](../cpp/data.md#kvdb_iter)

@@ -656,7 +656,7 @@ pub fn transform(self: Item, allocator: std.mem.Allocator, op: types.ItemOp, sar
     - sarg : `[]const u8`
     - narg : `f64`
 - 返回值类型：`core.Error![]u8`
-- 对应槽位：[`item_transform`](../cpp/item.md#item_transform)
+- 对应槽位：[`item_set_custom_name`](../cpp/item.md#item_set_custom_name)、[`item_set_lore`](../cpp/item.md#item_set_lore)、[`item_add_enchant`](../cpp/item.md#item_add_enchant)、[`item_set_can_destroy`](../cpp/item.md#item_set_can_destroy)、[`item_set_can_place_on`](../cpp/item.md#item_set_can_place_on)、[`item_reset_name`](../cpp/item.md#item_reset_name)、[`item_clear_lore`](../cpp/item.md#item_clear_lore)、[`item_remove_enchants`](../cpp/item.md#item_remove_enchants)、[`item_set_unbreakable`](../cpp/item.md#item_set_unbreakable)、[`item_set_damage`](../cpp/item.md#item_set_damage)、[`item_set_count`](../cpp/item.md#item_set_count)、[`item_hurt_and_break`](../cpp/item.md#item_hurt_and_break)、[`item_set_repair_cost`](../cpp/item.md#item_set_repair_cost)
 
 ### `Item.withCustomName` {#Item.withCustomName}
 
@@ -668,7 +668,7 @@ pub fn withCustomName(self: Item, allocator: std.mem.Allocator, new_name: []cons
     - allocator : `std.mem.Allocator`
     - new_name : `[]const u8`
 - 返回值类型：`core.Error![]u8`
-- 对应槽位：[`item_transform`](../cpp/item.md#item_transform)
+- 对应槽位：[`item_set_custom_name`](../cpp/item.md#item_set_custom_name)、[`item_set_lore`](../cpp/item.md#item_set_lore)、[`item_add_enchant`](../cpp/item.md#item_add_enchant)、[`item_set_can_destroy`](../cpp/item.md#item_set_can_destroy)、[`item_set_can_place_on`](../cpp/item.md#item_set_can_place_on)、[`item_reset_name`](../cpp/item.md#item_reset_name)、[`item_clear_lore`](../cpp/item.md#item_clear_lore)、[`item_remove_enchants`](../cpp/item.md#item_remove_enchants)、[`item_set_unbreakable`](../cpp/item.md#item_set_unbreakable)、[`item_set_damage`](../cpp/item.md#item_set_damage)、[`item_set_count`](../cpp/item.md#item_set_count)、[`item_hurt_and_break`](../cpp/item.md#item_hurt_and_break)、[`item_set_repair_cost`](../cpp/item.md#item_set_repair_cost)
 
 ### `Item.withoutCustomName` {#Item.withoutCustomName}
 
@@ -679,7 +679,7 @@ pub fn withoutCustomName(self: Item, allocator: std.mem.Allocator) core.Error![]
 - 参数：
     - allocator : `std.mem.Allocator`
 - 返回值类型：`core.Error![]u8`
-- 对应槽位：[`item_transform`](../cpp/item.md#item_transform)
+- 对应槽位：[`item_set_custom_name`](../cpp/item.md#item_set_custom_name)、[`item_set_lore`](../cpp/item.md#item_set_lore)、[`item_add_enchant`](../cpp/item.md#item_add_enchant)、[`item_set_can_destroy`](../cpp/item.md#item_set_can_destroy)、[`item_set_can_place_on`](../cpp/item.md#item_set_can_place_on)、[`item_reset_name`](../cpp/item.md#item_reset_name)、[`item_clear_lore`](../cpp/item.md#item_clear_lore)、[`item_remove_enchants`](../cpp/item.md#item_remove_enchants)、[`item_set_unbreakable`](../cpp/item.md#item_set_unbreakable)、[`item_set_damage`](../cpp/item.md#item_set_damage)、[`item_set_count`](../cpp/item.md#item_set_count)、[`item_hurt_and_break`](../cpp/item.md#item_hurt_and_break)、[`item_set_repair_cost`](../cpp/item.md#item_set_repair_cost)
 
 ### `Item.withDamage` {#Item.withDamage}
 
@@ -691,7 +691,7 @@ pub fn withDamage(self: Item, allocator: std.mem.Allocator, value: i32) core.Err
     - allocator : `std.mem.Allocator`
     - value : `i32`
 - 返回值类型：`core.Error![]u8`
-- 对应槽位：[`item_transform`](../cpp/item.md#item_transform)
+- 对应槽位：[`item_set_custom_name`](../cpp/item.md#item_set_custom_name)、[`item_set_lore`](../cpp/item.md#item_set_lore)、[`item_add_enchant`](../cpp/item.md#item_add_enchant)、[`item_set_can_destroy`](../cpp/item.md#item_set_can_destroy)、[`item_set_can_place_on`](../cpp/item.md#item_set_can_place_on)、[`item_reset_name`](../cpp/item.md#item_reset_name)、[`item_clear_lore`](../cpp/item.md#item_clear_lore)、[`item_remove_enchants`](../cpp/item.md#item_remove_enchants)、[`item_set_unbreakable`](../cpp/item.md#item_set_unbreakable)、[`item_set_damage`](../cpp/item.md#item_set_damage)、[`item_set_count`](../cpp/item.md#item_set_count)、[`item_hurt_and_break`](../cpp/item.md#item_hurt_and_break)、[`item_set_repair_cost`](../cpp/item.md#item_set_repair_cost)
 
 ### `Item.withCount` {#Item.withCount}
 
@@ -703,7 +703,7 @@ pub fn withCount(self: Item, allocator: std.mem.Allocator, amount: u8) core.Erro
     - allocator : `std.mem.Allocator`
     - amount : `u8`
 - 返回值类型：`core.Error![]u8`
-- 对应槽位：[`item_transform`](../cpp/item.md#item_transform)
+- 对应槽位：[`item_set_custom_name`](../cpp/item.md#item_set_custom_name)、[`item_set_lore`](../cpp/item.md#item_set_lore)、[`item_add_enchant`](../cpp/item.md#item_add_enchant)、[`item_set_can_destroy`](../cpp/item.md#item_set_can_destroy)、[`item_set_can_place_on`](../cpp/item.md#item_set_can_place_on)、[`item_reset_name`](../cpp/item.md#item_reset_name)、[`item_clear_lore`](../cpp/item.md#item_clear_lore)、[`item_remove_enchants`](../cpp/item.md#item_remove_enchants)、[`item_set_unbreakable`](../cpp/item.md#item_set_unbreakable)、[`item_set_damage`](../cpp/item.md#item_set_damage)、[`item_set_count`](../cpp/item.md#item_set_count)、[`item_hurt_and_break`](../cpp/item.md#item_hurt_and_break)、[`item_set_repair_cost`](../cpp/item.md#item_set_repair_cost)
 
 ### `Item.withUnbreakable` {#Item.withUnbreakable}
 
@@ -715,7 +715,7 @@ pub fn withUnbreakable(self: Item, allocator: std.mem.Allocator, on: bool) core.
     - allocator : `std.mem.Allocator`
     - on : `bool`
 - 返回值类型：`core.Error![]u8`
-- 对应槽位：[`item_transform`](../cpp/item.md#item_transform)
+- 对应槽位：[`item_set_custom_name`](../cpp/item.md#item_set_custom_name)、[`item_set_lore`](../cpp/item.md#item_set_lore)、[`item_add_enchant`](../cpp/item.md#item_add_enchant)、[`item_set_can_destroy`](../cpp/item.md#item_set_can_destroy)、[`item_set_can_place_on`](../cpp/item.md#item_set_can_place_on)、[`item_reset_name`](../cpp/item.md#item_reset_name)、[`item_clear_lore`](../cpp/item.md#item_clear_lore)、[`item_remove_enchants`](../cpp/item.md#item_remove_enchants)、[`item_set_unbreakable`](../cpp/item.md#item_set_unbreakable)、[`item_set_damage`](../cpp/item.md#item_set_damage)、[`item_set_count`](../cpp/item.md#item_set_count)、[`item_hurt_and_break`](../cpp/item.md#item_hurt_and_break)、[`item_set_repair_cost`](../cpp/item.md#item_set_repair_cost)
 
 ### `Item.hurtAndBreak` {#Item.hurtAndBreak}
 
@@ -729,7 +729,7 @@ pub fn hurtAndBreak(self: Item, allocator: std.mem.Allocator, wear: i32) core.Er
     - allocator : `std.mem.Allocator`
     - wear : `i32`
 - 返回值类型：`core.Error![]u8`
-- 对应槽位：[`item_transform`](../cpp/item.md#item_transform)
+- 对应槽位：[`item_set_custom_name`](../cpp/item.md#item_set_custom_name)、[`item_set_lore`](../cpp/item.md#item_set_lore)、[`item_add_enchant`](../cpp/item.md#item_add_enchant)、[`item_set_can_destroy`](../cpp/item.md#item_set_can_destroy)、[`item_set_can_place_on`](../cpp/item.md#item_set_can_place_on)、[`item_reset_name`](../cpp/item.md#item_reset_name)、[`item_clear_lore`](../cpp/item.md#item_clear_lore)、[`item_remove_enchants`](../cpp/item.md#item_remove_enchants)、[`item_set_unbreakable`](../cpp/item.md#item_set_unbreakable)、[`item_set_damage`](../cpp/item.md#item_set_damage)、[`item_set_count`](../cpp/item.md#item_set_count)、[`item_hurt_and_break`](../cpp/item.md#item_hurt_and_break)、[`item_set_repair_cost`](../cpp/item.md#item_set_repair_cost)
 
 ### `Item.withRepairCost` {#Item.withRepairCost}
 
@@ -741,7 +741,7 @@ pub fn withRepairCost(self: Item, allocator: std.mem.Allocator, cost: i32) core.
     - allocator : `std.mem.Allocator`
     - cost : `i32`
 - 返回值类型：`core.Error![]u8`
-- 对应槽位：[`item_transform`](../cpp/item.md#item_transform)
+- 对应槽位：[`item_set_custom_name`](../cpp/item.md#item_set_custom_name)、[`item_set_lore`](../cpp/item.md#item_set_lore)、[`item_add_enchant`](../cpp/item.md#item_add_enchant)、[`item_set_can_destroy`](../cpp/item.md#item_set_can_destroy)、[`item_set_can_place_on`](../cpp/item.md#item_set_can_place_on)、[`item_reset_name`](../cpp/item.md#item_reset_name)、[`item_clear_lore`](../cpp/item.md#item_clear_lore)、[`item_remove_enchants`](../cpp/item.md#item_remove_enchants)、[`item_set_unbreakable`](../cpp/item.md#item_set_unbreakable)、[`item_set_damage`](../cpp/item.md#item_set_damage)、[`item_set_count`](../cpp/item.md#item_set_count)、[`item_hurt_and_break`](../cpp/item.md#item_hurt_and_break)、[`item_set_repair_cost`](../cpp/item.md#item_set_repair_cost)
 
 ### `Item.withLore` {#Item.withLore}
 
@@ -755,7 +755,7 @@ pub fn withLore(self: Item, allocator: std.mem.Allocator, lines: []const []const
     - allocator : `std.mem.Allocator`
     - lines : `[]const []const u8`
 - 返回值类型：`core.Error![]u8`
-- 对应槽位：[`item_transform`](../cpp/item.md#item_transform)
+- 对应槽位：[`item_set_custom_name`](../cpp/item.md#item_set_custom_name)、[`item_set_lore`](../cpp/item.md#item_set_lore)、[`item_add_enchant`](../cpp/item.md#item_add_enchant)、[`item_set_can_destroy`](../cpp/item.md#item_set_can_destroy)、[`item_set_can_place_on`](../cpp/item.md#item_set_can_place_on)、[`item_reset_name`](../cpp/item.md#item_reset_name)、[`item_clear_lore`](../cpp/item.md#item_clear_lore)、[`item_remove_enchants`](../cpp/item.md#item_remove_enchants)、[`item_set_unbreakable`](../cpp/item.md#item_set_unbreakable)、[`item_set_damage`](../cpp/item.md#item_set_damage)、[`item_set_count`](../cpp/item.md#item_set_count)、[`item_hurt_and_break`](../cpp/item.md#item_hurt_and_break)、[`item_set_repair_cost`](../cpp/item.md#item_set_repair_cost)
 
 ### `Item.withoutLore` {#Item.withoutLore}
 
@@ -766,7 +766,7 @@ pub fn withoutLore(self: Item, allocator: std.mem.Allocator) core.Error![]u8
 - 参数：
     - allocator : `std.mem.Allocator`
 - 返回值类型：`core.Error![]u8`
-- 对应槽位：[`item_transform`](../cpp/item.md#item_transform)
+- 对应槽位：[`item_set_custom_name`](../cpp/item.md#item_set_custom_name)、[`item_set_lore`](../cpp/item.md#item_set_lore)、[`item_add_enchant`](../cpp/item.md#item_add_enchant)、[`item_set_can_destroy`](../cpp/item.md#item_set_can_destroy)、[`item_set_can_place_on`](../cpp/item.md#item_set_can_place_on)、[`item_reset_name`](../cpp/item.md#item_reset_name)、[`item_clear_lore`](../cpp/item.md#item_clear_lore)、[`item_remove_enchants`](../cpp/item.md#item_remove_enchants)、[`item_set_unbreakable`](../cpp/item.md#item_set_unbreakable)、[`item_set_damage`](../cpp/item.md#item_set_damage)、[`item_set_count`](../cpp/item.md#item_set_count)、[`item_hurt_and_break`](../cpp/item.md#item_hurt_and_break)、[`item_set_repair_cost`](../cpp/item.md#item_set_repair_cost)
 
 ### `Item.withEnchant` {#Item.withEnchant}
 
@@ -781,7 +781,7 @@ pub fn withEnchant(self: Item, allocator: std.mem.Allocator, enchant_id: []const
     - enchant_id : `[]const u8`
     - level : `i32`
 - 返回值类型：`core.Error![]u8`
-- 对应槽位：[`item_transform`](../cpp/item.md#item_transform)
+- 对应槽位：[`item_set_custom_name`](../cpp/item.md#item_set_custom_name)、[`item_set_lore`](../cpp/item.md#item_set_lore)、[`item_add_enchant`](../cpp/item.md#item_add_enchant)、[`item_set_can_destroy`](../cpp/item.md#item_set_can_destroy)、[`item_set_can_place_on`](../cpp/item.md#item_set_can_place_on)、[`item_reset_name`](../cpp/item.md#item_reset_name)、[`item_clear_lore`](../cpp/item.md#item_clear_lore)、[`item_remove_enchants`](../cpp/item.md#item_remove_enchants)、[`item_set_unbreakable`](../cpp/item.md#item_set_unbreakable)、[`item_set_damage`](../cpp/item.md#item_set_damage)、[`item_set_count`](../cpp/item.md#item_set_count)、[`item_hurt_and_break`](../cpp/item.md#item_hurt_and_break)、[`item_set_repair_cost`](../cpp/item.md#item_set_repair_cost)
 
 ### `Item.withoutEnchants` {#Item.withoutEnchants}
 
@@ -792,7 +792,7 @@ pub fn withoutEnchants(self: Item, allocator: std.mem.Allocator) core.Error![]u8
 - 参数：
     - allocator : `std.mem.Allocator`
 - 返回值类型：`core.Error![]u8`
-- 对应槽位：[`item_transform`](../cpp/item.md#item_transform)
+- 对应槽位：[`item_set_custom_name`](../cpp/item.md#item_set_custom_name)、[`item_set_lore`](../cpp/item.md#item_set_lore)、[`item_add_enchant`](../cpp/item.md#item_add_enchant)、[`item_set_can_destroy`](../cpp/item.md#item_set_can_destroy)、[`item_set_can_place_on`](../cpp/item.md#item_set_can_place_on)、[`item_reset_name`](../cpp/item.md#item_reset_name)、[`item_clear_lore`](../cpp/item.md#item_clear_lore)、[`item_remove_enchants`](../cpp/item.md#item_remove_enchants)、[`item_set_unbreakable`](../cpp/item.md#item_set_unbreakable)、[`item_set_damage`](../cpp/item.md#item_set_damage)、[`item_set_count`](../cpp/item.md#item_set_count)、[`item_hurt_and_break`](../cpp/item.md#item_hurt_and_break)、[`item_set_repair_cost`](../cpp/item.md#item_set_repair_cost)
 
 ### `Item.withCanDestroy` {#Item.withCanDestroy}
 
@@ -806,7 +806,7 @@ pub fn withCanDestroy(self: Item, allocator: std.mem.Allocator, blocks: []const 
     - allocator : `std.mem.Allocator`
     - blocks : `[]const []const u8`
 - 返回值类型：`core.Error![]u8`
-- 对应槽位：[`item_transform`](../cpp/item.md#item_transform)
+- 对应槽位：[`item_set_custom_name`](../cpp/item.md#item_set_custom_name)、[`item_set_lore`](../cpp/item.md#item_set_lore)、[`item_add_enchant`](../cpp/item.md#item_add_enchant)、[`item_set_can_destroy`](../cpp/item.md#item_set_can_destroy)、[`item_set_can_place_on`](../cpp/item.md#item_set_can_place_on)、[`item_reset_name`](../cpp/item.md#item_reset_name)、[`item_clear_lore`](../cpp/item.md#item_clear_lore)、[`item_remove_enchants`](../cpp/item.md#item_remove_enchants)、[`item_set_unbreakable`](../cpp/item.md#item_set_unbreakable)、[`item_set_damage`](../cpp/item.md#item_set_damage)、[`item_set_count`](../cpp/item.md#item_set_count)、[`item_hurt_and_break`](../cpp/item.md#item_hurt_and_break)、[`item_set_repair_cost`](../cpp/item.md#item_set_repair_cost)
 
 ### `Item.withCanPlaceOn` {#Item.withCanPlaceOn}
 
@@ -820,7 +820,7 @@ pub fn withCanPlaceOn(self: Item, allocator: std.mem.Allocator, blocks: []const 
     - allocator : `std.mem.Allocator`
     - blocks : `[]const []const u8`
 - 返回值类型：`core.Error![]u8`
-- 对应槽位：[`item_transform`](../cpp/item.md#item_transform)
+- 对应槽位：[`item_set_custom_name`](../cpp/item.md#item_set_custom_name)、[`item_set_lore`](../cpp/item.md#item_set_lore)、[`item_add_enchant`](../cpp/item.md#item_add_enchant)、[`item_set_can_destroy`](../cpp/item.md#item_set_can_destroy)、[`item_set_can_place_on`](../cpp/item.md#item_set_can_place_on)、[`item_reset_name`](../cpp/item.md#item_reset_name)、[`item_clear_lore`](../cpp/item.md#item_clear_lore)、[`item_remove_enchants`](../cpp/item.md#item_remove_enchants)、[`item_set_unbreakable`](../cpp/item.md#item_set_unbreakable)、[`item_set_damage`](../cpp/item.md#item_set_damage)、[`item_set_count`](../cpp/item.md#item_set_count)、[`item_hurt_and_break`](../cpp/item.md#item_hurt_and_break)、[`item_set_repair_cost`](../cpp/item.md#item_set_repair_cost)
 
 ### `Item.enchants` {#Item.enchants}
 

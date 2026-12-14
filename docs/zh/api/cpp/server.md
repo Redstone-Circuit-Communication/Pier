@@ -10,7 +10,11 @@
 
     **宿主信息。线程安全。（`Host information. Thread-safe.`）**
 
-    在服务器线程读取世界快照。成功时回调一次，返回一个 UTF-8 JSON 值；世界或区块不可用、参数无效或回调为空时返回假。区块查询不会触发加载，快照独立于后续世界变化。
+    世界快照。服务器线程。成功的调用向 sink 写入一个 UTF-8 JSON 值。
+    返回 false 表示世界或区块不可用，或参数无效。
+    区块查询从不加载区块。快照与之后的世界变化无关。
+
+    **调用方 mod 自己的目录。线程安全。（`The calling mod's own directories. Thread-safe.`）**
 
 ## 槽位 {#slots}
 
@@ -27,7 +31,6 @@ uint64_t (*get_current_tick)(void);
 - 所在分节：核心槽位，从 ABI v1 起就有（`the core slots, present since ABI v1`）
 - 表内序号：第 9 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Host::current_tick`](../rust/host.md#Host.current_tick)
     - Go：[`CurrentTick`](../go/server.md#CurrentTick)、[`Raw.GetCurrentTick`](../go/raw.md#Raw.GetCurrentTick)
     - Zig：[`server.currentTick`](../zig/server.md#server.currentTick)
 
@@ -44,7 +47,6 @@ double (*get_tick_delta_time)(void);
 - 所在分节：核心槽位，从 ABI v1 起就有（`the core slots, present since ABI v1`）
 - 表内序号：第 10 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Server::tick_delta_time`](../rust/server.md#Server.tick_delta_time)
     - Go：[`TickDeltaTime`](../go/server.md#TickDeltaTime)、[`Raw.GetTickDeltaTime`](../go/raw.md#Raw.GetTickDeltaTime)
     - Zig：[`server.tickDeltaTime`](../zig/server.md#server.tickDeltaTime)
 
@@ -61,7 +63,6 @@ int32_t (*get_player_count)(void);
 - 所在分节：核心槽位，从 ABI v1 起就有（`the core slots, present since ABI v1`）
 - 表内序号：第 11 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Host::player_count`](../rust/host.md#Host.player_count)
     - Go：[`PlayerCount`](../go/server.md#PlayerCount)、[`Raw.GetPlayerCount`](../go/raw.md#Raw.GetPlayerCount)
     - Zig：[`server.playerCount`](../zig/server.md#server.playerCount)
 
@@ -78,7 +79,6 @@ bool (*get_sim_paused)(void);
 - 所在分节：核心槽位，从 ABI v1 起就有（`the core slots, present since ABI v1`）
 - 表内序号：第 12 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Server::is_sim_paused`](../rust/server.md#Server.is_sim_paused)
     - Go：[`SimPaused`](../go/server.md#SimPaused)、[`Raw.GetSimPaused`](../go/raw.md#Raw.GetSimPaused)
     - Zig：[`server.isSimPaused`](../zig/server.md#server.isSimPaused)
 
@@ -99,9 +99,8 @@ bool (*sys_info_str)(int32_t prop, void* ctx, PierStrSink sink);
     - sink : `PierStrSink`
 - 返回值类型：`bool`
 - 所在分节：§I 二进制 NBT、KvDb（线程安全）、系统与服务器信息（`§I NBT binary, KvDb (thread-safe), system & server info`）
-- 表内序号：第 68 个槽位（从 0 数起）
+- 表内序号：第 167 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Host::sys_info`](../rust/host.md#Host.sys_info)、[`Host::process_id`](../rust/host.md#Host.process_id)、[`Host::os_name`](../rust/host.md#Host.os_name)、[`Host::os_version`](../rust/host.md#Host.os_version)、[`Host::locale`](../rust/host.md#Host.locale)、[`Host::local_time`](../rust/host.md#Host.local_time)
     - Go：[`SystemOsName`](../go/server.md#SystemOsName)、[`SystemOsVersion`](../go/server.md#SystemOsVersion)、[`SystemLocale`](../go/server.md#SystemLocale)、[`SystemLocalTime`](../go/server.md#SystemLocalTime)、[`SystemProcessId`](../go/server.md#SystemProcessId)、[`Raw.SysInfoStr`](../go/raw.md#Raw.SysInfoStr)
     - Zig：[`props.sysOsName`](../zig/server.md#props.sysOsName)、[`props.sysOsVersion`](../zig/server.md#props.sysOsVersion)、[`props.sysLocale`](../zig/server.md#props.sysLocale)、[`props.sysLocalTime`](../zig/server.md#props.sysLocalTime)、[`props.sysProcessId`](../zig/server.md#props.sysProcessId)
 
@@ -122,9 +121,8 @@ bool (*sys_get_env)(PierStr name, void* ctx, PierStrSink sink);
     - sink : `PierStrSink`
 - 返回值类型：`bool`
 - 所在分节：§I 二进制 NBT、KvDb（线程安全）、系统与服务器信息（`§I NBT binary, KvDb (thread-safe), system & server info`）
-- 表内序号：第 69 个槽位（从 0 数起）
+- 表内序号：第 168 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Host::env`](../rust/host.md#Host.env)
     - Go：[`Env`](../go/server.md#Env)、[`Raw.SysGetEnv`](../go/raw.md#Raw.SysGetEnv)
     - Zig：[`server.env`](../zig/server.md#server.env)
 
@@ -144,9 +142,8 @@ bool (*sys_set_env)(PierStr name, PierStr value);
     - value : `PierStr`
 - 返回值类型：`bool`
 - 所在分节：§I 二进制 NBT、KvDb（线程安全）、系统与服务器信息（`§I NBT binary, KvDb (thread-safe), system & server info`）
-- 表内序号：第 70 个槽位（从 0 数起）
+- 表内序号：第 169 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Host::set_env`](../rust/host.md#Host.set_env)
     - Go：[`SetEnv`](../go/server.md#SetEnv)、[`Raw.SysSetEnv`](../go/raw.md#Raw.SysSetEnv)
     - Zig：[`server.setEnv`](../zig/server.md#server.setEnv)
 
@@ -163,9 +160,8 @@ bool (*sys_is_wine)(void);
 - 调用形式：`api->sys_is_wine()`
 - 返回值类型：`bool`
 - 所在分节：§I 二进制 NBT、KvDb（线程安全）、系统与服务器信息（`§I NBT binary, KvDb (thread-safe), system & server info`）
-- 表内序号：第 71 个槽位（从 0 数起）
+- 表内序号：第 170 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Host::try_is_wine`](../rust/host.md#Host.try_is_wine)、[`Host::is_wine`](../rust/host.md#Host.is_wine)
     - Go：[`IsWine`](../go/server.md#IsWine)、[`Raw.SysIsWine`](../go/raw.md#Raw.SysIsWine)
     - Zig：[`server.isWine`](../zig/server.md#server.isWine)
 
@@ -186,9 +182,8 @@ bool (*server_info_str)(int32_t prop, void* ctx, PierStrSink sink);
     - sink : `PierStrSink`
 - 返回值类型：`bool`
 - 所在分节：§I 二进制 NBT、KvDb（线程安全）、系统与服务器信息（`§I NBT binary, KvDb (thread-safe), system & server info`）
-- 表内序号：第 77 个槽位（从 0 数起）
+- 表内序号：第 176 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Host::server_info`](../rust/host.md#Host.server_info)、[`Host::protocol_version`](../rust/host.md#Host.protocol_version)、[`Host::level_protocol_version`](../rust/host.md#Host.level_protocol_version)、[`Host::game_sem_version`](../rust/host.md#Host.game_sem_version)、[`Host::loader_version`](../rust/host.md#Host.loader_version)、[`Host::level_name`](../rust/host.md#Host.level_name) 等，共 11 个
     - Go：[`ServerBdsVersion`](../go/server.md#ServerBdsVersion)、[`ServerProtocolVersion`](../go/server.md#ServerProtocolVersion)、[`ServerLevelProtocolVersion`](../go/server.md#ServerLevelProtocolVersion)、[`ServerGameSemVersion`](../go/server.md#ServerGameSemVersion)、[`ServerLoaderVersion`](../go/server.md#ServerLoaderVersion)、[`ServerLevelName`](../go/server.md#ServerLevelName) 等，共 11 个
     - Zig：[`props.srvBdsVersion`](../zig/server.md#props.srvBdsVersion)、[`props.srvProtocolVersion`](../zig/server.md#props.srvProtocolVersion)、[`props.srvLevelProtocolVersion`](../zig/server.md#props.srvLevelProtocolVersion)、[`props.srvGameSemVersion`](../zig/server.md#props.srvGameSemVersion)、[`props.srvLoaderVersion`](../zig/server.md#props.srvLoaderVersion)、[`props.srvLevelName`](../zig/server.md#props.srvLevelName) 等，共 10 个
 
@@ -209,9 +204,8 @@ bool (*tick_freeze)(bool on);
     - on : `bool`
 - 返回值类型：`bool`
 - 所在分节：§I 二进制 NBT、KvDb（线程安全）、系统与服务器信息（`§I NBT binary, KvDb (thread-safe), system & server info`）
-- 表内序号：第 80 个槽位（从 0 数起）
+- 表内序号：第 179 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Server::set_tick_freeze`](../rust/server.md#Server.set_tick_freeze)
     - Go：[`SetTickFreeze`](../go/server.md#SetTickFreeze)、[`Raw.TickFreeze`](../go/raw.md#Raw.TickFreeze)
     - Zig：[`server.setTickFreeze`](../zig/server.md#server.setTickFreeze)
 
@@ -234,9 +228,8 @@ bool (*tick_step)(uint32_t n);
     - n : `uint32_t`
 - 返回值类型：`bool`
 - 所在分节：§I 二进制 NBT、KvDb（线程安全）、系统与服务器信息（`§I NBT binary, KvDb (thread-safe), system & server info`）
-- 表内序号：第 81 个槽位（从 0 数起）
+- 表内序号：第 180 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Server::step_ticks`](../rust/server.md#Server.step_ticks)
     - Go：[`StepTicks`](../go/server.md#StepTicks)、[`Raw.TickStep`](../go/raw.md#Raw.TickStep)
     - Zig：[`server.stepTicks`](../zig/server.md#server.stepTicks)
 
@@ -259,9 +252,8 @@ bool (*tick_warp)(double factor);
     - factor : `double`
 - 返回值类型：`bool`
 - 所在分节：§I 二进制 NBT、KvDb（线程安全）、系统与服务器信息（`§I NBT binary, KvDb (thread-safe), system & server info`）
-- 表内序号：第 82 个槽位（从 0 数起）
+- 表内序号：第 181 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Server::set_tick_warp`](../rust/server.md#Server.set_tick_warp)
     - Go：[`SetTickWarp`](../go/server.md#SetTickWarp)、[`Raw.TickWarp`](../go/raw.md#Raw.TickWarp)
     - Zig：[`server.setTickWarp`](../zig/server.md#server.setTickWarp)
 
@@ -282,9 +274,8 @@ bool (*profile_begin)(uint32_t ticks);
     - ticks : `uint32_t`
 - 返回值类型：`bool`
 - 所在分节：§I 二进制 NBT、KvDb（线程安全）、系统与服务器信息（`§I NBT binary, KvDb (thread-safe), system & server info`）
-- 表内序号：第 83 个槽位（从 0 数起）
+- 表内序号：第 182 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Server::begin_profile`](../rust/server.md#Server.begin_profile)
     - Go：[`BeginProfile`](../go/server.md#BeginProfile)、[`Raw.ProfileBegin`](../go/raw.md#Raw.ProfileBegin)
     - Zig：[`server.beginProfile`](../zig/server.md#server.beginProfile)
 
@@ -315,9 +306,8 @@ bool (*profile_take)(void* ctx, PierStrSink sink);
     - sink : `PierStrSink`
 - 返回值类型：`bool`
 - 所在分节：§I 二进制 NBT、KvDb（线程安全）、系统与服务器信息（`§I NBT binary, KvDb (thread-safe), system & server info`）
-- 表内序号：第 84 个槽位（从 0 数起）
+- 表内序号：第 183 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Server::take_detailed_profile`](../rust/server.md#Server.take_detailed_profile)、[`Server::take_profile`](../rust/server.md#Server.take_profile)
     - Go：[`TakeProfile`](../go/server.md#TakeProfile)、[`Raw.ProfileTake`](../go/raw.md#Raw.ProfileTake)
     - Zig：[`server.takeProfile`](../zig/server.md#server.takeProfile)
 
@@ -334,9 +324,8 @@ double (*get_tps)(int32_t window_seconds);
     - window_seconds : `int32_t`
 - 返回值类型：`double`
 - 所在分节：追加：刻的统计（`Appended: tick statistics`）
-- 表内序号：第 186 个槽位（从 0 数起）
+- 表内序号：第 285 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Server::tps`](../rust/server.md#Server.tps)、[`Server::tps_over`](../rust/server.md#Server.tps_over)
     - Go：[`Tps`](../go/server.md#Tps)、[`Raw.GetTps`](../go/raw.md#Raw.GetTps)
     - Zig：[`server.tps`](../zig/server.md#server.tps)、[`server.tpsOver`](../zig/server.md#server.tpsOver)
 
@@ -353,9 +342,8 @@ double (*get_mspt)(int32_t window_seconds);
     - window_seconds : `int32_t`
 - 返回值类型：`double`
 - 所在分节：追加：刻的统计（`Appended: tick statistics`）
-- 表内序号：第 187 个槽位（从 0 数起）
+- 表内序号：第 286 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Server::mspt`](../rust/server.md#Server.mspt)、[`Server::mspt_over`](../rust/server.md#Server.mspt_over)
     - Go：[`Mspt`](../go/server.md#Mspt)、[`Raw.GetMspt`](../go/raw.md#Raw.GetMspt)
     - Zig：[`server.mspt`](../zig/server.md#server.mspt)、[`server.msptOver`](../zig/server.md#server.msptOver)
 
@@ -365,7 +353,8 @@ double (*get_mspt)(int32_t window_seconds);
 bool (*get_mods_root)(void* ctx, PierStrSink sink);
 ```
 
-返回模组根目录路径，如 Windows 上的 "C:\BDS\mods"。这是 LeviLamina 加载模组的目录（ll::mod::getModsRoot()）。回调为空时返回 false。
+返回 mods 根目录的路径，例如 Windows 上的 "C:\BDS\mods"。
+ LeviLamina 就是从这个目录加载 mod 的（ll::mod::getModsRoot()）。
 
 - 调用形式：`api->get_mods_root(ctx, sink)`
 - 参数：
@@ -373,9 +362,8 @@ bool (*get_mods_root)(void* ctx, PierStrSink sink);
     - sink : `PierStrSink`
 - 返回值类型：`bool`
 - 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
-- 表内序号：第 219 个槽位（从 0 数起）
+- 表内序号：第 338 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Host::mods_root`](../rust/host.md#Host.mods_root)
     - Go：[`ModsRoot`](../go/server.md#ModsRoot)、[`Raw.GetModsRoot`](../go/raw.md#Raw.GetModsRoot)
 
 ### `list_loaded_mods` {#list_loaded_mods}
@@ -384,7 +372,8 @@ bool (*get_mods_root)(void* ctx, PierStrSink sink);
 bool (*list_loaded_mods)(void* ctx, PierStrSink sink);
 ```
 
-枚举当前所有已加载的 Pier 子模组。对每个模组调用回调，传入 SNBT 格式的信息：{name:"mod_name",version:"1.0.0",dir:"C:/BDS/mods/mod_name"}。回调为空时返回 false。
+枚举当前已加载的所有 pier mod。对每个 mod，用 SNBT
+ {name:"mod_name",version:"1.0.0",dir:"C:/BDS/mods/mod_name"} 调用一次 sink。
 
 - 调用形式：`api->list_loaded_mods(ctx, sink)`
 - 参数：
@@ -392,9 +381,8 @@ bool (*list_loaded_mods)(void* ctx, PierStrSink sink);
     - sink : `PierStrSink`
 - 返回值类型：`bool`
 - 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
-- 表内序号：第 220 个槽位（从 0 数起）
+- 表内序号：第 339 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Host::loaded_mods`](../rust/host.md#Host.loaded_mods)
     - Go：[`LoadedMods`](../go/server.md#LoadedMods)、[`Raw.ListLoadedMods`](../go/raw.md#Raw.ListLoadedMods)
 
 ### `simulation_clock` {#simulation_clock}
@@ -411,9 +399,7 @@ bool (*simulation_clock)(float* scale, float* stepping);
     - stepping : `float*`
 - 返回值类型：`bool`
 - 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
-- 表内序号：第 227 个槽位（从 0 数起）
-- 各绑定里的调用方：
-    - Rust：[`Server::simulation_clock`](../rust/server.md#Server.simulation_clock)
+- 表内序号：第 346 个槽位（从 0 数起）
 
 ### `simulation_set_scale` {#simulation_set_scale}
 
@@ -428,9 +414,8 @@ bool (*simulation_set_scale)(float scale);
     - scale : `float`
 - 返回值类型：`bool`
 - 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
-- 表内序号：第 228 个槽位（从 0 数起）
+- 表内序号：第 347 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Server::set_simulation_scale`](../rust/server.md#Server.set_simulation_scale)
     - Go：[`Raw.SimulationSetScale`](../go/raw.md#Raw.SimulationSetScale)
 
 ### `simulation_set_paused` {#simulation_set_paused}
@@ -446,9 +431,8 @@ bool (*simulation_set_paused)(bool paused);
     - paused : `bool`
 - 返回值类型：`bool`
 - 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
-- 表内序号：第 229 个槽位（从 0 数起）
+- 表内序号：第 348 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Server::set_simulation_paused`](../rust/server.md#Server.set_simulation_paused)
     - Go：[`Raw.SimulationSetPaused`](../go/raw.md#Raw.SimulationSetPaused)
 
 ### `simulation_step` {#simulation_step}
@@ -464,9 +448,8 @@ bool (*simulation_step)(int32_t ticks);
     - ticks : `int32_t`
 - 返回值类型：`bool`
 - 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
-- 表内序号：第 230 个槽位（从 0 数起）
+- 表内序号：第 349 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Server::step_simulation`](../rust/server.md#Server.step_simulation)
     - Go：[`Raw.SimulationStep`](../go/raw.md#Raw.SimulationStep)
 
 ### `profile_begin_detailed` {#profile_begin_detailed}
@@ -482,9 +465,8 @@ bool (*profile_begin_detailed)(uint32_t ticks);
     - ticks : `uint32_t`
 - 返回值类型：`bool`
 - 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
-- 表内序号：第 237 个槽位（从 0 数起）
+- 表内序号：第 356 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Server::begin_detailed_profile`](../rust/server.md#Server.begin_detailed_profile)
     - Go：[`Raw.ProfileBeginDetailed`](../go/raw.md#Raw.ProfileBeginDetailed)
 
 ### `set_block_tick_limit` {#set_block_tick_limit}
@@ -501,9 +483,8 @@ bool (*set_block_tick_limit)(PierModHandle mod, int32_t limit);
     - limit : `int32_t`
 - 返回值类型：`bool`
 - 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
-- 表内序号：第 238 个槽位（从 0 数起）
+- 表内序号：第 357 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Server::set_block_tick_limit`](../rust/server.md#Server.set_block_tick_limit)
     - Go：[`Raw.SetBlockTickLimit`](../go/raw.md#Raw.SetBlockTickLimit)
 
 ### `last_server_tick_ns` {#last_server_tick_ns}
@@ -517,9 +498,8 @@ uint64_t (*last_server_tick_ns)(void);
 - 调用形式：`api->last_server_tick_ns()`
 - 返回值类型：`uint64_t`
 - 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
-- 表内序号：第 249 个槽位（从 0 数起）
+- 表内序号：第 368 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Server::last_tick_duration`](../rust/server.md#Server.last_tick_duration)
     - Go：[`Raw.LastServerTickNs`](../go/raw.md#Raw.LastServerTickNs)
 
 ### `profile_begin_detailed_with` {#profile_begin_detailed_with}
@@ -537,9 +517,8 @@ bool (*profile_begin_detailed_with)(PierModHandle mod, uint32_t ticks, bool omit
     - omit_first_chunk_spawn : `bool`
 - 返回值类型：`bool`
 - 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
-- 表内序号：第 254 个槽位（从 0 数起）
+- 表内序号：第 373 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Server::profile_without_chunk_spawning`](../rust/server.md#Server.profile_without_chunk_spawning)
     - Go：[`Raw.ProfileBeginDetailedWith`](../go/raw.md#Raw.ProfileBeginDetailedWith)
 
 ### `engine_listen` {#engine_listen}
@@ -558,7 +537,7 @@ uint64_t (*engine_listen)(PierModHandle mod, int32_t point, PierEngineCb callbac
     - user : `void*`
 - 返回值类型：`uint64_t`
 - 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
-- 表内序号：第 264 个槽位（从 0 数起）
+- 表内序号：第 383 个槽位（从 0 数起）
 
 ### `engine_unlisten` {#engine_unlisten}
 
@@ -574,9 +553,8 @@ bool (*engine_unlisten)(PierModHandle mod, uint64_t id);
     - id : `uint64_t`
 - 返回值类型：`bool`
 - 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
-- 表内序号：第 265 个槽位（从 0 数起）
+- 表内序号：第 384 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`EngineHook::close`](../rust/engine.md#EngineHook.close)
     - Go：[`Raw.EngineUnlisten`](../go/raw.md#Raw.EngineUnlisten)
 
 ### `chunk_cache_limits` {#chunk_cache_limits}
@@ -593,9 +571,8 @@ bool (*chunk_cache_limits)(uint32_t* blending, uint32_t* existence);
     - existence : `uint32_t*`
 - 返回值类型：`bool`
 - 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
-- 表内序号：第 266 个槽位（从 0 数起）
+- 表内序号：第 385 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`game::engine::chunk_cache_limits`](../rust/engine.md#fn.chunk_cache_limits)
     - Go：[`Raw.ChunkCacheLimits`](../go/raw.md#Raw.ChunkCacheLimits)
 
 ### `chunk_cache_override` {#chunk_cache_override}
@@ -614,9 +591,8 @@ bool (*chunk_cache_override)(PierModHandle mod, uint32_t blending, uint32_t exis
     - restore : `bool`
 - 返回值类型：`bool`
 - 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
-- 表内序号：第 267 个槽位（从 0 数起）
+- 表内序号：第 386 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`SettingOverride::restore`](../rust/engine.md#SettingOverride.restore)、[`game::engine::override_chunk_cache_limits`](../rust/engine.md#fn.override_chunk_cache_limits)
     - Go：[`Raw.ChunkCacheOverride`](../go/raw.md#Raw.ChunkCacheOverride)
 
 ### `worker_backlog` {#worker_backlog}
@@ -632,9 +608,7 @@ bool (*worker_backlog)(float* seconds);
     - seconds : `float*`
 - 返回值类型：`bool`
 - 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
-- 表内序号：第 268 个槽位（从 0 数起）
-- 各绑定里的调用方：
-    - Rust：[`game::engine::worker_backlog`](../rust/engine.md#fn.worker_backlog)
+- 表内序号：第 387 个槽位（从 0 数起）
 
 ### `worker_backlog_override` {#worker_backlog_override}
 
@@ -651,9 +625,8 @@ bool (*worker_backlog_override)(PierModHandle mod, float seconds, bool restore);
     - restore : `bool`
 - 返回值类型：`bool`
 - 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
-- 表内序号：第 269 个槽位（从 0 数起）
+- 表内序号：第 388 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`SettingOverride::restore`](../rust/engine.md#SettingOverride.restore)、[`game::engine::override_worker_backlog`](../rust/engine.md#fn.override_worker_backlog)
     - Go：[`Raw.WorkerBacklogOverride`](../go/raw.md#Raw.WorkerBacklogOverride)
 
 ### `map_entity_trackers` {#map_entity_trackers}
@@ -670,9 +643,8 @@ bool (*map_entity_trackers)(void* ctx, PierStrSink sink);
     - sink : `PierStrSink`
 - 返回值类型：`bool`
 - 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
-- 表内序号：第 270 个槽位（从 0 数起）
+- 表内序号：第 389 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`game::engine::map_trackers`](../rust/engine.md#fn.map_trackers)
     - Go：[`Raw.MapEntityTrackers`](../go/raw.md#Raw.MapEntityTrackers)
 
 ### `map_remove_entity_trackers` {#map_remove_entity_trackers}
@@ -690,10 +662,31 @@ int64_t (*map_remove_entity_trackers)(PierActorId actor, bool single_map, int64_
     - map_id : `int64_t`
 - 返回值类型：`int64_t`
 - 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
-- 表内序号：第 271 个槽位（从 0 数起）
+- 表内序号：第 390 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`game::engine::remove_map_trackers`](../rust/engine.md#fn.remove_map_trackers)
     - Go：[`Raw.MapRemoveEntityTrackers`](../go/raw.md#Raw.MapRemoveEntityTrackers)
+
+### `mod_dir` {#mod_dir}
+
+```c
+bool (*mod_dir)(PierModHandle mod, int32_t which, void* ctx, PierStrSink sink);
+```
+
+输出 `mod` 的某个目录（一个 PIER_DIR_* 值），按 LeviLamina 为这个 mod 保存的位置：清单所在的目录，
+ 以及其下的 data、config、lang 目录。mod 在这里找自己的文件，从不按文件夹名拼路径——LeviLamina 改过这个名字。
+ 目录可能还不存在，由 mod 自己创建。`which` 未知或句柄不是已加载的 mod 时返回 false。
+
+- 调用形式：`api->mod_dir(mod, which, ctx, sink)`
+- 参数：
+    - mod : `PierModHandle`
+    - which : `int32_t`
+    - ctx : `void*`
+    - sink : `PierStrSink`
+- 返回值类型：`bool`
+- 所在分节：调用方 mod 自己的目录。线程安全。（`The calling mod's own directories. Thread-safe.`）
+- 表内序号：第 396 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Raw.ModDir`](../go/raw.md#Raw.ModDir)
 
 ## 类型 {#types}
 
@@ -988,6 +981,17 @@ typedef void (*PierEngineCb)(void* user, const void* input, void* decision);
 | <span id="PIER_SRV_WORLD_START_COUNT"></span>`PIER_SRV_WORLD_START_COUNT` | `7` | `LevelData::mWorldStartCount`，世界被打开过的次数 |
 | <span id="PIER_SRV_EDUCATION_FEATURES"></span>`PIER_SRV_EDUCATION_FEATURES` | `8` | `LevelData::mEducationFeaturesEnabled`，"1" 或 "0" |
 | <span id="PIER_SRV_CURRENT_SERVER_TICK"></span>`PIER_SRV_CURRENT_SERVER_TICK` | `9` | 权威世界的 Level::getCurrentServerTick 返回的十进制刻编号。 |
+
+## `PIER_DIR_*` {#PIER_DIR_MOD-group}
+
+mod_dir：要哪一个目录。
+
+| 名称 | 值 | 说明 |
+|---|---|---|
+| <span id="PIER_DIR_MOD"></span>`PIER_DIR_MOD` | `0` | 清单和 dll 所在的目录 |
+| <span id="PIER_DIR_DATA"></span>`PIER_DIR_DATA` | `1` | mod 写入并保存的内容 |
+| <span id="PIER_DIR_CONFIG"></span>`PIER_DIR_CONFIG` | `2` | 运维者编辑的内容 |
+| <span id="PIER_DIR_LANG"></span>`PIER_DIR_LANG` | `3` | 它的文本（语言）文件 |
 
 ## `PIER_ENGINE_*` {#PIER_ENGINE_PUSH-group}
 

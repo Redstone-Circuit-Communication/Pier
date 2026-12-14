@@ -44,7 +44,6 @@ let l = event::subscribe(names::PLAYER_CHAT, |ev| {
     - id : `&str`
     - handler : `impl Fn(&mut Event<'_>) + Send + Sync + 'static`
 - Return type: `Result<Listener>`
-- Slots: [`subscribe_event`](../cpp/events.md#subscribe_event)
 
 ### `plugin::event::subscribe_with` {#fn.subscribe_with}
 
@@ -63,7 +62,6 @@ Subscribes with a priority.
     - priority : `Priority`
     - handler : `impl Fn(&mut Event<'_>) + Send + Sync + 'static`
 - Return type: `Result<Listener>`
-- Slots: [`subscribe_event`](../cpp/events.md#subscribe_event)
 
 ### `plugin::event::list` {#fn.list}
 
@@ -76,7 +74,6 @@ Every event id the host knows, from the registry plus every synthetic event.
 Reading it beats guessing when an event name is misspelled.
 
 - Return type: `Vec<String>`
-- Slots: [`list_events`](../cpp/events.md#list_events)
 
 ### `plugin::event::try_list` {#fn.try_list}
 
@@ -84,11 +81,10 @@ Reading it beats guessing when an event name is misspelled.
 pub fn try_list() -> Result<Vec<String>>
 ```
 
-Lists registered IDs, or returns an error if the host lacks the enumeration slot.
-Multiple emitters may register the same ID.
+Lists registered IDs only when the host confirms that the registry and all providers
+were visited. A missing checked capability or partial callback stream is not an empty list.
 
 - Return type: `Result<Vec<String>>`
-- Slots: [`list_events`](../cpp/events.md#list_events)
 
 ### `plugin::event::exists` {#fn.exists}
 
@@ -101,7 +97,6 @@ Whether this host knows a given event id.
 - Parameters:
     - id : `&str`
 - Return type: `bool`
-- Slots: [`list_events`](../cpp/events.md#list_events)
 
 ## `Event` {#Event}
 
@@ -578,7 +573,6 @@ succeeded are unsubscribed before returning, because half-attached protection is
 dangerous than none: some points block and some do not, and nobody knows which.
 
 - Return type: `Result<Wiring>`
-- Slots: [`subscribe_event`](../cpp/events.md#subscribe_event)
 
 ### `Wiring::arm_lenient` {#Wiring.arm_lenient}
 
@@ -590,7 +584,6 @@ The lenient form: failures are recorded and successes attach as usual. Suited to
 optional feature that is nice to have.
 
 - Return type: `Wiring`
-- Slots: [`subscribe_event`](../cpp/events.md#subscribe_event)
 
 ### `Wiring::failures` {#Wiring.failures}
 

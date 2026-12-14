@@ -581,7 +581,7 @@ func (p Player) Luck() (float64, error)
 func (p Player) SelectedSlot() (float64, error)
 ```
 
-读取 `PIER_PPROP_SELECTED_SLOT`：(G) `Player::getSelectedItemSlot`；设置用 `PIER_PACT_SET_SELECTED_SLOT`
+读取 `PIER_PPROP_SELECTED_SLOT`：（G）Player::getSelectedItemSlot；写入用 player_set_selected_slot。
 
 - 返回值类型：`(float64, error)`
 - 对应槽位：[`player_get_num`](../cpp/player.md#player_get_num)
@@ -713,7 +713,7 @@ func (p Player) ClientSubId() (float64, error)
 func (p Player) CanUseAbility() (bool, error)
 ```
 
-读取 `PIER_PPROP_CAN_USE_ABILITY`：(G) `Player::canUseAbility`；能力编号要经 `player_action` 的读取路径传入，见 `PIER_PACT_CAN_USE_ABILITY`
+读取 `PIER_PPROP_CAN_USE_ABILITY`：（G）Player::canUseAbility 需要能力编号：请用 player_can_use_ability。
 
 - 返回值类型：`(bool, error)`
 - 对应槽位：[`player_get_num`](../cpp/player.md#player_get_num)
@@ -1092,599 +1092,513 @@ func (p Player) DeviceModel() (string, error)
 - 返回值类型：`(string, error)`
 - 对应槽位：[`player_get_str`](../cpp/player.md#player_get_str)
 
+### `Player.PersonalSpawn` {#Player.PersonalSpawn}
+
+```go
+func (p Player) PersonalSpawn() (string, error)
+```
+
+读取 `PIER_PSTR_PERSONAL_SPAWN`：玩家自己的原始重生点，没有时为空；不是世界的后备出生点。
+
+- 返回值类型：`(string, error)`
+- 对应槽位：[`player_get_str`](../cpp/player.md#player_get_str)
+
 ### `Player.SetAbility` {#Player.SetAbility}
 
 ```go
-func (p Player) SetAbility(sarg string, a, b, c float64) (string, error)
+func (p Player) SetAbility(ability int32, value float64) error
 ```
 
-执行 `PIER_PACT_SET_ABILITY`：`a` 为 `AbilitiesIndex`，`b` 为 0 或 1（布尔类的能力）或者浮点数（`FlySpeed` 等）。写完以后会把 `PlayerPermissionLevel` 恢复成写之前的值：引擎的 `LayeredAbilities::setAbility` 走的是「切换到自定义权限」那条路，会把玩家推到 Custom，而这个等级会和能力层一起放进 `UpdateAbilitiesPacket` 发给客户端。要改权限等级，用 `PIER_PACT_SET_PERMISSION_LEVEL`。玩家加入完成之前（`Player::isPlayerInitialized`）调用会被拒绝，返回 false：客户端还在加载时写入的能力会一直不同步，直到玩家重新进入。模拟玩家不受这个限制。
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
+调用 `player_set_ability` 槽位。
 
 - 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`(string, error)`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
+    - ability : `int32`
+    - value : `float64`
+- 返回值类型：`error`
+- 对应槽位：[`player_set_ability`](../cpp/player.md#player_set_ability)
 
 ### `Player.CanUseAbilityAction` {#Player.CanUseAbilityAction}
 
 ```go
-func (p Player) CanUseAbilityAction(sarg string, a, b, c float64) (string, error)
+func (p Player) CanUseAbilityAction(ability int32) (string, error)
 ```
 
-执行 `PIER_PACT_CAN_USE_ABILITY`：`a` 为 `AbilitiesIndex`，输出 `"0"` 或 `"1"`，调用 `Player::canUseAbility`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
+调用 `player_can_use_ability` 槽位。
 
 - 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
+    - ability : `int32`
 - 返回值类型：`(string, error)`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
+- 对应槽位：[`player_can_use_ability`](../cpp/player.md#player_can_use_ability)
 
 ### `Player.SetSelectedSlot` {#Player.SetSelectedSlot}
 
 ```go
-func (p Player) SetSelectedSlot(sarg string, a, b, c float64) (string, error)
+func (p Player) SetSelectedSlot(slot int32) error
 ```
 
-执行 `PIER_PACT_SET_SELECTED_SLOT`：`a` 为槽位，调用 `Player::setSelectedSlot`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
+调用 `player_set_selected_slot` 槽位。
 
 - 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`(string, error)`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
-
-### `Player.GiveItem` {#Player.GiveItem}
-
-```go
-func (p Player) GiveItem(sarg string, a, b, c float64) (string, error)
-```
-
-执行 `PIER_PACT_GIVE_ITEM`：`sarg` 为物品 SNBT，经 `ItemStack::fromTag` 和 `Player::addAndRefresh` 给出
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`(string, error)`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
-
-### `Player.SetSpawnPoint` {#Player.SetSpawnPoint}
-
-```go
-func (p Player) SetSpawnPoint(sarg string, a, b, c float64) (string, error)
-```
-
-执行 `PIER_PACT_SET_SPAWN_POINT`：`a`、`b`、`c` 为坐标，`sarg` 为维度 id（任何已注册的维度都可以）；原生调用 `Player::setRespawnPosition`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`(string, error)`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
-
-### `Player.ClearTitle` {#Player.ClearTitle}
-
-```go
-func (p Player) ClearTitle(sarg string, a, b, c float64) (string, error)
-```
-
-执行 `PIER_PACT_CLEAR_TITLE`：原生发送 `SetTitlePacket(Clear)`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`(string, error)`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
-
-### `Player.SetTitle` {#Player.SetTitle}
-
-```go
-func (p Player) SetTitle(sarg string, a, b, c float64) (string, error)
-```
-
-执行 `PIER_PACT_SET_TITLE`：`sarg` 为文本，`a` 为位置（0 主标题，1 副标题，2 动作栏）；原生发送 `SetTitlePacket`，文本原样发送
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`(string, error)`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
-
-### `Player.AddExperience` {#Player.AddExperience}
-
-```go
-func (p Player) AddExperience(sarg string, a, b, c float64) (string, error)
-```
-
-执行 `PIER_PACT_ADD_EXPERIENCE`：`a` 为经验值，调用 `Player::addExperience`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`(string, error)`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
-
-### `Player.AddLevels` {#Player.AddLevels}
-
-```go
-func (p Player) AddLevels(sarg string, a, b, c float64) (string, error)
-```
-
-执行 `PIER_PACT_ADD_LEVELS`：`a` 为等级数，调用 `Player::addLevels`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`(string, error)`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
-
-### `Player.StartCooldown` {#Player.StartCooldown}
-
-```go
-func (p Player) StartCooldown(sarg string, a, b, c float64) (string, error)
-```
-
-执行 `PIER_PACT_START_COOLDOWN`：`sarg` 为物品名，`a` 为刻数，调用 `Player::startItemCooldown`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`(string, error)`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
-
-### `Player.StartRiding` {#Player.StartRiding}
-
-```go
-func (p Player) StartRiding(sarg string, a, b, c float64) (string, error)
-```
-
-执行 `PIER_PACT_START_RIDING`：`a` 为坐骑的 `ActorUniqueID`（低 64 位），调用 `Player::startRiding`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`(string, error)`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
-
-### `Player.StopRiding` {#Player.StopRiding}
-
-```go
-func (p Player) StopRiding(sarg string, a, b, c float64) (string, error)
-```
-
-执行 `PIER_PACT_STOP_RIDING`：调用 `Player::stopRiding`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`(string, error)`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
-
-### `Player.Attack` {#Player.Attack}
-
-```go
-func (p Player) Attack(sarg string, a, b, c float64) (string, error)
-```
-
-执行 `PIER_PACT_ATTACK`：`a` 为目标的 `ActorUniqueID`（低 64 位），调用 `Player::attack`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`(string, error)`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
-
-### `Player.Drop` {#Player.Drop}
-
-```go
-func (p Player) Drop(sarg string, a, b, c float64) (string, error)
-```
-
-执行 `PIER_PACT_DROP`：`sarg` 为物品 SNBT，`a` 为是否随机抛出（0 或 1），调用 `Player::drop`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`(string, error)`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
-
-### `Player.Interact` {#Player.Interact}
-
-```go
-func (p Player) Interact(sarg string, a, b, c float64) (string, error)
-```
-
-执行 `PIER_PACT_INTERACT`：`a` 为目标的 `ActorUniqueID`，调用 `Player::interact`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`(string, error)`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
-
-### `Player.StartUsingItem` {#Player.StartUsingItem}
-
-```go
-func (p Player) StartUsingItem(sarg string, a, b, c float64) (string, error)
-```
-
-执行 `PIER_PACT_START_USING_ITEM`：`sarg` 为物品 SNBT，`a` 为持续时间，调用 `Player::startUsingItem`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`(string, error)`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
-
-### `Player.StopUsingItem` {#Player.StopUsingItem}
-
-```go
-func (p Player) StopUsingItem(sarg string, a, b, c float64) (string, error)
-```
-
-执行 `PIER_PACT_STOP_USING_ITEM`：调用 `Player::stopUsingItem`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`(string, error)`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
-
-### `Player.SetChunkRadius` {#Player.SetChunkRadius}
-
-```go
-func (p Player) SetChunkRadius(sarg string, a, b, c float64) (string, error)
-```
-
-执行 `PIER_PACT_SET_CHUNK_RADIUS`：`a` 为半径，调用 `Player::setChunkRadius`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`(string, error)`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
-
-### `Player.SetEnchantmentSeed` {#Player.SetEnchantmentSeed}
-
-```go
-func (p Player) SetEnchantmentSeed(sarg string, a, b, c float64) (string, error)
-```
-
-执行 `PIER_PACT_SET_ENCHANTMENT_SEED`：`a` 为种子，调用 `Player::setEnchantmentSeed`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`(string, error)`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
-
-### `Player.RegisterTrackedBoss` {#Player.RegisterTrackedBoss}
-
-```go
-func (p Player) RegisterTrackedBoss(sarg string, a, b, c float64) (string, error)
-```
-
-执行 `PIER_PACT_REGISTER_TRACKED_BOSS`：`a` 为 Boss 的 `ActorUniqueID`，调用 `Player::registerTrackedBoss`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`(string, error)`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
-
-### `Player.UnregisterTrackedBoss` {#Player.UnregisterTrackedBoss}
-
-```go
-func (p Player) UnregisterTrackedBoss(sarg string, a, b, c float64) (string, error)
-```
-
-执行 `PIER_PACT_UNREGISTER_TRACKED_BOSS`：`a` 为 Boss 的 `ActorUniqueID`，调用 `Player::unRegisterTrackedBoss`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`(string, error)`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
-
-### `Player.PlayEmote` {#Player.PlayEmote}
-
-```go
-func (p Player) PlayEmote(sarg string, a, b, c float64) (string, error)
-```
-
-执行 `PIER_PACT_PLAY_EMOTE`：`sarg` 为表情的 id，调用 `Player::playEmote`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`(string, error)`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
-
-### `Player.ResendAllChunks` {#Player.ResendAllChunks}
-
-```go
-func (p Player) ResendAllChunks(sarg string, a, b, c float64) (string, error)
-```
-
-执行 `PIER_PACT_RESEND_ALL_CHUNKS`：调用 `Player::resendAllChunks`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`(string, error)`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
-
-### `Player.OpenInventory` {#Player.OpenInventory}
-
-```go
-func (p Player) OpenInventory(sarg string, a, b, c float64) (string, error)
-```
-
-执行 `PIER_PACT_OPEN_INVENTORY`：调用 `Player::openInventory`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`(string, error)`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
-
-### `Player.SidebarSet` {#Player.SidebarSet}
-
-```go
-func (p Player) SidebarSet(sarg string, a, b, c float64) (string, error)
-```
-
-执行 `PIER_PACT_SIDEBAR_SET`：`sarg` 为 `"obj\ntitle\nline…"`，只对这名玩家显示的侧边栏
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`(string, error)`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
-
-### `Player.SidebarClear` {#Player.SidebarClear}
-
-```go
-func (p Player) SidebarClear(sarg string, a, b, c float64) (string, error)
-```
-
-执行 `PIER_PACT_SIDEBAR_CLEAR`：`sarg` 为计分项，发送 `RemoveObjectivePacket`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`(string, error)`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
-
-### `Player.SetPermissionLevel` {#Player.SetPermissionLevel}
-
-```go
-func (p Player) SetPermissionLevel(sarg string, a, b, c float64) (string, error)
-```
-
-执行 `PIER_PACT_SET_PERMISSION_LEVEL`：`a` 为 `PlayerPermissionLevel`（0 Visitor，1 Member，2 Operator，3 Custom）。调用 `LayeredAbilities::setPlayerPermissions` 并发送 `UpdateAbilitiesPacket`。读取一侧是 `PIER_PPROP_PERMISSION_LEVEL`。和 `PIER_PACT_SET_ABILITY` 一样，玩家加入完成之前调用会被拒绝。
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`(string, error)`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
-
-### `Player.StopSleeping` {#Player.StopSleeping}
-
-```go
-func (p Player) StopSleeping(sarg string, a, b, c float64) (string, error)
-```
-
-执行 `PIER_PACT_STOP_SLEEPING`：a：非零时强制唤醒。`Player::stopSleepInBed`；没在睡觉时返回 false
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`(string, error)`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
-
-### `Player.CauseExhaustion` {#Player.CauseExhaustion}
-
-```go
-func (p Player) CauseExhaustion(sarg string, a, b, c float64) (string, error)
-```
-
-执行 `PIER_PACT_CAUSE_EXHAUSTION`：a：数量，必须为正。`Player::causeFoodExhaustion`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`(string, error)`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
-
-### `Player.Eat` {#Player.Eat}
-
-```go
-func (p Player) Eat(sarg string, a, b, c float64) (string, error)
-```
-
-执行 `PIER_PACT_EAT`：sarg：物品 SNBT。`Player::eat`，按这个物品的食物值进食
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`(string, error)`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
-
-### `Player.SyncAbilities` {#Player.SyncAbilities}
-
-```go
-func (p Player) SyncAbilities(sarg string, a, b, c float64) (string, error)
-```
-
-执行 `PIER_PACT_SYNC_ABILITIES`：向此玩家同步当前的能力层和权限。
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`(string, error)`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
+    - slot : `int32`
+- 返回值类型：`error`
+- 对应槽位：[`player_set_selected_slot`](../cpp/player.md#player_set_selected_slot)
 
 ### `Player.SwapInventorySlots` {#Player.SwapInventorySlots}
 
 ```go
-func (p Player) SwapInventorySlots(sarg string, a, b, c float64) (string, error)
+func (p Player) SwapInventorySlots(from int32, to int32) error
 ```
 
-执行 `PIER_PACT_SWAP_INVENTORY_SLOTS`：a 和 b 是主库存槽位的整数下标。在服务端执行原生交换。刷新库存后，其所有者会收到新内容。
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
+调用 `player_swap_inventory_slots` 槽位。
 
 - 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`(string, error)`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
+    - from : `int32`
+    - to : `int32`
+- 返回值类型：`error`
+- 对应槽位：[`player_swap_inventory_slots`](../cpp/player.md#player_swap_inventory_slots)
 
 ### `Player.RequestInventorySwap` {#Player.RequestInventorySwap}
 
 ```go
-func (p Player) RequestInventorySwap(sarg string, a, b, c float64) (string, error)
+func (p Player) RequestInventorySwap(from int32, to int32) error
 ```
 
-执行 `PIER_PACT_REQUEST_INVENTORY_SWAP`：a 和 b 是主库存槽位的整数下标。在客户端宿主上，读取选定玩家的两个槽位，为本地玩家发送普通库存事务。找不到本地玩家或选定了其他玩家时返回 false。
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
+调用 `player_request_inventory_swap` 槽位。
 
 - 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`(string, error)`
-- 对应槽位：[`player_action`](../cpp/player.md#player_action)
+    - from : `int32`
+    - to : `int32`
+- 返回值类型：`error`
+- 对应槽位：[`player_request_inventory_swap`](../cpp/player.md#player_request_inventory_swap)
+
+### `Player.GiveItem` {#Player.GiveItem}
+
+```go
+func (p Player) GiveItem(itemSnbt string) error
+```
+
+调用 `player_give_item` 槽位。
+
+- 参数：
+    - itemSnbt : `string`
+- 返回值类型：`error`
+- 对应槽位：[`player_give_item`](../cpp/player.md#player_give_item)
+
+### `Player.SetSpawnPoint` {#Player.SetSpawnPoint}
+
+```go
+func (p Player) SetSpawnPoint(dim int32, x int32, y int32, z int32) error
+```
+
+调用 `player_set_spawn_point` 槽位。
+
+- 参数：
+    - dim : `int32`
+    - x : `int32`
+    - y : `int32`
+    - z : `int32`
+- 返回值类型：`error`
+- 对应槽位：[`player_set_spawn_point`](../cpp/player.md#player_set_spawn_point)
+
+### `Player.ClearSpawnPoint` {#Player.ClearSpawnPoint}
+
+```go
+func (p Player) ClearSpawnPoint() error
+```
+
+调用 `player_clear_spawn_point` 槽位。
+
+- 返回值类型：`error`
+- 对应槽位：[`player_clear_spawn_point`](../cpp/player.md#player_clear_spawn_point)
+
+### `Player.SetPersonalSpawn` {#Player.SetPersonalSpawn}
+
+```go
+func (p Player) SetPersonalSpawn(spawnSnbt string) error
+```
+
+调用 `player_set_personal_spawn` 槽位。
+
+- 参数：
+    - spawnSnbt : `string`
+- 返回值类型：`error`
+- 对应槽位：[`player_set_personal_spawn`](../cpp/player.md#player_set_personal_spawn)
+
+### `Player.InventoryQuiescent` {#Player.InventoryQuiescent}
+
+```go
+func (p Player) InventoryQuiescent() (bool, error)
+```
+
+调用 `player_inventory_quiescent` 槽位。
+
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`player_inventory_quiescent`](../cpp/player.md#player_inventory_quiescent)
+
+### `Player.CheckpointStable` {#Player.CheckpointStable}
+
+```go
+func (p Player) CheckpointStable() (bool, error)
+```
+
+调用 `player_checkpoint_stable` 槽位。
+
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`player_checkpoint_stable`](../cpp/player.md#player_checkpoint_stable)
+
+### `Player.CheckpointReady` {#Player.CheckpointReady}
+
+```go
+func (p Player) CheckpointReady() (bool, error)
+```
+
+调用 `player_checkpoint_ready` 槽位。
+
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`player_checkpoint_ready`](../cpp/player.md#player_checkpoint_ready)
+
+### `Player.Checkpoint` {#Player.Checkpoint}
+
+```go
+func (p Player) Checkpoint(tag string) error
+```
+
+调用 `player_checkpoint` 槽位。
+
+- 参数：
+    - tag : `string`
+- 返回值类型：`error`
+- 对应槽位：[`player_checkpoint`](../cpp/player.md#player_checkpoint)
+
+### `Player.ClearTitle` {#Player.ClearTitle}
+
+```go
+func (p Player) ClearTitle() error
+```
+
+调用 `player_clear_title` 槽位。
+
+- 返回值类型：`error`
+- 对应槽位：[`player_clear_title`](../cpp/player.md#player_clear_title)
+
+### `Player.SetTitle` {#Player.SetTitle}
+
+```go
+func (p Player) SetTitle(text string, slot int32) error
+```
+
+调用 `player_set_title` 槽位。
+
+- 参数：
+    - text : `string`
+    - slot : `int32`
+- 返回值类型：`error`
+- 对应槽位：[`player_set_title`](../cpp/player.md#player_set_title)
+
+### `Player.AddExperience` {#Player.AddExperience}
+
+```go
+func (p Player) AddExperience(xp int32) error
+```
+
+调用 `player_add_experience` 槽位。
+
+- 参数：
+    - xp : `int32`
+- 返回值类型：`error`
+- 对应槽位：[`player_add_experience`](../cpp/player.md#player_add_experience)
+
+### `Player.AddLevels` {#Player.AddLevels}
+
+```go
+func (p Player) AddLevels(levels int32) error
+```
+
+调用 `player_add_levels` 槽位。
+
+- 参数：
+    - levels : `int32`
+- 返回值类型：`error`
+- 对应槽位：[`player_add_levels`](../cpp/player.md#player_add_levels)
+
+### `Player.StartRiding` {#Player.StartRiding}
+
+```go
+func (p Player) StartRiding(vehicle ActorID) error
+```
+
+调用 `player_start_riding` 槽位。
+
+- 参数：
+    - vehicle : `ActorID`
+- 返回值类型：`error`
+- 对应槽位：[`player_start_riding`](../cpp/player.md#player_start_riding)
+
+### `Player.StopRiding` {#Player.StopRiding}
+
+```go
+func (p Player) StopRiding() error
+```
+
+调用 `player_stop_riding` 槽位。
+
+- 返回值类型：`error`
+- 对应槽位：[`player_stop_riding`](../cpp/player.md#player_stop_riding)
+
+### `Player.Attack` {#Player.Attack}
+
+```go
+func (p Player) Attack(target ActorID) error
+```
+
+调用 `player_attack` 槽位。
+
+- 参数：
+    - target : `ActorID`
+- 返回值类型：`error`
+- 对应槽位：[`player_attack`](../cpp/player.md#player_attack)
+
+### `Player.Drop` {#Player.Drop}
+
+```go
+func (p Player) Drop(itemSnbt string, randomly bool) error
+```
+
+调用 `player_drop` 槽位。
+
+- 参数：
+    - itemSnbt : `string`
+    - randomly : `bool`
+- 返回值类型：`error`
+- 对应槽位：[`player_drop`](../cpp/player.md#player_drop)
+
+### `Player.Interact` {#Player.Interact}
+
+```go
+func (p Player) Interact(target ActorID) error
+```
+
+调用 `player_interact` 槽位。
+
+- 参数：
+    - target : `ActorID`
+- 返回值类型：`error`
+- 对应槽位：[`player_interact`](../cpp/player.md#player_interact)
+
+### `Player.StartUsingItem` {#Player.StartUsingItem}
+
+```go
+func (p Player) StartUsingItem(itemSnbt string, duration int32) error
+```
+
+调用 `player_start_using_item` 槽位。
+
+- 参数：
+    - itemSnbt : `string`
+    - duration : `int32`
+- 返回值类型：`error`
+- 对应槽位：[`player_start_using_item`](../cpp/player.md#player_start_using_item)
+
+### `Player.StopUsingItem` {#Player.StopUsingItem}
+
+```go
+func (p Player) StopUsingItem() error
+```
+
+调用 `player_stop_using_item` 槽位。
+
+- 返回值类型：`error`
+- 对应槽位：[`player_stop_using_item`](../cpp/player.md#player_stop_using_item)
+
+### `Player.SetChunkRadius` {#Player.SetChunkRadius}
+
+```go
+func (p Player) SetChunkRadius(radius int32) error
+```
+
+调用 `player_set_chunk_radius` 槽位。
+
+- 参数：
+    - radius : `int32`
+- 返回值类型：`error`
+- 对应槽位：[`player_set_chunk_radius`](../cpp/player.md#player_set_chunk_radius)
+
+### `Player.SetEnchantmentSeed` {#Player.SetEnchantmentSeed}
+
+```go
+func (p Player) SetEnchantmentSeed(seed int32) error
+```
+
+调用 `player_set_enchantment_seed` 槽位。
+
+- 参数：
+    - seed : `int32`
+- 返回值类型：`error`
+- 对应槽位：[`player_set_enchantment_seed`](../cpp/player.md#player_set_enchantment_seed)
+
+### `Player.RegisterTrackedBoss` {#Player.RegisterTrackedBoss}
+
+```go
+func (p Player) RegisterTrackedBoss(boss ActorID) error
+```
+
+调用 `player_register_tracked_boss` 槽位。
+
+- 参数：
+    - boss : `ActorID`
+- 返回值类型：`error`
+- 对应槽位：[`player_register_tracked_boss`](../cpp/player.md#player_register_tracked_boss)
+
+### `Player.UnregisterTrackedBoss` {#Player.UnregisterTrackedBoss}
+
+```go
+func (p Player) UnregisterTrackedBoss(boss ActorID) error
+```
+
+调用 `player_unregister_tracked_boss` 槽位。
+
+- 参数：
+    - boss : `ActorID`
+- 返回值类型：`error`
+- 对应槽位：[`player_unregister_tracked_boss`](../cpp/player.md#player_unregister_tracked_boss)
+
+### `Player.PlayEmote` {#Player.PlayEmote}
+
+```go
+func (p Player) PlayEmote(pieceId string) error
+```
+
+调用 `player_play_emote` 槽位。
+
+- 参数：
+    - pieceId : `string`
+- 返回值类型：`error`
+- 对应槽位：[`player_play_emote`](../cpp/player.md#player_play_emote)
+
+### `Player.ResendAllChunks` {#Player.ResendAllChunks}
+
+```go
+func (p Player) ResendAllChunks() error
+```
+
+调用 `player_resend_all_chunks` 槽位。
+
+- 返回值类型：`error`
+- 对应槽位：[`player_resend_all_chunks`](../cpp/player.md#player_resend_all_chunks)
+
+### `Player.OpenInventory` {#Player.OpenInventory}
+
+```go
+func (p Player) OpenInventory() error
+```
+
+调用 `player_open_inventory` 槽位。
+
+- 返回值类型：`error`
+- 对应槽位：[`player_open_inventory`](../cpp/player.md#player_open_inventory)
+
+### `Player.SidebarSet` {#Player.SidebarSet}
+
+```go
+func (p Player) SidebarSet(spec string) error
+```
+
+调用 `player_sidebar_set` 槽位。
+
+- 参数：
+    - spec : `string`
+- 返回值类型：`error`
+- 对应槽位：[`player_sidebar_set`](../cpp/player.md#player_sidebar_set)
+
+### `Player.SidebarClear` {#Player.SidebarClear}
+
+```go
+func (p Player) SidebarClear(objective string) error
+```
+
+调用 `player_sidebar_clear` 槽位。
+
+- 参数：
+    - objective : `string`
+- 返回值类型：`error`
+- 对应槽位：[`player_sidebar_clear`](../cpp/player.md#player_sidebar_clear)
+
+### `Player.StopSleeping` {#Player.StopSleeping}
+
+```go
+func (p Player) StopSleeping(forceful bool) error
+```
+
+调用 `player_stop_sleeping` 槽位。
+
+- 参数：
+    - forceful : `bool`
+- 返回值类型：`error`
+- 对应槽位：[`player_stop_sleeping`](../cpp/player.md#player_stop_sleeping)
+
+### `Player.CauseExhaustion` {#Player.CauseExhaustion}
+
+```go
+func (p Player) CauseExhaustion(amount float64) error
+```
+
+调用 `player_cause_exhaustion` 槽位。
+
+- 参数：
+    - amount : `float64`
+- 返回值类型：`error`
+- 对应槽位：[`player_cause_exhaustion`](../cpp/player.md#player_cause_exhaustion)
+
+### `Player.SyncAbilities` {#Player.SyncAbilities}
+
+```go
+func (p Player) SyncAbilities() error
+```
+
+调用 `player_sync_abilities` 槽位。
+
+- 返回值类型：`error`
+- 对应槽位：[`player_sync_abilities`](../cpp/player.md#player_sync_abilities)
+
+### `Player.Eat` {#Player.Eat}
+
+```go
+func (p Player) Eat(itemSnbt string) error
+```
+
+调用 `player_eat` 槽位。
+
+- 参数：
+    - itemSnbt : `string`
+- 返回值类型：`error`
+- 对应槽位：[`player_eat`](../cpp/player.md#player_eat)
+
+### `Player.SetPermissionLevel` {#Player.SetPermissionLevel}
+
+```go
+func (p Player) SetPermissionLevel(level int32) error
+```
+
+调用 `player_set_permission_level` 槽位。
+
+- 参数：
+    - level : `int32`
+- 返回值类型：`error`
+- 对应槽位：[`player_set_permission_level`](../cpp/player.md#player_set_permission_level)
+
+### `Player.StartCooldown` {#Player.StartCooldown}
+
+```go
+func (p Player) StartCooldown(itemName string, ticks int32) error
+```
+
+调用 `player_start_cooldown` 槽位。
+
+- 参数：
+    - itemName : `string`
+    - ticks : `int32`
+- 返回值类型：`error`
+- 对应槽位：[`player_start_cooldown`](../cpp/player.md#player_start_cooldown)
 
 ## `PlayerInfo` {#PlayerInfo}
 
@@ -1759,7 +1673,7 @@ type PlayerPos struct {
 | <span id="PPropExhaustion"></span>`PPropExhaustion` | `5` | 即 `PIER_PPROP_EXHAUSTION`：(S) 属性 `Player::EXHAUSTION()` |
 | <span id="PPropXpNeededNextLevel"></span>`PPropXpNeededNextLevel` | `6` | 即 `PIER_PPROP_XP_NEEDED_NEXT_LEVEL`：(G) `Player::getXpNeededForNextLevel` |
 | <span id="PPropLuck"></span>`PPropLuck` | `7` | 即 `PIER_PPROP_LUCK`：(G) `Player::getLuck` |
-| <span id="PPropSelectedSlot"></span>`PPropSelectedSlot` | `8` | 即 `PIER_PPROP_SELECTED_SLOT`：(G) `Player::getSelectedItemSlot`；设置用 `PIER_PACT_SET_SELECTED_SLOT` |
+| <span id="PPropSelectedSlot"></span>`PPropSelectedSlot` | `8` | 即 `PIER_PPROP_SELECTED_SLOT`：（G）Player::getSelectedItemSlot；写入用 player_set_selected_slot。 |
 | <span id="PPropIsOperator"></span>`PPropIsOperator` | `9` | 即 `PIER_PPROP_IS_OPERATOR`：(G) `Player::isOperator` |
 | <span id="PPropCanUseOperatorBlocks"></span>`PPropCanUseOperatorBlocks` | `10` | 即 `PIER_PPROP_CAN_USE_OPERATOR_BLOCKS`：(G) `Player::canUseOperatorBlocks` |
 | <span id="PPropIsFlying"></span>`PPropIsFlying` | `11` | 即 `PIER_PPROP_IS_FLYING`：(G) `Player::isFlying` |
@@ -1771,7 +1685,7 @@ type PlayerPos struct {
 | <span id="PPropCanSleep"></span>`PPropCanSleep` | `17` | 即 `PIER_PPROP_CAN_SLEEP`：(G) `Player::canSleep` |
 | <span id="PPropHasRespawnPosition"></span>`PPropHasRespawnPosition` | `18` | 即 `PIER_PPROP_HAS_RESPAWN_POSITION`：(G) `Player::hasRespawnPosition` |
 | <span id="PPropClientSubId"></span>`PPropClientSubId` | `19` | 即 `PIER_PPROP_CLIENT_SUB_ID`：(G) `Player::getClientSubId` |
-| <span id="PPropCanUseAbility"></span>`PPropCanUseAbility` | `20` | 即 `PIER_PPROP_CAN_USE_ABILITY`：(G) `Player::canUseAbility`；能力编号要经 `player_action` 的读取路径传入，见 `PIER_PACT_CAN_USE_ABILITY` |
+| <span id="PPropCanUseAbility"></span>`PPropCanUseAbility` | `20` | 即 `PIER_PPROP_CAN_USE_ABILITY`：（G）Player::canUseAbility 需要能力编号：请用 player_can_use_ability。 |
 | <span id="PPropDirection"></span>`PPropDirection` | `21` | 即 `PIER_PPROP_DIRECTION`：(G) `Player::getDirection`（0=南，1=西，2=北，3=东） |
 | <span id="PPropChunkRadius"></span>`PPropChunkRadius` | `22` | 即 `PIER_PPROP_CHUNK_RADIUS`：(G) `Player::getChunkRadius` |
 | <span id="PPropNetworkRtt"></span>`PPropNetworkRtt` | `23` | 即 `PIER_PPROP_NETWORK_RTT`：(G) `getNetworkStatus().mPing`（毫秒） |
@@ -1811,41 +1725,4 @@ type PlayerPos struct {
 | <span id="PStrRespawnPos"></span>`PStrRespawnPos` | `10` | 即 `PIER_PSTR_RESPAWN_POS`：以 SNBT `{x,y,z,dim}` 返回预计重生位置。玩家未设置个人重生点时使用世界出生点，见 `PIER_PPROP_HAS_RESPAWN_POSITION`。 |
 | <span id="PStrSelectedItem"></span>`PStrSelectedItem` | `11` | 即 `PIER_PSTR_SELECTED_ITEM`：`Player::getSelectedItem`，物品 SNBT |
 | <span id="PStrDeviceModel"></span>`PStrDeviceModel` | `12` | 即 `PIER_PSTR_DEVICE_MODEL`：`ConnectionRequest::getDeviceModel`；没有连接请求的玩家读取失败 |
-
-## `PAct*` {#PAct}
-
-| 名称 | 值 | 说明 |
-|---|---|---|
-| <span id="PActSetAbility"></span>`PActSetAbility` | `0` | 即 `PIER_PACT_SET_ABILITY`：`a` 为 `AbilitiesIndex`，`b` 为 0 或 1（布尔类的能力）或者浮点数（`FlySpeed` 等）。写完以后会把 `PlayerPermissionLevel` 恢复成写之前的值：引擎的 `LayeredAbilities::setAbility` 走的是「切换到自定义权限」那条路，会把玩家推到 Custom，而这个等级会和能力层一起放进 `UpdateAbilitiesPacket` 发给客户端。要改权限等级，用 `PIER_PACT_SET_PERMISSION_LEVEL`。玩家加入完成之前（`Player::isPlayerInitialized`）调用会被拒绝，返回 false：客户端还在加载时写入的能力会一直不同步，直到玩家重新进入。模拟玩家不受这个限制。 |
-| <span id="PActCanUseAbility"></span>`PActCanUseAbility` | `1` | 即 `PIER_PACT_CAN_USE_ABILITY`：`a` 为 `AbilitiesIndex`，输出 `"0"` 或 `"1"`，调用 `Player::canUseAbility` |
-| <span id="PActSetSelectedSlot"></span>`PActSetSelectedSlot` | `2` | 即 `PIER_PACT_SET_SELECTED_SLOT`：`a` 为槽位，调用 `Player::setSelectedSlot` |
-| <span id="PActGiveItem"></span>`PActGiveItem` | `3` | 即 `PIER_PACT_GIVE_ITEM`：`sarg` 为物品 SNBT，经 `ItemStack::fromTag` 和 `Player::addAndRefresh` 给出 |
-| <span id="PActSetSpawnPoint"></span>`PActSetSpawnPoint` | `4` | 即 `PIER_PACT_SET_SPAWN_POINT`：`a`、`b`、`c` 为坐标，`sarg` 为维度 id（任何已注册的维度都可以）；原生调用 `Player::setRespawnPosition` |
-| <span id="PActClearTitle"></span>`PActClearTitle` | `5` | 即 `PIER_PACT_CLEAR_TITLE`：原生发送 `SetTitlePacket(Clear)` |
-| <span id="PActSetTitle"></span>`PActSetTitle` | `6` | 即 `PIER_PACT_SET_TITLE`：`sarg` 为文本，`a` 为位置（0 主标题，1 副标题，2 动作栏）；原生发送 `SetTitlePacket`，文本原样发送 |
-| <span id="PActAddExperience"></span>`PActAddExperience` | `7` | 即 `PIER_PACT_ADD_EXPERIENCE`：`a` 为经验值，调用 `Player::addExperience` |
-| <span id="PActAddLevels"></span>`PActAddLevels` | `8` | 即 `PIER_PACT_ADD_LEVELS`：`a` 为等级数，调用 `Player::addLevels` |
-| <span id="PActStartCooldown"></span>`PActStartCooldown` | `9` | 即 `PIER_PACT_START_COOLDOWN`：`sarg` 为物品名，`a` 为刻数，调用 `Player::startItemCooldown` |
-| <span id="PActStartRiding"></span>`PActStartRiding` | `10` | 即 `PIER_PACT_START_RIDING`：`a` 为坐骑的 `ActorUniqueID`（低 64 位），调用 `Player::startRiding` |
-| <span id="PActStopRiding"></span>`PActStopRiding` | `11` | 即 `PIER_PACT_STOP_RIDING`：调用 `Player::stopRiding` |
-| <span id="PActAttack"></span>`PActAttack` | `12` | 即 `PIER_PACT_ATTACK`：`a` 为目标的 `ActorUniqueID`（低 64 位），调用 `Player::attack` |
-| <span id="PActDrop"></span>`PActDrop` | `13` | 即 `PIER_PACT_DROP`：`sarg` 为物品 SNBT，`a` 为是否随机抛出（0 或 1），调用 `Player::drop` |
-| <span id="PActInteract"></span>`PActInteract` | `14` | 即 `PIER_PACT_INTERACT`：`a` 为目标的 `ActorUniqueID`，调用 `Player::interact` |
-| <span id="PActStartUsingItem"></span>`PActStartUsingItem` | `15` | 即 `PIER_PACT_START_USING_ITEM`：`sarg` 为物品 SNBT，`a` 为持续时间，调用 `Player::startUsingItem` |
-| <span id="PActStopUsingItem"></span>`PActStopUsingItem` | `16` | 即 `PIER_PACT_STOP_USING_ITEM`：调用 `Player::stopUsingItem` |
-| <span id="PActSetChunkRadius"></span>`PActSetChunkRadius` | `17` | 即 `PIER_PACT_SET_CHUNK_RADIUS`：`a` 为半径，调用 `Player::setChunkRadius` |
-| <span id="PActSetEnchantmentSeed"></span>`PActSetEnchantmentSeed` | `18` | 即 `PIER_PACT_SET_ENCHANTMENT_SEED`：`a` 为种子，调用 `Player::setEnchantmentSeed` |
-| <span id="PActRegisterTrackedBoss"></span>`PActRegisterTrackedBoss` | `19` | 即 `PIER_PACT_REGISTER_TRACKED_BOSS`：`a` 为 Boss 的 `ActorUniqueID`，调用 `Player::registerTrackedBoss` |
-| <span id="PActUnregisterTrackedBoss"></span>`PActUnregisterTrackedBoss` | `20` | 即 `PIER_PACT_UNREGISTER_TRACKED_BOSS`：`a` 为 Boss 的 `ActorUniqueID`，调用 `Player::unRegisterTrackedBoss` |
-| <span id="PActPlayEmote"></span>`PActPlayEmote` | `21` | 即 `PIER_PACT_PLAY_EMOTE`：`sarg` 为表情的 id，调用 `Player::playEmote` |
-| <span id="PActResendAllChunks"></span>`PActResendAllChunks` | `22` | 即 `PIER_PACT_RESEND_ALL_CHUNKS`：调用 `Player::resendAllChunks` |
-| <span id="PActOpenInventory"></span>`PActOpenInventory` | `23` | 即 `PIER_PACT_OPEN_INVENTORY`：调用 `Player::openInventory` |
-| <span id="PActSidebarSet"></span>`PActSidebarSet` | `24` | 即 `PIER_PACT_SIDEBAR_SET`：`sarg` 为 `"obj\ntitle\nline…"`，只对这名玩家显示的侧边栏 |
-| <span id="PActSidebarClear"></span>`PActSidebarClear` | `25` | 即 `PIER_PACT_SIDEBAR_CLEAR`：`sarg` 为计分项，发送 `RemoveObjectivePacket` |
-| <span id="PActSetPermissionLevel"></span>`PActSetPermissionLevel` | `26` | 即 `PIER_PACT_SET_PERMISSION_LEVEL`：`a` 为 `PlayerPermissionLevel`（0 Visitor，1 Member，2 Operator，3 Custom）。调用 `LayeredAbilities::setPlayerPermissions` 并发送 `UpdateAbilitiesPacket`。读取一侧是 `PIER_PPROP_PERMISSION_LEVEL`。和 `PIER_PACT_SET_ABILITY` 一样，玩家加入完成之前调用会被拒绝。 |
-| <span id="PActStopSleeping"></span>`PActStopSleeping` | `27` | 即 `PIER_PACT_STOP_SLEEPING`：a：非零时强制唤醒。`Player::stopSleepInBed`；没在睡觉时返回 false |
-| <span id="PActCauseExhaustion"></span>`PActCauseExhaustion` | `28` | 即 `PIER_PACT_CAUSE_EXHAUSTION`：a：数量，必须为正。`Player::causeFoodExhaustion` |
-| <span id="PActEat"></span>`PActEat` | `29` | 即 `PIER_PACT_EAT`：sarg：物品 SNBT。`Player::eat`，按这个物品的食物值进食 |
-| <span id="PActSyncAbilities"></span>`PActSyncAbilities` | `30` | 即 `PIER_PACT_SYNC_ABILITIES`：向此玩家同步当前的能力层和权限。 |
-| <span id="PActSwapInventorySlots"></span>`PActSwapInventorySlots` | `31` | 即 `PIER_PACT_SWAP_INVENTORY_SLOTS`：a 和 b 是主库存槽位的整数下标。在服务端执行原生交换。刷新库存后，其所有者会收到新内容。 |
-| <span id="PActRequestInventorySwap"></span>`PActRequestInventorySwap` | `32` | 即 `PIER_PACT_REQUEST_INVENTORY_SWAP`：a 和 b 是主库存槽位的整数下标。在客户端宿主上，读取选定玩家的两个槽位，为本地玩家发送普通库存事务。找不到本地玩家或选定了其他玩家时返回 false。 |
+| <span id="PStrPersonalSpawn"></span>`PStrPersonalSpawn` | `13` | 即 `PIER_PSTR_PERSONAL_SPAWN`：玩家自己的原始重生点，没有时为空；不是世界的后备出生点。 |

@@ -12,7 +12,9 @@
 
     **宿主信息。线程安全。（`Host information. Thread-safe.`）**
 
-    在服务器线程读取世界快照。成功时回调一次，返回一个 UTF-8 JSON 值；世界或区块不可用、参数无效或回调为空时返回假。区块查询不会触发加载，快照独立于后续世界变化。
+    世界快照。服务器线程。成功的调用向 sink 写入一个 UTF-8 JSON 值。
+    返回 false 表示世界或区块不可用，或参数无效。
+    区块查询从不加载区块。快照与之后的世界变化无关。
 
 ## 槽位 {#slots}
 
@@ -35,9 +37,8 @@ bool (*edit_set_block_nbt)(
     - update_flags : `int32_t`
 - 返回值类型：`bool`
 - 所在分节：批量编辑世界，追加的槽位，受 `struct_size` 约束（`Bulk world editing, appended and struct_size-gated.`）
-- 表内序号：第 167 个槽位（从 0 数起）
+- 表内序号：第 266 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Block::set_nbt`](../rust/block.md#Block.set_nbt)
     - Go：[`BlockAt.SetNBT`](../go/block.md#BlockAt.SetNBT)、[`Raw.EditSetBlockNbt`](../go/raw.md#Raw.EditSetBlockNbt)
     - Zig：[`world.setBlockNbt`](../zig/world.md#world.setBlockNbt)
 
@@ -62,9 +63,8 @@ bool (*edit_set_block_states)(
     - update_flags : `int32_t`
 - 返回值类型：`bool`
 - 所在分节：批量编辑世界，追加的槽位，受 `struct_size` 约束（`Bulk world editing, appended and struct_size-gated.`）
-- 表内序号：第 168 个槽位（从 0 数起）
+- 表内序号：第 267 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Block::set_states`](../rust/block.md#Block.set_states)
     - Go：[`BlockAt.SetStates`](../go/block.md#BlockAt.SetStates)、[`Raw.EditSetBlockStates`](../go/raw.md#Raw.EditSetBlockStates)
     - Zig：[`world.setBlockStates`](../zig/world.md#world.setBlockStates)
 
@@ -85,9 +85,8 @@ bool (*edit_set_block_entity)(int32_t dim, int32_t x, int32_t y, int32_t z, Pier
     - snbt : `PierStr`
 - 返回值类型：`bool`
 - 所在分节：批量编辑世界，追加的槽位，受 `struct_size` 约束（`Bulk world editing, appended and struct_size-gated.`）
-- 表内序号：第 169 个槽位（从 0 数起）
+- 表内序号：第 268 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Block::set_block_entity`](../rust/block.md#Block.set_block_entity)
     - Go：[`BlockAt.SetEntitySNBT`](../go/block.md#BlockAt.SetEntitySNBT)、[`Raw.EditSetBlockEntity`](../go/raw.md#Raw.EditSetBlockEntity)
     - Zig：[`world.setBlockEntity`](../zig/world.md#world.setBlockEntity)
 
@@ -112,9 +111,8 @@ bool (*edit_spawn_entity_nbt)(
     - out : `PierActorId*`
 - 返回值类型：`bool`
 - 所在分节：批量编辑世界，追加的槽位，受 `struct_size` 约束（`Bulk world editing, appended and struct_size-gated.`）
-- 表内序号：第 170 个槽位（从 0 数起）
+- 表内序号：第 269 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`World::spawn_entity_nbt`](../rust/world.md#World.spawn_entity_nbt)
     - Go：[`SpawnEntityNBT`](../go/edit.md#SpawnEntityNBT)、[`Raw.EditSpawnEntityNbt`](../go/raw.md#Raw.EditSpawnEntityNbt)
     - Zig：[`world.spawnEntityNbt`](../zig/world.md#world.spawnEntityNbt)
 
@@ -138,9 +136,8 @@ bool (*edit_trace_ray)(
     - sink : `PierStrSink`
 - 返回值类型：`bool`
 - 所在分节：批量编辑世界，追加的槽位，受 `struct_size` 约束（`Bulk world editing, appended and struct_size-gated.`）
-- 表内序号：第 171 个槽位（从 0 数起）
+- 表内序号：第 270 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Entity::trace_ray`](../rust/entity.md#Entity.trace_ray)、[`Entity::trace_ray_blocks`](../rust/entity.md#Entity.trace_ray_blocks)
     - Go：[`Entity.TraceRayBlocks`](../go/entity.md#Entity.TraceRayBlocks)、[`Raw.EditTraceRay`](../go/raw.md#Raw.EditTraceRay)
     - Zig：[`Entity.traceRayBlocks`](../zig/entity.md#Entity.traceRayBlocks)
 
@@ -167,9 +164,8 @@ int64_t (*edit_fill_region)(int32_t dimension, int32_t x1, int32_t y1, int32_t z
     - update_flags : `int32_t`
 - 返回值类型：`int64_t`
 - 所在分节：追加：批量读写方块（`Appended: bulk block reads and writes`）
-- 表内序号：第 190 个槽位（从 0 数起）
+- 表内序号：第 289 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`World::fill_region`](../rust/world.md#World.fill_region)
     - Go：[`FillRegion`](../go/edit.md#FillRegion)、[`Raw.EditFillRegion`](../go/raw.md#Raw.EditFillRegion)
     - Zig：[`world.fillRegion`](../zig/world.md#world.fillRegion)
 
@@ -192,9 +188,8 @@ int64_t (*edit_set_blocks)(int32_t dimension, PierStr const* palette, uint32_t p
     - update_flags : `int32_t`
 - 返回值类型：`int64_t`
 - 所在分节：追加：批量读写方块（`Appended: bulk block reads and writes`）
-- 表内序号：第 191 个槽位（从 0 数起）
+- 表内序号：第 290 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`World::set_blocks`](../rust/world.md#World.set_blocks)
     - Go：[`SetBlocks`](../go/edit.md#SetBlocks)
     - Zig：[`world.setBlocks`](../zig/world.md#world.setBlocks)
 
@@ -216,7 +211,6 @@ bool (*replace_block_preserving_entity)(int32_t dim, int32_t x, int32_t y, int32
     - flags : `int32_t`
 - 返回值类型：`bool`
 - 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
-- 表内序号：第 248 个槽位（从 0 数起）
+- 表内序号：第 367 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Rust：[`Block::replace_preserving_entity`](../rust/block.md#Block.replace_preserving_entity)
     - Go：[`Raw.ReplaceBlockPreservingEntity`](../go/raw.md#Raw.ReplaceBlockPreservingEntity)

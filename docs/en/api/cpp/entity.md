@@ -8,7 +8,7 @@
 
     **Host information. Thread-safe.**
 
-    World snapshots. Server thread. A successful call sinks one UTF-8 JSON value. False indicates an unavailable world or chunk, invalid arguments, or a null sink. Chunk queries never load a chunk. The snapshot is independent of later world changes.
+    World snapshots. Server thread. A successful call sinks one UTF-8 JSON value. False indicates an unavailable world or chunk, or invalid arguments. Chunk queries never load a chunk. The snapshot is independent of later world changes.
 
 ## Slots {#slots}
 
@@ -26,9 +26,8 @@ Enumerate live actors; dim = -1 for all dimensions.
     - ctx : `void*`
     - sink : `PierActorSink`
 - Section of abi.h: §C actors (players resolve here too, via player\_resolve)
-- Position in the table: slot 32, counting from 0
+- Position in the table: slot 69, counting from 0
 - Callers in each binding:
-    - Rust: [`Entity::list`](../rust/entity.md#Entity.list), [`Entity::list`](../rust/entity.md#Entity.list)
     - Go: [`ListActors`](../go/entity.md#ListActors)
     - Zig: [`server.listActors`](../zig/server.md#server.listActors)
 
@@ -47,9 +46,8 @@ Full `Actor::save` NBT as SNBT.
     - snbt_sink : `PierStrSink`
 - Return type: `bool`
 - Section of abi.h: §C actors (players resolve here too, via player\_resolve)
-- Position in the table: slot 33, counting from 0
+- Position in the table: slot 70, counting from 0
 - Callers in each binding:
-    - Rust: [`Entity::snapshot`](../rust/entity.md#Entity.snapshot)
     - Go: [`Entity.Snapshot`](../go/entity.md#Entity.Snapshot), [`Raw.ActorSnapshot`](../go/raw.md#Raw.ActorSnapshot)
     - Zig: [`Entity.snapshot`](../zig/entity.md#Entity.snapshot)
 
@@ -66,9 +64,8 @@ bool (*actor_get_num)(PierActorId id, int32_t prop, double* out);
     - out : `double*`
 - Return type: `bool`
 - Section of abi.h: §C actors (players resolve here too, via player\_resolve)
-- Position in the table: slot 34, counting from 0
+- Position in the table: slot 71, counting from 0
 - Callers in each binding:
-    - Rust: [`Entity::num`](../rust/entity.md#Entity.num), [`Entity::pos`](../rust/entity.md#Entity.pos), [`Entity::feet_pos`](../rust/entity.md#Entity.feet_pos), [`Entity::head_pos`](../rust/entity.md#Entity.head_pos), [`Entity::velocity`](../rust/entity.md#Entity.velocity), [`Entity::view_vector`](../rust/entity.md#Entity.view_vector) and more, 48 in all
     - Go: [`Entity.PosX`](../go/entity.md#Entity.PosX), [`Entity.PosY`](../go/entity.md#Entity.PosY), [`Entity.PosZ`](../go/entity.md#Entity.PosZ), [`Entity.RotPitch`](../go/entity.md#Entity.RotPitch), [`Entity.RotYaw`](../go/entity.md#Entity.RotYaw), [`Entity.Dimension`](../go/entity.md#Entity.Dimension) and more, 60 in all
     - Zig: [`Entity.posX`](../zig/entity.md#Entity.posX), [`Entity.posY`](../zig/entity.md#Entity.posY), [`Entity.posZ`](../zig/entity.md#Entity.posZ), [`Entity.rotPitch`](../zig/entity.md#Entity.rotPitch), [`Entity.rotYaw`](../zig/entity.md#Entity.rotYaw), [`Entity.dimension`](../zig/entity.md#Entity.dimension) and more, 59 in all
 
@@ -86,44 +83,790 @@ bool (*actor_get_str)(PierActorId id, int32_t prop, void* ctx, PierStrSink sink)
     - sink : `PierStrSink`
 - Return type: `bool`
 - Section of abi.h: §C actors (players resolve here too, via player\_resolve)
-- Position in the table: slot 35, counting from 0
+- Position in the table: slot 72, counting from 0
 - Callers in each binding:
-    - Rust: [`Entity::exists`](../rust/entity.md#Entity.exists), [`Entity::text`](../rust/entity.md#Entity.text), [`Entity::tags`](../rust/entity.md#Entity.tags), [`Entity::owner_id`](../rust/entity.md#Entity.owner_id), [`Entity::type_name`](../rust/entity.md#Entity.type_name), [`Entity::name_tag`](../rust/entity.md#Entity.name_tag) and more, 10 in all
     - Go: [`Entity.TypeName`](../go/entity.md#Entity.TypeName), [`Entity.NameTag`](../go/entity.md#Entity.NameTag), [`Entity.ScoreTag`](../go/entity.md#Entity.ScoreTag), [`Entity.FilteredName`](../go/entity.md#Entity.FilteredName), [`Entity.Tags`](../go/entity.md#Entity.Tags), [`Entity.OwnerId`](../go/entity.md#Entity.OwnerId) and more, 7 in all
     - Zig: [`Entity.typeName`](../zig/entity.md#Entity.typeName), [`Entity.nameTag`](../zig/entity.md#Entity.nameTag), [`Entity.scoreTag`](../zig/entity.md#Entity.scoreTag), [`Entity.filteredName`](../zig/entity.md#Entity.filteredName), [`Entity.tags`](../zig/entity.md#Entity.tags), [`Entity.ownerId`](../zig/entity.md#Entity.ownerId)
 
-### `actor_action` {#actor_action}
+### `actor_kill` {#actor_kill}
 
 ```c
-bool (*actor_action)(
-    PierActorId id,
-    int32_t action,
-    PierStr sarg,
-    double a,
-    double b,
-    double c,
-    void* ctx,
-    PierStrSink out
-);
+bool (*actor_kill)(PierActorId id);
 ```
 
-- Call: `api->actor_action(id, action, sarg, a, b, c, ctx, out)`
+Kills the actor. `Actor::kill`.
+
+- Call: `api->actor_kill(id)`
 - Parameters:
     - id : `PierActorId`
-    - action : `int32_t`
-    - sarg : `PierStr`
-    - a : `double`
-    - b : `double`
-    - c : `double`
+- Return type: `bool`
+- Section of abi.h: §C actors (players resolve here too, via player\_resolve)
+- Position in the table: slot 73, counting from 0
+- Callers in each binding:
+    - Go: [`Entity.Kill`](../go/entity.md#Entity.Kill), [`Raw.ActorKill`](../go/raw.md#Raw.ActorKill)
+    - Zig: [`Entity.kill`](../zig/entity.md#Entity.kill)
+
+### `actor_despawn` {#actor_despawn}
+
+```c
+bool (*actor_despawn)(PierActorId id);
+```
+
+Removes the actor without killing it, so it drops nothing. `Actor::despawn`.
+
+- Call: `api->actor_despawn(id)`
+- Parameters:
+    - id : `PierActorId`
+- Return type: `bool`
+- Section of abi.h: §C actors (players resolve here too, via player\_resolve)
+- Position in the table: slot 74, counting from 0
+- Callers in each binding:
+    - Go: [`Entity.Despawn`](../go/entity.md#Entity.Despawn), [`Raw.ActorDespawn`](../go/raw.md#Raw.ActorDespawn)
+    - Zig: [`Entity.despawn`](../zig/entity.md#Entity.despawn)
+
+### `actor_heal` {#actor_heal}
+
+```c
+bool (*actor_heal)(PierActorId id, int32_t amount);
+```
+
+Heals the actor by `amount`. `Actor::heal`.
+
+- Call: `api->actor_heal(id, amount)`
+- Parameters:
+    - id : `PierActorId`
+    - amount : `int32_t`
+- Return type: `bool`
+- Section of abi.h: §C actors (players resolve here too, via player\_resolve)
+- Position in the table: slot 75, counting from 0
+- Callers in each binding:
+    - Go: [`Entity.Heal`](../go/entity.md#Entity.Heal), [`Raw.ActorHeal`](../go/raw.md#Raw.ActorHeal)
+    - Zig: [`Entity.heal`](../zig/entity.md#Entity.heal)
+
+### `actor_set_on_fire` {#actor_set_on_fire}
+
+```c
+bool (*actor_set_on_fire)(PierActorId id, int32_t seconds);
+```
+
+Sets the actor on fire for `seconds` seconds. `Actor::setOnFire`.
+
+- Call: `api->actor_set_on_fire(id, seconds)`
+- Parameters:
+    - id : `PierActorId`
+    - seconds : `int32_t`
+- Return type: `bool`
+- Section of abi.h: §C actors (players resolve here too, via player\_resolve)
+- Position in the table: slot 76, counting from 0
+- Callers in each binding:
+    - Go: [`Entity.SetOnFire`](../go/entity.md#Entity.SetOnFire), [`Raw.ActorSetOnFire`](../go/raw.md#Raw.ActorSetOnFire)
+    - Zig: [`Entity.setOnFire`](../zig/entity.md#Entity.setOnFire)
+
+### `actor_teleport` {#actor_teleport}
+
+```c
+bool (*actor_teleport)(PierActorId id, int32_t dim, double x, double y, double z);
+```
+
+Moves the actor to x, y, z in dimension `dim`, any registered dimension. `Actor::teleport`.
+
+- Call: `api->actor_teleport(id, dim, x, y, z)`
+- Parameters:
+    - id : `PierActorId`
+    - dim : `int32_t`
+    - x : `double`
+    - y : `double`
+    - z : `double`
+- Return type: `bool`
+- Section of abi.h: §C actors (players resolve here too, via player\_resolve)
+- Position in the table: slot 77, counting from 0
+- Callers in each binding:
+    - Go: [`Entity.Teleport`](../go/entity.md#Entity.Teleport), [`Raw.ActorTeleport`](../go/raw.md#Raw.ActorTeleport)
+    - Zig: [`Entity.teleport`](../zig/entity.md#Entity.teleport)
+
+### `actor_set_name_tag` {#actor_set_name_tag}
+
+```c
+bool (*actor_set_name_tag)(PierActorId id, PierStr name);
+```
+
+Sets the actor's name tag to `name`. `Actor::setNameTag`.
+
+- Call: `api->actor_set_name_tag(id, name)`
+- Parameters:
+    - id : `PierActorId`
+    - name : `PierStr`
+- Return type: `bool`
+- Section of abi.h: §C actors (players resolve here too, via player\_resolve)
+- Position in the table: slot 78, counting from 0
+- Callers in each binding:
+    - Go: [`Entity.SetNameTag`](../go/entity.md#Entity.SetNameTag), [`Raw.ActorSetNameTag`](../go/raw.md#Raw.ActorSetNameTag)
+    - Zig: [`Entity.setNameTag`](../zig/entity.md#Entity.setNameTag)
+
+### `actor_add_tag` {#actor_add_tag}
+
+```c
+bool (*actor_add_tag)(PierActorId id, PierStr tag, void* ctx, PierStrSink out);
+```
+
+Adds tag `tag`; writes "1" when the set of tags changed, else "0". `Actor::addTag`.
+
+- Call: `api->actor_add_tag(id, tag, ctx, out)`
+- Parameters:
+    - id : `PierActorId`
+    - tag : `PierStr`
     - ctx : `void*`
     - out : `PierStrSink`
 - Return type: `bool`
 - Section of abi.h: §C actors (players resolve here too, via player\_resolve)
-- Position in the table: slot 36, counting from 0
+- Position in the table: slot 79, counting from 0
 - Callers in each binding:
-    - Rust: [`Entity::act`](../rust/entity.md#Entity.act), [`Entity::kill`](../rust/entity.md#Entity.kill), [`Entity::despawn`](../rust/entity.md#Entity.despawn), [`Entity::clear_effects`](../rust/entity.md#Entity.clear_effects), [`Entity::stop_fire`](../rust/entity.md#Entity.stop_fire), [`Entity::remove_all_passengers`](../rust/entity.md#Entity.remove_all_passengers) and more, 42 in all
-    - Go: [`Entity.Kill`](../go/entity.md#Entity.Kill), [`Entity.Despawn`](../go/entity.md#Entity.Despawn), [`Entity.Heal`](../go/entity.md#Entity.Heal), [`Entity.SetOnFire`](../go/entity.md#Entity.SetOnFire), [`Entity.Teleport`](../go/entity.md#Entity.Teleport), [`Entity.SetNameTag`](../go/entity.md#Entity.SetNameTag) and more, 41 in all
-    - Zig: [`Entity.kill`](../zig/entity.md#Entity.kill), [`Entity.despawn`](../zig/entity.md#Entity.despawn), [`Entity.heal`](../zig/entity.md#Entity.heal), [`Entity.setOnFire`](../zig/entity.md#Entity.setOnFire), [`Entity.teleport`](../zig/entity.md#Entity.teleport), [`Entity.setNameTag`](../zig/entity.md#Entity.setNameTag) and more, 40 in all
+    - Go: [`Entity.AddTag`](../go/entity.md#Entity.AddTag), [`Raw.ActorAddTag`](../go/raw.md#Raw.ActorAddTag)
+    - Zig: [`Entity.addTag`](../zig/entity.md#Entity.addTag)
+
+### `actor_remove_tag` {#actor_remove_tag}
+
+```c
+bool (*actor_remove_tag)(PierActorId id, PierStr tag, void* ctx, PierStrSink out);
+```
+
+Removes tag `tag`; writes "1" when the set of tags changed, else "0". `Actor::removeTag`.
+
+- Call: `api->actor_remove_tag(id, tag, ctx, out)`
+- Parameters:
+    - id : `PierActorId`
+    - tag : `PierStr`
+    - ctx : `void*`
+    - out : `PierStrSink`
+- Return type: `bool`
+- Section of abi.h: §C actors (players resolve here too, via player\_resolve)
+- Position in the table: slot 80, counting from 0
+- Callers in each binding:
+    - Go: [`Entity.RemoveTag`](../go/entity.md#Entity.RemoveTag), [`Raw.ActorRemoveTag`](../go/raw.md#Raw.ActorRemoveTag)
+    - Zig: [`Entity.removeTag`](../zig/entity.md#Entity.removeTag)
+
+### `actor_has_tag` {#actor_has_tag}
+
+```c
+bool (*actor_has_tag)(PierActorId id, PierStr tag, void* ctx, PierStrSink out);
+```
+
+Writes "1" when the actor has tag `tag`, else "0". `Actor::hasTag`.
+
+- Call: `api->actor_has_tag(id, tag, ctx, out)`
+- Parameters:
+    - id : `PierActorId`
+    - tag : `PierStr`
+    - ctx : `void*`
+    - out : `PierStrSink`
+- Return type: `bool`
+- Section of abi.h: §C actors (players resolve here too, via player\_resolve)
+- Position in the table: slot 81, counting from 0
+- Callers in each binding:
+    - Go: [`Entity.HasTag`](../go/entity.md#Entity.HasTag), [`Raw.ActorHasTag`](../go/raw.md#Raw.ActorHasTag)
+    - Zig: [`Entity.hasTag`](../zig/entity.md#Entity.hasTag)
+
+### `actor_add_effect` {#actor_add_effect}
+
+```c
+bool (*actor_add_effect)(PierActorId id, PierStr effect, int32_t ticks, int32_t amplifier, bool visible);
+```
+
+Gives the actor the effect named `effect` for `ticks` ticks at `amplifier`, with particles when `visible`. `MobEffect::getByName`, then `Actor::addEffect`.
+
+- Call: `api->actor_add_effect(id, effect, ticks, amplifier, visible)`
+- Parameters:
+    - id : `PierActorId`
+    - effect : `PierStr`
+    - ticks : `int32_t`
+    - amplifier : `int32_t`
+    - visible : `bool`
+- Return type: `bool`
+- Section of abi.h: §C actors (players resolve here too, via player\_resolve)
+- Position in the table: slot 82, counting from 0
+- Callers in each binding:
+    - Go: [`Entity.AddEffect`](../go/entity.md#Entity.AddEffect), [`Raw.ActorAddEffect`](../go/raw.md#Raw.ActorAddEffect)
+    - Zig: [`Entity.addEffect`](../zig/entity.md#Entity.addEffect)
+
+### `actor_remove_effect` {#actor_remove_effect}
+
+```c
+bool (*actor_remove_effect)(PierActorId id, PierStr effect);
+```
+
+Removes the effect named `effect`. `Actor::removeEffect`.
+
+- Call: `api->actor_remove_effect(id, effect)`
+- Parameters:
+    - id : `PierActorId`
+    - effect : `PierStr`
+- Return type: `bool`
+- Section of abi.h: §C actors (players resolve here too, via player\_resolve)
+- Position in the table: slot 83, counting from 0
+- Callers in each binding:
+    - Go: [`Entity.RemoveEffect`](../go/entity.md#Entity.RemoveEffect), [`Raw.ActorRemoveEffect`](../go/raw.md#Raw.ActorRemoveEffect)
+    - Zig: [`Entity.removeEffect`](../zig/entity.md#Entity.removeEffect)
+
+### `actor_clear_effects` {#actor_clear_effects}
+
+```c
+bool (*actor_clear_effects)(PierActorId id);
+```
+
+Removes every effect. `Actor::removeAllEffects`.
+
+- Call: `api->actor_clear_effects(id)`
+- Parameters:
+    - id : `PierActorId`
+- Return type: `bool`
+- Section of abi.h: §C actors (players resolve here too, via player\_resolve)
+- Position in the table: slot 84, counting from 0
+- Callers in each binding:
+    - Go: [`Entity.ClearEffects`](../go/entity.md#Entity.ClearEffects), [`Raw.ActorClearEffects`](../go/raw.md#Raw.ActorClearEffects)
+    - Zig: [`Entity.clearEffects`](../zig/entity.md#Entity.clearEffects)
+
+### `actor_hurt` {#actor_hurt}
+
+```c
+bool (*actor_hurt)(PierActorId id, float damage);
+```
+
+Deals `damage` to the actor from a generic damage source. `Actor::hurt`.
+
+- Call: `api->actor_hurt(id, damage)`
+- Parameters:
+    - id : `PierActorId`
+    - damage : `float`
+- Return type: `bool`
+- Section of abi.h: §C actors (players resolve here too, via player\_resolve)
+- Position in the table: slot 85, counting from 0
+- Callers in each binding:
+    - Go: [`Entity.Hurt`](../go/entity.md#Entity.Hurt), [`Raw.ActorHurt`](../go/raw.md#Raw.ActorHurt)
+    - Zig: [`Entity.hurt`](../zig/entity.md#Entity.hurt)
+
+### `actor_attribute_get` {#actor_attribute_get}
+
+```c
+bool (*actor_attribute_get)(PierActorId id, PierStr name, void* ctx, PierStrSink out);
+```
+
+Writes the current value of the attribute named `name`, such as "minecraft:health".
+
+- Call: `api->actor_attribute_get(id, name, ctx, out)`
+- Parameters:
+    - id : `PierActorId`
+    - name : `PierStr`
+    - ctx : `void*`
+    - out : `PierStrSink`
+- Return type: `bool`
+- Section of abi.h: §C actors (players resolve here too, via player\_resolve)
+- Position in the table: slot 86, counting from 0
+- Callers in each binding:
+    - Go: [`Entity.AttributeGet`](../go/entity.md#Entity.AttributeGet), [`Raw.ActorAttributeGet`](../go/raw.md#Raw.ActorAttributeGet)
+    - Zig: [`Entity.attributeGet`](../zig/entity.md#Entity.attributeGet)
+
+### `actor_attribute_info` {#actor_attribute_info}
+
+```c
+bool (*actor_attribute_info)(PierActorId id, PierStr name, void* ctx, PierStrSink out);
+```
+
+Writes the attribute named `name` as JSON `{current, min, max, default}`.
+
+- Call: `api->actor_attribute_info(id, name, ctx, out)`
+- Parameters:
+    - id : `PierActorId`
+    - name : `PierStr`
+    - ctx : `void*`
+    - out : `PierStrSink`
+- Return type: `bool`
+- Section of abi.h: §C actors (players resolve here too, via player\_resolve)
+- Position in the table: slot 87, counting from 0
+- Callers in each binding:
+    - Go: [`Entity.AttributeInfo`](../go/entity.md#Entity.AttributeInfo), [`Raw.ActorAttributeInfo`](../go/raw.md#Raw.ActorAttributeInfo)
+    - Zig: [`Entity.attributeInfo`](../zig/entity.md#Entity.attributeInfo)
+
+### `actor_set_variant` {#actor_set_variant}
+
+```c
+bool (*actor_set_variant)(PierActorId id, double variant);
+```
+
+Sets the actor's variant. `Actor::setVariant`.
+
+- Call: `api->actor_set_variant(id, variant)`
+- Parameters:
+    - id : `PierActorId`
+    - variant : `double`
+- Return type: `bool`
+- Section of abi.h: §C actors (players resolve here too, via player\_resolve)
+- Position in the table: slot 88, counting from 0
+- Callers in each binding:
+    - Go: [`Entity.SetVariant`](../go/entity.md#Entity.SetVariant), [`Raw.ActorSetVariant`](../go/raw.md#Raw.ActorSetVariant)
+    - Zig: [`Entity.setVariant`](../zig/entity.md#Entity.setVariant)
+
+### `actor_set_mark_variant` {#actor_set_mark_variant}
+
+```c
+bool (*actor_set_mark_variant)(PierActorId id, double variant);
+```
+
+Sets the actor's mark variant. `Actor::setMarkVariant`.
+
+- Call: `api->actor_set_mark_variant(id, variant)`
+- Parameters:
+    - id : `PierActorId`
+    - variant : `double`
+- Return type: `bool`
+- Section of abi.h: §C actors (players resolve here too, via player\_resolve)
+- Position in the table: slot 89, counting from 0
+- Callers in each binding:
+    - Go: [`Entity.SetMarkVariant`](../go/entity.md#Entity.SetMarkVariant), [`Raw.ActorSetMarkVariant`](../go/raw.md#Raw.ActorSetMarkVariant)
+    - Zig: [`Entity.setMarkVariant`](../zig/entity.md#Entity.setMarkVariant)
+
+### `actor_set_persistent` {#actor_set_persistent}
+
+```c
+bool (*actor_set_persistent)(PierActorId id);
+```
+
+Keeps the actor from despawning. `Actor::setPersistent`.
+
+- Call: `api->actor_set_persistent(id)`
+- Parameters:
+    - id : `PierActorId`
+- Return type: `bool`
+- Section of abi.h: §C actors (players resolve here too, via player\_resolve)
+- Position in the table: slot 90, counting from 0
+- Callers in each binding:
+    - Go: [`Entity.SetPersistent`](../go/entity.md#Entity.SetPersistent), [`Raw.ActorSetPersistent`](../go/raw.md#Raw.ActorSetPersistent)
+    - Zig: [`Entity.setPersistent`](../zig/entity.md#Entity.setPersistent)
+
+### `actor_set_leash_holder` {#actor_set_leash_holder}
+
+```c
+bool (*actor_set_leash_holder)(PierActorId id, PierActorId holder);
+```
+
+Leashes the actor to actor `holder`. `Actor::setLeashHolder`.
+
+- Call: `api->actor_set_leash_holder(id, holder)`
+- Parameters:
+    - id : `PierActorId`
+    - holder : `PierActorId`
+- Return type: `bool`
+- Section of abi.h: §C actors (players resolve here too, via player\_resolve)
+- Position in the table: slot 91, counting from 0
+- Callers in each binding:
+    - Go: [`Entity.SetLeashHolder`](../go/entity.md#Entity.SetLeashHolder), [`Raw.ActorSetLeashHolder`](../go/raw.md#Raw.ActorSetLeashHolder)
+    - Zig: [`Entity.setLeashHolder`](../zig/entity.md#Entity.setLeashHolder)
+
+### `actor_set_invisible` {#actor_set_invisible}
+
+```c
+bool (*actor_set_invisible)(PierActorId id, bool value);
+```
+
+Makes the actor invisible, or visible again. `Actor::setInvisible`.
+
+- Call: `api->actor_set_invisible(id, value)`
+- Parameters:
+    - id : `PierActorId`
+    - value : `bool`
+- Return type: `bool`
+- Section of abi.h: §C actors (players resolve here too, via player\_resolve)
+- Position in the table: slot 92, counting from 0
+- Callers in each binding:
+    - Go: [`Entity.SetInvisible`](../go/entity.md#Entity.SetInvisible), [`Raw.ActorSetInvisible`](../go/raw.md#Raw.ActorSetInvisible)
+    - Zig: [`Entity.setInvisible`](../zig/entity.md#Entity.setInvisible)
+
+### `actor_set_sneaking` {#actor_set_sneaking}
+
+```c
+bool (*actor_set_sneaking)(PierActorId id, bool value);
+```
+
+Makes the actor sneak, or stand. `Actor::setSneaking`.
+
+- Call: `api->actor_set_sneaking(id, value)`
+- Parameters:
+    - id : `PierActorId`
+    - value : `bool`
+- Return type: `bool`
+- Section of abi.h: §C actors (players resolve here too, via player\_resolve)
+- Position in the table: slot 93, counting from 0
+- Callers in each binding:
+    - Go: [`Entity.SetSneaking`](../go/entity.md#Entity.SetSneaking), [`Raw.ActorSetSneaking`](../go/raw.md#Raw.ActorSetSneaking)
+    - Zig: [`Entity.setSneaking`](../zig/entity.md#Entity.setSneaking)
+
+### `actor_set_name_tag_visible` {#actor_set_name_tag_visible}
+
+```c
+bool (*actor_set_name_tag_visible)(PierActorId id, bool value);
+```
+
+Shows the actor's name tag, or hides it. `Actor::setNameTagVisible`.
+
+- Call: `api->actor_set_name_tag_visible(id, value)`
+- Parameters:
+    - id : `PierActorId`
+    - value : `bool`
+- Return type: `bool`
+- Section of abi.h: §C actors (players resolve here too, via player\_resolve)
+- Position in the table: slot 94, counting from 0
+- Callers in each binding:
+    - Go: [`Entity.SetNameTagVisible`](../go/entity.md#Entity.SetNameTagVisible), [`Raw.ActorSetNameTagVisible`](../go/raw.md#Raw.ActorSetNameTagVisible)
+    - Zig: [`Entity.setNameTagVisible`](../zig/entity.md#Entity.setNameTagVisible)
+
+### `actor_set_target` {#actor_set_target}
+
+```c
+bool (*actor_set_target)(PierActorId id, PierActorId target);
+```
+
+Sets the actor's target to actor `target`. `Actor::setTarget`.
+
+- Call: `api->actor_set_target(id, target)`
+- Parameters:
+    - id : `PierActorId`
+    - target : `PierActorId`
+- Return type: `bool`
+- Section of abi.h: §C actors (players resolve here too, via player\_resolve)
+- Position in the table: slot 95, counting from 0
+- Callers in each binding:
+    - Go: [`Entity.SetTarget`](../go/entity.md#Entity.SetTarget), [`Raw.ActorSetTarget`](../go/raw.md#Raw.ActorSetTarget)
+    - Zig: [`Entity.setTarget`](../zig/entity.md#Entity.setTarget)
+
+### `actor_set_owner` {#actor_set_owner}
+
+```c
+bool (*actor_set_owner)(PierActorId id, PierActorId owner);
+```
+
+Sets the actor's owner to actor `owner`. `Actor::setOwner`.
+
+- Call: `api->actor_set_owner(id, owner)`
+- Parameters:
+    - id : `PierActorId`
+    - owner : `PierActorId`
+- Return type: `bool`
+- Section of abi.h: §C actors (players resolve here too, via player\_resolve)
+- Position in the table: slot 96, counting from 0
+- Callers in each binding:
+    - Go: [`Entity.SetOwner`](../go/entity.md#Entity.SetOwner), [`Raw.ActorSetOwner`](../go/raw.md#Raw.ActorSetOwner)
+    - Zig: [`Entity.setOwner`](../zig/entity.md#Entity.setOwner)
+
+### `actor_burn` {#actor_burn}
+
+```c
+bool (*actor_burn)(PierActorId id, int32_t damage);
+```
+
+Deals `damage` fire damage. `Actor::burn`.
+
+- Call: `api->actor_burn(id, damage)`
+- Parameters:
+    - id : `PierActorId`
+    - damage : `int32_t`
+- Return type: `bool`
+- Section of abi.h: §C actors (players resolve here too, via player\_resolve)
+- Position in the table: slot 97, counting from 0
+- Callers in each binding:
+    - Go: [`Entity.Burn`](../go/entity.md#Entity.Burn), [`Raw.ActorBurn`](../go/raw.md#Raw.ActorBurn)
+    - Zig: [`Entity.burn`](../zig/entity.md#Entity.burn)
+
+### `actor_stop_fire` {#actor_stop_fire}
+
+```c
+bool (*actor_stop_fire)(PierActorId id);
+```
+
+Puts out the fire on the actor. `Actor::extinguishFire`.
+
+- Call: `api->actor_stop_fire(id)`
+- Parameters:
+    - id : `PierActorId`
+- Return type: `bool`
+- Section of abi.h: §C actors (players resolve here too, via player\_resolve)
+- Position in the table: slot 98, counting from 0
+- Callers in each binding:
+    - Go: [`Entity.StopFire`](../go/entity.md#Entity.StopFire), [`Raw.ActorStopFire`](../go/raw.md#Raw.ActorStopFire)
+    - Zig: [`Entity.stopFire`](../zig/entity.md#Entity.stopFire)
+
+### `actor_set_velocity` {#actor_set_velocity}
+
+```c
+bool (*actor_set_velocity)(PierActorId id, float x, float y, float z);
+```
+
+Sets the velocity to x, y, z in blocks per tick. `Actor::setVelocity`.
+
+- Call: `api->actor_set_velocity(id, x, y, z)`
+- Parameters:
+    - id : `PierActorId`
+    - x : `float`
+    - y : `float`
+    - z : `float`
+- Return type: `bool`
+- Section of abi.h: §C actors (players resolve here too, via player\_resolve)
+- Position in the table: slot 99, counting from 0
+- Callers in each binding:
+    - Go: [`Entity.SetVelocity`](../go/entity.md#Entity.SetVelocity), [`Raw.ActorSetVelocity`](../go/raw.md#Raw.ActorSetVelocity)
+    - Zig: [`Entity.setVelocity`](../zig/entity.md#Entity.setVelocity)
+
+### `actor_apply_impulse` {#actor_apply_impulse}
+
+```c
+bool (*actor_apply_impulse)(PierActorId id, float x, float y, float z);
+```
+
+Adds the impulse x, y, z to the velocity. `Actor::applyImpulse`.
+
+- Call: `api->actor_apply_impulse(id, x, y, z)`
+- Parameters:
+    - id : `PierActorId`
+    - x : `float`
+    - y : `float`
+    - z : `float`
+- Return type: `bool`
+- Section of abi.h: §C actors (players resolve here too, via player\_resolve)
+- Position in the table: slot 100, counting from 0
+- Callers in each binding:
+    - Go: [`Entity.ApplyImpulse`](../go/entity.md#Entity.ApplyImpulse), [`Raw.ActorApplyImpulse`](../go/raw.md#Raw.ActorApplyImpulse)
+    - Zig: [`Entity.applyImpulse`](../zig/entity.md#Entity.applyImpulse)
+
+### `actor_set_score_tag` {#actor_set_score_tag}
+
+```c
+bool (*actor_set_score_tag)(PierActorId id, PierStr text);
+```
+
+Sets the text shown under the actor's name; false when the actor has no score tag.
+
+- Call: `api->actor_set_score_tag(id, text)`
+- Parameters:
+    - id : `PierActorId`
+    - text : `PierStr`
+- Return type: `bool`
+- Section of abi.h: §C actors (players resolve here too, via player\_resolve)
+- Position in the table: slot 101, counting from 0
+- Callers in each binding:
+    - Go: [`Entity.SetScoreTag`](../go/entity.md#Entity.SetScoreTag), [`Raw.ActorSetScoreTag`](../go/raw.md#Raw.ActorSetScoreTag)
+    - Zig: [`Entity.setScoreTag`](../zig/entity.md#Entity.setScoreTag)
+
+### `actor_set_skin_id` {#actor_set_skin_id}
+
+```c
+bool (*actor_set_skin_id)(PierActorId id, int32_t skin);
+```
+
+Sets the actor's skin id. `Actor::setSkinID`.
+
+- Call: `api->actor_set_skin_id(id, skin)`
+- Parameters:
+    - id : `PierActorId`
+    - skin : `int32_t`
+- Return type: `bool`
+- Section of abi.h: §C actors (players resolve here too, via player\_resolve)
+- Position in the table: slot 102, counting from 0
+- Callers in each binding:
+    - Go: [`Entity.SetSkinId`](../go/entity.md#Entity.SetSkinId), [`Raw.ActorSetSkinId`](../go/raw.md#Raw.ActorSetSkinId)
+    - Zig: [`Entity.setSkinId`](../zig/entity.md#Entity.setSkinId)
+
+### `actor_set_strength` {#actor_set_strength}
+
+```c
+bool (*actor_set_strength)(PierActorId id, int32_t strength);
+```
+
+Sets the actor's strength. `Actor::setStrength`.
+
+- Call: `api->actor_set_strength(id, strength)`
+- Parameters:
+    - id : `PierActorId`
+    - strength : `int32_t`
+- Return type: `bool`
+- Section of abi.h: §C actors (players resolve here too, via player\_resolve)
+- Position in the table: slot 103, counting from 0
+- Callers in each binding:
+    - Go: [`Entity.SetStrength`](../go/entity.md#Entity.SetStrength), [`Raw.ActorSetStrength`](../go/raw.md#Raw.ActorSetStrength)
+    - Zig: [`Entity.setStrength`](../zig/entity.md#Entity.setStrength)
+
+### `actor_remove_all_passengers` {#actor_remove_all_passengers}
+
+```c
+bool (*actor_remove_all_passengers)(PierActorId id);
+```
+
+Dismounts everything riding the actor. `Actor::removeAllPassengers`.
+
+- Call: `api->actor_remove_all_passengers(id)`
+- Parameters:
+    - id : `PierActorId`
+- Return type: `bool`
+- Section of abi.h: §C actors (players resolve here too, via player\_resolve)
+- Position in the table: slot 104, counting from 0
+- Callers in each binding:
+    - Go: [`Entity.RemoveAllPassengers`](../go/entity.md#Entity.RemoveAllPassengers), [`Raw.ActorRemoveAllPassengers`](../go/raw.md#Raw.ActorRemoveAllPassengers)
+    - Zig: [`Entity.removeAllPassengers`](../zig/entity.md#Entity.removeAllPassengers)
+
+### `actor_execute_event` {#actor_execute_event}
+
+```c
+bool (*actor_execute_event)(PierActorId id, PierStr event);
+```
+
+Fires the entity event named `event` on the actor. `Actor::executeEvent`.
+
+- Call: `api->actor_execute_event(id, event)`
+- Parameters:
+    - id : `PierActorId`
+    - event : `PierStr`
+- Return type: `bool`
+- Section of abi.h: §C actors (players resolve here too, via player\_resolve)
+- Position in the table: slot 105, counting from 0
+- Callers in each binding:
+    - Go: [`Entity.ExecuteEvent`](../go/entity.md#Entity.ExecuteEvent), [`Raw.ActorExecuteEvent`](../go/raw.md#Raw.ActorExecuteEvent)
+    - Zig: [`Entity.executeEvent`](../zig/entity.md#Entity.executeEvent)
+
+### `actor_set_sitting` {#actor_set_sitting}
+
+```c
+bool (*actor_set_sitting)(PierActorId id, bool value);
+```
+
+Makes the actor sit, or stand. `Actor::setSitting`.
+
+- Call: `api->actor_set_sitting(id, value)`
+- Parameters:
+    - id : `PierActorId`
+    - value : `bool`
+- Return type: `bool`
+- Section of abi.h: §C actors (players resolve here too, via player\_resolve)
+- Position in the table: slot 106, counting from 0
+- Callers in each binding:
+    - Go: [`Entity.SetSitting`](../go/entity.md#Entity.SetSitting), [`Raw.ActorSetSitting`](../go/raw.md#Raw.ActorSetSitting)
+    - Zig: [`Entity.setSitting`](../zig/entity.md#Entity.setSitting)
+
+### `actor_start_riding` {#actor_start_riding}
+
+```c
+bool (*actor_start_riding)(PierActorId id, PierActorId vehicle_id, bool force);
+```
+
+Mounts the actor on actor `vehicle_id`; with `force` it mounts even where the vehicle has no free seat. `Actor::startRiding`.
+
+- Call: `api->actor_start_riding(id, vehicle_id, force)`
+- Parameters:
+    - id : `PierActorId`
+    - vehicle_id : `PierActorId`
+    - force : `bool`
+- Return type: `bool`
+- Section of abi.h: §C actors (players resolve here too, via player\_resolve)
+- Position in the table: slot 107, counting from 0
+- Callers in each binding:
+    - Go: [`Entity.StartRiding`](../go/entity.md#Entity.StartRiding), [`Raw.ActorStartRiding`](../go/raw.md#Raw.ActorStartRiding)
+    - Zig: [`Entity.startRiding`](../zig/entity.md#Entity.startRiding)
+
+### `actor_attribute_set` {#actor_attribute_set}
+
+```c
+bool (*actor_attribute_set)(PierActorId id, PierStr name, float amount);
+```
+
+Sets the current value of the attribute named `name`. `BaseAttributeMap::setCurrentValue`.
+
+- Call: `api->actor_attribute_set(id, name, amount)`
+- Parameters:
+    - id : `PierActorId`
+    - name : `PierStr`
+    - amount : `float`
+- Return type: `bool`
+- Section of abi.h: §C actors (players resolve here too, via player\_resolve)
+- Position in the table: slot 108, counting from 0
+- Callers in each binding:
+    - Go: [`Entity.AttributeSet`](../go/entity.md#Entity.AttributeSet), [`Raw.ActorAttributeSet`](../go/raw.md#Raw.ActorAttributeSet)
+    - Zig: [`Entity.attributeSet`](../zig/entity.md#Entity.attributeSet)
+
+### `actor_attribute_set_max` {#actor_attribute_set_max}
+
+```c
+bool (*actor_attribute_set_max)(PierActorId id, PierStr name, float amount);
+```
+
+Sets the maximum of the attribute named `name`. `BaseAttributeMap::setMaxValue`.
+
+- Call: `api->actor_attribute_set_max(id, name, amount)`
+- Parameters:
+    - id : `PierActorId`
+    - name : `PierStr`
+    - amount : `float`
+- Return type: `bool`
+- Section of abi.h: §C actors (players resolve here too, via player\_resolve)
+- Position in the table: slot 109, counting from 0
+- Callers in each binding:
+    - Go: [`Entity.AttributeSetMax`](../go/entity.md#Entity.AttributeSetMax), [`Raw.ActorAttributeSetMax`](../go/raw.md#Raw.ActorAttributeSetMax)
+    - Zig: [`Entity.attributeSetMax`](../zig/entity.md#Entity.attributeSetMax)
+
+### `actor_attribute_set_default` {#actor_attribute_set_default}
+
+```c
+bool (*actor_attribute_set_default)(PierActorId id, PierStr name, float amount);
+```
+
+Sets the default value of the attribute named `name`. `BaseAttributeMap::setDefaultValue`.
+
+- Call: `api->actor_attribute_set_default(id, name, amount)`
+- Parameters:
+    - id : `PierActorId`
+    - name : `PierStr`
+    - amount : `float`
+- Return type: `bool`
+- Section of abi.h: §C actors (players resolve here too, via player\_resolve)
+- Position in the table: slot 110, counting from 0
+- Callers in each binding:
+    - Go: [`Entity.AttributeSetDefault`](../go/entity.md#Entity.AttributeSetDefault), [`Raw.ActorAttributeSetDefault`](../go/raw.md#Raw.ActorAttributeSetDefault)
+    - Zig: [`Entity.attributeSetDefault`](../zig/entity.md#Entity.attributeSetDefault)
+
+### `actor_attribute_list` {#actor_attribute_list}
+
+```c
+bool (*actor_attribute_list)(PierActorId id, void* ctx, PierStrSink out);
+```
+
+Writes a JSON array of the names of the attributes this actor has, among the ones the attribute slots know.
+
+- Call: `api->actor_attribute_list(id, ctx, out)`
+- Parameters:
+    - id : `PierActorId`
+    - ctx : `void*`
+    - out : `PierStrSink`
+- Return type: `bool`
+- Section of abi.h: §C actors (players resolve here too, via player\_resolve)
+- Position in the table: slot 111, counting from 0
+- Callers in each binding:
+    - Go: [`Entity.AttributeList`](../go/entity.md#Entity.AttributeList), [`Raw.ActorAttributeList`](../go/raw.md#Raw.ActorAttributeList)
+    - Zig: [`Entity.attributeList`](../zig/entity.md#Entity.attributeList)
+
+### `actor_set_rotation` {#actor_set_rotation}
+
+```c
+bool (*actor_set_rotation)(PierActorId id, double pitch, double yaw);
+```
+
+Sets the actor's rotation to `pitch` and `yaw` in degrees. `Actor::setRotationWrapped`.
+
+- Call: `api->actor_set_rotation(id, pitch, yaw)`
+- Parameters:
+    - id : `PierActorId`
+    - pitch : `double`
+    - yaw : `double`
+- Return type: `bool`
+- Section of abi.h: §C actors (players resolve here too, via player\_resolve)
+- Position in the table: slot 112, counting from 0
+- Callers in each binding:
+    - Go: [`Entity.SetRotation`](../go/entity.md#Entity.SetRotation), [`Raw.ActorSetRotation`](../go/raw.md#Raw.ActorSetRotation)
+    - Zig: [`Entity.setRotation`](../zig/entity.md#Entity.setRotation)
 
 ### `spawn_mob` {#spawn_mob}
 
@@ -143,9 +886,8 @@ Spawn a mob (`Spawner::spawnMob`); on success \*out = its ActorUniqueID.
     - out : `PierActorId*`
 - Return type: `bool`
 - Section of abi.h: §C actors (players resolve here too, via player\_resolve)
-- Position in the table: slot 37, counting from 0
+- Position in the table: slot 113, counting from 0
 - Callers in each binding:
-    - Rust: [`World::spawn_mob`](../rust/world.md#World.spawn_mob)
     - Go: [`SpawnMob`](../go/entity.md#SpawnMob), [`Raw.SpawnMob`](../go/raw.md#Raw.SpawnMob)
     - Zig: [`world.spawnMob`](../zig/world.md#world.spawnMob)
 
@@ -161,9 +903,8 @@ bool (*actor_get_vehicle)(PierActorId id, PierActorId* out);
     - out : `PierActorId*`
 - Return type: `bool`
 - Section of abi.h: Actor: relationships, equipment, effects, geometry (dedicated fns)
-- Position in the table: slot 109, counting from 0
+- Position in the table: slot 208, counting from 0
 - Callers in each binding:
-    - Rust: [`Entity::vehicle`](../rust/entity.md#Entity.vehicle)
     - Go: [`Entity.Vehicle`](../go/entity.md#Entity.Vehicle), [`Raw.ActorGetVehicle`](../go/raw.md#Raw.ActorGetVehicle)
 
 ### `actor_get_first_passenger` {#actor_get_first_passenger}
@@ -178,9 +919,8 @@ bool (*actor_get_first_passenger)(PierActorId id, PierActorId* out);
     - out : `PierActorId*`
 - Return type: `bool`
 - Section of abi.h: Actor: relationships, equipment, effects, geometry (dedicated fns)
-- Position in the table: slot 110, counting from 0
+- Position in the table: slot 209, counting from 0
 - Callers in each binding:
-    - Rust: [`Entity::first_passenger`](../rust/entity.md#Entity.first_passenger)
     - Go: [`Entity.FirstPassenger`](../go/entity.md#Entity.FirstPassenger), [`Raw.ActorGetFirstPassenger`](../go/raw.md#Raw.ActorGetFirstPassenger)
 
 ### `actor_get_owner` {#actor_get_owner}
@@ -195,9 +935,8 @@ bool (*actor_get_owner)(PierActorId id, PierActorId* out);
     - out : `PierActorId*`
 - Return type: `bool`
 - Section of abi.h: Actor: relationships, equipment, effects, geometry (dedicated fns)
-- Position in the table: slot 111, counting from 0
+- Position in the table: slot 210, counting from 0
 - Callers in each binding:
-    - Rust: [`Entity::owner`](../rust/entity.md#Entity.owner)
     - Go: [`Entity.Owner`](../go/entity.md#Entity.Owner), [`Raw.ActorGetOwner`](../go/raw.md#Raw.ActorGetOwner)
 
 ### `actor_get_target` {#actor_get_target}
@@ -212,9 +951,8 @@ bool (*actor_get_target)(PierActorId id, PierActorId* out);
     - out : `PierActorId*`
 - Return type: `bool`
 - Section of abi.h: Actor: relationships, equipment, effects, geometry (dedicated fns)
-- Position in the table: slot 112, counting from 0
+- Position in the table: slot 211, counting from 0
 - Callers in each binding:
-    - Rust: [`Entity::target`](../rust/entity.md#Entity.target)
     - Go: [`Entity.Target`](../go/entity.md#Entity.Target), [`Raw.ActorGetTarget`](../go/raw.md#Raw.ActorGetTarget)
 
 ### `actor_get_equipped_item` {#actor_get_equipped_item}
@@ -233,9 +971,8 @@ slot: 0=mainhand 1=offhand 2=helmet 3=chestplate 4=leggings 5=boots
     - sink : `PierStrSink`
 - Return type: `bool`
 - Section of abi.h: Actor: relationships, equipment, effects, geometry (dedicated fns)
-- Position in the table: slot 113, counting from 0
+- Position in the table: slot 212, counting from 0
 - Callers in each binding:
-    - Rust: [`Entity::equipped_item`](../rust/entity.md#Entity.equipped_item)
     - Go: [`Entity.EquippedItem`](../go/entity.md#Entity.EquippedItem), [`Raw.ActorGetEquippedItem`](../go/raw.md#Raw.ActorGetEquippedItem)
     - Zig: [`Entity.equippedItem`](../zig/entity.md#Entity.equippedItem)
 
@@ -252,9 +989,8 @@ bool (*actor_set_equipped_item)(PierActorId id, int32_t slot, PierStr item_snbt)
     - item_snbt : `PierStr`
 - Return type: `bool`
 - Section of abi.h: Actor: relationships, equipment, effects, geometry (dedicated fns)
-- Position in the table: slot 114, counting from 0
+- Position in the table: slot 213, counting from 0
 - Callers in each binding:
-    - Rust: [`Entity::set_equipped_item`](../rust/entity.md#Entity.set_equipped_item)
     - Go: [`Entity.SetEquippedItem`](../go/entity.md#Entity.SetEquippedItem), [`Raw.ActorSetEquippedItem`](../go/raw.md#Raw.ActorSetEquippedItem)
     - Zig: [`Entity.setEquippedItem`](../zig/entity.md#Entity.setEquippedItem)
 
@@ -273,9 +1009,8 @@ SNBT \[{id, ticks, amplifier, visible},…\]
     - sink : `PierStrSink`
 - Return type: `bool`
 - Section of abi.h: Actor: relationships, equipment, effects, geometry (dedicated fns)
-- Position in the table: slot 115, counting from 0
+- Position in the table: slot 214, counting from 0
 - Callers in each binding:
-    - Rust: [`Entity::effects`](../rust/entity.md#Entity.effects)
     - Go: [`Entity.Effects`](../go/entity.md#Entity.Effects), [`Raw.ActorGetEffects`](../go/raw.md#Raw.ActorGetEffects)
     - Zig: [`Entity.effects`](../zig/entity.md#Entity.effects)
 
@@ -293,9 +1028,8 @@ bool (*actor_get_status_flag)(PierActorId id, int32_t flag_index);
     - flag_index : `int32_t`
 - Return type: `bool`
 - Section of abi.h: Actor: relationships, equipment, effects, geometry (dedicated fns)
-- Position in the table: slot 116, counting from 0
+- Position in the table: slot 215, counting from 0
 - Callers in each binding:
-    - Rust: [`Entity::status_flag`](../rust/entity.md#Entity.status_flag)
     - Go: [`Entity.StatusFlag`](../go/entity.md#Entity.StatusFlag), [`Raw.ActorGetStatusFlag`](../go/raw.md#Raw.ActorGetStatusFlag)
     - Zig: [`Entity.statusFlag`](../zig/entity.md#Entity.statusFlag)
 
@@ -312,9 +1046,8 @@ bool (*actor_set_status_flag)(PierActorId id, int32_t flag_index, bool value);
     - value : `bool`
 - Return type: `bool`
 - Section of abi.h: Actor: relationships, equipment, effects, geometry (dedicated fns)
-- Position in the table: slot 117, counting from 0
+- Position in the table: slot 216, counting from 0
 - Callers in each binding:
-    - Rust: [`Entity::set_status_flag`](../rust/entity.md#Entity.set_status_flag)
     - Go: [`Entity.SetStatusFlag`](../go/entity.md#Entity.SetStatusFlag), [`Raw.ActorSetStatusFlag`](../go/raw.md#Raw.ActorSetStatusFlag)
     - Zig: [`Entity.setStatusFlag`](../zig/entity.md#Entity.setStatusFlag)
 
@@ -337,7 +1070,7 @@ SNBT {type:"entity"|"block"|"none", pos:\[x,y,z\], `entity_id`?, `block_name`?}
     - sink : `PierStrSink`
 - Return type: `bool`
 - Section of abi.h: Actor: relationships, equipment, effects, geometry (dedicated fns)
-- Position in the table: slot 118, counting from 0
+- Position in the table: slot 217, counting from 0
 - Callers in each binding:
     - Go: [`Entity.TraceRay`](../go/entity.md#Entity.TraceRay), [`Raw.ActorTraceRay`](../go/raw.md#Raw.ActorTraceRay)
     - Zig: [`Entity.traceRay`](../zig/entity.md#Entity.traceRay)
@@ -355,9 +1088,8 @@ bool (*actor_distance_to)(PierActorId id, PierActorId other, double* out);
     - out : `double*`
 - Return type: `bool`
 - Section of abi.h: Actor: relationships, equipment, effects, geometry (dedicated fns)
-- Position in the table: slot 119, counting from 0
+- Position in the table: slot 218, counting from 0
 - Callers in each binding:
-    - Rust: [`Entity::distance_to`](../rust/entity.md#Entity.distance_to)
     - Go: [`Entity.DistanceTo`](../go/entity.md#Entity.DistanceTo), [`Raw.ActorDistanceTo`](../go/raw.md#Raw.ActorDistanceTo)
     - Zig: [`Entity.distanceTo`](../zig/entity.md#Entity.distanceTo)
 
@@ -376,9 +1108,8 @@ SNBT {min:\[x,y,z\], max:\[x,y,z\]}
     - sink : `PierStrSink`
 - Return type: `bool`
 - Section of abi.h: Actor: relationships, equipment, effects, geometry (dedicated fns)
-- Position in the table: slot 120, counting from 0
+- Position in the table: slot 219, counting from 0
 - Callers in each binding:
-    - Rust: [`Entity::aabb`](../rust/entity.md#Entity.aabb)
     - Go: [`Entity.AABB`](../go/entity.md#Entity.AABB), [`Raw.ActorGetAabb`](../go/raw.md#Raw.ActorGetAabb)
     - Zig: [`Entity.aabb`](../zig/entity.md#Entity.aabb)
 
@@ -398,9 +1129,8 @@ bool (*actor_clone)(PierActorId id, int32_t dim, double x, double y, double z, P
     - out : `PierActorId*`
 - Return type: `bool`
 - Section of abi.h: Actor: relationships, equipment, effects, geometry (dedicated fns)
-- Position in the table: slot 121, counting from 0
+- Position in the table: slot 220, counting from 0
 - Callers in each binding:
-    - Rust: [`Entity::clone_at`](../rust/entity.md#Entity.clone_at)
     - Go: [`Entity.Clone`](../go/entity.md#Entity.Clone), [`Raw.ActorClone`](../go/raw.md#Raw.ActorClone)
     - Zig: [`Entity.cloneAt`](../zig/entity.md#Entity.cloneAt)
 
@@ -421,9 +1151,8 @@ Traces the actor's line of sight against blocks whose material is not liquid. Wh
     - sink : `PierStrSink`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 257, counting from 0
+- Position in the table: slot 376, counting from 0
 - Callers in each binding:
-    - Rust: [`Entity::trace_ray_without_liquids`](../rust/entity.md#Entity.trace_ray_without_liquids)
     - Go: [`Raw.ActorTraceWithoutLiquids`](../go/raw.md#Raw.ActorTraceWithoutLiquids)
 
 ## `PierActorNumProp` {#PierActorNumProp}
@@ -504,50 +1233,3 @@ Traces the actor's line of sight against blocks whose material is not liquid. Wh
 | <span id="PIER_ASTR_FILTERED_NAME"></span>`PIER_ASTR_FILTERED_NAME` | `3` | `Actor::getFilteredNameTag` |
 | <span id="PIER_ASTR_TAGS"></span>`PIER_ASTR_TAGS` | `4` | `Actor::getTags` as a JSON array of strings |
 | <span id="PIER_ASTR_OWNER_ID"></span>`PIER_ASTR_OWNER_ID` | `5` | `Actor::getOwnerId` as a decimal actor id, -1 when it has none |
-
-## `PierActorAction` {#PierActorAction}
-
-`actor_action` verbs. Args (sarg, a, b, c); `out` receives a result where noted.
-
-| Name | Value | Description |
-|---|---|---|
-| <span id="PIER_AACT_KILL"></span>`PIER_AACT_KILL` | `0` | `Actor::kill` |
-| <span id="PIER_AACT_DESPAWN"></span>`PIER_AACT_DESPAWN` | `1` | `Actor::despawn` |
-| <span id="PIER_AACT_HEAL"></span>`PIER_AACT_HEAL` | `2` | a=amount `Actor::heal` |
-| <span id="PIER_AACT_SET_ON_FIRE"></span>`PIER_AACT_SET_ON_FIRE` | `3` | a=seconds `Actor::setOnFire` |
-| <span id="PIER_AACT_TELEPORT"></span>`PIER_AACT_TELEPORT` | `4` | a,b,c=pos, sarg=dim ("0".."2") `Actor::teleport` |
-| <span id="PIER_AACT_SET_NAME_TAG"></span>`PIER_AACT_SET_NAME_TAG` | `5` | sarg=name `Actor::setNameTag` |
-| <span id="PIER_AACT_ADD_TAG"></span>`PIER_AACT_ADD_TAG` | `6` | sarg=tag → out "0"/"1" `Actor::addTag` |
-| <span id="PIER_AACT_REMOVE_TAG"></span>`PIER_AACT_REMOVE_TAG` | `7` | sarg=tag → out "0"/"1" `Actor::removeTag` |
-| <span id="PIER_AACT_HAS_TAG"></span>`PIER_AACT_HAS_TAG` | `8` | sarg=tag → out "0"/"1" `Actor::hasTag` |
-| <span id="PIER_AACT_ADD_EFFECT"></span>`PIER_AACT_ADD_EFFECT` | `9` | sarg=effect name, a=ticks, b=amplifier, c=visible(0/1) `MobEffect::getByName` + `Actor::addEffect` |
-| <span id="PIER_AACT_REMOVE_EFFECT"></span>`PIER_AACT_REMOVE_EFFECT` | `10` | sarg=effect name `Actor::removeEffect`(id) |
-| <span id="PIER_AACT_CLEAR_EFFECTS"></span>`PIER_AACT_CLEAR_EFFECTS` | `11` | `Actor::removeAllEffects` |
-| <span id="PIER_AACT_HURT"></span>`PIER_AACT_HURT` | `12` | a=damage (generic damage source) `Actor::hurt` |
-| <span id="PIER_AACT_ATTRIBUTE_GET"></span>`PIER_AACT_ATTRIBUTE_GET` | `13` | sarg=attribute name ("minecraft:health"…) → out value |
-| <span id="PIER_AACT_SET_VARIANT"></span>`PIER_AACT_SET_VARIANT` | `14` | a=variant `Actor::setVariant` |
-| <span id="PIER_AACT_SET_MARK_VARIANT"></span>`PIER_AACT_SET_MARK_VARIANT` | `15` | a=variant `Actor::setMarkVariant` |
-| <span id="PIER_AACT_SET_PERSISTENT"></span>`PIER_AACT_SET_PERSISTENT` | `16` | `Actor::setPersistent` |
-| <span id="PIER_AACT_SET_LEASH_HOLDER"></span>`PIER_AACT_SET_LEASH_HOLDER` | `17` | a=holder ActorUniqueID `Actor::setLeashHolder` |
-| <span id="PIER_AACT_SET_INVISIBLE"></span>`PIER_AACT_SET_INVISIBLE` | `18` | a=0/1 `Actor::setInvisible` |
-| <span id="PIER_AACT_SET_SNEAKING"></span>`PIER_AACT_SET_SNEAKING` | `19` | a=0/1 `Actor::setSneaking` |
-| <span id="PIER_AACT_SET_NAME_TAG_VISIBLE"></span>`PIER_AACT_SET_NAME_TAG_VISIBLE` | `20` | a=0/1 `Actor::setNameTagVisible` |
-| <span id="PIER_AACT_SET_TARGET"></span>`PIER_AACT_SET_TARGET` | `21` | a=target ActorUniqueID `Actor::setTarget` |
-| <span id="PIER_AACT_SET_OWNER"></span>`PIER_AACT_SET_OWNER` | `22` | a=owner ActorUniqueID `Actor::setOwner` |
-| <span id="PIER_AACT_BURN"></span>`PIER_AACT_BURN` | `23` | a=damage `Actor::burn` |
-| <span id="PIER_AACT_STOP_FIRE"></span>`PIER_AACT_STOP_FIRE` | `24` | `Actor::extinguishFire` |
-| <span id="PIER_AACT_SET_VELOCITY"></span>`PIER_AACT_SET_VELOCITY` | `25` | a,b,c=vel `Actor::setVelocity` |
-| <span id="PIER_AACT_APPLY_IMPULSE"></span>`PIER_AACT_APPLY_IMPULSE` | `26` | a,b,c=impulse `Actor::applyImpulse` |
-| <span id="PIER_AACT_SET_SCORE_TAG"></span>`PIER_AACT_SET_SCORE_TAG` | `27` | sarg=text; fails if the actor has no Score field |
-| <span id="PIER_AACT_SET_SKIN_ID"></span>`PIER_AACT_SET_SKIN_ID` | `28` | a=skin id `Actor::setSkinID` |
-| <span id="PIER_AACT_SET_STRENGTH"></span>`PIER_AACT_SET_STRENGTH` | `29` | a=strength `Actor::setStrength` |
-| <span id="PIER_AACT_REMOVE_ALL_PASSENGERS"></span>`PIER_AACT_REMOVE_ALL_PASSENGERS` | `30` | `Actor::removeAllPassengers` |
-| <span id="PIER_AACT_EXECUTE_EVENT"></span>`PIER_AACT_EXECUTE_EVENT` | `31` | sarg=event name `Actor::executeEvent` |
-| <span id="PIER_AACT_SET_ROTATION"></span>`PIER_AACT_SET_ROTATION` | `32` | a=pitch b=yaw `Actor::setRotationWrapped` |
-| <span id="PIER_AACT_SET_SITTING"></span>`PIER_AACT_SET_SITTING` | `33` | a: non-zero sits. `Actor::setSitting` |
-| <span id="PIER_AACT_START_RIDING"></span>`PIER_AACT_START_RIDING` | `34` | sarg: the vehicle actor id in decimal, a: non-zero forces. `Actor::startRiding` |
-| <span id="PIER_AACT_ATTRIBUTE_SET"></span>`PIER_AACT_ATTRIBUTE_SET` | `35` | sarg: attribute name, a: value. `BaseAttributeMap::setCurrentValue` |
-| <span id="PIER_AACT_ATTRIBUTE_SET_MAX"></span>`PIER_AACT_ATTRIBUTE_SET_MAX` | `36` | sarg: attribute name, a: maximum. `BaseAttributeMap::setMaxValue` |
-| <span id="PIER_AACT_ATTRIBUTE_SET_DEFAULT"></span>`PIER_AACT_ATTRIBUTE_SET_DEFAULT` | `37` | sarg: attribute name, a: default. `BaseAttributeMap::setDefaultValue` |
-| <span id="PIER_AACT_ATTRIBUTE_LIST"></span>`PIER_AACT_ATTRIBUTE_LIST` | `38` | out: a JSON array of the attribute names this actor has, of the ones the attribute verbs know |
-| <span id="PIER_AACT_ATTRIBUTE_INFO"></span>`PIER_AACT_ATTRIBUTE_INFO` | `39` | sarg: attribute name; out: JSON {current, min, max, default} |

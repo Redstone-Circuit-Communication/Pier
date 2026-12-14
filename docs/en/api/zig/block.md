@@ -565,66 +565,55 @@ pub fn displayName(self: BlockAt, allocator: std.mem.Allocator) core.Error![]u8
 ### `BlockAt.hasTag` {#BlockAt.hasTag}
 
 ```zig
-pub fn hasTag(self: BlockAt, allocator: std.mem.Allocator, s_arg: []const u8) core.Error![]u8
+pub fn hasTag(self: BlockAt, allocator: std.mem.Allocator, arg_tag: []const u8) core.Error![]u8
 ```
 
-`PIER_BACT_HAS_TAG`: sarg=tag → out "0"/"1" `Block::hasTag`
-
-The output, when the verb has one, is returned; abi.h names each argument.
+hasTag calls the `block_has_tag` slot.
 
 - Parameters:
     - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
+    - arg_tag : `[]const u8`
 - Return type: `core.Error![]u8`
-- Slots: [`block_action`](../cpp/block.md#block_action)
+- Slots: [`block_has_tag`](../cpp/block.md#block_has_tag)
 
-### `BlockAt.getState` {#BlockAt.getState}
+### `BlockAt.breakWithDrops` {#BlockAt.breakWithDrops}
 
 ```zig
-pub fn getState(self: BlockAt, allocator: std.mem.Allocator, s_arg: []const u8) core.Error![]u8
+pub fn breakWithDrops(self: BlockAt) core.Error!void
 ```
 
-`PIER_BACT_GET_STATE`: sarg=state name → out value string `Block::getState`
+breakWithDrops calls the `block_break_with_drops` slot.
 
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-- Return type: `core.Error![]u8`
-- Slots: [`block_action`](../cpp/block.md#block_action)
-
-### `BlockAt.popResource` {#BlockAt.popResource}
-
-```zig
-pub fn popResource(self: BlockAt, allocator: std.mem.Allocator, s_arg: []const u8) core.Error![]u8
-```
-
-`PIER_BACT_POP_RESOURCE`: sarg=item SNBT → pop resource at pos `Block::popResource`
-
-The output, when the verb has one, is returned; abi.h names each argument.
-
-- Parameters:
-    - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
-- Return type: `core.Error![]u8`
-- Slots: [`block_action`](../cpp/block.md#block_action)
+- Return type: `core.Error!void`
+- Slots: [`block_break_with_drops`](../cpp/block.md#block_break_with_drops)
 
 ### `BlockAt.asItem` {#BlockAt.asItem}
 
 ```zig
-pub fn asItem(self: BlockAt, allocator: std.mem.Allocator, s_arg: []const u8) core.Error![]u8
+pub fn asItem(self: BlockAt, allocator: std.mem.Allocator, arg_options: []const u8) core.Error![]u8
 ```
 
-`PIER_BACT_AS_ITEM`: Item SNBT. sarg="`without_data`" omits block actor data.
-
-The output, when the verb has one, is returned; abi.h names each argument.
+asItem calls the `block_as_item` slot.
 
 - Parameters:
     - allocator : `std.mem.Allocator`
-    - s_arg : `[]const u8`
+    - arg_options : `[]const u8`
 - Return type: `core.Error![]u8`
-- Slots: [`block_action`](../cpp/block.md#block_action)
+- Slots: [`block_as_item`](../cpp/block.md#block_as_item)
+
+### `BlockAt.getState` {#BlockAt.getState}
+
+```zig
+pub fn getState(self: BlockAt, allocator: std.mem.Allocator, arg_state_name: []const u8) core.Error![]u8
+```
+
+getState calls the `block_get_state` slot.
+
+- Parameters:
+    - allocator : `std.mem.Allocator`
+    - arg_state_name : `[]const u8`
+- Return type: `core.Error![]u8`
+- Slots: [`block_get_state`](../cpp/block.md#block_get_state)
 
 ### `BlockAt.getStateValue` {#BlockAt.getStateValue}
 

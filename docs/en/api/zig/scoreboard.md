@@ -14,7 +14,7 @@ Creates a dummy objective. It is Refused when one of that name already exists.
     - name : `[]const u8`
     - display_name : `[]const u8`
 - Return type: `core.Error!void`
-- Slots: [`scoreboard_op`](../cpp/scoreboard.md#scoreboard_op)
+- Slots: [`scoreboard_add_objective`](../cpp/scoreboard.md#scoreboard_add_objective)
 
 ### `scoreboard.removeObjective` {#scoreboard.removeObjective}
 
@@ -25,7 +25,7 @@ pub fn removeObjective(name: []const u8) core.Error!void
 - Parameters:
     - name : `[]const u8`
 - Return type: `core.Error!void`
-- Slots: [`scoreboard_op`](../cpp/scoreboard.md#scoreboard_op)
+- Slots: [`scoreboard_remove_objective`](../cpp/scoreboard.md#scoreboard_remove_objective)
 
 ### `scoreboard.objectives` {#scoreboard.objectives}
 
@@ -38,7 +38,7 @@ Every objective of the scoreboard.
 - Parameters:
     - allocator : `Allocator`
 - Return type: `core.Error!types.Owned(Objective)`
-- Slots: [`scoreboard_op`](../cpp/scoreboard.md#scoreboard_op)
+- Slots: [`scoreboard_list_objectives`](../cpp/scoreboard.md#scoreboard_list_objectives)
 
 ### `scoreboard.score` {#scoreboard.score}
 
@@ -52,7 +52,7 @@ Reads one score; null for a name that has none on this objective.
     - objective : `[]const u8`
     - who : `[]const u8`
 - Return type: `core.Error!?i64`
-- Slots: [`scoreboard_op`](../cpp/scoreboard.md#scoreboard_op)
+- Slots: [`scoreboard_get_score`](../cpp/scoreboard.md#scoreboard_get_score)
 
 ### `scoreboard.setScore` {#scoreboard.setScore}
 
@@ -67,7 +67,7 @@ Sets a score and returns the value after the write.
     - who : `[]const u8`
     - value : `i64`
 - Return type: `core.Error!i64`
-- Slots: [`scoreboard_op`](../cpp/scoreboard.md#scoreboard_op)
+- Slots: [`scoreboard_set_score`](../cpp/scoreboard.md#scoreboard_set_score)
 
 ### `scoreboard.addScore` {#scoreboard.addScore}
 
@@ -80,7 +80,7 @@ pub fn addScore(objective: []const u8, who: []const u8, delta: i64) core.Error!i
     - who : `[]const u8`
     - delta : `i64`
 - Return type: `core.Error!i64`
-- Slots: [`scoreboard_op`](../cpp/scoreboard.md#scoreboard_op)
+- Slots: [`scoreboard_add_score`](../cpp/scoreboard.md#scoreboard_add_score)
 
 ### `scoreboard.reduceScore` {#scoreboard.reduceScore}
 
@@ -93,7 +93,7 @@ pub fn reduceScore(objective: []const u8, who: []const u8, delta: i64) core.Erro
     - who : `[]const u8`
     - delta : `i64`
 - Return type: `core.Error!i64`
-- Slots: [`scoreboard_op`](../cpp/scoreboard.md#scoreboard_op)
+- Slots: [`scoreboard_reduce_score`](../cpp/scoreboard.md#scoreboard_reduce_score)
 
 ### `scoreboard.resetScore` {#scoreboard.resetScore}
 
@@ -107,7 +107,7 @@ Erases the score of this name on this objective, which is not setting it to 0.
     - objective : `[]const u8`
     - who : `[]const u8`
 - Return type: `core.Error!void`
-- Slots: [`scoreboard_op`](../cpp/scoreboard.md#scoreboard_op)
+- Slots: [`scoreboard_reset_score`](../cpp/scoreboard.md#scoreboard_reset_score)
 
 ### `scoreboard.setDisplay` {#scoreboard.setDisplay}
 
@@ -119,7 +119,7 @@ pub fn setDisplay(slot: DisplaySlot, objective: []const u8) core.Error!void
     - slot : `DisplaySlot`
     - objective : `[]const u8`
 - Return type: `core.Error!void`
-- Slots: [`scoreboard_op`](../cpp/scoreboard.md#scoreboard_op)
+- Slots: [`scoreboard_set_display`](../cpp/scoreboard.md#scoreboard_set_display)
 
 ### `scoreboard.clearDisplay` {#scoreboard.clearDisplay}
 
@@ -130,7 +130,7 @@ pub fn clearDisplay(slot: DisplaySlot) core.Error!void
 - Parameters:
     - slot : `DisplaySlot`
 - Return type: `core.Error!void`
-- Slots: [`scoreboard_op`](../cpp/scoreboard.md#scoreboard_op)
+- Slots: [`scoreboard_clear_display`](../cpp/scoreboard.md#scoreboard_clear_display)
 
 ## `scoreboard.DisplaySlot` {#scoreboard.DisplaySlot}
 

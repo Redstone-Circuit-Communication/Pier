@@ -37,7 +37,6 @@ configured default for an xuid it has not seen.
 - Parameters:
     - xuid : `&str`
 - Return type: `Result<i64>`
-- Slots: [`get_money`](../cpp/money.md#get_money)
 
 ### `integrations::money::set` {#fn.set}
 
@@ -51,7 +50,6 @@ Sets it to a target balance.
     - xuid : `&str`
     - amount : `i64`
 - Return type: `Result<()>`
-- Slots: [`set_money`](../cpp/money.md#set_money)
 
 ### `integrations::money::add` {#fn.add}
 
@@ -65,7 +63,6 @@ Adds a non-negative amount to the account balance.
     - xuid : `&str`
     - delta : `i64`
 - Return type: `Result<()>`
-- Slots: [`add_money`](../cpp/money.md#add_money)
 
 ### `integrations::money::reduce` {#fn.reduce}
 
@@ -79,7 +76,6 @@ Deducts a non-negative amount from the account balance.
     - xuid : `&str`
     - delta : `i64`
 - Return type: `Result<()>`
-- Slots: [`reduce_money`](../cpp/money.md#reduce_money)
 
 ### `integrations::money::transfer` {#fn.transfer}
 
@@ -96,7 +92,6 @@ receives is already taxed; see the module documentation.
     - value : `i64`
     - note : `&str`
 - Return type: `Result<()>`
-- Slots: [`trans_money`](../cpp/money.md#trans_money)
 
 ### `integrations::money::try_history` {#fn.try_history}
 
@@ -111,7 +106,6 @@ without the history slot, which an empty list would hide.
     - xuid : `&str`
     - seconds : `i32`
 - Return type: `Result<Vec<String>>`
-- Slots: [`money_get_hist`](../cpp/money.md#money_get_hist)
 
 ### `integrations::money::history` {#fn.history}
 
@@ -130,7 +124,6 @@ read them.
     - xuid : `&str`
     - seconds : `i32`
 - Return type: `Vec<String>`
-- Slots: [`money_get_hist`](../cpp/money.md#money_get_hist)
 
 ### `integrations::money::try_clear_history` {#fn.try_clear_history}
 
@@ -143,7 +136,6 @@ Clears transactions older than `seconds` seconds, and `Err` for a host that cann
 - Parameters:
     - seconds : `i32`
 - Return type: `Result<()>`
-- Slots: [`money_clear_hist`](../cpp/money.md#money_clear_hist)
 
 ### `integrations::money::clear_history` {#fn.clear_history}
 
@@ -159,7 +151,6 @@ Clears transactions older than `seconds` seconds, doing nothing on a host that c
 
 - Parameters:
     - seconds : `i32`
-- Slots: [`money_clear_hist`](../cpp/money.md#money_clear_hist)
 
 ### `integrations::money::try_ranking` {#fn.try_ranking}
 
@@ -173,7 +164,6 @@ ranking slot.
 - Parameters:
     - top_n : `u16`
 - Return type: `Result<Vec<String>>`
-- Slots: [`money_ranking`](../cpp/money.md#money_ranking)
 
 ### `integrations::money::ranking` {#fn.ranking}
 
@@ -190,7 +180,6 @@ The top `top_n` of the rich list, and an empty list when the host cannot read it
 - Parameters:
     - top_n : `u16`
 - Return type: `Vec<String>`
-- Slots: [`money_ranking`](../cpp/money.md#money_ranking)
 
 ### `integrations::money::on_before` {#fn.on_before}
 
@@ -216,7 +205,6 @@ the mod unloads. Carrying state means a `static` inside the mod itself, cleared 
 - Parameters:
     - callback : `sys::PierMoneyCb`
 - Return type: `Result<()>`
-- Slots: [`money_listen_before_event`](../cpp/money.md#money_listen_before_event)
 
 ### `integrations::money::on_after` {#fn.on_after}
 
@@ -229,7 +217,6 @@ Registers a callback that runs after the event. The return value is ignored.
 - Parameters:
     - callback : `sys::PierMoneyCb`
 - Return type: `Result<()>`
-- Slots: [`money_listen_after_event`](../cpp/money.md#money_listen_after_event)
 
 ### `integrations::money::on_before_with` {#fn.on_before_with}
 
@@ -248,7 +235,6 @@ this side, and one global holds one.
 - Parameters:
     - f : `impl FnMut(&MoneyEvent) -> bool + Send + 'static`
 - Return type: `Result<()>`
-- Slots: [`money_listen_before_event`](../cpp/money.md#money_listen_before_event)
 
 ### `integrations::money::on_after_with` {#fn.on_after_with}
 
@@ -262,7 +248,6 @@ nothing.
 - Parameters:
     - f : `impl FnMut(&MoneyEvent) + Send + 'static`
 - Return type: `Result<()>`
-- Slots: [`money_listen_after_event`](../cpp/money.md#money_listen_after_event)
 
 ### `integrations::money::event_from_raw` {#fn.event_from_raw}
 

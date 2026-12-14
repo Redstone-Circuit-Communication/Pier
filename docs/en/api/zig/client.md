@@ -172,33 +172,44 @@ Shows text in this client's chat. Nothing is sent to a server.
 - Parameters:
     - text : `[]const u8`
 - Return type: `core.Error!void`
-- Slots: [`client_action`](../cpp/client.md#client_action)
+- Slots: [`client_show_message`](../cpp/client.md#client_show_message)
+
+### `client.sendCommand` {#client.sendCommand}
+
+```zig
+pub fn sendCommand(command: []const u8) core.Error!void
+```
+
+Runs a command as the local player.
+
+- Parameters:
+    - command : `[]const u8`
+- Return type: `core.Error!void`
+- Slots: [`client_send_command`](../cpp/client.md#client_send_command)
 
 ### `client.setTitle` {#client.setTitle}
 
 ```zig
-pub fn setTitle(text: []const u8) core.Error!void
+pub fn setTitle(_: []const u8) core.Error!void
 ```
 
-Shows text as the title on this client.
+ABI 3 has no client title slot. Returns NotProvided.
 
 - Parameters:
-    - text : `[]const u8`
+    - _ : `[]const u8`
 - Return type: `core.Error!void`
-- Slots: [`client_action`](../cpp/client.md#client_action)
 
 ### `client.setSubtitle` {#client.setSubtitle}
 
 ```zig
-pub fn setSubtitle(text: []const u8) core.Error!void
+pub fn setSubtitle(_: []const u8) core.Error!void
 ```
 
-Shows text as the subtitle on this client.
+ABI 3 has no client subtitle slot. Returns NotProvided.
 
 - Parameters:
-    - text : `[]const u8`
+    - _ : `[]const u8`
 - Return type: `core.Error!void`
-- Slots: [`client_action`](../cpp/client.md#client_action)
 
 ### `client.setActionBar` {#client.setActionBar}
 
@@ -211,20 +222,19 @@ Shows text above the hotbar on this client.
 - Parameters:
     - text : `[]const u8`
 - Return type: `core.Error!void`
-- Slots: [`client_action`](../cpp/client.md#client_action)
+- Slots: [`client_set_action_bar`](../cpp/client.md#client_set_action_bar)
 
 ### `client.showTip` {#client.showTip}
 
 ```zig
-pub fn showTip(text: []const u8) core.Error!void
+pub fn showTip(_: []const u8) core.Error!void
 ```
 
-Shows text as a tip on this client.
+ABI 3 has no client tip slot. Returns NotProvided.
 
 - Parameters:
-    - text : `[]const u8`
+    - _ : `[]const u8`
 - Return type: `core.Error!void`
-- Slots: [`client_action`](../cpp/client.md#client_action)
 
 ### `client.playUiSound` {#client.playUiSound}
 
@@ -239,7 +249,7 @@ Plays a UI sound by name on this client, such as "random.click".
     - volume : `f64`
     - pitch : `f64`
 - Return type: `core.Error!void`
-- Slots: [`client_action`](../cpp/client.md#client_action)
+- Slots: [`client_play_ui_sound`](../cpp/client.md#client_play_ui_sound)
 
 ### `client.grabMouse` {#client.grabMouse}
 
@@ -250,7 +260,7 @@ pub fn grabMouse() core.Error!void
 Captures the mouse for the game, as a click into the world does.
 
 - Return type: `core.Error!void`
-- Slots: [`client_action`](../cpp/client.md#client_action)
+- Slots: [`client_grab_mouse`](../cpp/client.md#client_grab_mouse)
 
 ### `client.releaseMouse` {#client.releaseMouse}
 
@@ -261,7 +271,7 @@ pub fn releaseMouse() core.Error!void
 Releases the mouse to the screen.
 
 - Return type: `core.Error!void`
-- Slots: [`client_action`](../cpp/client.md#client_action)
+- Slots: [`client_release_mouse`](../cpp/client.md#client_release_mouse)
 
 ### `client.setInputDisabled` {#client.setInputDisabled}
 
@@ -274,7 +284,7 @@ Disables or enables game input.
 - Parameters:
     - disabled : `bool`
 - Return type: `core.Error!void`
-- Slots: [`client_action`](../cpp/client.md#client_action)
+- Slots: [`client_set_input_disabled`](../cpp/client.md#client_set_input_disabled)
 
 ### `client.leaveLevel` {#client.leaveLevel}
 
@@ -285,7 +295,7 @@ pub fn leaveLevel() core.Error!void
 Leaves the current world for the menus. The engine does it asynchronously.
 
 - Return type: `core.Error!void`
-- Slots: [`client_action`](../cpp/client.md#client_action)
+- Slots: [`client_leave_level`](../cpp/client.md#client_leave_level)
 
 ### `client.health` {#client.health}
 
@@ -984,28 +994,26 @@ pub fn clipboard(allocator: std.mem.Allocator) (core.Error || std.mem.Allocator.
 ### `client.showPopup` {#client.showPopup}
 
 ```zig
-pub fn showPopup(text: []const u8) core.Error!void
+pub fn showPopup(_: []const u8) core.Error!void
 ```
 
-Shows a popup; a newline in text separates the message from a subtitle.
+ABI 3 has no client popup slot. Returns NotProvided.
 
 - Parameters:
-    - text : `[]const u8`
+    - _ : `[]const u8`
 - Return type: `core.Error!void`
-- Slots: [`client_action`](../cpp/client.md#client_action)
 
 ### `client.showDevConsoleMessage` {#client.showDevConsoleMessage}
 
 ```zig
-pub fn showDevConsoleMessage(text: []const u8) core.Error!void
+pub fn showDevConsoleMessage(_: []const u8) core.Error!void
 ```
 
-Writes text to the developer console.
+ABI 3 has no developer console message slot. Returns NotProvided.
 
 - Parameters:
-    - text : `[]const u8`
+    - _ : `[]const u8`
 - Return type: `core.Error!void`
-- Slots: [`client_action`](../cpp/client.md#client_action)
 
 ### `client.setSuspendInput` {#client.setSuspendInput}
 
@@ -1018,7 +1026,7 @@ Suspends or resumes all input.
 - Parameters:
     - suspended : `bool`
 - Return type: `core.Error!void`
-- Slots: [`client_action`](../cpp/client.md#client_action)
+- Slots: [`client_set_suspend_input`](../cpp/client.md#client_set_suspend_input)
 
 ### `client.setSuspendDirectionalInput` {#client.setSuspendDirectionalInput}
 
@@ -1031,7 +1039,7 @@ Suspends or resumes movement input.
 - Parameters:
     - suspended : `bool`
 - Return type: `core.Error!void`
-- Slots: [`client_action`](../cpp/client.md#client_action)
+- Slots: [`client_set_suspend_directional_input`](../cpp/client.md#client_set_suspend_directional_input)
 
 ### `client.setGameInputEnabled` {#client.setGameInputEnabled}
 
@@ -1044,7 +1052,7 @@ Enables or disables game input.
 - Parameters:
     - enabled : `bool`
 - Return type: `core.Error!void`
-- Slots: [`client_action`](../cpp/client.md#client_action)
+- Slots: [`client_set_game_input_enabled`](../cpp/client.md#client_set_game_input_enabled)
 
 ### `client.refocusMouse` {#client.refocusMouse}
 
@@ -1057,7 +1065,7 @@ Gives the mouse back to the game.
 - Parameters:
     - lost : `bool`
 - Return type: `core.Error!void`
-- Slots: [`client_action`](../cpp/client.md#client_action)
+- Slots: [`client_refocus_mouse`](../cpp/client.md#client_refocus_mouse)
 
 ### `client.muteAudio` {#client.muteAudio}
 
@@ -1068,7 +1076,7 @@ pub fn muteAudio() core.Error!void
 Mutes the client audio.
 
 - Return type: `core.Error!void`
-- Slots: [`client_action`](../cpp/client.md#client_action)
+- Slots: [`client_mute_audio`](../cpp/client.md#client_mute_audio)
 
 ### `client.unmuteAudio` {#client.unmuteAudio}
 
@@ -1079,7 +1087,7 @@ pub fn unmuteAudio() core.Error!void
 Unmutes the client audio.
 
 - Return type: `core.Error!void`
-- Slots: [`client_action`](../cpp/client.md#client_action)
+- Slots: [`client_unmute_audio`](../cpp/client.md#client_unmute_audio)
 
 ### `client.fadeOutMusic` {#client.fadeOutMusic}
 
@@ -1090,7 +1098,7 @@ pub fn fadeOutMusic() core.Error!void
 Fades out the music that is playing.
 
 - Return type: `core.Error!void`
-- Slots: [`client_action`](../cpp/client.md#client_action)
+- Slots: [`client_fade_out_music`](../cpp/client.md#client_fade_out_music)
 
 ### `client.setGuiScaleOffset` {#client.setGuiScaleOffset}
 
@@ -1103,7 +1111,7 @@ Sets the GUI scale offset.
 - Parameters:
     - offset : `i32`
 - Return type: `core.Error!void`
-- Slots: [`client_action`](../cpp/client.md#client_action)
+- Slots: [`client_set_gui_scale_offset`](../cpp/client.md#client_set_gui_scale_offset)
 
 ### `client.resetPlayerMovement` {#client.resetPlayerMovement}
 
@@ -1114,7 +1122,7 @@ pub fn resetPlayerMovement() core.Error!void
 Resets the movement input of the local player.
 
 - Return type: `core.Error!void`
-- Slots: [`client_action`](../cpp/client.md#client_action)
+- Slots: [`client_reset_player_movement`](../cpp/client.md#client_reset_player_movement)
 
 ### `client.pushLeaveGameScreen` {#client.pushLeaveGameScreen}
 
@@ -1125,7 +1133,7 @@ pub fn pushLeaveGameScreen() core.Error!void
 Opens the screen that asks whether to leave the world.
 
 - Return type: `core.Error!void`
-- Slots: [`client_action`](../cpp/client.md#client_action)
+- Slots: [`client_push_leave_game_screen`](../cpp/client.md#client_push_leave_game_screen)
 
 ### `client.openContentLogHistory` {#client.openContentLogHistory}
 
@@ -1136,7 +1144,7 @@ pub fn openContentLogHistory() core.Error!void
 Opens the content log history.
 
 - Return type: `core.Error!void`
-- Slots: [`client_action`](../cpp/client.md#client_action)
+- Slots: [`client_open_content_log_history`](../cpp/client.md#client_open_content_log_history)
 
 ### `client.setClipboard` {#client.setClipboard}
 
@@ -1149,7 +1157,7 @@ Writes value to the system clipboard.
 - Parameters:
     - value : `[]const u8`
 - Return type: `core.Error!void`
-- Slots: [`client_action`](../cpp/client.md#client_action)
+- Slots: [`client_set_clipboard`](../cpp/client.md#client_set_clipboard)
 
 ### `client.navigateHowToPlay` {#client.navigateHowToPlay}
 
@@ -1162,7 +1170,7 @@ Opens How to Play at topic, or at its start for an empty topic.
 - Parameters:
     - topic : `[]const u8`
 - Return type: `core.Error!void`
-- Slots: [`client_action`](../cpp/client.md#client_action)
+- Slots: [`client_navigate_how_to_play`](../cpp/client.md#client_navigate_how_to_play)
 
 ### `client.options` {#client.options}
 

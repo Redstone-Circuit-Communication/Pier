@@ -75,7 +75,6 @@ pub fn read(&self) -> Result<BlockInfo>
 类型名和完整的 SNBT，一次调用拿到两者。
 
 - 返回值类型：`Result<BlockInfo>`
-- 对应槽位：[`get_block`](../cpp/world.md#get_block)
 
 ### `Block::to_nbt` {#Block.to_nbt}
 
@@ -86,7 +85,6 @@ pub fn to_nbt(&self) -> Result<NbtValue>
 把完整的序列化解析成 NBT 树。要原样写回，用 [`Block::set_nbt`](block.md#Block.set_nbt)，那条路径不经过这一层的解析器。
 
 - 返回值类型：`Result<NbtValue>`
-- 对应槽位：[`block_get_str`](../cpp/block.md#block_get_str)
 
 ### `Block::num` {#Block.num}
 
@@ -99,7 +97,6 @@ pub fn num(&self, prop: i32) -> Result<f64>
 - 参数：
     - prop : `i32`
 - 返回值类型：`Result<f64>`
-- 对应槽位：[`block_get_num`](../cpp/block.md#block_get_num)
 
 ### `Block::text` {#Block.text}
 
@@ -112,7 +109,6 @@ pub fn text(&self, prop: i32) -> Result<String>
 - 参数：
     - prop : `i32`
 - 返回值类型：`Result<String>`
-- 对应槽位：[`block_get_str`](../cpp/block.md#block_get_str)
 
 ### `Block::tags` {#Block.tags}
 
@@ -123,21 +119,6 @@ pub fn tags(&self) -> Result<Vec<String>>
 方块的标签。
 
 - 返回值类型：`Result<Vec<String>>`
-- 对应槽位：[`block_get_str`](../cpp/block.md#block_get_str)
-
-### `Block::act` {#Block.act}
-
-```rust
-pub fn act(&self, action: i32, sarg: &str) -> Result<String>
-```
-
-执行一个 `PIER_BACT_*` 动作。
-
-- 参数：
-    - action : `i32`
-    - sarg : `&str`
-- 返回值类型：`Result<String>`
-- 对应槽位：[`block_action`](../cpp/block.md#block_action)
 
 ### `Block::has_tag` {#Block.has_tag}
 
@@ -150,7 +131,6 @@ pub fn has_tag(&self, tag: &str) -> Result<bool>
 - 参数：
     - tag : `&str`
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`block_action`](../cpp/block.md#block_action)
 
 ### `Block::as_item` {#Block.as_item}
 
@@ -161,7 +141,6 @@ pub fn as_item(&self) -> Result<crate::game::item::ItemStack>
 把这一格当作物品，经 `Block::asItemInstance` 转换。
 
 - 返回值类型：`Result<crate::game::item::ItemStack>`
-- 对应槽位：[`block_action`](../cpp/block.md#block_action)
 
 ### `Block::pick_stack` {#Block.pick_stack}
 
@@ -174,20 +153,16 @@ pub fn pick_stack(&self, with_data: bool) -> Result<crate::game::item::ItemStack
 - 参数：
     - with_data : `bool`
 - 返回值类型：`Result<crate::game::item::ItemStack>`
-- 对应槽位：[`block_action`](../cpp/block.md#block_action)
 
-### `Block::pop_resource` {#Block.pop_resource}
+### `Block::break_with_drops` {#Block.break_with_drops}
 
 ```rust
-pub fn pop_resource(&self, item: &crate::game::item::ItemStack) -> Result<()>
+pub fn break_with_drops(&self) -> Result<()>
 ```
 
-在这一格掉落一个物品。
+连同掉落物破坏方块，和 `/setblock ... destroy` 一样。
 
-- 参数：
-    - item : `&crate::game::item::ItemStack`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`block_action`](../cpp/block.md#block_action)
 
 ### `Block::replace_preserving_entity` {#Block.replace_preserving_entity}
 
@@ -201,7 +176,6 @@ pub fn replace_preserving_entity(&self, block_snbt: &str, update: BlockUpdate) -
     - block_snbt : `&str`
     - update : `BlockUpdate`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`replace_block_preserving_entity`](../cpp/edit.md#replace_block_preserving_entity)
 
 ### `Block::set` {#Block.set}
 
@@ -216,7 +190,6 @@ pub fn set(&self, spec: &str) -> Result<()>
 - 参数：
     - spec : `&str`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`set_block`](../cpp/world.md#set_block)
 
 ### `Block::set_nbt` {#Block.set_nbt}
 
@@ -230,7 +203,6 @@ pub fn set_nbt(&self, snbt: &str, update: BlockUpdate) -> Result<()>
     - snbt : `&str`
     - update : `BlockUpdate`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`edit_set_block_nbt`](../cpp/edit.md#edit_set_block_nbt)
 
 ### `Block::set_states` {#Block.set_states}
 
@@ -247,7 +219,6 @@ pub fn set_states(self, name: &str, states: Option<&str>, update: BlockUpdate) -
     - states : `Option<&str>`
     - update : `BlockUpdate`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`edit_set_block_states`](../cpp/edit.md#edit_set_block_states)
 
 ### `Block::extra` {#Block.extra}
 
@@ -258,7 +229,6 @@ pub fn extra(&self) -> Result<String>
 读取液体层。空的液体层读出来是 `"minecraft:air"`，不算错误。
 
 - 返回值类型：`Result<String>`
-- 对应槽位：[`get_extra_block`](../cpp/world.md#get_extra_block)
 
 ### `Block::set_extra` {#Block.set_extra}
 
@@ -272,7 +242,6 @@ pub fn set_extra(&self, spec: &str, update: BlockUpdate) -> Result<()>
     - spec : `&str`
     - update : `BlockUpdate`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`set_extra_block`](../cpp/world.md#set_extra_block)
 
 ### `Block::container` {#Block.container}
 
@@ -291,7 +260,6 @@ pub fn name(&self) -> Result<String>
 ```
 
 - 返回值类型：`Result<String>`
-- 对应槽位：[`block_get_str`](../cpp/block.md#block_get_str)
 
 ### `Block::snbt` {#Block.snbt}
 
@@ -300,7 +268,6 @@ pub fn snbt(&self) -> Result<String>
 ```
 
 - 返回值类型：`Result<String>`
-- 对应槽位：[`block_get_str`](../cpp/block.md#block_get_str)
 
 ### `Block::description_id` {#Block.description_id}
 
@@ -311,7 +278,6 @@ pub fn description_id(&self) -> Result<String>
 本地化用的键，并非显示出来的文字。
 
 - 返回值类型：`Result<String>`
-- 对应槽位：[`block_get_str`](../cpp/block.md#block_get_str)
 
 ### `Block::display_name` {#Block.display_name}
 
@@ -322,7 +288,6 @@ pub fn display_name(&self) -> Result<String>
 本地化以后的显示名。
 
 - 返回值类型：`Result<String>`
-- 对应槽位：[`block_get_str`](../cpp/block.md#block_get_str)
 
 ### `Block::debug_string` {#Block.debug_string}
 
@@ -333,7 +298,6 @@ pub fn debug_string(&self) -> Result<String>
 引擎自己的调试字符串。格式随版本变化，所以不要拿它做任何判断。
 
 - 返回值类型：`Result<String>`
-- 对应槽位：[`block_get_str`](../cpp/block.md#block_get_str)
 
 ### `Block::is_air` {#Block.is_air}
 
@@ -342,7 +306,6 @@ pub fn is_air(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`block_get_num`](../cpp/block.md#block_get_num)
 
 ### `Block::network_id` {#Block.network_id}
 
@@ -353,7 +316,6 @@ pub fn network_id(&self) -> Result<u32>
 当前方块状态组合在网络调色板中的无符号 ID。
 
 - 返回值类型：`Result<u32>`
-- 对应槽位：[`block_get_num`](../cpp/block.md#block_get_num)
 
 ### `Block::raw_brightness` {#Block.raw_brightness}
 
@@ -364,7 +326,6 @@ pub fn raw_brightness(&self) -> Result<i32>
 应用当前维度天空变暗效果后，该位置的实际亮度。
 
 - 返回值类型：`Result<i32>`
-- 对应槽位：[`block_get_num`](../cpp/block.md#block_get_num)
 
 ### `Block::has_comparator_signal` {#Block.has_comparator_signal}
 
@@ -375,7 +336,6 @@ pub fn has_comparator_signal(&self) -> Result<bool>
 该方块是否向比较器提供输出，即使当前强度为零也可返回真。
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`block_get_num`](../cpp/block.md#block_get_num)
 
 ### `Block::supports_top` {#Block.supports_top}
 
@@ -386,7 +346,6 @@ pub fn supports_top(&self) -> Result<bool>
 方块顶面能否满足任意类型的支撑要求。
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`block_get_num`](../cpp/block.md#block_get_num)
 
 ### `Block::is_solid` {#Block.is_solid}
 
@@ -395,7 +354,6 @@ pub fn is_solid(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`block_get_num`](../cpp/block.md#block_get_num)
 
 ### `Block::is_container` {#Block.is_container}
 
@@ -404,7 +362,6 @@ pub fn is_container(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`block_get_num`](../cpp/block.md#block_get_num)
 
 ### `Block::is_door` {#Block.is_door}
 
@@ -413,7 +370,6 @@ pub fn is_door(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`block_get_num`](../cpp/block.md#block_get_num)
 
 ### `Block::is_fence` {#Block.is_fence}
 
@@ -422,7 +378,6 @@ pub fn is_fence(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`block_get_num`](../cpp/block.md#block_get_num)
 
 ### `Block::is_rail` {#Block.is_rail}
 
@@ -431,7 +386,6 @@ pub fn is_rail(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`block_get_num`](../cpp/block.md#block_get_num)
 
 ### `Block::is_slab` {#Block.is_slab}
 
@@ -440,7 +394,6 @@ pub fn is_slab(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`block_get_num`](../cpp/block.md#block_get_num)
 
 ### `Block::is_stair` {#Block.is_stair}
 
@@ -449,7 +402,6 @@ pub fn is_stair(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`block_get_num`](../cpp/block.md#block_get_num)
 
 ### `Block::is_wall` {#Block.is_wall}
 
@@ -458,7 +410,6 @@ pub fn is_wall(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`block_get_num`](../cpp/block.md#block_get_num)
 
 ### `Block::is_crop` {#Block.is_crop}
 
@@ -467,7 +418,6 @@ pub fn is_crop(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`block_get_num`](../cpp/block.md#block_get_num)
 
 ### `Block::is_unbreakable` {#Block.is_unbreakable}
 
@@ -476,7 +426,6 @@ pub fn is_unbreakable(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`block_get_num`](../cpp/block.md#block_get_num)
 
 ### `Block::is_crafting_block` {#Block.is_crafting_block}
 
@@ -485,7 +434,6 @@ pub fn is_crafting_block(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`block_get_num`](../cpp/block.md#block_get_num)
 
 ### `Block::is_interactive_block` {#Block.is_interactive_block}
 
@@ -494,7 +442,6 @@ pub fn is_interactive_block(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`block_get_num`](../cpp/block.md#block_get_num)
 
 ### `Block::is_signal_source` {#Block.is_signal_source}
 
@@ -505,7 +452,6 @@ pub fn is_signal_source(&self) -> Result<bool>
 自己能产生红石信号，像拉杆或按钮那样。
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`block_get_num`](../cpp/block.md#block_get_num)
 
 ### `Block::requires_tool` {#Block.requires_tool}
 
@@ -516,7 +462,6 @@ pub fn requires_tool(&self) -> Result<bool>
 不用正确的工具挖就什么都不掉。
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`block_get_num`](../cpp/block.md#block_get_num)
 
 ### `Block::has_block_entity` {#Block.has_block_entity}
 
@@ -525,7 +470,6 @@ pub fn has_block_entity(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`block_get_num`](../cpp/block.md#block_get_num)
 
 ### `Block::data` {#Block.data}
 
@@ -536,7 +480,6 @@ pub fn data(&self) -> Result<i32>
 旧版的数据值。较新的方块请用 [`Block::states`](block.md#Block.states)。
 
 - 返回值类型：`Result<i32>`
-- 对应槽位：[`block_get_num`](../cpp/block.md#block_get_num)
 
 ### `Block::variant` {#Block.variant}
 
@@ -547,7 +490,6 @@ pub fn variant(&self) -> Result<i32>
 `variant` 数据值，含义随实体种类而不同。
 
 - 返回值类型：`Result<i32>`
-- 对应槽位：[`block_get_num`](../cpp/block.md#block_get_num)
 
 ### `Block::block_item_id` {#Block.block_item_id}
 
@@ -558,7 +500,6 @@ pub fn block_item_id(&self) -> Result<i32>
 对应物品的数字 id。
 
 - 返回值类型：`Result<i32>`
-- 对应槽位：[`block_get_num`](../cpp/block.md#block_get_num)
 
 ### `Block::light` {#Block.light}
 
@@ -569,7 +510,6 @@ pub fn light(&self) -> Result<i32>
 此方块类型的光照值。读取该位置的环境亮度请用 `raw_brightness`。
 
 - 返回值类型：`Result<i32>`
-- 对应槽位：[`block_get_num`](../cpp/block.md#block_get_num)
 
 ### `Block::light_emission` {#Block.light_emission}
 
@@ -580,7 +520,6 @@ pub fn light_emission(&self) -> Result<i32>
 这个方块自己发出多少光。
 
 - 返回值类型：`Result<i32>`
-- 对应槽位：[`block_get_num`](../cpp/block.md#block_get_num)
 
 ### `Block::destroy_speed` {#Block.destroy_speed}
 
@@ -591,7 +530,6 @@ pub fn destroy_speed(&self) -> Result<f64>
 挖掘硬度；越大越慢。
 
 - 返回值类型：`Result<f64>`
-- 对应槽位：[`block_get_num`](../cpp/block.md#block_get_num)
 
 ### `Block::explosion_resistance` {#Block.explosion_resistance}
 
@@ -602,7 +540,6 @@ pub fn explosion_resistance(&self) -> Result<f64>
 爆炸抗性。
 
 - 返回值类型：`Result<f64>`
-- 对应槽位：[`block_get_num`](../cpp/block.md#block_get_num)
 
 ### `Block::friction` {#Block.friction}
 
@@ -613,7 +550,6 @@ pub fn friction(&self) -> Result<f64>
 摩擦系数；冰是摩擦很低的一种。
 
 - 返回值类型：`Result<f64>`
-- 对应槽位：[`block_get_num`](../cpp/block.md#block_get_num)
 
 ### `Block::bounciness` {#Block.bounciness}
 
@@ -624,7 +560,6 @@ pub fn bounciness(&self) -> Result<f64>
 弹性；黏液块的弹性不为零。
 
 - 返回值类型：`Result<f64>`
-- 对应槽位：[`block_get_num`](../cpp/block.md#block_get_num)
 
 ### `Block::burn_odds` {#Block.burn_odds}
 
@@ -635,7 +570,6 @@ pub fn burn_odds(&self) -> Result<i32>
 着火的概率权重。
 
 - 返回值类型：`Result<i32>`
-- 对应槽位：[`block_get_num`](../cpp/block.md#block_get_num)
 
 ### `Block::flame_odds` {#Block.flame_odds}
 
@@ -646,7 +580,6 @@ pub fn flame_odds(&self) -> Result<i32>
 把火蔓延给相邻方块的概率权重。
 
 - 返回值类型：`Result<i32>`
-- 对应槽位：[`block_get_num`](../cpp/block.md#block_get_num)
 
 ### `Block::redstone_signal` {#Block.redstone_signal}
 
@@ -657,7 +590,6 @@ pub fn redstone_signal(&self) -> Result<i32>
 这一格输出的红石信号强度，0 到 15。
 
 - 返回值类型：`Result<i32>`
-- 对应槽位：[`block_get_num`](../cpp/block.md#block_get_num)
 
 ### `Block::comparator_signal` {#Block.comparator_signal}
 
@@ -668,7 +600,6 @@ pub fn comparator_signal(&self) -> Result<i32>
 比较器从这一格读到的强度；容器按装满的程度计算它。
 
 - 返回值类型：`Result<i32>`
-- 对应槽位：[`block_get_num`](../cpp/block.md#block_get_num)
 
 ### `Block::is_thin_fence` {#Block.is_thin_fence}
 
@@ -677,7 +608,6 @@ pub fn is_thin_fence(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`block_get_num`](../cpp/block.md#block_get_num)
 
 ### `Block::is_lever` {#Block.is_lever}
 
@@ -686,7 +616,6 @@ pub fn is_lever(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`block_get_num`](../cpp/block.md#block_get_num)
 
 ### `Block::is_stem` {#Block.is_stem}
 
@@ -695,7 +624,6 @@ pub fn is_stem(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`block_get_num`](../cpp/block.md#block_get_num)
 
 ### `Block::can_instatick` {#Block.can_instatick}
 
@@ -704,7 +632,6 @@ pub fn can_instatick(&self) -> Result<bool>
 ```
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`block_get_num`](../cpp/block.md#block_get_num)
 
 ### `Block::map_color` {#Block.map_color}
 
@@ -715,7 +642,6 @@ pub fn map_color(&self) -> Result<i32>
 方块在地图上显示的颜色，0xRRGGBB 形式。
 
 - 返回值类型：`Result<i32>`
-- 对应槽位：[`block_get_num`](../cpp/block.md#block_get_num)
 
 ### `Block::display_nbt` {#Block.display_nbt}
 
@@ -752,7 +678,6 @@ pub fn state(&self, name: &str) -> Result<String>
 - 参数：
     - name : `&str`
 - 返回值类型：`Result<String>`
-- 对应槽位：[`block_get_state`](../cpp/block.md#block_get_state)
 
 ### `Block::states` {#Block.states}
 
@@ -763,7 +688,6 @@ pub fn states(&self) -> Result<NbtValue>
 所有方块状态。
 
 - 返回值类型：`Result<NbtValue>`
-- 对应槽位：[`block_get_str`](../cpp/block.md#block_get_str)
 
 ### `Block::set_state` {#Block.set_state}
 
@@ -777,7 +701,6 @@ pub fn set_state(&self, name: &str, value: &str) -> Result<()>
     - name : `&str`
     - value : `&str`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`block_set_state`](../cpp/block.md#block_set_state)
 
 ### `Block::collision_shape` {#Block.collision_shape}
 
@@ -788,7 +711,6 @@ pub fn collision_shape(&self) -> Result<Vec<Bounds>>
 碰撞箱。
 
 - 返回值类型：`Result<Vec<Bounds>>`
-- 对应槽位：[`block_get_collision_shape`](../cpp/block.md#block_get_collision_shape)
 
 ### `Block::block_entity` {#Block.block_entity}
 
@@ -799,7 +721,6 @@ pub fn block_entity(&self) -> Result<Option<NbtValue>>
 方块实体的 NBT。这一格没有方块实体时返回 `Ok(None)`。
 
 - 返回值类型：`Result<Option<NbtValue>>`
-- 对应槽位：[`block_entity_snbt`](../cpp/block.md#block_entity_snbt)
 
 ### `Block::set_block_entity` {#Block.set_block_entity}
 
@@ -812,7 +733,6 @@ pub fn set_block_entity(&self, snbt: &str) -> Result<()>
 - 参数：
     - snbt : `&str`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`edit_set_block_entity`](../cpp/edit.md#edit_set_block_entity)
 
 ## `BlockInfo` {#BlockInfo}
 

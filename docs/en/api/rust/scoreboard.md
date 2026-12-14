@@ -34,7 +34,6 @@ Creates a dummy objective. It fails when one of that name already exists.
     - name : `&str`
     - display_name : `&str`
 - Return type: `Result<()>`
-- Slots: [`scoreboard_op`](../cpp/scoreboard.md#scoreboard_op)
 
 ### `Scoreboard::remove_objective` {#Scoreboard.remove_objective}
 
@@ -47,7 +46,6 @@ Removes an objective by its identifier.
 - Parameters:
     - name : `&str`
 - Return type: `Result<()>`
-- Slots: [`scoreboard_op`](../cpp/scoreboard.md#scoreboard_op)
 
 ### `Scoreboard::objectives` {#Scoreboard.objectives}
 
@@ -58,7 +56,6 @@ pub fn objectives(&self) -> Result<Vec<Objective>>
 Lists the objectives currently registered on the server.
 
 - Return type: `Result<Vec<Objective>>`
-- Slots: [`scoreboard_op`](../cpp/scoreboard.md#scoreboard_op)
 
 ### `Scoreboard::score` {#Scoreboard.score}
 
@@ -73,7 +70,6 @@ without a score. Reading a missing objective returns an error.
     - objective : `&str`
     - who : `&str`
 - Return type: `Result<Option<i64>>`
-- Slots: [`scoreboard_op`](../cpp/scoreboard.md#scoreboard_op)
 
 ### `Scoreboard::set_score` {#Scoreboard.set_score}
 
@@ -88,7 +84,6 @@ Sets it to `value` and returns the value after the write.
     - who : `&str`
     - value : `i64`
 - Return type: `Result<i64>`
-- Slots: [`scoreboard_op`](../cpp/scoreboard.md#scoreboard_op)
 
 ### `Scoreboard::add_score` {#Scoreboard.add_score}
 
@@ -103,7 +98,6 @@ Adds `delta` to a participant score and returns the resulting score.
     - who : `&str`
     - delta : `i64`
 - Return type: `Result<i64>`
-- Slots: [`scoreboard_op`](../cpp/scoreboard.md#scoreboard_op)
 
 ### `Scoreboard::reduce_score` {#Scoreboard.reduce_score}
 
@@ -118,7 +112,6 @@ Subtracts `delta` from a participant score and returns the resulting score.
     - who : `&str`
     - delta : `i64`
 - Return type: `Result<i64>`
-- Slots: [`scoreboard_op`](../cpp/scoreboard.md#scoreboard_op)
 
 ### `Scoreboard::reset_score` {#Scoreboard.reset_score}
 
@@ -132,7 +125,6 @@ Erases the score of this person on this objective, which is not setting it to 0.
     - objective : `&str`
     - who : `&str`
 - Return type: `Result<()>`
-- Slots: [`scoreboard_op`](../cpp/scoreboard.md#scoreboard_op)
 
 ### `Scoreboard::set_display` {#Scoreboard.set_display}
 
@@ -146,7 +138,6 @@ Displays an objective in the selected scoreboard slot.
     - slot : `DisplaySlot`
     - objective : `&str`
 - Return type: `Result<()>`
-- Slots: [`scoreboard_op`](../cpp/scoreboard.md#scoreboard_op)
 
 ### `Scoreboard::clear_display` {#Scoreboard.clear_display}
 
@@ -159,7 +150,6 @@ Clears the objective currently displayed in the selected slot.
 - Parameters:
     - slot : `DisplaySlot`
 - Return type: `Result<()>`
-- Slots: [`scoreboard_op`](../cpp/scoreboard.md#scoreboard_op)
 
 ## `DisplaySlot` {#DisplaySlot}
 

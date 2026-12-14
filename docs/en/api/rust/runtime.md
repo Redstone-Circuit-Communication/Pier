@@ -370,31 +370,3 @@ struct MyMod;
 impl LeviMod for MyMod { /* ... */ }
 levilamina::register_mod!(MyMod);
 ```
-
-### `require_slot!` {#macro.require_slot}
-
-```rust
-require_slot! ($field:ident, $what:expr)
-require_slot! (f)
-```
-
-Both gates. Missing either returns an `Err` that says what is missing.
-
-Usage: at the top of a function body,
-`require_slot!(md_add_dimension, "creating a dimension");`
-
-The message carries no historical product name (contract §7). An earlier one read
-"...Update levilamina-rust-loader" while no mod of that name exists any more, so anyone
-following it finds nothing, which is exactly the shape §5.3 opposes when it says a log
-line has to answer what to do about it.
-
-### `has_slot!` {#macro.has_slot}
-
-```rust
-has_slot! ($field:ident)
-```
-
-Only asks whether it exists and returns no `Err`. For code that uses it when present
-and degrades otherwise.
-
-Both gates again: long enough and non-null counts as present.

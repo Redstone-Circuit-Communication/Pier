@@ -962,722 +962,523 @@ func (e Entity) OwnerId() (string, error)
 ### `Entity.Kill` {#Entity.Kill}
 
 ```go
-func (e Entity) Kill(sarg string, a, b, c float64) (string, error)
+func (e Entity) Kill() error
 ```
 
-执行 `PIER_AACT_KILL`：调用 `Actor::kill`
+调用 `actor_kill` 槽位。
 
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`(string, error)`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
+- 返回值类型：`error`
+- 对应槽位：[`actor_kill`](../cpp/entity.md#actor_kill)
 
 ### `Entity.Despawn` {#Entity.Despawn}
 
 ```go
-func (e Entity) Despawn(sarg string, a, b, c float64) (string, error)
+func (e Entity) Despawn() error
 ```
 
-执行 `PIER_AACT_DESPAWN`：调用 `Actor::despawn`
+调用 `actor_despawn` 槽位。
 
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`(string, error)`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
+- 返回值类型：`error`
+- 对应槽位：[`actor_despawn`](../cpp/entity.md#actor_despawn)
 
 ### `Entity.Heal` {#Entity.Heal}
 
 ```go
-func (e Entity) Heal(sarg string, a, b, c float64) (string, error)
+func (e Entity) Heal(amount int32) error
 ```
 
-执行 `PIER_AACT_HEAL`：`a` 为治疗量，调用 `Actor::heal`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
+调用 `actor_heal` 槽位。
 
 - 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`(string, error)`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
+    - amount : `int32`
+- 返回值类型：`error`
+- 对应槽位：[`actor_heal`](../cpp/entity.md#actor_heal)
 
 ### `Entity.SetOnFire` {#Entity.SetOnFire}
 
 ```go
-func (e Entity) SetOnFire(sarg string, a, b, c float64) (string, error)
+func (e Entity) SetOnFire(seconds int32) error
 ```
 
-执行 `PIER_AACT_SET_ON_FIRE`：`a` 为秒数，调用 `Actor::setOnFire`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
+调用 `actor_set_on_fire` 槽位。
 
 - 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`(string, error)`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
+    - seconds : `int32`
+- 返回值类型：`error`
+- 对应槽位：[`actor_set_on_fire`](../cpp/entity.md#actor_set_on_fire)
 
 ### `Entity.Teleport` {#Entity.Teleport}
 
 ```go
-func (e Entity) Teleport(sarg string, a, b, c float64) (string, error)
+func (e Entity) Teleport(dim int32, x float64, y float64, z float64) error
 ```
 
-执行 `PIER_AACT_TELEPORT`：`a`、`b`、`c` 为坐标，`sarg` 为维度（`"0"` 到 `"2"`），调用 `Actor::teleport`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
+调用 `actor_teleport` 槽位。
 
 - 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`(string, error)`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
+    - dim : `int32`
+    - x : `float64`
+    - y : `float64`
+    - z : `float64`
+- 返回值类型：`error`
+- 对应槽位：[`actor_teleport`](../cpp/entity.md#actor_teleport)
 
 ### `Entity.SetNameTag` {#Entity.SetNameTag}
 
 ```go
-func (e Entity) SetNameTag(sarg string, a, b, c float64) (string, error)
+func (e Entity) SetNameTag(name string) error
 ```
 
-执行 `PIER_AACT_SET_NAME_TAG`：`sarg` 为名字，调用 `Actor::setNameTag`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
+调用 `actor_set_name_tag` 槽位。
 
 - 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`(string, error)`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
+    - name : `string`
+- 返回值类型：`error`
+- 对应槽位：[`actor_set_name_tag`](../cpp/entity.md#actor_set_name_tag)
 
 ### `Entity.AddTag` {#Entity.AddTag}
 
 ```go
-func (e Entity) AddTag(sarg string, a, b, c float64) (string, error)
+func (e Entity) AddTag(tag string) (string, error)
 ```
 
-执行 `PIER_AACT_ADD_TAG`：`sarg` 为标签，输出 `"0"` 或 `"1"`，调用 `Actor::addTag`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
+调用 `actor_add_tag` 槽位。
 
 - 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
+    - tag : `string`
 - 返回值类型：`(string, error)`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
+- 对应槽位：[`actor_add_tag`](../cpp/entity.md#actor_add_tag)
 
 ### `Entity.RemoveTag` {#Entity.RemoveTag}
 
 ```go
-func (e Entity) RemoveTag(sarg string, a, b, c float64) (string, error)
+func (e Entity) RemoveTag(tag string) (string, error)
 ```
 
-执行 `PIER_AACT_REMOVE_TAG`：`sarg` 为标签，输出 `"0"` 或 `"1"`，调用 `Actor::removeTag`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
+调用 `actor_remove_tag` 槽位。
 
 - 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
+    - tag : `string`
 - 返回值类型：`(string, error)`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
+- 对应槽位：[`actor_remove_tag`](../cpp/entity.md#actor_remove_tag)
 
 ### `Entity.HasTag` {#Entity.HasTag}
 
 ```go
-func (e Entity) HasTag(sarg string, a, b, c float64) (string, error)
+func (e Entity) HasTag(tag string) (string, error)
 ```
 
-执行 `PIER_AACT_HAS_TAG`：`sarg` 为标签，输出 `"0"` 或 `"1"`，调用 `Actor::hasTag`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
+调用 `actor_has_tag` 槽位。
 
 - 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
+    - tag : `string`
 - 返回值类型：`(string, error)`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
+- 对应槽位：[`actor_has_tag`](../cpp/entity.md#actor_has_tag)
 
 ### `Entity.AddEffect` {#Entity.AddEffect}
 
 ```go
-func (e Entity) AddEffect(sarg string, a, b, c float64) (string, error)
+func (e Entity) AddEffect(effect string, ticks int32, amplifier int32, visible bool) error
 ```
 
-执行 `PIER_AACT_ADD_EFFECT`：`sarg` 为效果名，`a` 为刻数，`b` 为效果等级，`c` 为是否显示粒子（0 或 1），经 `MobEffect::getByName` 和 `Actor::addEffect` 完成
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
+调用 `actor_add_effect` 槽位。
 
 - 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`(string, error)`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
+    - effect : `string`
+    - ticks : `int32`
+    - amplifier : `int32`
+    - visible : `bool`
+- 返回值类型：`error`
+- 对应槽位：[`actor_add_effect`](../cpp/entity.md#actor_add_effect)
 
 ### `Entity.RemoveEffect` {#Entity.RemoveEffect}
 
 ```go
-func (e Entity) RemoveEffect(sarg string, a, b, c float64) (string, error)
+func (e Entity) RemoveEffect(effect string) error
 ```
 
-执行 `PIER_AACT_REMOVE_EFFECT`：`sarg` 为效果名，调用 `Actor::removeEffect(id)`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
+调用 `actor_remove_effect` 槽位。
 
 - 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`(string, error)`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
+    - effect : `string`
+- 返回值类型：`error`
+- 对应槽位：[`actor_remove_effect`](../cpp/entity.md#actor_remove_effect)
 
 ### `Entity.ClearEffects` {#Entity.ClearEffects}
 
 ```go
-func (e Entity) ClearEffects(sarg string, a, b, c float64) (string, error)
+func (e Entity) ClearEffects() error
 ```
 
-执行 `PIER_AACT_CLEAR_EFFECTS`：调用 `Actor::removeAllEffects`
+调用 `actor_clear_effects` 槽位。
 
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`(string, error)`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
+- 返回值类型：`error`
+- 对应槽位：[`actor_clear_effects`](../cpp/entity.md#actor_clear_effects)
 
 ### `Entity.Hurt` {#Entity.Hurt}
 
 ```go
-func (e Entity) Hurt(sarg string, a, b, c float64) (string, error)
+func (e Entity) Hurt(damage float32) error
 ```
 
-执行 `PIER_AACT_HURT`：`a` 为伤害值（通用伤害来源），调用 `Actor::hurt`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
+调用 `actor_hurt` 槽位。
 
 - 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`(string, error)`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
+    - damage : `float32`
+- 返回值类型：`error`
+- 对应槽位：[`actor_hurt`](../cpp/entity.md#actor_hurt)
 
 ### `Entity.AttributeGet` {#Entity.AttributeGet}
 
 ```go
-func (e Entity) AttributeGet(sarg string, a, b, c float64) (string, error)
+func (e Entity) AttributeGet(name string) (string, error)
 ```
 
-执行 `PIER_AACT_ATTRIBUTE_GET`：`sarg` 为属性名（`"minecraft:health"` 等），输出属性值
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
+调用 `actor_attribute_get` 槽位。
 
 - 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
+    - name : `string`
 - 返回值类型：`(string, error)`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.SetVariant` {#Entity.SetVariant}
-
-```go
-func (e Entity) SetVariant(sarg string, a, b, c float64) (string, error)
-```
-
-执行 `PIER_AACT_SET_VARIANT`：`a` 为变种值，调用 `Actor::setVariant`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`(string, error)`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.SetMarkVariant` {#Entity.SetMarkVariant}
-
-```go
-func (e Entity) SetMarkVariant(sarg string, a, b, c float64) (string, error)
-```
-
-执行 `PIER_AACT_SET_MARK_VARIANT`：`a` 为变种值，调用 `Actor::setMarkVariant`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`(string, error)`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.SetPersistent` {#Entity.SetPersistent}
-
-```go
-func (e Entity) SetPersistent(sarg string, a, b, c float64) (string, error)
-```
-
-执行 `PIER_AACT_SET_PERSISTENT`：调用 `Actor::setPersistent`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`(string, error)`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.SetLeashHolder` {#Entity.SetLeashHolder}
-
-```go
-func (e Entity) SetLeashHolder(sarg string, a, b, c float64) (string, error)
-```
-
-执行 `PIER_AACT_SET_LEASH_HOLDER`：`a` 为牵引者的 `ActorUniqueID`，调用 `Actor::setLeashHolder`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`(string, error)`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.SetInvisible` {#Entity.SetInvisible}
-
-```go
-func (e Entity) SetInvisible(sarg string, a, b, c float64) (string, error)
-```
-
-执行 `PIER_AACT_SET_INVISIBLE`：`a` 为 0 或 1，调用 `Actor::setInvisible`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`(string, error)`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.SetSneaking` {#Entity.SetSneaking}
-
-```go
-func (e Entity) SetSneaking(sarg string, a, b, c float64) (string, error)
-```
-
-执行 `PIER_AACT_SET_SNEAKING`：`a` 为 0 或 1，调用 `Actor::setSneaking`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`(string, error)`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.SetNameTagVisible` {#Entity.SetNameTagVisible}
-
-```go
-func (e Entity) SetNameTagVisible(sarg string, a, b, c float64) (string, error)
-```
-
-执行 `PIER_AACT_SET_NAME_TAG_VISIBLE`：`a` 为 0 或 1，调用 `Actor::setNameTagVisible`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`(string, error)`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.SetTarget` {#Entity.SetTarget}
-
-```go
-func (e Entity) SetTarget(sarg string, a, b, c float64) (string, error)
-```
-
-执行 `PIER_AACT_SET_TARGET`：`a` 为目标的 `ActorUniqueID`，调用 `Actor::setTarget`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`(string, error)`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.SetOwner` {#Entity.SetOwner}
-
-```go
-func (e Entity) SetOwner(sarg string, a, b, c float64) (string, error)
-```
-
-执行 `PIER_AACT_SET_OWNER`：`a` 为主人的 `ActorUniqueID`，调用 `Actor::setOwner`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`(string, error)`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.Burn` {#Entity.Burn}
-
-```go
-func (e Entity) Burn(sarg string, a, b, c float64) (string, error)
-```
-
-执行 `PIER_AACT_BURN`：`a` 为伤害值，调用 `Actor::burn`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`(string, error)`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.StopFire` {#Entity.StopFire}
-
-```go
-func (e Entity) StopFire(sarg string, a, b, c float64) (string, error)
-```
-
-执行 `PIER_AACT_STOP_FIRE`：调用 `Actor::extinguishFire`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`(string, error)`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.SetVelocity` {#Entity.SetVelocity}
-
-```go
-func (e Entity) SetVelocity(sarg string, a, b, c float64) (string, error)
-```
-
-执行 `PIER_AACT_SET_VELOCITY`：`a`、`b`、`c` 为速度，调用 `Actor::setVelocity`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`(string, error)`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.ApplyImpulse` {#Entity.ApplyImpulse}
-
-```go
-func (e Entity) ApplyImpulse(sarg string, a, b, c float64) (string, error)
-```
-
-执行 `PIER_AACT_APPLY_IMPULSE`：`a`、`b`、`c` 为冲量，调用 `Actor::applyImpulse`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`(string, error)`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.SetScoreTag` {#Entity.SetScoreTag}
-
-```go
-func (e Entity) SetScoreTag(sarg string, a, b, c float64) (string, error)
-```
-
-执行 `PIER_AACT_SET_SCORE_TAG`：`sarg` 是计分文本。实体没有 `Score` 字段时返回失败。
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`(string, error)`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.SetSkinId` {#Entity.SetSkinId}
-
-```go
-func (e Entity) SetSkinId(sarg string, a, b, c float64) (string, error)
-```
-
-执行 `PIER_AACT_SET_SKIN_ID`：`a` 为皮肤 id，调用 `Actor::setSkinID`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`(string, error)`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.SetStrength` {#Entity.SetStrength}
-
-```go
-func (e Entity) SetStrength(sarg string, a, b, c float64) (string, error)
-```
-
-执行 `PIER_AACT_SET_STRENGTH`：`a` 为强度，调用 `Actor::setStrength`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`(string, error)`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.RemoveAllPassengers` {#Entity.RemoveAllPassengers}
-
-```go
-func (e Entity) RemoveAllPassengers(sarg string, a, b, c float64) (string, error)
-```
-
-执行 `PIER_AACT_REMOVE_ALL_PASSENGERS`：调用 `Actor::removeAllPassengers`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`(string, error)`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.ExecuteEvent` {#Entity.ExecuteEvent}
-
-```go
-func (e Entity) ExecuteEvent(sarg string, a, b, c float64) (string, error)
-```
-
-执行 `PIER_AACT_EXECUTE_EVENT`：`sarg` 为事件名，调用 `Actor::executeEvent`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`(string, error)`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.SetRotation` {#Entity.SetRotation}
-
-```go
-func (e Entity) SetRotation(sarg string, a, b, c float64) (string, error)
-```
-
-执行 `PIER_AACT_SET_ROTATION`：`a` 为俯仰角，`b` 为偏航角，调用 `Actor::setRotationWrapped`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`(string, error)`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.SetSitting` {#Entity.SetSitting}
-
-```go
-func (e Entity) SetSitting(sarg string, a, b, c float64) (string, error)
-```
-
-执行 `PIER_AACT_SET_SITTING`：a：非零时坐下。`Actor::setSitting`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`(string, error)`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.StartRiding` {#Entity.StartRiding}
-
-```go
-func (e Entity) StartRiding(sarg string, a, b, c float64) (string, error)
-```
-
-执行 `PIER_AACT_START_RIDING`：sarg：载具的十进制实体 id，a：非零时强制。`Actor::startRiding`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`(string, error)`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.AttributeSet` {#Entity.AttributeSet}
-
-```go
-func (e Entity) AttributeSet(sarg string, a, b, c float64) (string, error)
-```
-
-执行 `PIER_AACT_ATTRIBUTE_SET`：sarg：属性名，a：值。`BaseAttributeMap::setCurrentValue`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`(string, error)`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.AttributeSetMax` {#Entity.AttributeSetMax}
-
-```go
-func (e Entity) AttributeSetMax(sarg string, a, b, c float64) (string, error)
-```
-
-执行 `PIER_AACT_ATTRIBUTE_SET_MAX`：sarg：属性名，a：最大值。`BaseAttributeMap::setMaxValue`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`(string, error)`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.AttributeSetDefault` {#Entity.AttributeSetDefault}
-
-```go
-func (e Entity) AttributeSetDefault(sarg string, a, b, c float64) (string, error)
-```
-
-执行 `PIER_AACT_ATTRIBUTE_SET_DEFAULT`：sarg：属性名，a：默认值。`BaseAttributeMap::setDefaultValue`
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`(string, error)`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
-
-### `Entity.AttributeList` {#Entity.AttributeList}
-
-```go
-func (e Entity) AttributeList(sarg string, a, b, c float64) (string, error)
-```
-
-执行 `PIER_AACT_ATTRIBUTE_LIST`：out：这个实体拥有的属性名组成的 JSON 数组，限于属性动作认识的那些
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
-
-- 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- 返回值类型：`(string, error)`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
+- 对应槽位：[`actor_attribute_get`](../cpp/entity.md#actor_attribute_get)
 
 ### `Entity.AttributeInfo` {#Entity.AttributeInfo}
 
 ```go
-func (e Entity) AttributeInfo(sarg string, a, b, c float64) (string, error)
+func (e Entity) AttributeInfo(name string) (string, error)
 ```
 
-执行 `PIER_AACT_ATTRIBUTE_INFO`：sarg：属性名；out：JSON {current, min, max, default}
-
-这个动作有输出时，输出就是返回值；每个参数的含义写在 abi.h 里这个常量的注释中。
+调用 `actor_attribute_info` 槽位。
 
 - 参数：
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
+    - name : `string`
 - 返回值类型：`(string, error)`
-- 对应槽位：[`actor_action`](../cpp/entity.md#actor_action)
+- 对应槽位：[`actor_attribute_info`](../cpp/entity.md#actor_attribute_info)
+
+### `Entity.SetVariant` {#Entity.SetVariant}
+
+```go
+func (e Entity) SetVariant(variant float64) error
+```
+
+调用 `actor_set_variant` 槽位。
+
+- 参数：
+    - variant : `float64`
+- 返回值类型：`error`
+- 对应槽位：[`actor_set_variant`](../cpp/entity.md#actor_set_variant)
+
+### `Entity.SetMarkVariant` {#Entity.SetMarkVariant}
+
+```go
+func (e Entity) SetMarkVariant(variant float64) error
+```
+
+调用 `actor_set_mark_variant` 槽位。
+
+- 参数：
+    - variant : `float64`
+- 返回值类型：`error`
+- 对应槽位：[`actor_set_mark_variant`](../cpp/entity.md#actor_set_mark_variant)
+
+### `Entity.SetPersistent` {#Entity.SetPersistent}
+
+```go
+func (e Entity) SetPersistent() error
+```
+
+调用 `actor_set_persistent` 槽位。
+
+- 返回值类型：`error`
+- 对应槽位：[`actor_set_persistent`](../cpp/entity.md#actor_set_persistent)
+
+### `Entity.SetLeashHolder` {#Entity.SetLeashHolder}
+
+```go
+func (e Entity) SetLeashHolder(holder ActorID) error
+```
+
+调用 `actor_set_leash_holder` 槽位。
+
+- 参数：
+    - holder : `ActorID`
+- 返回值类型：`error`
+- 对应槽位：[`actor_set_leash_holder`](../cpp/entity.md#actor_set_leash_holder)
+
+### `Entity.SetInvisible` {#Entity.SetInvisible}
+
+```go
+func (e Entity) SetInvisible(value bool) error
+```
+
+调用 `actor_set_invisible` 槽位。
+
+- 参数：
+    - value : `bool`
+- 返回值类型：`error`
+- 对应槽位：[`actor_set_invisible`](../cpp/entity.md#actor_set_invisible)
+
+### `Entity.SetSneaking` {#Entity.SetSneaking}
+
+```go
+func (e Entity) SetSneaking(value bool) error
+```
+
+调用 `actor_set_sneaking` 槽位。
+
+- 参数：
+    - value : `bool`
+- 返回值类型：`error`
+- 对应槽位：[`actor_set_sneaking`](../cpp/entity.md#actor_set_sneaking)
+
+### `Entity.SetNameTagVisible` {#Entity.SetNameTagVisible}
+
+```go
+func (e Entity) SetNameTagVisible(value bool) error
+```
+
+调用 `actor_set_name_tag_visible` 槽位。
+
+- 参数：
+    - value : `bool`
+- 返回值类型：`error`
+- 对应槽位：[`actor_set_name_tag_visible`](../cpp/entity.md#actor_set_name_tag_visible)
+
+### `Entity.SetTarget` {#Entity.SetTarget}
+
+```go
+func (e Entity) SetTarget(target ActorID) error
+```
+
+调用 `actor_set_target` 槽位。
+
+- 参数：
+    - target : `ActorID`
+- 返回值类型：`error`
+- 对应槽位：[`actor_set_target`](../cpp/entity.md#actor_set_target)
+
+### `Entity.SetOwner` {#Entity.SetOwner}
+
+```go
+func (e Entity) SetOwner(owner ActorID) error
+```
+
+调用 `actor_set_owner` 槽位。
+
+- 参数：
+    - owner : `ActorID`
+- 返回值类型：`error`
+- 对应槽位：[`actor_set_owner`](../cpp/entity.md#actor_set_owner)
+
+### `Entity.Burn` {#Entity.Burn}
+
+```go
+func (e Entity) Burn(damage int32) error
+```
+
+调用 `actor_burn` 槽位。
+
+- 参数：
+    - damage : `int32`
+- 返回值类型：`error`
+- 对应槽位：[`actor_burn`](../cpp/entity.md#actor_burn)
+
+### `Entity.StopFire` {#Entity.StopFire}
+
+```go
+func (e Entity) StopFire() error
+```
+
+调用 `actor_stop_fire` 槽位。
+
+- 返回值类型：`error`
+- 对应槽位：[`actor_stop_fire`](../cpp/entity.md#actor_stop_fire)
+
+### `Entity.SetVelocity` {#Entity.SetVelocity}
+
+```go
+func (e Entity) SetVelocity(x float32, y float32, z float32) error
+```
+
+调用 `actor_set_velocity` 槽位。
+
+- 参数：
+    - x : `float32`
+    - y : `float32`
+    - z : `float32`
+- 返回值类型：`error`
+- 对应槽位：[`actor_set_velocity`](../cpp/entity.md#actor_set_velocity)
+
+### `Entity.ApplyImpulse` {#Entity.ApplyImpulse}
+
+```go
+func (e Entity) ApplyImpulse(x float32, y float32, z float32) error
+```
+
+调用 `actor_apply_impulse` 槽位。
+
+- 参数：
+    - x : `float32`
+    - y : `float32`
+    - z : `float32`
+- 返回值类型：`error`
+- 对应槽位：[`actor_apply_impulse`](../cpp/entity.md#actor_apply_impulse)
+
+### `Entity.SetScoreTag` {#Entity.SetScoreTag}
+
+```go
+func (e Entity) SetScoreTag(text string) error
+```
+
+调用 `actor_set_score_tag` 槽位。
+
+- 参数：
+    - text : `string`
+- 返回值类型：`error`
+- 对应槽位：[`actor_set_score_tag`](../cpp/entity.md#actor_set_score_tag)
+
+### `Entity.SetSkinId` {#Entity.SetSkinId}
+
+```go
+func (e Entity) SetSkinId(skin int32) error
+```
+
+调用 `actor_set_skin_id` 槽位。
+
+- 参数：
+    - skin : `int32`
+- 返回值类型：`error`
+- 对应槽位：[`actor_set_skin_id`](../cpp/entity.md#actor_set_skin_id)
+
+### `Entity.SetStrength` {#Entity.SetStrength}
+
+```go
+func (e Entity) SetStrength(strength int32) error
+```
+
+调用 `actor_set_strength` 槽位。
+
+- 参数：
+    - strength : `int32`
+- 返回值类型：`error`
+- 对应槽位：[`actor_set_strength`](../cpp/entity.md#actor_set_strength)
+
+### `Entity.RemoveAllPassengers` {#Entity.RemoveAllPassengers}
+
+```go
+func (e Entity) RemoveAllPassengers() error
+```
+
+调用 `actor_remove_all_passengers` 槽位。
+
+- 返回值类型：`error`
+- 对应槽位：[`actor_remove_all_passengers`](../cpp/entity.md#actor_remove_all_passengers)
+
+### `Entity.ExecuteEvent` {#Entity.ExecuteEvent}
+
+```go
+func (e Entity) ExecuteEvent(event string) error
+```
+
+调用 `actor_execute_event` 槽位。
+
+- 参数：
+    - event : `string`
+- 返回值类型：`error`
+- 对应槽位：[`actor_execute_event`](../cpp/entity.md#actor_execute_event)
+
+### `Entity.SetSitting` {#Entity.SetSitting}
+
+```go
+func (e Entity) SetSitting(value bool) error
+```
+
+调用 `actor_set_sitting` 槽位。
+
+- 参数：
+    - value : `bool`
+- 返回值类型：`error`
+- 对应槽位：[`actor_set_sitting`](../cpp/entity.md#actor_set_sitting)
+
+### `Entity.StartRiding` {#Entity.StartRiding}
+
+```go
+func (e Entity) StartRiding(vehicleId ActorID, force bool) error
+```
+
+调用 `actor_start_riding` 槽位。
+
+- 参数：
+    - vehicleId : `ActorID`
+    - force : `bool`
+- 返回值类型：`error`
+- 对应槽位：[`actor_start_riding`](../cpp/entity.md#actor_start_riding)
+
+### `Entity.AttributeSet` {#Entity.AttributeSet}
+
+```go
+func (e Entity) AttributeSet(name string, amount float32) error
+```
+
+调用 `actor_attribute_set` 槽位。
+
+- 参数：
+    - name : `string`
+    - amount : `float32`
+- 返回值类型：`error`
+- 对应槽位：[`actor_attribute_set`](../cpp/entity.md#actor_attribute_set)
+
+### `Entity.AttributeSetMax` {#Entity.AttributeSetMax}
+
+```go
+func (e Entity) AttributeSetMax(name string, amount float32) error
+```
+
+调用 `actor_attribute_set_max` 槽位。
+
+- 参数：
+    - name : `string`
+    - amount : `float32`
+- 返回值类型：`error`
+- 对应槽位：[`actor_attribute_set_max`](../cpp/entity.md#actor_attribute_set_max)
+
+### `Entity.AttributeSetDefault` {#Entity.AttributeSetDefault}
+
+```go
+func (e Entity) AttributeSetDefault(name string, amount float32) error
+```
+
+调用 `actor_attribute_set_default` 槽位。
+
+- 参数：
+    - name : `string`
+    - amount : `float32`
+- 返回值类型：`error`
+- 对应槽位：[`actor_attribute_set_default`](../cpp/entity.md#actor_attribute_set_default)
+
+### `Entity.AttributeList` {#Entity.AttributeList}
+
+```go
+func (e Entity) AttributeList() (string, error)
+```
+
+调用 `actor_attribute_list` 槽位。
+
+- 返回值类型：`(string, error)`
+- 对应槽位：[`actor_attribute_list`](../cpp/entity.md#actor_attribute_list)
+
+### `Entity.SetRotation` {#Entity.SetRotation}
+
+```go
+func (e Entity) SetRotation(pitch float64, yaw float64) error
+```
+
+调用 `actor_set_rotation` 槽位。
+
+- 参数：
+    - pitch : `float64`
+    - yaw : `float64`
+- 返回值类型：`error`
+- 对应槽位：[`actor_set_rotation`](../cpp/entity.md#actor_set_rotation)
 
 ## `ActorInfo` {#ActorInfo}
 
@@ -1840,48 +1641,3 @@ EquippedItem 和 SetEquippedItem 使用的装备槽。
 | <span id="AStrFilteredName"></span>`AStrFilteredName` | `3` | 即 `PIER_ASTR_FILTERED_NAME`：取自 `Actor::getFilteredNameTag` |
 | <span id="AStrTags"></span>`AStrTags` | `4` | 即 `PIER_ASTR_TAGS`：`Actor::getTags`，字符串组成的 JSON 数组 |
 | <span id="AStrOwnerId"></span>`AStrOwnerId` | `5` | 即 `PIER_ASTR_OWNER_ID`：`Actor::getOwnerId`，十进制的实体 id，没有主人时为 -1 |
-
-## `AAct*` {#AAct}
-
-| 名称 | 值 | 说明 |
-|---|---|---|
-| <span id="AActKill"></span>`AActKill` | `0` | 即 `PIER_AACT_KILL`：调用 `Actor::kill` |
-| <span id="AActDespawn"></span>`AActDespawn` | `1` | 即 `PIER_AACT_DESPAWN`：调用 `Actor::despawn` |
-| <span id="AActHeal"></span>`AActHeal` | `2` | 即 `PIER_AACT_HEAL`：`a` 为治疗量，调用 `Actor::heal` |
-| <span id="AActSetOnFire"></span>`AActSetOnFire` | `3` | 即 `PIER_AACT_SET_ON_FIRE`：`a` 为秒数，调用 `Actor::setOnFire` |
-| <span id="AActTeleport"></span>`AActTeleport` | `4` | 即 `PIER_AACT_TELEPORT`：`a`、`b`、`c` 为坐标，`sarg` 为维度（`"0"` 到 `"2"`），调用 `Actor::teleport` |
-| <span id="AActSetNameTag"></span>`AActSetNameTag` | `5` | 即 `PIER_AACT_SET_NAME_TAG`：`sarg` 为名字，调用 `Actor::setNameTag` |
-| <span id="AActAddTag"></span>`AActAddTag` | `6` | 即 `PIER_AACT_ADD_TAG`：`sarg` 为标签，输出 `"0"` 或 `"1"`，调用 `Actor::addTag` |
-| <span id="AActRemoveTag"></span>`AActRemoveTag` | `7` | 即 `PIER_AACT_REMOVE_TAG`：`sarg` 为标签，输出 `"0"` 或 `"1"`，调用 `Actor::removeTag` |
-| <span id="AActHasTag"></span>`AActHasTag` | `8` | 即 `PIER_AACT_HAS_TAG`：`sarg` 为标签，输出 `"0"` 或 `"1"`，调用 `Actor::hasTag` |
-| <span id="AActAddEffect"></span>`AActAddEffect` | `9` | 即 `PIER_AACT_ADD_EFFECT`：`sarg` 为效果名，`a` 为刻数，`b` 为效果等级，`c` 为是否显示粒子（0 或 1），经 `MobEffect::getByName` 和 `Actor::addEffect` 完成 |
-| <span id="AActRemoveEffect"></span>`AActRemoveEffect` | `10` | 即 `PIER_AACT_REMOVE_EFFECT`：`sarg` 为效果名，调用 `Actor::removeEffect(id)` |
-| <span id="AActClearEffects"></span>`AActClearEffects` | `11` | 即 `PIER_AACT_CLEAR_EFFECTS`：调用 `Actor::removeAllEffects` |
-| <span id="AActHurt"></span>`AActHurt` | `12` | 即 `PIER_AACT_HURT`：`a` 为伤害值（通用伤害来源），调用 `Actor::hurt` |
-| <span id="AActAttributeGet"></span>`AActAttributeGet` | `13` | 即 `PIER_AACT_ATTRIBUTE_GET`：`sarg` 为属性名（`"minecraft:health"` 等），输出属性值 |
-| <span id="AActSetVariant"></span>`AActSetVariant` | `14` | 即 `PIER_AACT_SET_VARIANT`：`a` 为变种值，调用 `Actor::setVariant` |
-| <span id="AActSetMarkVariant"></span>`AActSetMarkVariant` | `15` | 即 `PIER_AACT_SET_MARK_VARIANT`：`a` 为变种值，调用 `Actor::setMarkVariant` |
-| <span id="AActSetPersistent"></span>`AActSetPersistent` | `16` | 即 `PIER_AACT_SET_PERSISTENT`：调用 `Actor::setPersistent` |
-| <span id="AActSetLeashHolder"></span>`AActSetLeashHolder` | `17` | 即 `PIER_AACT_SET_LEASH_HOLDER`：`a` 为牵引者的 `ActorUniqueID`，调用 `Actor::setLeashHolder` |
-| <span id="AActSetInvisible"></span>`AActSetInvisible` | `18` | 即 `PIER_AACT_SET_INVISIBLE`：`a` 为 0 或 1，调用 `Actor::setInvisible` |
-| <span id="AActSetSneaking"></span>`AActSetSneaking` | `19` | 即 `PIER_AACT_SET_SNEAKING`：`a` 为 0 或 1，调用 `Actor::setSneaking` |
-| <span id="AActSetNameTagVisible"></span>`AActSetNameTagVisible` | `20` | 即 `PIER_AACT_SET_NAME_TAG_VISIBLE`：`a` 为 0 或 1，调用 `Actor::setNameTagVisible` |
-| <span id="AActSetTarget"></span>`AActSetTarget` | `21` | 即 `PIER_AACT_SET_TARGET`：`a` 为目标的 `ActorUniqueID`，调用 `Actor::setTarget` |
-| <span id="AActSetOwner"></span>`AActSetOwner` | `22` | 即 `PIER_AACT_SET_OWNER`：`a` 为主人的 `ActorUniqueID`，调用 `Actor::setOwner` |
-| <span id="AActBurn"></span>`AActBurn` | `23` | 即 `PIER_AACT_BURN`：`a` 为伤害值，调用 `Actor::burn` |
-| <span id="AActStopFire"></span>`AActStopFire` | `24` | 即 `PIER_AACT_STOP_FIRE`：调用 `Actor::extinguishFire` |
-| <span id="AActSetVelocity"></span>`AActSetVelocity` | `25` | 即 `PIER_AACT_SET_VELOCITY`：`a`、`b`、`c` 为速度，调用 `Actor::setVelocity` |
-| <span id="AActApplyImpulse"></span>`AActApplyImpulse` | `26` | 即 `PIER_AACT_APPLY_IMPULSE`：`a`、`b`、`c` 为冲量，调用 `Actor::applyImpulse` |
-| <span id="AActSetScoreTag"></span>`AActSetScoreTag` | `27` | 即 `PIER_AACT_SET_SCORE_TAG`：`sarg` 是计分文本。实体没有 `Score` 字段时返回失败。 |
-| <span id="AActSetSkinId"></span>`AActSetSkinId` | `28` | 即 `PIER_AACT_SET_SKIN_ID`：`a` 为皮肤 id，调用 `Actor::setSkinID` |
-| <span id="AActSetStrength"></span>`AActSetStrength` | `29` | 即 `PIER_AACT_SET_STRENGTH`：`a` 为强度，调用 `Actor::setStrength` |
-| <span id="AActRemoveAllPassengers"></span>`AActRemoveAllPassengers` | `30` | 即 `PIER_AACT_REMOVE_ALL_PASSENGERS`：调用 `Actor::removeAllPassengers` |
-| <span id="AActExecuteEvent"></span>`AActExecuteEvent` | `31` | 即 `PIER_AACT_EXECUTE_EVENT`：`sarg` 为事件名，调用 `Actor::executeEvent` |
-| <span id="AActSetRotation"></span>`AActSetRotation` | `32` | 即 `PIER_AACT_SET_ROTATION`：`a` 为俯仰角，`b` 为偏航角，调用 `Actor::setRotationWrapped` |
-| <span id="AActSetSitting"></span>`AActSetSitting` | `33` | 即 `PIER_AACT_SET_SITTING`：a：非零时坐下。`Actor::setSitting` |
-| <span id="AActStartRiding"></span>`AActStartRiding` | `34` | 即 `PIER_AACT_START_RIDING`：sarg：载具的十进制实体 id，a：非零时强制。`Actor::startRiding` |
-| <span id="AActAttributeSet"></span>`AActAttributeSet` | `35` | 即 `PIER_AACT_ATTRIBUTE_SET`：sarg：属性名，a：值。`BaseAttributeMap::setCurrentValue` |
-| <span id="AActAttributeSetMax"></span>`AActAttributeSetMax` | `36` | 即 `PIER_AACT_ATTRIBUTE_SET_MAX`：sarg：属性名，a：最大值。`BaseAttributeMap::setMaxValue` |
-| <span id="AActAttributeSetDefault"></span>`AActAttributeSetDefault` | `37` | 即 `PIER_AACT_ATTRIBUTE_SET_DEFAULT`：sarg：属性名，a：默认值。`BaseAttributeMap::setDefaultValue` |
-| <span id="AActAttributeList"></span>`AActAttributeList` | `38` | 即 `PIER_AACT_ATTRIBUTE_LIST`：out：这个实体拥有的属性名组成的 JSON 数组，限于属性动作认识的那些 |
-| <span id="AActAttributeInfo"></span>`AActAttributeInfo` | `39` | 即 `PIER_AACT_ATTRIBUTE_INFO`：sarg：属性名；out：JSON {current, min, max, default} |

@@ -26,7 +26,6 @@ Creates all shapes together. Fails if the backend is absent or cannot create any
     - dimension : `i32`
     - shapes : `&[Shape]`
 - Return type: `Result<Self>`
-- Slots: [`draw_geometry`](../cpp/world.md#draw_geometry)
 
 ### `Drawing::remove` {#Drawing.remove}
 
@@ -37,7 +36,6 @@ pub fn remove(&mut self) -> Result<()>
 Removes the group now. A backend failure keeps the handle available for another attempt.
 
 - Return type: `Result<()>`
-- Slots: [`remove_geometry`](../cpp/world.md#remove_geometry)
 
 ## `Point` {#Point}
 

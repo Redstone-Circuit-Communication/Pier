@@ -48,7 +48,6 @@ Freezes or unfreezes the world.
 - Parameters:
     - on : `bool`
 - Return type: `Result<()>`
-- Slots: [`tick_freeze`](../cpp/server.md#tick_freeze)
 
 ### `Server::step_ticks` {#Server.step_ticks}
 
@@ -61,7 +60,6 @@ Valid only while frozen: lets `n` more frames through.
 - Parameters:
     - n : `u32`
 - Return type: `Result<()>`
-- Slots: [`tick_step`](../cpp/server.md#tick_step)
 
 ### `Server::set_tick_warp` {#Server.set_tick_warp}
 
@@ -74,7 +72,6 @@ The time warp. `0 < factor <= 100`, below 1 is slow motion and 1.0 is normal.
 - Parameters:
     - factor : `f64`
 - Return type: `Result<()>`
-- Slots: [`tick_warp`](../cpp/server.md#tick_warp)
 
 ### `Server::begin_profile` {#Server.begin_profile}
 
@@ -87,7 +84,6 @@ Opens a sampling window of `ticks` frames, from 1 to 12000. Only one window at a
 - Parameters:
     - ticks : `u32`
 - Return type: `Result<()>`
-- Slots: [`profile_begin`](../cpp/server.md#profile_begin)
 
 ### `Server::begin_detailed_profile` {#Server.begin_detailed_profile}
 
@@ -100,7 +96,6 @@ Starts a detailed window of 1 to 12000 level ticks. The legacy and detailed wind
 - Parameters:
     - ticks : `u32`
 - Return type: `Result<()>`
-- Slots: [`profile_begin_detailed`](../cpp/server.md#profile_begin_detailed)
 
 ### `Server::profile_without_chunk_spawning` {#Server.profile_without_chunk_spawning}
 
@@ -115,7 +110,6 @@ between the skipped call and the next queue drain. Use `Self::take_detailed_prof
 - Parameters:
     - ticks : `u32`
 - Return type: `Result<()>`
-- Slots: [`profile_begin_detailed_with`](../cpp/server.md#profile_begin_detailed_with)
 
 ### `Server::take_detailed_profile` {#Server.take_detailed_profile}
 
@@ -127,7 +121,6 @@ Takes a completed detailed window once. Returns `None` while collecting samples.
 A legacy window can be consumed using `Self::take_profile`.
 
 - Return type: `Result<Option<DetailedProfile>>`
-- Slots: [`profile_take`](../cpp/server.md#profile_take)
 
 ### `Server::set_block_tick_limit` {#Server.set_block_tick_limit}
 
@@ -141,7 +134,6 @@ One mod can own the override at a time. Unloading that mod restores the engine l
 - Parameters:
     - limit : `Option<u32>`
 - Return type: `Result<()>`
-- Slots: [`set_block_tick_limit`](../cpp/server.md#set_block_tick_limit)
 
 ### `Server::take_profile` {#Server.take_profile}
 
@@ -157,7 +149,6 @@ The per-item times are inclusive of nesting, so they are read side by side and n
 summed.
 
 - Return type: `Result<Option<NbtValue>>`
-- Slots: [`profile_take`](../cpp/server.md#profile_take)
 
 ### `Server::simulation_clock` {#Server.simulation_clock}
 
@@ -168,7 +159,6 @@ pub fn simulation_clock(&self) -> Result<SimulationClock>
 Reads the engine simulation timer on the server thread.
 
 - Return type: `Result<SimulationClock>`
-- Slots: [`simulation_clock`](../cpp/server.md#simulation_clock)
 
 ### `Server::set_simulation_scale` {#Server.set_simulation_scale}
 
@@ -181,7 +171,6 @@ Sets the engine timer multiplier. A scale of 1.0 gives normal speed, and zero st
 - Parameters:
     - scale : `f32`
 - Return type: `Result<()>`
-- Slots: [`simulation_set_scale`](../cpp/server.md#simulation_set_scale)
 
 ### `Server::set_simulation_paused` {#Server.set_simulation_paused}
 
@@ -194,7 +183,6 @@ Pauses or resumes the engine simulation timer.
 - Parameters:
     - paused : `bool`
 - Return type: `Result<()>`
-- Slots: [`simulation_set_paused`](../cpp/server.md#simulation_set_paused)
 
 ### `Server::step_simulation` {#Server.step_simulation}
 
@@ -207,7 +195,6 @@ Sets the remaining simulation timer steps. Read these back with `Self::simulatio
 - Parameters:
     - ticks : `i32`
 - Return type: `Result<()>`
-- Slots: [`simulation_step`](../cpp/server.md#simulation_step)
 
 ### `Server::is_sim_paused` {#Server.is_sim_paused}
 
@@ -218,7 +205,6 @@ pub fn is_sim_paused(&self) -> Result<bool>
 Whether the simulation is paused.
 
 - Return type: `Result<bool>`
-- Slots: [`get_sim_paused`](../cpp/server.md#get_sim_paused)
 
 ### `Server::tick_delta_time` {#Server.tick_delta_time}
 
@@ -237,7 +223,6 @@ The host returns -1.0 when it cannot read it, translated here into an `Err`: a n
 frame duration would have a caller compute a negative TPS without noticing.
 
 - Return type: `Result<f64>`
-- Slots: [`get_tick_delta_time`](../cpp/server.md#get_tick_delta_time)
 
 ### `Server::tps` {#Server.tps}
 
@@ -256,7 +241,6 @@ world is frozen.
 `Err` until the host has sampled its first frame, which takes two ticks after start.
 
 - Return type: `Result<f64>`
-- Slots: [`get_tps`](../cpp/server.md#get_tps)
 
 ### `Server::tps_over` {#Server.tps_over}
 
@@ -269,7 +253,6 @@ As [`Server::tps`](server.md#Server.tps), over a window of `window_seconds` (1..
 - Parameters:
     - window_seconds : `u32`
 - Return type: `Result<f64>`
-- Slots: [`get_tps`](../cpp/server.md#get_tps)
 
 ### `Server::last_tick_duration` {#Server.last_tick_duration}
 
@@ -280,7 +263,6 @@ pub fn last_tick_duration(&self) -> Result<std::time::Duration>
 Duration of the last server tick recorded by the engine profiler.
 
 - Return type: `Result<std::time::Duration>`
-- Slots: [`last_server_tick_ns`](../cpp/server.md#last_server_tick_ns)
 
 ### `Server::mspt` {#Server.mspt}
 
@@ -295,7 +277,6 @@ milliseconds and only approaches 50 when it is saturated. `tick_delta_time() * 1
 is not this number, it is the frame period and reads about 50 on an idle server.
 
 - Return type: `Result<f64>`
-- Slots: [`get_mspt`](../cpp/server.md#get_mspt)
 
 ### `Server::mspt_over` {#Server.mspt_over}
 
@@ -308,7 +289,6 @@ As [`Server::mspt`](server.md#Server.mspt), over a window of `window_seconds` (1
 - Parameters:
     - window_seconds : `u32`
 - Return type: `Result<f64>`
-- Slots: [`get_mspt`](../cpp/server.md#get_mspt)
 
 ## `Timing` {#Timing}
 

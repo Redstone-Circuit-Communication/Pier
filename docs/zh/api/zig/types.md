@@ -184,7 +184,7 @@ pub const PlayerPermission = enum(i32) {
 };
 ```
 
-玩家的权限等级，经 `PIER_PACT_SET_PERMISSION_LEVEL` 和 `PIER_PPROP_PERMISSION_LEVEL` 传递。
+玩家的权限等级，通过 `player_set_permission_level` 设置，通过 `PIER_PPROP_PERMISSION_LEVEL` 读取。
 
 ### `types.PlayerPermission.fromInt` {#types.PlayerPermission.fromInt}
 
@@ -318,7 +318,7 @@ pub const Ability = enum(i32) {
 };
 ```
 
-玩家的一个能力位。是 `PIER_PACT_SET_ABILITY` 和 `PIER_PACT_CAN_USE_ABILITY` 的索引。带 `speed` 的三个是浮点能力，其余是布尔能力。
+玩家能力位，用作 `player_set_ability` 和 `player_can_use_ability` 的索引。名称中带 `speed` 的三项取浮点数，其余各项取布尔值。
 
 ### `types.Ability.isFloat` {#types.Ability.isFloat}
 
@@ -525,4 +525,4 @@ pub const ItemOp = enum(i32) {
 };
 ```
 
-`Item.transform` 的各个操作，使用 `item_transform` 的编号。
+`Item.transform` 支持的物品操作，每项都调用对应的类型化槽位。

@@ -980,470 +980,259 @@ ClientClipboard reads `PIER_CSTR_CLIPBOARD`: `AppPlatform::getClipboardText`, th
 ### `ClientShowMessage` {#ClientShowMessage}
 
 ```go
-func ClientShowMessage(sarg string, a, b, c float64) error
+func ClientShowMessage(message string) error
 ```
 
-ClientShowMessage runs `PIER_CACT_SHOW_MESSAGE`: sarg: text. `GuiData::displayClientMessage`
-
-abi.h names each argument; an unused one is ignored.
+ClientShowMessage calls the `client_show_message` slot.
 
 - Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
+    - message : `string`
 - Return type: `error`
-- Slots: [`client_action`](../cpp/client.md#client_action)
-
-### `ClientSetTitle` {#ClientSetTitle}
-
-```go
-func ClientSetTitle(sarg string, a, b, c float64) error
-```
-
-ClientSetTitle runs `PIER_CACT_SET_TITLE`: sarg: text. `GuiData::setTitle` is not exported by the client target.
-
-abi.h names each argument; an unused one is ignored.
-
-- Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `error`
-- Slots: [`client_action`](../cpp/client.md#client_action)
-
-### `ClientSetSubtitle` {#ClientSetSubtitle}
-
-```go
-func ClientSetSubtitle(sarg string, a, b, c float64) error
-```
-
-ClientSetSubtitle runs `PIER_CACT_SET_SUBTITLE`: sarg: text. `GuiData::setSubtitle` is not exported by the client target.
-
-abi.h names each argument; an unused one is ignored.
-
-- Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `error`
-- Slots: [`client_action`](../cpp/client.md#client_action)
+- Slots: [`client_show_message`](../cpp/client.md#client_show_message)
 
 ### `ClientSetActionBar` {#ClientSetActionBar}
 
 ```go
-func ClientSetActionBar(sarg string, a, b, c float64) error
+func ClientSetActionBar(message string) error
 ```
 
-ClientSetActionBar runs `PIER_CACT_SET_ACTION_BAR`: sarg: text. `GuiData::setActionBarMessage`
-
-abi.h names each argument; an unused one is ignored.
+ClientSetActionBar calls the `client_set_action_bar` slot.
 
 - Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
+    - message : `string`
 - Return type: `error`
-- Slots: [`client_action`](../cpp/client.md#client_action)
-
-### `ClientShowTip` {#ClientShowTip}
-
-```go
-func ClientShowTip(sarg string, a, b, c float64) error
-```
-
-ClientShowTip runs `PIER_CACT_SHOW_TIP`: sarg: text. `GuiData::showTipMessage` is not exported by the client target.
-
-abi.h names each argument; an unused one is ignored.
-
-- Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `error`
-- Slots: [`client_action`](../cpp/client.md#client_action)
-
-### `ClientPlayUiSound` {#ClientPlayUiSound}
-
-```go
-func ClientPlayUiSound(sarg string, a, b, c float64) error
-```
-
-ClientPlayUiSound runs `PIER_CACT_PLAY_UI_SOUND`: sarg: sound name, a: volume, b: pitch. `IClientInstance::playUI`
-
-abi.h names each argument; an unused one is ignored.
-
-- Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `error`
-- Slots: [`client_action`](../cpp/client.md#client_action)
-
-### `ClientGrabMouse` {#ClientGrabMouse}
-
-```go
-func ClientGrabMouse(sarg string, a, b, c float64) error
-```
-
-ClientGrabMouse runs `PIER_CACT_GRAB_MOUSE`: `IClientInstance::grabMouse`
-
-abi.h names each argument; an unused one is ignored.
-
-- Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `error`
-- Slots: [`client_action`](../cpp/client.md#client_action)
-
-### `ClientReleaseMouse` {#ClientReleaseMouse}
-
-```go
-func ClientReleaseMouse(sarg string, a, b, c float64) error
-```
-
-ClientReleaseMouse runs `PIER_CACT_RELEASE_MOUSE`: `IClientInstance::releaseMouse`
-
-abi.h names each argument; an unused one is ignored.
-
-- Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `error`
-- Slots: [`client_action`](../cpp/client.md#client_action)
-
-### `ClientSetInputDisabled` {#ClientSetInputDisabled}
-
-```go
-func ClientSetInputDisabled(sarg string, a, b, c float64) error
-```
-
-ClientSetInputDisabled runs `PIER_CACT_SET_INPUT_DISABLED`: a: non-zero disables game input. `IClientInstance::setDisableInput`
-
-abi.h names each argument; an unused one is ignored.
-
-- Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `error`
-- Slots: [`client_action`](../cpp/client.md#client_action)
-
-### `ClientLeaveLevel` {#ClientLeaveLevel}
-
-```go
-func ClientLeaveLevel(sarg string, a, b, c float64) error
-```
-
-ClientLeaveLevel runs `PIER_CACT_LEAVE_LEVEL`: `IClientInstance::requestLeaveGame`(true, false): leaves the world for the menus, asynchronously
-
-abi.h names each argument; an unused one is ignored.
-
-- Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `error`
-- Slots: [`client_action`](../cpp/client.md#client_action)
-
-### `ClientShowPopup` {#ClientShowPopup}
-
-```go
-func ClientShowPopup(sarg string, a, b, c float64) error
-```
-
-ClientShowPopup runs `PIER_CACT_SHOW_POPUP`: sarg: message, optionally followed by subtitle after a newline. `GuiData::showPopupNotice` is not exported by the client target.
-
-abi.h names each argument; an unused one is ignored.
-
-- Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `error`
-- Slots: [`client_action`](../cpp/client.md#client_action)
-
-### `ClientShowDevConsoleMessage` {#ClientShowDevConsoleMessage}
-
-```go
-func ClientShowDevConsoleMessage(sarg string, a, b, c float64) error
-```
-
-ClientShowDevConsoleMessage runs `PIER_CACT_SHOW_DEV_CONSOLE_MESSAGE`: sarg: text. `GuiData::displayDevConsoleMessage` is not exported by the client target.
-
-abi.h names each argument; an unused one is ignored.
-
-- Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `error`
-- Slots: [`client_action`](../cpp/client.md#client_action)
-
-### `ClientSetSuspendInput` {#ClientSetSuspendInput}
-
-```go
-func ClientSetSuspendInput(sarg string, a, b, c float64) error
-```
-
-ClientSetSuspendInput runs `PIER_CACT_SET_SUSPEND_INPUT`: a: non-zero suspends input. `IClientInstance::setSuspendInput`
-
-abi.h names each argument; an unused one is ignored.
-
-- Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `error`
-- Slots: [`client_action`](../cpp/client.md#client_action)
-
-### `ClientSetSuspendDirectionalInput` {#ClientSetSuspendDirectionalInput}
-
-```go
-func ClientSetSuspendDirectionalInput(sarg string, a, b, c float64) error
-```
-
-ClientSetSuspendDirectionalInput runs `PIER_CACT_SET_SUSPEND_DIRECTIONAL_INPUT`: a: non-zero suspends movement input. `IClientInstance::setSuspendDirectionalInput`
-
-abi.h names each argument; an unused one is ignored.
-
-- Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `error`
-- Slots: [`client_action`](../cpp/client.md#client_action)
-
-### `ClientSetGameInputEnabled` {#ClientSetGameInputEnabled}
-
-```go
-func ClientSetGameInputEnabled(sarg string, a, b, c float64) error
-```
-
-ClientSetGameInputEnabled runs `PIER_CACT_SET_GAME_INPUT_ENABLED`: a: non-zero enables. `IClientInstance::setInGameInputEnabled`
-
-abi.h names each argument; an unused one is ignored.
-
-- Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `error`
-- Slots: [`client_action`](../cpp/client.md#client_action)
-
-### `ClientRefocusMouse` {#ClientRefocusMouse}
-
-```go
-func ClientRefocusMouse(sarg string, a, b, c float64) error
-```
-
-ClientRefocusMouse runs `PIER_CACT_REFOCUS_MOUSE`: a: non-zero when the mouse was lost. `IClientInstance::refocusMouse`
-
-abi.h names each argument; an unused one is ignored.
-
-- Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `error`
-- Slots: [`client_action`](../cpp/client.md#client_action)
-
-### `ClientMuteAudio` {#ClientMuteAudio}
-
-```go
-func ClientMuteAudio(sarg string, a, b, c float64) error
-```
-
-ClientMuteAudio runs `PIER_CACT_MUTE_AUDIO`: `IClientInstance::muteAudio`
-
-abi.h names each argument; an unused one is ignored.
-
-- Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `error`
-- Slots: [`client_action`](../cpp/client.md#client_action)
-
-### `ClientUnmuteAudio` {#ClientUnmuteAudio}
-
-```go
-func ClientUnmuteAudio(sarg string, a, b, c float64) error
-```
-
-ClientUnmuteAudio runs `PIER_CACT_UNMUTE_AUDIO`: `IClientInstance::unMuteAudio`
-
-abi.h names each argument; an unused one is ignored.
-
-- Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `error`
-- Slots: [`client_action`](../cpp/client.md#client_action)
-
-### `ClientFadeOutMusic` {#ClientFadeOutMusic}
-
-```go
-func ClientFadeOutMusic(sarg string, a, b, c float64) error
-```
-
-ClientFadeOutMusic runs `PIER_CACT_FADE_OUT_MUSIC`: `IClientInstance::fadeOutMusic`
-
-abi.h names each argument; an unused one is ignored.
-
-- Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `error`
-- Slots: [`client_action`](../cpp/client.md#client_action)
-
-### `ClientSetGuiScaleOffset` {#ClientSetGuiScaleOffset}
-
-```go
-func ClientSetGuiScaleOffset(sarg string, a, b, c float64) error
-```
-
-ClientSetGuiScaleOffset runs `PIER_CACT_SET_GUI_SCALE_OFFSET`: a: the offset. `IClientInstance::setGuiScaleOffset`
-
-abi.h names each argument; an unused one is ignored.
-
-- Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `error`
-- Slots: [`client_action`](../cpp/client.md#client_action)
-
-### `ClientResetPlayerMovement` {#ClientResetPlayerMovement}
-
-```go
-func ClientResetPlayerMovement(sarg string, a, b, c float64) error
-```
-
-ClientResetPlayerMovement runs `PIER_CACT_RESET_PLAYER_MOVEMENT`: `IClientInstance::resetPlayerMovement`
-
-abi.h names each argument; an unused one is ignored.
-
-- Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `error`
-- Slots: [`client_action`](../cpp/client.md#client_action)
-
-### `ClientPushLeaveGameScreen` {#ClientPushLeaveGameScreen}
-
-```go
-func ClientPushLeaveGameScreen(sarg string, a, b, c float64) error
-```
-
-ClientPushLeaveGameScreen runs `PIER_CACT_PUSH_LEAVE_GAME_SCREEN`: `IClientInstance::tryPushLeaveGameScreen`
-
-abi.h names each argument; an unused one is ignored.
-
-- Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `error`
-- Slots: [`client_action`](../cpp/client.md#client_action)
-
-### `ClientOpenContentLogHistory` {#ClientOpenContentLogHistory}
-
-```go
-func ClientOpenContentLogHistory(sarg string, a, b, c float64) error
-```
-
-ClientOpenContentLogHistory runs `PIER_CACT_OPEN_CONTENT_LOG_HISTORY`: `IClientInstance::openContentLogHistory`
-
-abi.h names each argument; an unused one is ignored.
-
-- Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `error`
-- Slots: [`client_action`](../cpp/client.md#client_action)
-
-### `ClientSetClipboard` {#ClientSetClipboard}
-
-```go
-func ClientSetClipboard(sarg string, a, b, c float64) error
-```
-
-ClientSetClipboard runs `PIER_CACT_SET_CLIPBOARD`: sarg: text, empty allowed. `AppPlatform::setClipboard`
-
-abi.h names each argument; an unused one is ignored.
-
-- Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `error`
-- Slots: [`client_action`](../cpp/client.md#client_action)
-
-### `ClientNavigateHowToPlay` {#ClientNavigateHowToPlay}
-
-```go
-func ClientNavigateHowToPlay(sarg string, a, b, c float64) error
-```
-
-ClientNavigateHowToPlay runs `PIER_CACT_NAVIGATE_HOW_TO_PLAY`: sarg: the topic, empty allowed. `IClientInstance::navigateToHowToPlayScreen`
-
-abi.h names each argument; an unused one is ignored.
-
-- Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
-- Return type: `error`
-- Slots: [`client_action`](../cpp/client.md#client_action)
+- Slots: [`client_set_action_bar`](../cpp/client.md#client_set_action_bar)
 
 ### `ClientSendCommand` {#ClientSendCommand}
 
 ```go
-func ClientSendCommand(sarg string, a, b, c float64) error
+func ClientSendCommand(command string) error
 ```
 
-ClientSendCommand runs `PIER_CACT_SEND_COMMAND`: sarg: command requested by the local player.
-
-abi.h names each argument; an unused one is ignored.
+ClientSendCommand calls the `client_send_command` slot.
 
 - Parameters:
-    - sarg : `string`
-    - a : `float64`
-    - b : `float64`
-    - c : `float64`
+    - command : `string`
 - Return type: `error`
-- Slots: [`client_action`](../cpp/client.md#client_action)
+- Slots: [`client_send_command`](../cpp/client.md#client_send_command)
+
+### `ClientPlayUiSound` {#ClientPlayUiSound}
+
+```go
+func ClientPlayUiSound(sound string, volume float32, pitch float32) error
+```
+
+ClientPlayUiSound calls the `client_play_ui_sound` slot.
+
+- Parameters:
+    - sound : `string`
+    - volume : `float32`
+    - pitch : `float32`
+- Return type: `error`
+- Slots: [`client_play_ui_sound`](../cpp/client.md#client_play_ui_sound)
+
+### `ClientGrabMouse` {#ClientGrabMouse}
+
+```go
+func ClientGrabMouse() error
+```
+
+ClientGrabMouse calls the `client_grab_mouse` slot.
+
+- Return type: `error`
+- Slots: [`client_grab_mouse`](../cpp/client.md#client_grab_mouse)
+
+### `ClientReleaseMouse` {#ClientReleaseMouse}
+
+```go
+func ClientReleaseMouse() error
+```
+
+ClientReleaseMouse calls the `client_release_mouse` slot.
+
+- Return type: `error`
+- Slots: [`client_release_mouse`](../cpp/client.md#client_release_mouse)
+
+### `ClientSetInputDisabled` {#ClientSetInputDisabled}
+
+```go
+func ClientSetInputDisabled(value bool) error
+```
+
+ClientSetInputDisabled calls the `client_set_input_disabled` slot.
+
+- Parameters:
+    - value : `bool`
+- Return type: `error`
+- Slots: [`client_set_input_disabled`](../cpp/client.md#client_set_input_disabled)
+
+### `ClientLeaveLevel` {#ClientLeaveLevel}
+
+```go
+func ClientLeaveLevel() error
+```
+
+ClientLeaveLevel calls the `client_leave_level` slot.
+
+- Return type: `error`
+- Slots: [`client_leave_level`](../cpp/client.md#client_leave_level)
+
+### `ClientSetSuspendInput` {#ClientSetSuspendInput}
+
+```go
+func ClientSetSuspendInput(value bool) error
+```
+
+ClientSetSuspendInput calls the `client_set_suspend_input` slot.
+
+- Parameters:
+    - value : `bool`
+- Return type: `error`
+- Slots: [`client_set_suspend_input`](../cpp/client.md#client_set_suspend_input)
+
+### `ClientSetSuspendDirectionalInput` {#ClientSetSuspendDirectionalInput}
+
+```go
+func ClientSetSuspendDirectionalInput(value bool) error
+```
+
+ClientSetSuspendDirectionalInput calls the `client_set_suspend_directional_input` slot.
+
+- Parameters:
+    - value : `bool`
+- Return type: `error`
+- Slots: [`client_set_suspend_directional_input`](../cpp/client.md#client_set_suspend_directional_input)
+
+### `ClientSetGameInputEnabled` {#ClientSetGameInputEnabled}
+
+```go
+func ClientSetGameInputEnabled(value bool) error
+```
+
+ClientSetGameInputEnabled calls the `client_set_game_input_enabled` slot.
+
+- Parameters:
+    - value : `bool`
+- Return type: `error`
+- Slots: [`client_set_game_input_enabled`](../cpp/client.md#client_set_game_input_enabled)
+
+### `ClientRefocusMouse` {#ClientRefocusMouse}
+
+```go
+func ClientRefocusMouse(value bool) error
+```
+
+ClientRefocusMouse calls the `client_refocus_mouse` slot.
+
+- Parameters:
+    - value : `bool`
+- Return type: `error`
+- Slots: [`client_refocus_mouse`](../cpp/client.md#client_refocus_mouse)
+
+### `ClientMuteAudio` {#ClientMuteAudio}
+
+```go
+func ClientMuteAudio() error
+```
+
+ClientMuteAudio calls the `client_mute_audio` slot.
+
+- Return type: `error`
+- Slots: [`client_mute_audio`](../cpp/client.md#client_mute_audio)
+
+### `ClientUnmuteAudio` {#ClientUnmuteAudio}
+
+```go
+func ClientUnmuteAudio() error
+```
+
+ClientUnmuteAudio calls the `client_unmute_audio` slot.
+
+- Return type: `error`
+- Slots: [`client_unmute_audio`](../cpp/client.md#client_unmute_audio)
+
+### `ClientFadeOutMusic` {#ClientFadeOutMusic}
+
+```go
+func ClientFadeOutMusic() error
+```
+
+ClientFadeOutMusic calls the `client_fade_out_music` slot.
+
+- Return type: `error`
+- Slots: [`client_fade_out_music`](../cpp/client.md#client_fade_out_music)
+
+### `ClientSetGuiScaleOffset` {#ClientSetGuiScaleOffset}
+
+```go
+func ClientSetGuiScaleOffset(offset int32) error
+```
+
+ClientSetGuiScaleOffset calls the `client_set_gui_scale_offset` slot.
+
+- Parameters:
+    - offset : `int32`
+- Return type: `error`
+- Slots: [`client_set_gui_scale_offset`](../cpp/client.md#client_set_gui_scale_offset)
+
+### `ClientResetPlayerMovement` {#ClientResetPlayerMovement}
+
+```go
+func ClientResetPlayerMovement() error
+```
+
+ClientResetPlayerMovement calls the `client_reset_player_movement` slot.
+
+- Return type: `error`
+- Slots: [`client_reset_player_movement`](../cpp/client.md#client_reset_player_movement)
+
+### `ClientPushLeaveGameScreen` {#ClientPushLeaveGameScreen}
+
+```go
+func ClientPushLeaveGameScreen() error
+```
+
+ClientPushLeaveGameScreen calls the `client_push_leave_game_screen` slot.
+
+- Return type: `error`
+- Slots: [`client_push_leave_game_screen`](../cpp/client.md#client_push_leave_game_screen)
+
+### `ClientOpenContentLogHistory` {#ClientOpenContentLogHistory}
+
+```go
+func ClientOpenContentLogHistory() error
+```
+
+ClientOpenContentLogHistory calls the `client_open_content_log_history` slot.
+
+- Return type: `error`
+- Slots: [`client_open_content_log_history`](../cpp/client.md#client_open_content_log_history)
+
+### `ClientNavigateHowToPlay` {#ClientNavigateHowToPlay}
+
+```go
+func ClientNavigateHowToPlay(topic string) error
+```
+
+ClientNavigateHowToPlay calls the `client_navigate_how_to_play` slot.
+
+- Parameters:
+    - topic : `string`
+- Return type: `error`
+- Slots: [`client_navigate_how_to_play`](../cpp/client.md#client_navigate_how_to_play)
+
+### `ClientSetClipboard` {#ClientSetClipboard}
+
+```go
+func ClientSetClipboard(message string) error
+```
+
+ClientSetClipboard calls the `client_set_clipboard` slot.
+
+- Parameters:
+    - message : `string`
+- Return type: `error`
+- Slots: [`client_set_clipboard`](../cpp/client.md#client_set_clipboard)
 
 ## `KeyBinding` {#KeyBinding}
 
@@ -1582,34 +1371,3 @@ IsZero reports whether the handle names nothing.
 | <span id="CStrLocalUuid"></span>`CStrLocalUuid` | `5` | CStrLocalUuid is `PIER_CSTR_LOCAL_UUID`: `Player::getUuid` of the local player in its canonical form |
 | <span id="CStrLocalNameTag"></span>`CStrLocalNameTag` | `6` | CStrLocalNameTag is `PIER_CSTR_LOCAL_NAME_TAG`: `Actor::getNameTag` of the local player |
 | <span id="CStrClipboard"></span>`CStrClipboard` | `7` | CStrClipboard is `PIER_CSTR_CLIPBOARD`: `AppPlatform::getClipboardText`, the system clipboard |
-
-## `CAct*` {#CAct}
-
-| Name | Value | Description |
-|---|---|---|
-| <span id="CActShowMessage"></span>`CActShowMessage` | `0` | CActShowMessage is `PIER_CACT_SHOW_MESSAGE`: sarg: text. `GuiData::displayClientMessage` |
-| <span id="CActSetTitle"></span>`CActSetTitle` | `1` | CActSetTitle is `PIER_CACT_SET_TITLE`: sarg: text. `GuiData::setTitle` is not exported by the client target. |
-| <span id="CActSetSubtitle"></span>`CActSetSubtitle` | `2` | CActSetSubtitle is `PIER_CACT_SET_SUBTITLE`: sarg: text. `GuiData::setSubtitle` is not exported by the client target. |
-| <span id="CActSetActionBar"></span>`CActSetActionBar` | `3` | CActSetActionBar is `PIER_CACT_SET_ACTION_BAR`: sarg: text. `GuiData::setActionBarMessage` |
-| <span id="CActShowTip"></span>`CActShowTip` | `4` | CActShowTip is `PIER_CACT_SHOW_TIP`: sarg: text. `GuiData::showTipMessage` is not exported by the client target. |
-| <span id="CActPlayUiSound"></span>`CActPlayUiSound` | `5` | CActPlayUiSound is `PIER_CACT_PLAY_UI_SOUND`: sarg: sound name, a: volume, b: pitch. `IClientInstance::playUI` |
-| <span id="CActGrabMouse"></span>`CActGrabMouse` | `6` | CActGrabMouse is `PIER_CACT_GRAB_MOUSE`: `IClientInstance::grabMouse` |
-| <span id="CActReleaseMouse"></span>`CActReleaseMouse` | `7` | CActReleaseMouse is `PIER_CACT_RELEASE_MOUSE`: `IClientInstance::releaseMouse` |
-| <span id="CActSetInputDisabled"></span>`CActSetInputDisabled` | `8` | CActSetInputDisabled is `PIER_CACT_SET_INPUT_DISABLED`: a: non-zero disables game input. `IClientInstance::setDisableInput` |
-| <span id="CActLeaveLevel"></span>`CActLeaveLevel` | `9` | CActLeaveLevel is `PIER_CACT_LEAVE_LEVEL`: `IClientInstance::requestLeaveGame`(true, false): leaves the world for the menus, asynchronously |
-| <span id="CActShowPopup"></span>`CActShowPopup` | `10` | CActShowPopup is `PIER_CACT_SHOW_POPUP`: sarg: message, optionally followed by subtitle after a newline. `GuiData::showPopupNotice` is not exported by the client target. |
-| <span id="CActShowDevConsoleMessage"></span>`CActShowDevConsoleMessage` | `11` | CActShowDevConsoleMessage is `PIER_CACT_SHOW_DEV_CONSOLE_MESSAGE`: sarg: text. `GuiData::displayDevConsoleMessage` is not exported by the client target. |
-| <span id="CActSetSuspendInput"></span>`CActSetSuspendInput` | `12` | CActSetSuspendInput is `PIER_CACT_SET_SUSPEND_INPUT`: a: non-zero suspends input. `IClientInstance::setSuspendInput` |
-| <span id="CActSetSuspendDirectionalInput"></span>`CActSetSuspendDirectionalInput` | `13` | CActSetSuspendDirectionalInput is `PIER_CACT_SET_SUSPEND_DIRECTIONAL_INPUT`: a: non-zero suspends movement input. `IClientInstance::setSuspendDirectionalInput` |
-| <span id="CActSetGameInputEnabled"></span>`CActSetGameInputEnabled` | `14` | CActSetGameInputEnabled is `PIER_CACT_SET_GAME_INPUT_ENABLED`: a: non-zero enables. `IClientInstance::setInGameInputEnabled` |
-| <span id="CActRefocusMouse"></span>`CActRefocusMouse` | `15` | CActRefocusMouse is `PIER_CACT_REFOCUS_MOUSE`: a: non-zero when the mouse was lost. `IClientInstance::refocusMouse` |
-| <span id="CActMuteAudio"></span>`CActMuteAudio` | `16` | CActMuteAudio is `PIER_CACT_MUTE_AUDIO`: `IClientInstance::muteAudio` |
-| <span id="CActUnmuteAudio"></span>`CActUnmuteAudio` | `17` | CActUnmuteAudio is `PIER_CACT_UNMUTE_AUDIO`: `IClientInstance::unMuteAudio` |
-| <span id="CActFadeOutMusic"></span>`CActFadeOutMusic` | `18` | CActFadeOutMusic is `PIER_CACT_FADE_OUT_MUSIC`: `IClientInstance::fadeOutMusic` |
-| <span id="CActSetGuiScaleOffset"></span>`CActSetGuiScaleOffset` | `19` | CActSetGuiScaleOffset is `PIER_CACT_SET_GUI_SCALE_OFFSET`: a: the offset. `IClientInstance::setGuiScaleOffset` |
-| <span id="CActResetPlayerMovement"></span>`CActResetPlayerMovement` | `20` | CActResetPlayerMovement is `PIER_CACT_RESET_PLAYER_MOVEMENT`: `IClientInstance::resetPlayerMovement` |
-| <span id="CActPushLeaveGameScreen"></span>`CActPushLeaveGameScreen` | `21` | CActPushLeaveGameScreen is `PIER_CACT_PUSH_LEAVE_GAME_SCREEN`: `IClientInstance::tryPushLeaveGameScreen` |
-| <span id="CActOpenContentLogHistory"></span>`CActOpenContentLogHistory` | `22` | CActOpenContentLogHistory is `PIER_CACT_OPEN_CONTENT_LOG_HISTORY`: `IClientInstance::openContentLogHistory` |
-| <span id="CActSetClipboard"></span>`CActSetClipboard` | `23` | CActSetClipboard is `PIER_CACT_SET_CLIPBOARD`: sarg: text, empty allowed. `AppPlatform::setClipboard` |
-| <span id="CActNavigateHowToPlay"></span>`CActNavigateHowToPlay` | `24` | CActNavigateHowToPlay is `PIER_CACT_NAVIGATE_HOW_TO_PLAY`: sarg: the topic, empty allowed. `IClientInstance::navigateToHowToPlayScreen` |
-| <span id="CActSendCommand"></span>`CActSendCommand` | `25` | CActSendCommand is `PIER_CACT_SEND_COMMAND`: sarg: command requested by the local player. |

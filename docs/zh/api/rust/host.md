@@ -33,7 +33,6 @@ pub fn gaming_status(&self) -> GamingStatus
 服务器处在哪个阶段。ABI 把它标为线程安全，所以任何线程都可以问。
 
 - 返回值类型：`GamingStatus`
-- 对应槽位：[`gaming_status`](../cpp/core.md#gaming_status)
 
 ### `Host::schedule` {#Host.schedule}
 
@@ -46,7 +45,6 @@ pub fn schedule(&self, f: impl FnOnce() + Send + 'static) -> Result<TaskId>
 - 参数：
     - f : `impl FnOnce() + Send + 'static`
 - 返回值类型：`Result<TaskId>`
-- 对应槽位：[`schedule_for`](../cpp/core.md#schedule_for)
 
 ### `Host::schedule_on_server` {#Host.schedule_on_server}
 
@@ -59,7 +57,6 @@ pub fn schedule_on_server(&self, f: impl FnOnce() + Send + 'static) -> Result<Ta
 - 参数：
     - f : `impl FnOnce() + Send + 'static`
 - 返回值类型：`Result<TaskId>`
-- 对应槽位：[`schedule_on_server_for`](../cpp/core.md#schedule_on_server_for)
 
 ### `Host::schedule_after` {#Host.schedule_after}
 
@@ -81,7 +78,6 @@ ABI 那一侧用毫秒，所以这里换算一次。超过 `u64` 毫秒的时长
     - delay : `std::time::Duration`
     - f : `impl FnOnce() + Send + 'static`
 - 返回值类型：`Result<TaskId>`
-- 对应槽位：[`schedule_after_for`](../cpp/core.md#schedule_after_for)
 
 ### `Host::cancel` {#Host.cancel}
 
@@ -89,14 +85,13 @@ ABI 那一侧用毫秒，所以这里换算一次。超过 `u64` 毫秒的时长
 pub fn cancel(&self, task: TaskId) -> bool
 ```
 
-取消一个还没运行的任务。已经运行过、已经取消过，或者不属于这个模组的票据返回 `false`。
+取消一个尚未运行的任务。票据已经运行过、已经取消过或不属于本 mod 时返回 `false`。
 
-注意取消只是作废票据。闭包本身既不会被调用，也不会在宿主拆除时被释放，要等进程结束才回收。想避免泄漏，就不要在热路径上大量地排任务再取消。
+ 被取消的闭包不会被调用，在本函数返回之前就会被释放。
 
 - 参数：
     - task : `TaskId`
 - 返回值类型：`bool`
-- 对应槽位：[`schedule_cancel`](../cpp/core.md#schedule_cancel)
 
 ### `Host::try_pending_tasks` {#Host.try_pending_tasks}
 
@@ -107,7 +102,6 @@ pub fn try_pending_tasks(&self) -> Result<u32>
 这个模组名下还有多少任务没运行。适合在 `on_unload` 里断言它为 0：宿主数不出来时返回 `Err`，断言拿到的是一个错误，没有拿到 0。
 
 - 返回值类型：`Result<u32>`
-- 对应槽位：[`schedule_pending_count`](../cpp/core.md#schedule_pending_count)
 
 ### `Host::pending_tasks` {#Host.pending_tasks}
 
@@ -122,7 +116,6 @@ pub fn pending_tasks(&self) -> u32
 这个模组名下还有多少任务没运行；宿主数不出来时返回 0。
 
 - 返回值类型：`u32`
-- 对应槽位：[`schedule_pending_count`](../cpp/core.md#schedule_pending_count)
 
 ### `Host::execute_command` {#Host.execute_command}
 
@@ -137,7 +130,6 @@ pub fn execute_command(&self, cmd: &str) -> Result<String>
 - 参数：
     - cmd : `&str`
 - 返回值类型：`Result<String>`
-- 对应槽位：[`execute_command`](../cpp/commands.md#execute_command)
 
 ### `Host::list_events` {#Host.list_events}
 
@@ -150,7 +142,6 @@ pub fn list_events(&self) -> Vec<String>
 订阅失败时打印这份列表，比光秃秃的一句「订阅失败」有用得多（契约 §5.3：日志要回答该怎么办）。
 
 - 返回值类型：`Vec<String>`
-- 对应槽位：[`list_events`](../cpp/events.md#list_events)
 
 ### `Host::sys_info` {#Host.sys_info}
 
@@ -163,7 +154,6 @@ pub fn sys_info(&self, prop: i32) -> Result<String>
 - 参数：
     - prop : `i32`
 - 返回值类型：`Result<String>`
-- 对应槽位：[`sys_info_str`](../cpp/server.md#sys_info_str)
 
 ### `Host::server_info` {#Host.server_info}
 
@@ -176,7 +166,6 @@ pub fn server_info(&self, prop: i32) -> Result<String>
 - 参数：
     - prop : `i32`
 - 返回值类型：`Result<String>`
-- 对应槽位：[`server_info_str`](../cpp/server.md#server_info_str)
 
 ### `Host::mods_root` {#Host.mods_root}
 
@@ -189,7 +178,19 @@ pub fn mods_root(&self) -> Result<String>
  Windows 通常为 `C:\BDS\mods`，Linux 通常为 `/path/to/server/mods`。模组可据此动态拼出自己的目录，避免硬编码 `plugins/` 或 `mods/`。
 
 - 返回值类型：`Result<String>`
-- 对应槽位：[`get_mods_root`](../cpp/server.md#get_mods_root)
+
+### `Host::dir` {#Host.dir}
+
+```rust
+pub fn dir(&self, which: ModDir) -> Result<std::path::PathBuf>
+```
+
+本 mod 自己的某个目录。路径来自 LeviLamina，由它决定 mod 放在哪里，所以 mod 从不按文件夹名拼路径；
+ 目录可能还不存在，mod 要自己创建写入的目录。
+
+- 参数：
+    - which : `ModDir`
+- 返回值类型：`Result<std::path::PathBuf>`
 
 ### `Host::loaded_mods` {#Host.loaded_mods}
 
@@ -202,7 +203,6 @@ pub fn loaded_mods(&self) -> Result<Vec<LoadedMod>>
  返回由 `LoadedMod` 结构体组成的向量，供模组在运行时查询其他已加载模组及其位置。
 
 - 返回值类型：`Result<Vec<LoadedMod>>`
-- 对应槽位：[`list_loaded_mods`](../cpp/server.md#list_loaded_mods)
 
 ### `Host::protocol_version` {#Host.protocol_version}
 
@@ -213,7 +213,6 @@ pub fn protocol_version(&self) -> Result<u32>
 返回当前加载器报告的网络协议号。存档记录的协议号见 `Self::level_protocol_version`。
 
 - 返回值类型：`Result<u32>`
-- 对应槽位：[`server_info_str`](../cpp/server.md#server_info_str)
 
 ### `Host::level_protocol_version` {#Host.level_protocol_version}
 
@@ -226,7 +225,6 @@ pub fn level_protocol_version(&self) -> Result<u32>
 它说明存档有多旧，和服务器使用的协议无关；把它当成服务器的协议，正是拆出这一对访问函数要防止的错误。
 
 - 返回值类型：`Result<u32>`
-- 对应槽位：[`server_info_str`](../cpp/server.md#server_info_str)
 
 ### `Host::game_sem_version` {#Host.game_sem_version}
 
@@ -237,7 +235,6 @@ pub fn game_sem_version(&self) -> Result<String>
 以 `major.minor.patch` 格式返回当前游戏版本。
 
 - 返回值类型：`Result<String>`
-- 对应槽位：[`server_info_str`](../cpp/server.md#server_info_str)
 
 ### `Host::loader_version` {#Host.loader_version}
 
@@ -248,7 +245,6 @@ pub fn loader_version(&self) -> Result<String>
 这个服务端运行的 LeviLamina 的版本。
 
 - 返回值类型：`Result<String>`
-- 对应槽位：[`server_info_str`](../cpp/server.md#server_info_str)
 
 ### `Host::process_id` {#Host.process_id}
 
@@ -259,7 +255,6 @@ pub fn process_id(&self) -> Result<u32>
 服务端进程的 id。
 
 - 返回值类型：`Result<u32>`
-- 对应槽位：[`sys_info_str`](../cpp/server.md#sys_info_str)
 
 ### `Host::level_name` {#Host.level_name}
 
@@ -270,7 +265,6 @@ pub fn level_name(&self) -> Result<String>
 已加载世界的名字。
 
 - 返回值类型：`Result<String>`
-- 对应槽位：[`server_info_str`](../cpp/server.md#server_info_str)
 
 ### `Host::server_tick` {#Host.server_tick}
 
@@ -281,7 +275,6 @@ pub fn server_tick(&self) -> Result<u64>
 读取服务端用于玩家交互和 HUD 更新的权威刻编号。
 
 - 返回值类型：`Result<u64>`
-- 对应槽位：[`server_info_str`](../cpp/server.md#server_info_str)
 
 ### `Host::is_hardcore` {#Host.is_hardcore}
 
@@ -292,7 +285,6 @@ pub fn is_hardcore(&self) -> Result<bool>
 判断当前世界是否启用极限模式规则。
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`server_info_str`](../cpp/server.md#server_info_str)
 
 ### `Host::world_start_count` {#Host.world_start_count}
 
@@ -303,7 +295,6 @@ pub fn world_start_count(&self) -> Result<u32>
 这个世界被打开过的次数。
 
 - 返回值类型：`Result<u32>`
-- 对应槽位：[`server_info_str`](../cpp/server.md#server_info_str)
 
 ### `Host::education_features_enabled` {#Host.education_features_enabled}
 
@@ -314,7 +305,6 @@ pub fn education_features_enabled(&self) -> Result<bool>
 判断是否启用了教育版功能。
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`server_info_str`](../cpp/server.md#server_info_str)
 
 ### `Host::bds_version` {#Host.bds_version}
 
@@ -325,7 +315,6 @@ pub fn bds_version(&self) -> Result<String>
 BDS 的版本字符串，取自 `Common::getGameVersionString`。
 
 - 返回值类型：`Result<String>`
-- 对应槽位：[`server_info_str`](../cpp/server.md#server_info_str)
 
 ### `Host::packets` {#Host.packets}
 
@@ -346,7 +335,6 @@ pub fn current_tick(&self) -> Option<u64>
 宿主支持报告时返回当前服务器刻数。
 
 - 返回值类型：`Option<u64>`
-- 对应槽位：[`get_current_tick`](../cpp/server.md#get_current_tick)
 
 ### `Host::player_count` {#Host.player_count}
 
@@ -357,7 +345,6 @@ pub fn player_count(&self) -> Option<i32>
 宿主支持报告时返回在线玩家数。
 
 - 返回值类型：`Option<i32>`
-- 对应槽位：[`get_player_count`](../cpp/server.md#get_player_count)
 
 ### `Host::env` {#Host.env}
 
@@ -372,7 +359,6 @@ pub fn env(&self, name: &str) -> Result<String>
 - 参数：
     - name : `&str`
 - 返回值类型：`Result<String>`
-- 对应槽位：[`sys_get_env`](../cpp/server.md#sys_get_env)
 
 ### `Host::set_env` {#Host.set_env}
 
@@ -386,7 +372,6 @@ pub fn set_env(&self, name: &str, value: &str) -> Result<()>
     - name : `&str`
     - value : `&str`
 - 返回值类型：`Result<()>`
-- 对应槽位：[`sys_set_env`](../cpp/server.md#sys_set_env)
 
 ### `Host::try_is_wine` {#Host.try_is_wine}
 
@@ -399,7 +384,6 @@ pub fn try_is_wine(&self) -> Result<bool>
 这个问题值得单独问：有些 Windows API 在 Wine 下的行为和真正的 Windows 不同，症状通常出现在离原因很远的地方。
 
 - 返回值类型：`Result<bool>`
-- 对应槽位：[`sys_is_wine`](../cpp/server.md#sys_is_wine)
 
 ### `Host::is_wine` {#Host.is_wine}
 
@@ -414,7 +398,6 @@ pub fn is_wine(&self) -> bool
 这个宿主是否运行在 Wine 下；宿主分辨不出来时返回 `false`。
 
 - 返回值类型：`bool`
-- 对应槽位：[`sys_is_wine`](../cpp/server.md#sys_is_wine)
 
 ### `Host::os_name` {#Host.os_name}
 
@@ -425,7 +408,6 @@ pub fn os_name(&self) -> Result<String>
 返回宿主报告的操作系统名称。
 
 - 返回值类型：`Result<String>`
-- 对应槽位：[`sys_info_str`](../cpp/server.md#sys_info_str)
 
 ### `Host::os_version` {#Host.os_version}
 
@@ -436,7 +418,6 @@ pub fn os_version(&self) -> Result<String>
 操作系统的版本字符串。
 
 - 返回值类型：`Result<String>`
-- 对应槽位：[`sys_info_str`](../cpp/server.md#sys_info_str)
 
 ### `Host::locale` {#Host.locale}
 
@@ -447,7 +428,6 @@ pub fn locale(&self) -> Result<String>
 可用时返回服务端的语言区域标识符。
 
 - 返回值类型：`Result<String>`
-- 对应槽位：[`sys_info_str`](../cpp/server.md#sys_info_str)
 
 ### `Host::local_time` {#Host.local_time}
 
@@ -458,7 +438,6 @@ pub fn local_time(&self) -> Result<crate::data::types::LocalTime>
 返回宿主本地的日期和时间。
 
 - 返回值类型：`Result<crate::data::types::LocalTime>`
-- 对应槽位：[`sys_info_str`](../cpp/server.md#sys_info_str)
 
 ### `Host::world` {#Host.world}
 
@@ -505,6 +484,25 @@ pub enum GamingStatus {
 服务器的运行阶段，对应 `ll::GamingStatus`。
 
 - 实现的 trait：`Debug`、`Clone`、`Copy`、`PartialEq`、`Eq`、`From`
+
+## `ModDir` {#ModDir}
+
+```rust
+pub enum ModDir {
+        /// Where the manifest and the dll are.
+        Mod,
+        /// What the mod writes and keeps.
+        Data,
+        /// What the operator edits.
+        Config,
+        /// The wording files.
+        Lang,
+}
+```
+
+本 mod 自己的某个目录，按 LeviLamina 为它保存的位置。
+
+- 实现的 trait：`Debug`、`Clone`、`Copy`、`PartialEq`、`Eq`
 
 ## `LoadedMod` {#LoadedMod}
 

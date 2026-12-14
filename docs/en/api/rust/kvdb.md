@@ -36,7 +36,6 @@ Opens it, creating it when it does not exist.
 - Parameters:
     - path : `&str`
 - Return type: `Result<KvDb>`
-- Slots: [`kvdb_open_world`](../cpp/data.md#kvdb_open_world), [`kvdb_open`](../cpp/data.md#kvdb_open)
 
 ### `KvDb::open_existing` {#KvDb.open_existing}
 
@@ -51,7 +50,6 @@ different things.
 - Parameters:
     - path : `&str`
 - Return type: `Result<KvDb>`
-- Slots: [`kvdb_open_world`](../cpp/data.md#kvdb_open_world), [`kvdb_open`](../cpp/data.md#kvdb_open)
 
 ### `KvDb::open_world` {#KvDb.open_world}
 
@@ -65,7 +63,6 @@ Call on the server thread and drop the handle when that world stops.
 - Parameters:
     - path : `&str`
 - Return type: `Result<KvDb>`
-- Slots: [`kvdb_open_world`](../cpp/data.md#kvdb_open_world), [`kvdb_open`](../cpp/data.md#kvdb_open)
 
 ### `KvDb::path` {#KvDb.path}
 
@@ -94,7 +91,6 @@ the table at a larger offset, and the first being covered does not imply the sec
 - Parameters:
     - key : `&str`
 - Return type: `Result<Option<String>>`
-- Slots: [`kvdb_get`](../cpp/data.md#kvdb_get)
 
 ### `KvDb::get` {#KvDb.get}
 
@@ -107,7 +103,6 @@ Reads one key, with `None` for every case [`KvDb::try_get`](kvdb.md#KvDb.try_get
 - Parameters:
     - key : `&str`
 - Return type: `Option<String>`
-- Slots: [`kvdb_get`](../cpp/data.md#kvdb_get)
 
 ### `KvDb::set` {#KvDb.set}
 
@@ -123,7 +118,6 @@ Returns an error if the host cannot write to this store.
     - key : `&str`
     - value : `&str`
 - Return type: `Result<()>`
-- Slots: [`kvdb_set`](../cpp/data.md#kvdb_set)
 
 ### `KvDb::del` {#KvDb.del}
 
@@ -136,7 +130,6 @@ Deletes one key. A key that never existed also counts as a success.
 - Parameters:
     - key : `&str`
 - Return type: `Result<()>`
-- Slots: [`kvdb_del`](../cpp/data.md#kvdb_del)
 
 ### `KvDb::has` {#KvDb.has}
 
@@ -151,7 +144,6 @@ A host without the corresponding ABI slot is reported as `false`.
 - Parameters:
     - key : `&str`
 - Return type: `bool`
-- Slots: [`kvdb_has`](../cpp/data.md#kvdb_has), [`kvdb_has`](../cpp/data.md#kvdb_has)
 
 ### `KvDb::is_empty` {#KvDb.is_empty}
 
@@ -164,7 +156,6 @@ Returns whether the store contains no keys.
 A host without the corresponding ABI slot is reported as empty.
 
 - Return type: `bool`
-- Slots: [`kvdb_is_empty`](../cpp/data.md#kvdb_is_empty), [`kvdb_is_empty`](../cpp/data.md#kvdb_is_empty)
 
 ### `KvDb::iter` {#KvDb.iter}
 
@@ -175,4 +166,3 @@ pub fn iter(&self) -> Vec<(String, String)>
 Every key-value pair. The whole store is read into memory, so a large one needs care.
 
 - Return type: `Vec<(String, String)>`
-- Slots: [`kvdb_iter`](../cpp/data.md#kvdb_iter), [`kvdb_iter`](../cpp/data.md#kvdb_iter)

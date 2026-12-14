@@ -174,7 +174,6 @@ pub fn intercept<F>(&self, dirs: Directions, f: F) -> Result<PacketHook>
     - dirs : `Directions`
     - f : `F`
 - 返回值类型：`Result<PacketHook>`
-- 对应槽位：[`packet_hook_register`](../cpp/packet.md#packet_hook_register)、[`packet_hook_unregister`](../cpp/packet.md#packet_hook_unregister)
 
 ### `Packets::intercept_ids` {#Packets.intercept_ids}
 
@@ -195,7 +194,6 @@ pub fn intercept_ids<F>(&self, dirs: Directions, ids: &[i32], f: F) -> Result<Pa
     - ids : `&[i32]`
     - f : `F`
 - 返回值类型：`Result<PacketHook>`
-- 对应槽位：[`packet_hook_unregister`](../cpp/packet.md#packet_hook_unregister)、[`packet_hook_register_ids`](../cpp/packet.md#packet_hook_register_ids)、[`packet_hook_register`](../cpp/packet.md#packet_hook_register)
 
 ### `Packets::on_connection` {#Packets.on_connection}
 
@@ -210,7 +208,6 @@ pub fn on_connection<F>(&self, f: F) -> Result<PacketHook>
 - 参数：
     - f : `F`
 - 返回值类型：`Result<PacketHook>`
-- 对应槽位：[`packet_conn_hook_register`](../cpp/packet.md#packet_conn_hook_register)、[`packet_conn_hook_unregister`](../cpp/packet.md#packet_conn_hook_unregister)
 
 ## `PacketHook` {#PacketHook}
 

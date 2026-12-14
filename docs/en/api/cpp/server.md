@@ -10,7 +10,9 @@
 
     **Host information. Thread-safe.**
 
-    World snapshots. Server thread. A successful call sinks one UTF-8 JSON value. False indicates an unavailable world or chunk, invalid arguments, or a null sink. Chunk queries never load a chunk. The snapshot is independent of later world changes.
+    World snapshots. Server thread. A successful call sinks one UTF-8 JSON value. False indicates an unavailable world or chunk, or invalid arguments. Chunk queries never load a chunk. The snapshot is independent of later world changes.
+
+    **The calling mod's own directories. Thread-safe.**
 
 ## Slots {#slots}
 
@@ -27,7 +29,6 @@ Current server tick (the tickID from `Level::getCurrentTick()`). Returns 0 when 
 - Section of abi.h: the core slots, present since ABI v1
 - Position in the table: slot 9, counting from 0
 - Callers in each binding:
-    - Rust: [`Host::current_tick`](../rust/host.md#Host.current_tick)
     - Go: [`CurrentTick`](../go/server.md#CurrentTick), [`Raw.GetCurrentTick`](../go/raw.md#Raw.GetCurrentTick)
     - Zig: [`server.currentTick`](../zig/server.md#server.currentTick)
 
@@ -44,7 +45,6 @@ Wall-clock period of the last frame in seconds (mTickDeltaTime; 0.05 at 20 TPS).
 - Section of abi.h: the core slots, present since ABI v1
 - Position in the table: slot 10, counting from 0
 - Callers in each binding:
-    - Rust: [`Server::tick_delta_time`](../rust/server.md#Server.tick_delta_time)
     - Go: [`TickDeltaTime`](../go/server.md#TickDeltaTime), [`Raw.GetTickDeltaTime`](../go/raw.md#Raw.GetTickDeltaTime)
     - Zig: [`server.tickDeltaTime`](../zig/server.md#server.tickDeltaTime)
 
@@ -61,7 +61,6 @@ Number of currently connected players (`Level::getActivePlayerCount()`). Server 
 - Section of abi.h: the core slots, present since ABI v1
 - Position in the table: slot 11, counting from 0
 - Callers in each binding:
-    - Rust: [`Host::player_count`](../rust/host.md#Host.player_count)
     - Go: [`PlayerCount`](../go/server.md#PlayerCount), [`Raw.GetPlayerCount`](../go/raw.md#Raw.GetPlayerCount)
     - Zig: [`server.playerCount`](../zig/server.md#server.playerCount)
 
@@ -78,7 +77,6 @@ Whether the simulation is currently paused (`Level::getSimPaused()`). Server thr
 - Section of abi.h: the core slots, present since ABI v1
 - Position in the table: slot 12, counting from 0
 - Callers in each binding:
-    - Rust: [`Server::is_sim_paused`](../rust/server.md#Server.is_sim_paused)
     - Go: [`SimPaused`](../go/server.md#SimPaused), [`Raw.GetSimPaused`](../go/raw.md#Raw.GetSimPaused)
     - Zig: [`server.isSimPaused`](../zig/server.md#server.isSimPaused)
 
@@ -99,9 +97,8 @@ bool (*sys_info_str)(int32_t prop, void* ctx, PierStrSink sink);
     - sink : `PierStrSink`
 - Return type: `bool`
 - Section of abi.h: §I NBT binary, KvDb (thread-safe), system & server info
-- Position in the table: slot 68, counting from 0
+- Position in the table: slot 167, counting from 0
 - Callers in each binding:
-    - Rust: [`Host::sys_info`](../rust/host.md#Host.sys_info), [`Host::process_id`](../rust/host.md#Host.process_id), [`Host::os_name`](../rust/host.md#Host.os_name), [`Host::os_version`](../rust/host.md#Host.os_version), [`Host::locale`](../rust/host.md#Host.locale), [`Host::local_time`](../rust/host.md#Host.local_time)
     - Go: [`SystemOsName`](../go/server.md#SystemOsName), [`SystemOsVersion`](../go/server.md#SystemOsVersion), [`SystemLocale`](../go/server.md#SystemLocale), [`SystemLocalTime`](../go/server.md#SystemLocalTime), [`SystemProcessId`](../go/server.md#SystemProcessId), [`Raw.SysInfoStr`](../go/raw.md#Raw.SysInfoStr)
     - Zig: [`props.sysOsName`](../zig/server.md#props.sysOsName), [`props.sysOsVersion`](../zig/server.md#props.sysOsVersion), [`props.sysLocale`](../zig/server.md#props.sysLocale), [`props.sysLocalTime`](../zig/server.md#props.sysLocalTime), [`props.sysProcessId`](../zig/server.md#props.sysProcessId)
 
@@ -122,9 +119,8 @@ bool (*sys_get_env)(PierStr name, void* ctx, PierStrSink sink);
     - sink : `PierStrSink`
 - Return type: `bool`
 - Section of abi.h: §I NBT binary, KvDb (thread-safe), system & server info
-- Position in the table: slot 69, counting from 0
+- Position in the table: slot 168, counting from 0
 - Callers in each binding:
-    - Rust: [`Host::env`](../rust/host.md#Host.env)
     - Go: [`Env`](../go/server.md#Env), [`Raw.SysGetEnv`](../go/raw.md#Raw.SysGetEnv)
     - Zig: [`server.env`](../zig/server.md#server.env)
 
@@ -144,9 +140,8 @@ bool (*sys_set_env)(PierStr name, PierStr value);
     - value : `PierStr`
 - Return type: `bool`
 - Section of abi.h: §I NBT binary, KvDb (thread-safe), system & server info
-- Position in the table: slot 70, counting from 0
+- Position in the table: slot 169, counting from 0
 - Callers in each binding:
-    - Rust: [`Host::set_env`](../rust/host.md#Host.set_env)
     - Go: [`SetEnv`](../go/server.md#SetEnv), [`Raw.SysSetEnv`](../go/raw.md#Raw.SysSetEnv)
     - Zig: [`server.setEnv`](../zig/server.md#server.setEnv)
 
@@ -163,9 +158,8 @@ bool (*sys_is_wine)(void);
 - Call: `api->sys_is_wine()`
 - Return type: `bool`
 - Section of abi.h: §I NBT binary, KvDb (thread-safe), system & server info
-- Position in the table: slot 71, counting from 0
+- Position in the table: slot 170, counting from 0
 - Callers in each binding:
-    - Rust: [`Host::try_is_wine`](../rust/host.md#Host.try_is_wine), [`Host::is_wine`](../rust/host.md#Host.is_wine)
     - Go: [`IsWine`](../go/server.md#IsWine), [`Raw.SysIsWine`](../go/raw.md#Raw.SysIsWine)
     - Zig: [`server.isWine`](../zig/server.md#server.isWine)
 
@@ -186,9 +180,8 @@ bool (*server_info_str)(int32_t prop, void* ctx, PierStrSink sink);
     - sink : `PierStrSink`
 - Return type: `bool`
 - Section of abi.h: §I NBT binary, KvDb (thread-safe), system & server info
-- Position in the table: slot 77, counting from 0
+- Position in the table: slot 176, counting from 0
 - Callers in each binding:
-    - Rust: [`Host::server_info`](../rust/host.md#Host.server_info), [`Host::protocol_version`](../rust/host.md#Host.protocol_version), [`Host::level_protocol_version`](../rust/host.md#Host.level_protocol_version), [`Host::game_sem_version`](../rust/host.md#Host.game_sem_version), [`Host::loader_version`](../rust/host.md#Host.loader_version), [`Host::level_name`](../rust/host.md#Host.level_name) and more, 11 in all
     - Go: [`ServerBdsVersion`](../go/server.md#ServerBdsVersion), [`ServerProtocolVersion`](../go/server.md#ServerProtocolVersion), [`ServerLevelProtocolVersion`](../go/server.md#ServerLevelProtocolVersion), [`ServerGameSemVersion`](../go/server.md#ServerGameSemVersion), [`ServerLoaderVersion`](../go/server.md#ServerLoaderVersion), [`ServerLevelName`](../go/server.md#ServerLevelName) and more, 11 in all
     - Zig: [`props.srvBdsVersion`](../zig/server.md#props.srvBdsVersion), [`props.srvProtocolVersion`](../zig/server.md#props.srvProtocolVersion), [`props.srvLevelProtocolVersion`](../zig/server.md#props.srvLevelProtocolVersion), [`props.srvGameSemVersion`](../zig/server.md#props.srvGameSemVersion), [`props.srvLoaderVersion`](../zig/server.md#props.srvLoaderVersion), [`props.srvLevelName`](../zig/server.md#props.srvLevelName) and more, 10 in all
 
@@ -207,9 +200,8 @@ bool (*tick_freeze)(bool on);
     - on : `bool`
 - Return type: `bool`
 - Section of abi.h: §I NBT binary, KvDb (thread-safe), system & server info
-- Position in the table: slot 80, counting from 0
+- Position in the table: slot 179, counting from 0
 - Callers in each binding:
-    - Rust: [`Server::set_tick_freeze`](../rust/server.md#Server.set_tick_freeze)
     - Go: [`SetTickFreeze`](../go/server.md#SetTickFreeze), [`Raw.TickFreeze`](../go/raw.md#Raw.TickFreeze)
     - Zig: [`server.setTickFreeze`](../zig/server.md#server.setTickFreeze)
 
@@ -230,9 +222,8 @@ Only while frozen: queue exactly n extra frames. False if not frozen or n == 0.
     - n : `uint32_t`
 - Return type: `bool`
 - Section of abi.h: §I NBT binary, KvDb (thread-safe), system & server info
-- Position in the table: slot 81, counting from 0
+- Position in the table: slot 180, counting from 0
 - Callers in each binding:
-    - Rust: [`Server::step_ticks`](../rust/server.md#Server.step_ticks)
     - Go: [`StepTicks`](../go/server.md#StepTicks), [`Raw.TickStep`](../go/raw.md#Raw.TickStep)
     - Zig: [`server.stepTicks`](../zig/server.md#server.stepTicks)
 
@@ -253,9 +244,8 @@ bool (*tick_warp)(double factor);
     - factor : `double`
 - Return type: `bool`
 - Section of abi.h: §I NBT binary, KvDb (thread-safe), system & server info
-- Position in the table: slot 82, counting from 0
+- Position in the table: slot 181, counting from 0
 - Callers in each binding:
-    - Rust: [`Server::set_tick_warp`](../rust/server.md#Server.set_tick_warp)
     - Go: [`SetTickWarp`](../go/server.md#SetTickWarp), [`Raw.TickWarp`](../go/raw.md#Raw.TickWarp)
     - Zig: [`server.setTickWarp`](../zig/server.md#server.setTickWarp)
 
@@ -276,9 +266,8 @@ Arm a window of `ticks` level ticks (1..12000). False if 0, too big, or already 
     - ticks : `uint32_t`
 - Return type: `bool`
 - Section of abi.h: §I NBT binary, KvDb (thread-safe), system & server info
-- Position in the table: slot 83, counting from 0
+- Position in the table: slot 182, counting from 0
 - Callers in each binding:
-    - Rust: [`Server::begin_profile`](../rust/server.md#Server.begin_profile)
     - Go: [`BeginProfile`](../go/server.md#BeginProfile), [`Raw.ProfileBegin`](../go/raw.md#Raw.ProfileBegin)
     - Zig: [`server.beginProfile`](../zig/server.md#server.beginProfile)
 
@@ -302,9 +291,8 @@ Poll for the finished report. False while sampling / nothing armed; true exactly
     - sink : `PierStrSink`
 - Return type: `bool`
 - Section of abi.h: §I NBT binary, KvDb (thread-safe), system & server info
-- Position in the table: slot 84, counting from 0
+- Position in the table: slot 183, counting from 0
 - Callers in each binding:
-    - Rust: [`Server::take_detailed_profile`](../rust/server.md#Server.take_detailed_profile), [`Server::take_profile`](../rust/server.md#Server.take_profile)
     - Go: [`TakeProfile`](../go/server.md#TakeProfile), [`Raw.ProfileTake`](../go/raw.md#Raw.ProfileTake)
     - Zig: [`server.takeProfile`](../zig/server.md#server.takeProfile)
 
@@ -321,9 +309,8 @@ Ticks per second over the last `window_seconds` (1..60, clipped) of wall clock: 
     - window_seconds : `int32_t`
 - Return type: `double`
 - Section of abi.h: Appended: tick statistics
-- Position in the table: slot 186, counting from 0
+- Position in the table: slot 285, counting from 0
 - Callers in each binding:
-    - Rust: [`Server::tps`](../rust/server.md#Server.tps), [`Server::tps_over`](../rust/server.md#Server.tps_over)
     - Go: [`Tps`](../go/server.md#Tps), [`Raw.GetTps`](../go/raw.md#Raw.GetTps)
     - Zig: [`server.tps`](../zig/server.md#server.tps), [`server.tpsOver`](../zig/server.md#server.tpsOver)
 
@@ -340,9 +327,8 @@ Milliseconds spent inside `Level::tick` per tick, averaged over the last `window
     - window_seconds : `int32_t`
 - Return type: `double`
 - Section of abi.h: Appended: tick statistics
-- Position in the table: slot 187, counting from 0
+- Position in the table: slot 286, counting from 0
 - Callers in each binding:
-    - Rust: [`Server::mspt`](../rust/server.md#Server.mspt), [`Server::mspt_over`](../rust/server.md#Server.mspt_over)
     - Go: [`Mspt`](../go/server.md#Mspt), [`Raw.GetMspt`](../go/raw.md#Raw.GetMspt)
     - Zig: [`server.mspt`](../zig/server.md#server.mspt), [`server.msptOver`](../zig/server.md#server.msptOver)
 
@@ -352,7 +338,7 @@ Milliseconds spent inside `Level::tick` per tick, averaged over the last `window
 bool (*get_mods_root)(void* ctx, PierStrSink sink);
 ```
 
-Returns the mods root directory path, such as "C:\\BDS\\mods" on Windows. This is the directory where LeviLamina loads mods from (`ll::mod::getModsRoot()`). Returns false for a null sink.
+Returns the mods root directory path, such as "C:\\BDS\\mods" on Windows. This is the directory where LeviLamina loads mods from (`ll::mod::getModsRoot()`).
 
 - Call: `api->get_mods_root(ctx, sink)`
 - Parameters:
@@ -360,9 +346,8 @@ Returns the mods root directory path, such as "C:\\BDS\\mods" on Windows. This i
     - sink : `PierStrSink`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 219, counting from 0
+- Position in the table: slot 338, counting from 0
 - Callers in each binding:
-    - Rust: [`Host::mods_root`](../rust/host.md#Host.mods_root)
     - Go: [`ModsRoot`](../go/server.md#ModsRoot), [`Raw.GetModsRoot`](../go/raw.md#Raw.GetModsRoot)
 
 ### `list_loaded_mods` {#list_loaded_mods}
@@ -371,7 +356,7 @@ Returns the mods root directory path, such as "C:\\BDS\\mods" on Windows. This i
 bool (*list_loaded_mods)(void* ctx, PierStrSink sink);
 ```
 
-Enumerates all currently loaded pier mods. For each mod, calls sink with SNBT containing {name:"`mod_name`",version:"1.0.0",dir:"C:/BDS/mods/`mod_name`"}. Returns false for a null sink.
+Enumerates all currently loaded pier mods. For each mod, calls sink with SNBT containing {name:"`mod_name`",version:"1.0.0",dir:"C:/BDS/mods/`mod_name`"}.
 
 - Call: `api->list_loaded_mods(ctx, sink)`
 - Parameters:
@@ -379,9 +364,8 @@ Enumerates all currently loaded pier mods. For each mod, calls sink with SNBT co
     - sink : `PierStrSink`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 220, counting from 0
+- Position in the table: slot 339, counting from 0
 - Callers in each binding:
-    - Rust: [`Host::loaded_mods`](../rust/host.md#Host.loaded_mods)
     - Go: [`LoadedMods`](../go/server.md#LoadedMods), [`Raw.ListLoadedMods`](../go/raw.md#Raw.ListLoadedMods)
 
 ### `simulation_clock` {#simulation_clock}
@@ -398,9 +382,7 @@ Reads the engine simulation timer scale and remaining stepping ticks on the serv
     - stepping : `float*`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 227, counting from 0
-- Callers in each binding:
-    - Rust: [`Server::simulation_clock`](../rust/server.md#Server.simulation_clock)
+- Position in the table: slot 346, counting from 0
 
 ### `simulation_set_scale` {#simulation_set_scale}
 
@@ -415,9 +397,8 @@ Sets the engine simulation multiplier. Zero stops simulation time. The pause swi
     - scale : `float`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 228, counting from 0
+- Position in the table: slot 347, counting from 0
 - Callers in each binding:
-    - Rust: [`Server::set_simulation_scale`](../rust/server.md#Server.set_simulation_scale)
     - Go: [`Raw.SimulationSetScale`](../go/raw.md#Raw.SimulationSetScale)
 
 ### `simulation_set_paused` {#simulation_set_paused}
@@ -433,9 +414,8 @@ Sets the engine simulation pause switch.
     - paused : `bool`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 229, counting from 0
+- Position in the table: slot 348, counting from 0
 - Callers in each binding:
-    - Rust: [`Server::set_simulation_paused`](../rust/server.md#Server.set_simulation_paused)
     - Go: [`Raw.SimulationSetPaused`](../go/raw.md#Raw.SimulationSetPaused)
 
 ### `simulation_step` {#simulation_step}
@@ -451,9 +431,8 @@ Replaces the simulation timer stepping count with a positive number of ticks.
     - ticks : `int32_t`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 230, counting from 0
+- Position in the table: slot 349, counting from 0
 - Callers in each binding:
-    - Rust: [`Server::step_simulation`](../rust/server.md#Server.step_simulation)
     - Go: [`Raw.SimulationStep`](../go/raw.md#Raw.SimulationStep)
 
 ### `profile_begin_detailed` {#profile_begin_detailed}
@@ -469,9 +448,8 @@ Starts a profile window with per-tick times, chunk and queue attribution, actor 
     - ticks : `uint32_t`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 237, counting from 0
+- Position in the table: slot 356, counting from 0
 - Callers in each binding:
-    - Rust: [`Server::begin_detailed_profile`](../rust/server.md#Server.begin_detailed_profile)
     - Go: [`Raw.ProfileBeginDetailed`](../go/raw.md#Raw.ProfileBeginDetailed)
 
 ### `set_block_tick_limit` {#set_block_tick_limit}
@@ -488,9 +466,8 @@ Overrides the maximum entries drained per block queue call. A nonnegative limit 
     - limit : `int32_t`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 238, counting from 0
+- Position in the table: slot 357, counting from 0
 - Callers in each binding:
-    - Rust: [`Server::set_block_tick_limit`](../rust/server.md#Server.set_block_tick_limit)
     - Go: [`Raw.SetBlockTickLimit`](../go/raw.md#Raw.SetBlockTickLimit)
 
 ### `last_server_tick_ns` {#last_server_tick_ns}
@@ -504,9 +481,8 @@ Last server tick duration recorded by the engine profiler, in nanoseconds.
 - Call: `api->last_server_tick_ns()`
 - Return type: `uint64_t`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 249, counting from 0
+- Position in the table: slot 368, counting from 0
 - Callers in each binding:
-    - Rust: [`Server::last_tick_duration`](../rust/server.md#Server.last_tick_duration)
     - Go: [`Raw.LastServerTickNs`](../go/raw.md#Raw.LastServerTickNs)
 
 ### `profile_begin_detailed_with` {#profile_begin_detailed_with}
@@ -524,9 +500,8 @@ Starts detailed sampling for 1 to 12000 server ticks. A busy sampler or an inval
     - omit_first_chunk_spawn : `bool`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 254, counting from 0
+- Position in the table: slot 373, counting from 0
 - Callers in each binding:
-    - Rust: [`Server::profile_without_chunk_spawning`](../rust/server.md#Server.profile_without_chunk_spawning)
     - Go: [`Raw.ProfileBeginDetailedWith`](../go/raw.md#Raw.ProfileBeginDetailedWith)
 
 ### `engine_listen` {#engine_listen}
@@ -545,7 +520,7 @@ Claims one engine interception point until unlisten or unload. Zero means unavai
     - user : `void*`
 - Return type: `uint64_t`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 264, counting from 0
+- Position in the table: slot 383, counting from 0
 
 ### `engine_unlisten` {#engine_unlisten}
 
@@ -561,9 +536,8 @@ Releases an owned engine registration. In-flight callbacks may complete. Returns
     - id : `uint64_t`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 265, counting from 0
+- Position in the table: slot 384, counting from 0
 - Callers in each binding:
-    - Rust: [`EngineHook::close`](../rust/engine.md#EngineHook.close)
     - Go: [`Raw.EngineUnlisten`](../go/raw.md#Raw.EngineUnlisten)
 
 ### `chunk_cache_limits` {#chunk_cache_limits}
@@ -580,9 +554,8 @@ Reads both native cache entry limits. Returns false when the host cannot identif
     - existence : `uint32_t*`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 266, counting from 0
+- Position in the table: slot 385, counting from 0
 - Callers in each binding:
-    - Rust: [`game::engine::chunk_cache_limits`](../rust/engine.md#fn.chunk_cache_limits)
     - Go: [`Raw.ChunkCacheLimits`](../go/raw.md#Raw.ChunkCacheLimits)
 
 ### `chunk_cache_override` {#chunk_cache_override}
@@ -601,9 +574,8 @@ Overrides both limits together. Restore releases the owner and reinstates the pr
     - restore : `bool`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 267, counting from 0
+- Position in the table: slot 386, counting from 0
 - Callers in each binding:
-    - Rust: [`SettingOverride::restore`](../rust/engine.md#SettingOverride.restore), [`game::engine::override_chunk_cache_limits`](../rust/engine.md#fn.override_chunk_cache_limits)
     - Go: [`Raw.ChunkCacheOverride`](../go/raw.md#Raw.ChunkCacheOverride)
 
 ### `worker_backlog` {#worker_backlog}
@@ -619,9 +591,7 @@ Reads the async worker pool backlog threshold in seconds. Returns false without 
     - seconds : `float*`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 268, counting from 0
-- Callers in each binding:
-    - Rust: [`game::engine::worker_backlog`](../rust/engine.md#fn.worker_backlog)
+- Position in the table: slot 387, counting from 0
 
 ### `worker_backlog_override` {#worker_backlog_override}
 
@@ -638,9 +608,8 @@ Sets a finite nonnegative backlog threshold or restores the owned override. Unlo
     - restore : `bool`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 269, counting from 0
+- Position in the table: slot 388, counting from 0
 - Callers in each binding:
-    - Rust: [`SettingOverride::restore`](../rust/engine.md#SettingOverride.restore), [`game::engine::override_worker_backlog`](../rust/engine.md#fn.override_worker_backlog)
     - Go: [`Raw.WorkerBacklogOverride`](../go/raw.md#Raw.WorkerBacklogOverride)
 
 ### `map_entity_trackers` {#map_entity_trackers}
@@ -657,9 +626,8 @@ Lists entity tracker keys as JSON pairs of map ID and actor ID. Returns false wi
     - sink : `PierStrSink`
 - Return type: `bool`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 270, counting from 0
+- Position in the table: slot 389, counting from 0
 - Callers in each binding:
-    - Rust: [`game::engine::map_trackers`](../rust/engine.md#fn.map_trackers)
     - Go: [`Raw.MapEntityTrackers`](../go/raw.md#Raw.MapEntityTrackers)
 
 ### `map_remove_entity_trackers` {#map_remove_entity_trackers}
@@ -677,10 +645,29 @@ Removes matching entity tracker keys through the map data manager. With `single_
     - map_id : `int64_t`
 - Return type: `int64_t`
 - Section of abi.h: Host information. Thread-safe.
-- Position in the table: slot 271, counting from 0
+- Position in the table: slot 390, counting from 0
 - Callers in each binding:
-    - Rust: [`game::engine::remove_map_trackers`](../rust/engine.md#fn.remove_map_trackers)
     - Go: [`Raw.MapRemoveEntityTrackers`](../go/raw.md#Raw.MapRemoveEntityTrackers)
+
+### `mod_dir` {#mod_dir}
+
+```c
+bool (*mod_dir)(PierModHandle mod, int32_t which, void* ctx, PierStrSink sink);
+```
+
+Sinks one directory of `mod`, a PIER\_DIR\_\* value, as LeviLamina keeps it for that mod: where its manifest is, and its data, config and lang directories under it. A mod finds its files here and never builds the path from a folder name, which LeviLamina has changed before. The directory may not exist yet; the mod creates it. False for an unknown `which` or a handle that is not a loaded mod.
+
+- Call: `api->mod_dir(mod, which, ctx, sink)`
+- Parameters:
+    - mod : `PierModHandle`
+    - which : `int32_t`
+    - ctx : `void*`
+    - sink : `PierStrSink`
+- Return type: `bool`
+- Section of abi.h: The calling mod's own directories. Thread-safe.
+- Position in the table: slot 396, counting from 0
+- Callers in each binding:
+    - Go: [`Raw.ModDir`](../go/raw.md#Raw.ModDir)
 
 ## Types {#types}
 
@@ -975,6 +962,17 @@ Synchronous engine callback. Input and decision types are selected by `engine_li
 | <span id="PIER_SRV_WORLD_START_COUNT"></span>`PIER_SRV_WORLD_START_COUNT` | `7` | `LevelData::mWorldStartCount`, how many times the world was opened |
 | <span id="PIER_SRV_EDUCATION_FEATURES"></span>`PIER_SRV_EDUCATION_FEATURES` | `8` | `LevelData::mEducationFeaturesEnabled`, "1" or "0" |
 | <span id="PIER_SRV_CURRENT_SERVER_TICK"></span>`PIER_SRV_CURRENT_SERVER_TICK` | `9` | Decimal tick ID from the authoritative `Level::getCurrentServerTick`. |
+
+## `PIER_DIR_*` {#PIER_DIR_MOD-group}
+
+`mod_dir`: which directory of the mod.
+
+| Name | Value | Description |
+|---|---|---|
+| <span id="PIER_DIR_MOD"></span>`PIER_DIR_MOD` | `0` | the directory its manifest and dll are in |
+| <span id="PIER_DIR_DATA"></span>`PIER_DIR_DATA` | `1` | what the mod writes and keeps |
+| <span id="PIER_DIR_CONFIG"></span>`PIER_DIR_CONFIG` | `2` | what the operator edits |
+| <span id="PIER_DIR_LANG"></span>`PIER_DIR_LANG` | `3` | its wording files |
 
 ## `PIER_ENGINE_*` {#PIER_ENGINE_PUSH-group}
 
