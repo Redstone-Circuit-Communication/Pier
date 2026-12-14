@@ -99,7 +99,7 @@ the new repository right now.
 | `packages/pier-api/src/world/Containers.cpp` | `same path` | ✔ done, rewritten |
 | `(new)` | `packages/pier-api/src/world/Registry.cpp` | ✔ done, lists the block, item and entity registries through `registry_list` |
 | `packages/pier-api/src/world/Edit.cpp` | `world/{Edit,BlockResolve}.cpp` | ✔ done, rewritten: server-guarded, with the three helpers moved out |
-| `packages/pier-api/src/world/GapFill.cpp` | `same path` | ✔ done, rewritten: server-guarded, with the retired slot returning -1, the zero-buffer chunk_keys and the root cause of the cross-DLL crash, the radius shrunk by one, and the conn_id consistency contract all kept; the PierStr comments were corrected to the new {ptr,len} meaning |
+| `packages/pier-api/src/world/GapFill.cpp` | split by subject | ✔ dissolved into `actors/PlayerItems.cpp`, `actors/ActorRelations.cpp`, `actors/Equipment.cpp`, `world/BlockState.cpp`, `world/ItemQueries.cpp` and `world/LevelData.cpp`; the retired slot, the chunk-key contract and the conn_id consistency contract are kept as they were |
 | `packages/pier-api/src/world/Items.cpp` | `same path` | ✔ done, rewritten with the ADD_ENCHANT stub kept as it was and noted |
 | `packages/pier-api/src/world/World.cpp` | `world/{World,BlockResolve}.cpp` | ✔ done, rewritten: the block resolution helpers were extracted into the dual-target BlockResolve, fixing the broken link of the old client target |
 | `packages/pier-api/src/world/WorldInfo.cpp` | `same path` | ✔ done, rewritten: server-guarded, with the boundary comments on not forcing a load and not counting villagers kept |
@@ -145,41 +145,41 @@ the new repository right now.
 | `packages/pier-hooks/src/protect/PushEntityEvent.cpp` | `same path` | ✔ done, rewritten: the decision in both directions, player against player allowed, throttling, and a try/catch added |
 | `packages/pier-hooks/src/protect/RideEvent.cpp` | `same path` | ✔ done, rewritten: the argument for the canAddPassenger hook point and the warning about the vehicle and rider being reversed, with a try/catch added |
 | `packages/pier-hooks/src/protect/TakeEntityEvent.cpp` | `same path` | ✔ done, rewritten, correcting a file header that disagreed with the code: it claimed to hook Player::take while the code hooks the $playerTouch of Arrow and ThrownTrident. `isItemActor` tells an item pickup from an arrow or trident pickup |
-| `packages/pier-hooks/src/world/ContainerEvents.cpp` | `same path` | ✔ done, rewritten with StopProcessing as the cancel channel |
-| `packages/pier-hooks/src/world/DestroyEvents.cpp` | `same path` | ✔ done, rewritten with the timing automatic tool switching needs: dispatch before origin |
-| `packages/pier-hooks/src/world/DimensionEvents.cpp` | `same path` | ✔ done, rewritten with the argument for it being the single funnel, and the rvalue request read before being forwarded |
-| `packages/pier-hooks/src/world/HopperEvents.cpp` | `same path` | ✔ done, rewritten with the ICF folding guard and its discriminator kept in full |
-| `packages/pier-hooks/src/world/UseItemOnEvent.cpp` | `same path` | ✔ done, rewritten: the TypedStorage reference collapse rule, the reason for flat coordinates, and isFirstEvent passed through |
-| `—` | `packages/pier-hooks/src/world/HopperItemEvents.cpp` | ✔ done, added after 26.51.2: `HopperSearchItemEvent` and `HopperPushOutEvent`, cancellable and carrying the dimension, hooking the functions LegacyScriptEngine's hopper events use plus the pull from dropped items, with the direction held for the length of the outer call |
-| `—` | `packages/pier-hooks/src/world/DispenseItemEvent.cpp` | ✔ done, added after 26.51.2: `DispenseItemEvent`, hooking `DispenserBlock::ejectItem` as LegacyScriptEngine's onDispenseItem does |
-| `—` | `packages/pier-hooks/src/world/CommandBlockEvents.cpp` | ✔ done, added after 26.51.2: `CommandBlockExecuteEvent`, hooking `BaseCommandBlock::_performCommand` as LegacyScriptEngine's onCmdBlockExecute does |
-| `—` | `packages/pier-hooks/src/world/WitherDestroyEvent.cpp` | ✔ done, added after 26.51.2: `WitherDestroyEvent`, hooking `WitherBoss::_destroyBlocks` as iListenAttentively's WitherDestroyEvent does |
-| `—` | `packages/pier-hooks/src/world/RespawnAnchorEvents.cpp` | ✔ done, added after 26.51.2: `RespawnAnchorExplodeEvent` and `PlayerUseRespawnAnchorEvent` from one `RespawnAnchorBlock::use` detour, the split LegacyScriptEngine makes |
-| `—` | `packages/pier-hooks/src/world/AttackBlockEvent.cpp` | ✔ done, added after 26.51.2: `PlayerAttackBlockEvent`, hooking `ServerPlayerBlockUseHandler::onStartDestroyBlock` as iListenAttentively does, cancellable where `PlayerStartDestroyBlockEvent` only observes |
+| `packages/pier-hooks/src/world/containers/ContainerEvents.cpp` | `same path` | ✔ done, rewritten with StopProcessing as the cancel channel |
+| `packages/pier-hooks/src/world/blocks/DestroyEvents.cpp` | `same path` | ✔ done, rewritten with the timing automatic tool switching needs: dispatch before origin |
+| `packages/pier-hooks/src/world/environment/DimensionEvents.cpp` | `same path` | ✔ done, rewritten with the argument for it being the single funnel, and the rvalue request read before being forwarded |
+| `packages/pier-hooks/src/world/containers/HopperEvents.cpp` | `same path` | ✔ done, rewritten with the ICF folding guard and its discriminator kept in full |
+| `packages/pier-hooks/src/world/blocks/UseItemOnEvent.cpp` | `same path` | ✔ done, rewritten: the TypedStorage reference collapse rule, the reason for flat coordinates, and isFirstEvent passed through |
+| `—` | `packages/pier-hooks/src/world/containers/HopperItemEvents.cpp` | ✔ done, added after 26.51.2: `HopperSearchItemEvent` and `HopperPushOutEvent`, cancellable and carrying the dimension, hooking the functions LegacyScriptEngine's hopper events use plus the pull from dropped items, with the direction held for the length of the outer call |
+| `—` | `packages/pier-hooks/src/world/containers/DispenseItemEvent.cpp` | ✔ done, added after 26.51.2: `DispenseItemEvent`, hooking `DispenserBlock::ejectItem` as LegacyScriptEngine's onDispenseItem does |
+| `—` | `packages/pier-hooks/src/world/environment/CommandBlockEvents.cpp` | ✔ done, added after 26.51.2: `CommandBlockExecuteEvent`, hooking `BaseCommandBlock::_performCommand` as LegacyScriptEngine's onCmdBlockExecute does |
+| `—` | `packages/pier-hooks/src/world/entities/WitherDestroyEvent.cpp` | ✔ done, added after 26.51.2: `WitherDestroyEvent`, hooking `WitherBoss::_destroyBlocks` as iListenAttentively's WitherDestroyEvent does |
+| `—` | `packages/pier-hooks/src/world/environment/RespawnAnchorEvents.cpp` | ✔ done, added after 26.51.2: `RespawnAnchorExplodeEvent` and `PlayerUseRespawnAnchorEvent` from one `RespawnAnchorBlock::use` detour, the split LegacyScriptEngine makes |
+| `—` | `packages/pier-hooks/src/world/blocks/AttackBlockEvent.cpp` | ✔ done, added after 26.51.2: `PlayerAttackBlockEvent`, hooking `ServerPlayerBlockUseHandler::onStartDestroyBlock` as iListenAttentively does, cancellable where `PlayerStartDestroyBlockEvent` only observes |
 | `—` | `packages/pier-hooks/src/protect/BucketEvents.cpp` | ✔ done, added after 26.51.2: `PlayerUseBucketPlaceEvent` and `PlayerUseBucketTakeEvent`, hooking `BucketItem::_emptyBucket` and `BucketItem::$_useOn` as LegacyScriptEngine does |
 | `—` | `packages/pier-hooks/src/player/TotemEvent.cpp` | ✔ done, added after 26.51.2: `PlayerConsumeTotemEvent`, hooking `Player::$consumeTotem` as LegacyScriptEngine's onConsumeTotem does |
 | `—` | `packages/pier-hooks/src/player/StopSleepEvent.cpp` | ✔ done, added after 26.51.2: `PlayerStopSleepEvent`, observation only, hooking `Player::$stopSleepInBed` as iListenAttentively does |
-| `—` | `packages/pier-hooks/src/world/ExplosionBlocksEvent.cpp` | ✔ done, added after 26.51.2: `ExplosionBlocksEvent`, hooking `BlockEventCoordinator::sendEvent` for the mutable explosion event as iListenAttentively does, with the cells a subscriber keeps taken out of the set the engine reads back; `Explosion::explode` is hooked only to note which explosion runs |
+| `—` | `packages/pier-hooks/src/world/environment/ExplosionBlocksEvent.cpp` | ✔ done, added after 26.51.2: `ExplosionBlocksEvent`, hooking `BlockEventCoordinator::sendEvent` for the mutable explosion event as iListenAttentively does, with the cells a subscriber keeps taken out of the set the engine reads back; `Explosion::explode` is hooked only to note which explosion runs |
 | `—` | `packages/pier-hooks/src/protect/BlockInteractedEvent.cpp` | ✔ done, added after 26.51.2: `BlockInteractedEvent`, hooking `Block::use` for interactive and crafting blocks as LegacyScriptEngine's onBlockInteracted does |
 | `—` | `packages/pier-hooks/src/protect/NpcCommandEvent.cpp` | ✔ done, added after 26.51.2: `NpcCommandEvent`, hooking `NpcComponent::executeCommandAction` as LegacyScriptEngine's onNpcCmd does |
 | `—` | `packages/pier-hooks/src/protect/FishingHookEvent.cpp` | ✔ done, added after 26.51.2: `PlayerPullFishingHookEvent`, hooking `FishingHook::_pullCloser` as LegacyScriptEngine's onPlayerPullFishingHook does |
-| `—` | `packages/pier-hooks/src/world/PortalPigZombieEvent.cpp` | ✔ done, added after 26.51.2: `PortalSpawnPigZombieEvent`, hooking `SpawnChecks::canSpawnPigZombieFromPortal` with `PortalShape::evaluate` noting the frame, as LegacyScriptEngine's onPortalTrySpawnPigZombie does |
+| `—` | `packages/pier-hooks/src/world/entities/PortalPigZombieEvent.cpp` | ✔ done, added after 26.51.2: `PortalSpawnPigZombieEvent`, hooking `SpawnChecks::canSpawnPigZombieFromPortal` with `PortalShape::evaluate` noting the frame, as LegacyScriptEngine's onPortalTrySpawnPigZombie does |
 | `—` | `packages/pier-hooks/src/player/EffectEvents.cpp` | ✔ done, added after 26.51.2: `ActorGetEffectEvent` hooking `Actor::addEffect` as iListenAttentively does, and `ActorRemoveEffectEvent` hooking `Actor::onEffectRemoved` as LegacyScriptEngine does, which is observation only here |
 | `—` | `packages/pier-hooks/src/player/ArmorEvent.cpp` | ✔ done, added after 26.51.2: `PlayerSetArmorEvent`, hooking `Actor::setArmor` for players as LegacyScriptEngine's onSetArmor does |
 | `—` | `packages/pier-hooks/src/player/InventoryScreenEvents.cpp` | ✔ done, added after 26.51.2: `PlayerOpenInventoryEvent` and `PlayerOpenContainerScreenEvent`, hooking `ServerPlayer::openInventory` and `ItemStackNetManagerServer::onContainerScreenOpen` as LegacyScriptEngine does |
 | `—` | `packages/pier-hooks/src/protect/RequestItemActionEvent.cpp` | ✔ done, added after 26.51.2: `PlayerRequestItemActionEvent` made real, hooking the transfer, remove and consume handlers as iListenAttentively does and answering a refusal with the engine's error result |
-| `—` | `packages/pier-hooks/src/world/CloseContainerEvent.cpp` | ✔ done, added after 26.51.2: `PlayerCloseContainerEvent`, observation only, hooking the container manager deletion and the piston's moving block as LegacyScriptEngine's onCloseContainer does |
-| `—` | `packages/pier-hooks/src/world/ContainerChangeEvent.cpp` | ✔ done, added after 26.51.2: `ContainerChangeEvent`, observation only, hooking `LevelContainerModel::onItemChanged` behind a vtable check as LegacyScriptEngine's onContainerChange does |
+| `—` | `packages/pier-hooks/src/world/containers/CloseContainerEvent.cpp` | ✔ done, added after 26.51.2: `PlayerCloseContainerEvent`, observation only, hooking the container manager deletion and the piston's moving block as LegacyScriptEngine's onCloseContainer does |
+| `—` | `packages/pier-hooks/src/world/containers/ContainerChangeEvent.cpp` | ✔ done, added after 26.51.2: `ContainerChangeEvent`, observation only, hooking `LevelContainerModel::onItemChanged` behind a vtable check as LegacyScriptEngine's onContainerChange does |
 | `—` | `packages/pier-hooks/src/player/InventoryChangeEvent.cpp` | ✔ done, added after 26.51.2: `PlayerInventoryChangeEvent`, observation only, hooking `Player::inventoryChanged` as iListenAttentively's PlayerChangeSlotEvent does |
-| `—` | `packages/pier-hooks/src/world/ScoreChangedEvent.cpp` | ✔ done, added after 26.51.2: `ScoreChangedEvent`, observation only, hooking `ServerScoreboard::onScoreChanged` as LegacyScriptEngine's onScoreChanged does |
+| `—` | `packages/pier-hooks/src/world/environment/ScoreChangedEvent.cpp` | ✔ done, added after 26.51.2: `ScoreChangedEvent`, observation only, hooking `ServerScoreboard::onScoreChanged` as LegacyScriptEngine's onScoreChanged does |
 | `—` | `packages/pier-hooks/src/protect/ProjectileHitEvents.cpp` | ✔ done, added after 26.51.2: `ProjectileHitEntityEvent` and `ProjectileHitBlockEvent`, observation only, from one `ProjectileComponent::onHit` detour as LegacyScriptEngine's two events do |
-| `—` | `packages/pier-hooks/src/world/TransformEvent.cpp` | ✔ done, added after 26.51.2: `ActorTransformEvent`, observation only, pairing `ActorFactory::createTransformedActor` with `Level::addEntity` as LegacyScriptEngine's onEntityTransformation does |
-| `—` | `packages/pier-hooks/src/world/ActorGameplayEvents.cpp` | ✔ done, added after 26.51.2: `ActorDestroyBlockEvent` and `ActorPickupItemEvent`, hooking `EventCoordinatorPimpl<ActorEventListener>::_processEvent` for the two event lists as iListenAttentively does, answering a refusal with the engine's Cancel |
-| `—` | `packages/pier-hooks/src/world/ActorChangeDimensionEvent.cpp` | ✔ done, added after 26.51.2: `ActorChangeDimensionEvent`, hooking `ActorDimensionTransferManager::canChangeDimension` for actors that are not players, as iListenAttentively does |
-| `—` | `packages/pier-hooks/src/world/DragonEggEvent.cpp` | ✔ done, added after 26.51.2: `DragonEggTeleportEvent`, hooking `DragonEggBlock::_attemptTeleport` as iListenAttentively does, without drawing the target cell a second time |
-| `—` | `packages/pier-hooks/src/world/BlockFallEvent.cpp` | ✔ done, added after 26.51.2: `BlockFallEvent`, hooking `FallingBlock::startFalling` as iListenAttentively does, and calling origin where it writes the falling logic out again |
-| `—` | `packages/pier-hooks/src/world/SculkGrowthEvent.cpp` | ✔ done, added after 26.51.2: `SculkBlockGrowthEvent`, hooking `SculkBlockBehavior::attemptUseCharge` as iListenAttentively does |
-| `—` | `packages/pier-hooks/src/world/DragonRespawnEvent.cpp` | ✔ done, added after 26.51.2: `DragonRespawnEvent`, hooking `EndDragonFight::_createNewDragon` for a dragon that was killed before, as iListenAttentively does |
+| `—` | `packages/pier-hooks/src/world/entities/TransformEvent.cpp` | ✔ done, added after 26.51.2: `ActorTransformEvent`, observation only, pairing `ActorFactory::createTransformedActor` with `Level::addEntity` as LegacyScriptEngine's onEntityTransformation does |
+| `—` | `packages/pier-hooks/src/world/entities/ActorGameplayEvents.cpp` | ✔ done, added after 26.51.2: `ActorDestroyBlockEvent` and `ActorPickupItemEvent`, hooking `EventCoordinatorPimpl<ActorEventListener>::_processEvent` for the two event lists as iListenAttentively does, answering a refusal with the engine's Cancel |
+| `—` | `packages/pier-hooks/src/world/entities/ActorChangeDimensionEvent.cpp` | ✔ done, added after 26.51.2: `ActorChangeDimensionEvent`, hooking `ActorDimensionTransferManager::canChangeDimension` for actors that are not players, as iListenAttentively does |
+| `—` | `packages/pier-hooks/src/world/blocks/DragonEggEvent.cpp` | ✔ done, added after 26.51.2: `DragonEggTeleportEvent`, hooking `DragonEggBlock::_attemptTeleport` as iListenAttentively does, without drawing the target cell a second time |
+| `—` | `packages/pier-hooks/src/world/blocks/BlockFallEvent.cpp` | ✔ done, added after 26.51.2: `BlockFallEvent`, hooking `FallingBlock::startFalling` as iListenAttentively does, and calling origin where it writes the falling logic out again |
+| `—` | `packages/pier-hooks/src/world/blocks/SculkGrowthEvent.cpp` | ✔ done, added after 26.51.2: `SculkBlockGrowthEvent`, hooking `SculkBlockBehavior::attemptUseCharge` as iListenAttentively does |
+| `—` | `packages/pier-hooks/src/world/entities/DragonRespawnEvent.cpp` | ✔ done, added after 26.51.2: `DragonRespawnEvent`, hooking `EndDragonFight::_createNewDragon` for a dragon that was killed before, as iListenAttentively does |
 | `packages/pier-hooks/xmake.lua` | `same path` | ✔ done, rewritten |
 | `packages/pier-host/include/pier/host/host_api.h` | `pier/host/{api_table,spi}.h` | ✔ done, split and rewritten: table ownership plus the four SPI registration faces |
 | `packages/pier-host/include/pier/host/hosted_mod.h` | `same path` | ✔ done, rewritten: ModHostName is "pier" and asMod moved in |
@@ -298,6 +298,10 @@ the new repository right now.
 | `bindings/rust/pier-sys-rs/src/money.rs` | `src/types.rs` (folded in) | ✔ done, folded into types.rs, with LLMoneyEvent renamed to PierMoneyEvent, since the old name collided with an identically named type in the global scope of LegacyMoney |
 | `bindings/rust/pier-sys-rs/src/types.rs` | `bindings/rust/pier-sys-rs/src/types.rs` | ✔ done, rewritten with PierStr an explicit {ptr,len} and 19 callback signatures matched one by one |
 | `bindings/rust/pier-sys-rs/src/vtable.rs` | `bindings/rust/pier-sys-rs/src/vtable.rs` | ✔ done, rewritten with the new v1 handshake: the four-field header of struct_size, abi_version and mod_flags |
+| (new) | `bindings/rust/pier-sys-rs/src/table.rs` | ✔ new: `covers` and `is_client_host`, moved out of `api.rs` when `api.rs` became generated by `tools/gen-rust-sys.py` |
+| (new) | `bindings/rust/pier-sys-rs/tests/layout.rs` | ✔ new, generated: every slot offset and every struct size and field offset of abi.h as a C compiler lays them out |
+| (moved) | `docs/i18n/zh/api/go.md` | ✔ the Chinese units of the Go API pages, updated for ABI 3 |
+| (moved) | `docs/i18n/zh/api/zig.md` | ✔ the Chinese units of the Zig API pages, updated for ABI 3 |
 | `—` | `compile_commands.json` | ✂ cut, a build artifact, the compilation database xmake generates, and not a source file. It is in `.gitignore` now. This row exists only so that `ledger-covers-tree` has a source for that leftover in the workspace: a checklist missing an item can never reveal that item |
 | `—` | `bindings/rust/pier-rs/src/rt/accessors.rs` | ✔ done, added: the `accessors!` macro generates the property accessors from the constant tables, replacing dozens of one-line lookup methods across four domains |
 | `—` | `bindings/rust/pier-rs/src/block/state.rs` | ✔ done, added: block states and block entities, split out of the flat block.rs |
@@ -922,14 +926,14 @@ false, nullptr or NotPossibleHere, so no half-updated state is created.
 
 | File | Event |
 |---|---|
-| `packages/pier-hooks/src/world/BlockDestroyEvent.cpp` | `BlockDestroyEvent`, hooking `Level::$destroyBlock`, covering non-player destruction by endermen, withers, explosions and commands |
-| `packages/pier-hooks/src/world/ExplosionEvent.cpp` | `ExplosionEvent`, hooking `Level::$explode` at High priority outside the dimension rules, carrying the source actor and the radius |
-| `packages/pier-hooks/src/world/LiquidFlowEvent.cpp` | `LiquidFlowEvent`, hooking `LiquidBlock::_trySpreadTo`, blocking water flowing onto a neighbor's plot |
-| `packages/pier-hooks/src/world/FarmlandDecayEvent.cpp` | `FarmlandDecayEvent`, hooking `FarmBlock::$transformOnFall`, blocking farmland from being trampled |
-| `packages/pier-hooks/src/world/PistonPushEvent.cpp` | `PistonPushEvent`, hooking `PistonBlockActor::_checkAttachedBlocks`, carrying the list of attached blocks |
-| `packages/pier-hooks/src/world/ChestPairEvent.cpp` | `ChestPairEvent`, hooking `ChestBlockActor::_tryToPairWith`, blocking a double chest across a plot boundary |
-| `packages/pier-hooks/src/world/SpawnItemActorEvent.cpp` | `SpawnItemActorEvent`, hooking `Spawner::$spawnItem`, for anti-duplication and drop ownership |
-| `packages/pier-hooks/src/world/WeatherChangeEvent.cpp` | `WeatherChangeEvent`, hooking `Level::$updateWeather`, observation only |
+| `packages/pier-hooks/src/world/blocks/BlockDestroyEvent.cpp` | `BlockDestroyEvent`, hooking `Level::$destroyBlock`, covering non-player destruction by endermen, withers, explosions and commands |
+| `packages/pier-hooks/src/world/environment/ExplosionEvent.cpp` | `ExplosionEvent`, hooking `Level::$explode` at High priority outside the dimension rules, carrying the source actor and the radius |
+| `packages/pier-hooks/src/world/blocks/LiquidFlowEvent.cpp` | `LiquidFlowEvent`, hooking `LiquidBlock::_trySpreadTo`, blocking water flowing onto a neighbor's plot |
+| `packages/pier-hooks/src/world/blocks/FarmlandDecayEvent.cpp` | `FarmlandDecayEvent`, hooking `FarmBlock::$transformOnFall`, blocking farmland from being trampled |
+| `packages/pier-hooks/src/world/blocks/PistonPushEvent.cpp` | `PistonPushEvent`, hooking `PistonBlockActor::_checkAttachedBlocks`, carrying the list of attached blocks |
+| `packages/pier-hooks/src/world/containers/ChestPairEvent.cpp` | `ChestPairEvent`, hooking `ChestBlockActor::_tryToPairWith`, blocking a double chest across a plot boundary |
+| `packages/pier-hooks/src/world/entities/SpawnItemActorEvent.cpp` | `SpawnItemActorEvent`, hooking `Spawner::$spawnItem`, for anti-duplication and drop ownership |
+| `packages/pier-hooks/src/world/environment/WeatherChangeEvent.cpp` | `WeatherChangeEvent`, hooking `Level::$updateWeather`, observation only |
 | `packages/pier-hooks/src/player/SleepEvent.cpp` | `PlayerSleepEvent`, hooking `Player::$startSleepInBed`, cancelling through `BedSleepingResult::NotPossibleHere` |
 | `packages/pier-hooks/src/player/SlotChangeEvent.cpp` | `PlayerChangeSlotEvent`, hooking `Player::setSelectedSlot`, observation only |
 | `packages/pier-hooks/src/player/EatEvent.cpp` | `PlayerUseItemCompleteEvent`, hooking `Player::completeUsingItem`, observation only |
@@ -992,7 +996,7 @@ version, which rejects every mod already compiled.
 | `packages/pier-dimensions/src/gen/NoiseGenerator.cpp` | the density field, the block palette by depth below the surface, and the climate match that picks a biome per column |
 | `packages/pier-dimensions/include/pier/dimensions/gen/cell_confine.h` | whether two coordinates count as the same grid cell; the predecessor asked whether they were the same plot, which is one use of the mechanism and not its definition |
 | `packages/pier-dimensions/src/gen/CellConfine.cpp` | the grid table, the merge graph and the actor interception behind the two `*_CROSS_CELL` rules |
-| `packages/pier-hooks/src/world/PortalEvents.cpp` | the synthetic `PortalCreateEvent`, hooked at `PortalBlock::trySpawnPortal`, after the engine measured the frame and confirmed the fire, so not one line of geometry is reimplemented |
+| `packages/pier-hooks/src/world/environment/PortalEvents.cpp` | the synthetic `PortalCreateEvent`, hooked at `PortalBlock::trySpawnPortal`, after the engine measured the frame and confirmed the fire, so not one line of geometry is reimplemented |
 | `tools/migrate_dimension_config.py` | a one-time migration of `dimension_config.json` from the two pre-26.20.3 payload shapes to the spec shape; the mapping is the one the old readers used, written into the file once instead of kept in code |
 
 ## Terrain packs: the three terrain kinds and ABI v2
@@ -1175,22 +1179,23 @@ The Rust event, bus, service, client-key, and packet callback APIs now require `
 | `tools/pier-probe/server-live` | Console-triggered checks of server actions, callbacks and the resulting world state. |
 | `packages/pier-hooks/src/protect/ProjectileCreatedEvent.cpp` | Reports the created projectile and its owner after spawning. |
 | `packages/pier-hooks/src/protect/ProjectileEvent.h` | Shares the spawner hook between launch and creation listeners. |
-| `packages/pier-hooks/src/world/RedstoneUpdateEvent.cpp` | Reports block power changes and applies listener vetoes. |
+| `packages/pier-hooks/src/world/blocks/RedstoneUpdateEvent.cpp` | Reports block power changes and applies listener vetoes. |
 | `bindings/go/levilamina/callback_registry.go` | Keeps in-flight Go callbacks alive while a registration is being removed. |
 | `bindings/go/levilamina/callback_registry_test.go` | Checks lookup and removal of callback tokens. |
 | `bindings/go/levilamina/host_test.go` | Checks host access through the Go binding. |
 | `packages/pier-api/src/actors/PlayerView.cpp` | Client-side player mode, appearance and replica lifetime. |
+| `packages/pier-api/src/actors/AbilityLayers.cpp` | Leaves the server-only LoadingScreen ability layer out of the abilities sent to clients. |
 | `packages/pier-api/src/net/Geometry.cpp` | Mod-owned groups of drawing primitives using the installed BSCI backend. |
 | `packages/pier-api/src/world/Spawning.cpp` | Natural spawn rules, pools and explicit single or herd spawning. |
 | `packages/pier-api/src/world/SpawnLimits.cpp` | Population limits, selected category overrides, initialization and restoration. |
 | `packages/pier-api/src/world/WorldInspection.cpp` | Queues, circuits, structure pieces, portal records and village details in loaded worlds. |
 | `packages/pier-api/src/world/WorldSnapshot.h` | Loaded-chunk lookup and synchronous owned JSON snapshots. |
 | `packages/pier-hooks/src/player/PlayerActions.cpp` | Player input, mining, inventory and mode-related event sources. |
-| `packages/pier-hooks/src/world/BlockMotionEvents.cpp` | Piston collision and falling-block teleport decisions. |
-| `packages/pier-hooks/src/world/Decoration.cpp` | Collection of completed decoration passes without calling mods on generation workers. |
-| `packages/pier-hooks/src/world/InteractionChecks.cpp` | Placement and chest-opening decisions. |
-| `packages/pier-hooks/src/world/MachineItemCostEvent.cpp` | Dropper and dispenser item costs within an activation. |
-| `packages/pier-hooks/src/world/VillageTickEvent.cpp` | Village, dimension and time at the start of a village tick. |
+| `packages/pier-hooks/src/world/blocks/BlockMotionEvents.cpp` | Piston collision and falling-block teleport decisions. |
+| `packages/pier-hooks/src/world/blocks/Decoration.cpp` | Collection of completed decoration passes without calling mods on generation workers. |
+| `packages/pier-hooks/src/world/blocks/InteractionChecks.cpp` | Placement and chest-opening decisions. |
+| `packages/pier-hooks/src/world/containers/MachineItemCostEvent.cpp` | Dropper and dispenser item costs within an activation. |
+| `packages/pier-hooks/src/world/environment/VillageTickEvent.cpp` | Village, dimension and time at the start of a village tick. |
 | `packages/pier-hooks/src/engine/EngineAccess.h` | Shared lifetime and dispatch contract for engine callbacks. |
 | `packages/pier-hooks/src/engine/EngineAccess.cpp` | Exclusive registration, dispatch and owner teardown. |
 | `packages/pier-hooks/src/engine/EngineSettings.cpp` | Reversible chunk cache and worker pool settings. |

@@ -115,12 +115,12 @@ Zig：`levilamina.slot("spawn_mob")`
 #### 杀死实体
 
 Rust：`zombie.kill()`  
-Go：`zombie.Kill("", 0, 0, 0)`  
-Zig：`zombie.kill(allocator, "", 0, 0, 0)`  
+Go：`zombie.Kill()`  
+Zig：`zombie.kill()`
 
 - 返回值：成功时没有返回值
-- 返回值类型：Rust `Result<()>`，Go `(string, error)`
-- 对应槽位：`actor_action`
+- 返回值类型：Rust `Result<()>`，Go `error`，Zig `levilamina.Error!void`
+- 对应槽位：`actor_kill`
 - 示例：
     - Rust
 
@@ -131,28 +131,27 @@ Zig：`zombie.kill(allocator, "", 0, 0, 0)`
     - Go
 
       ```go title="Go"
-      _, err := zombie.Kill("", 0, 0, 0)
+      err := zombie.Kill()
       ```
 
     - Zig
 
       ```zig title="Zig"
-      allocator.free(try zombie.kill(allocator, "", 0, 0, 0));
+      try zombie.kill();
       ```
 
 #### 治疗实体
 
 Rust：`zombie.heal(amount)`  
-Go：`zombie.Heal("", amount, 0, 0)`  
-Zig：`zombie.heal(allocator, "", amount, 0, 0)`  
+Go：`zombie.Heal(amount)`  
+Zig：`zombie.heal(amount)`
 
 - 参数：
-    - amount : 小数  
+    - amount : Rust `f64`，Go `int32`，Zig `i32`  
       治疗量
 - 返回值：成功时没有返回值
-- 返回值类型：Rust `Result<()>`，Go `(string, error)`
-    - Go、Zig 的动作方法都是「一个字符串加三个数字」，每个动作用到哪几个，写在 `abi.h` 里 `PIER_AACT_*` 常量的注释中。
-- 对应槽位：`actor_action`
+- 返回值类型：Rust `Result<()>`，Go `error`，Zig `levilamina.Error!void`
+- 对应槽位：`actor_heal`
 - 示例：
     - Rust
 
@@ -163,27 +162,27 @@ Zig：`zombie.heal(allocator, "", amount, 0, 0)`
     - Go
 
       ```go title="Go"
-      _, err := zombie.Heal("", 5, 0, 0)
+      err := zombie.Heal(5)
       ```
 
     - Zig
 
       ```zig title="Zig"
-      allocator.free(try zombie.heal(allocator, "", 5, 0, 0));
+      try zombie.heal(5);
       ```
 
 #### 对实体造成伤害
 
 Rust：`zombie.hurt(amount)`  
-Go：`zombie.Hurt("", amount, 0, 0)`  
-Zig：`zombie.hurt(allocator, "", amount, 0, 0)`  
+Go：`zombie.Hurt(amount)`  
+Zig：`zombie.hurt(amount)`
 
 - 参数：
     - amount : 小数  
       伤害值
 - 返回值：成功时没有返回值
-- 返回值类型：Rust `Result<()>`，Go `(string, error)`
-- 对应槽位：`actor_action`
+- 返回值类型：Rust `Result<()>`，Go `error`，Zig `levilamina.Error!void`
+- 对应槽位：`actor_hurt`
 - 示例：
     - Rust
 
@@ -194,29 +193,29 @@ Zig：`zombie.hurt(allocator, "", amount, 0, 0)`
     - Go
 
       ```go title="Go"
-      _, err := zombie.Hurt("", 3, 0, 0)
+      err := zombie.Hurt(3)
       ```
 
     - Zig
 
       ```zig title="Zig"
-      allocator.free(try zombie.hurt(allocator, "", 3, 0, 0));
+      try zombie.hurt(3);
       ```
 
 #### 传送实体
 
 Rust：`zombie.teleport_to(dim, x, y, z)`  
 Go：`zombie.Teleport(dim, x, y, z)`  
-Zig：`zombie.teleport(allocator, dim, x, y, z)`  
+Zig：`zombie.teleport(dim, x, y, z)`
 
 - 参数：
-    - dim : 整数（Go、Zig 为文本）  
+    - dim : 整数  
       目标维度
     - x, y, z : 小数  
       目标坐标
 - 返回值：成功时没有返回值
-- 返回值类型：Rust `Result<()>`，Go `(string, error)`
-- 对应槽位：`actor_action`
+- 返回值类型：Rust `Result<()>`，Go `error`，Zig `levilamina.Error!void`
+- 对应槽位：`actor_teleport`
 - 示例：
     - Rust
 
@@ -227,13 +226,13 @@ Zig：`zombie.teleport(allocator, dim, x, y, z)`
     - Go
 
       ```go title="Go"
-      _, err := zombie.Teleport("0", 100, 64, 100)
+      err := zombie.Teleport(0, 100, 64, 100)
       ```
 
     - Zig
 
       ```zig title="Zig"
-      allocator.free(try zombie.teleport(allocator, "0", 100, 64, 100));
+      try zombie.teleport(0, 100, 64, 100);
       ```
 
 #### 获取实体的主人

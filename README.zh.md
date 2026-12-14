@@ -8,8 +8,8 @@
   <a href="../../actions/workflows/build.yml"><img src="../../actions/workflows/build.yml/badge.svg" alt="Build"></a>
   <a href="https://github.com/Redstone-Circuit-Communication/pier/releases"><img src="https://img.shields.io/github/v/release/Redstone-Circuit-Communication/pier?color=334155" alt="Release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="Apache-2.0"></a>
-  <img src="https://img.shields.io/badge/BDS-1.26.51-62B47A" alt="BDS 1.26.51">
-  <img src="https://img.shields.io/badge/LeviLamina-26.51.7-8B5CF6" alt="LeviLamina 26.51.7">
+  <img src="https://img.shields.io/badge/BDS-1.26.60-62B47A" alt="BDS 1.26.60">
+  <img src="https://img.shields.io/badge/LeviLamina-26.60.12-8B5CF6" alt="LeviLamina 26.60.12">
 </p>
 
 <p align="center">
@@ -58,9 +58,10 @@ Pier 的全部就是一份头文件
 ### 所有目标共用同一张函数表
 
 `PierApi` 里没有条件编译。客户端专用的槽位、自定义维度的槽位，在每一种构建里都占着同样的位置；
-对应的能力包没编进来时，这些槽位的值是 NULL。
+对应的能力包没编进来时，宿主用生成的桩函数填上这些槽位，它们按各自声明的失败值作答，没有一个槽位是 NULL。
 
-模组想知道宿主有没有某个能力，就在运行时看那个槽位是不是 NULL。同一份模组源码因此在服务端和客户端都编得过。
+模组想知道宿主有没有某个能力，就问这个能力自己的查询槽位（如 `md_is_available`、`native_enabled`），
+或者看 `host_flags` 里的客户端位。同一份模组源码因此在服务端和客户端都编得过。
 早先为了区分构建在版本号高位加的标记，以及维护那个标记的一串补丁，都已经删掉了。
 
 ### 能力包自己向宿主注册
@@ -75,9 +76,9 @@ Pier 由九个 C++ 包组成。`pier-host` 管着函数表和模组的生命周�
 | 卸载否决 | 允许卸载之前逐个询问 |
 | 事件提供方 | 解析一次订阅时 |
 
-把某个包从构建里删掉，它就不会登记，对应的槽位停在 NULL，`pier-host` 的代码一行不用改。
+把某个包从构建里删掉，它就不会登记，对应的槽位由桩函数填上，`pier-host` 的代码一行不用改。
 根构建文件里每个包是一行 `includes(...)`：删掉那一行，配置、编译、运行都照常。
-有一条检查在每次推送时把每个包轮流删掉，再构建一遍。
+CI 每周（也可以手动触发）把每个可选包轮流删掉，再构建一遍。
 
 自注册有一个前提：所有包都编译成 object 库，不能是静态库。链接静态库时，链接器会丢掉没有被外部符号引用的编译单元，
 而登记用的正是没有外部引用的文件级静态对象。它们被丢掉以后，对应的功能就不见了，启动日志里一个字也没有。
@@ -140,12 +141,10 @@ ABI 上没有哪个调用会返回一个要对方去释放的指针：那样需�
 
 ### 新功能怎么加进函数表
 
-新增一个能力，就在表尾追加一个槽位，版本号不动。重排、删除或者修改签名时，
-`PIER_ABI_VERSION` 和 `PIER_ABI_MIN_SUPPORTED` 一起推进到同一个数；在那之前编译的模组，装载时会被拒绝，日志里写着原因。
-
-装载时判断的是一个区间：`MIN_SUPPORTED <= 模组的版本 <= 宿主的版本`。
-
-`tools/abi-v1.slots` 记着已发布的槽位顺序。每次推送都有检查拿当前的表和它比，改动了已有槽位的提交会在这一步失败。
+一个 ABI 版本对应一张函数表。对表的任何改动，包括新增槽位，都要在这个版本发布之前推进 `PIER_ABI_VERSION`；
+模组只能在版本完全相同的宿主上装载，版本不同的模组在装载时被拒绝，日志里写着原因，而不是去调用一张它不是照着编译的表。
+同一个版本之内，各绑定调用槽位时不做检查。已发布版本的函数表记在 `tools/abi-v<版本>.slots` 里，
+改动它的推送会在 `abi-frozen` 检查这一步失败。
 
 ### 仓库里的检查脚本
 
@@ -194,7 +193,9 @@ levilamina::register_mod!(MyMod);
 1. 镜像 `PierApi`，**无条件声明每一个字段**，不带任何目标分支。
 2. 导出 `pier_main_v3`，往 vtable 里填 `struct_size`、`abi_version`、`mod_flags`
    和三个生命周期回调。
-3. 调用任何非核心槽之前，先查 `struct_size` 覆盖得到它，再查槽位非空。
+3. 加载时拒绝 `abi_version` 或 `layout`（两张表的指纹 `PIER_ABI_LAYOUT`）不同、`struct_size` 比镜像短、
+   或者表里有 NULL 槽位的宿主。检查之前先把 `layout` 填进 vtable，宿主才能说清拒绝的原因。此后调用任何槽位都不用再检查；
+   某项能力在不在，问它自己的查询槽位。
 
 `bindings/rust/pier-sys-rs` 是参考实现。
 [加一门语言](docs/zh/guide/adding-a-language.md) 有详细步骤，
@@ -210,7 +211,7 @@ lip install github.com/Redstone-Circuit-Communication/Pier
 
 或者把发布压缩包解压到 `mods/Pier/`。
 
-Pier 需要 BDS 1.26.51 上的 LeviLamina 26.51.7。
+Pier 需要 BDS 1.26.60 上的 LeviLamina：服务端 26.60.12，客户端 26.60.7（以 `xmake.lua` 里的 `ll_version` 为准）。
 [LegacyMoney](https://github.com/LiteLDev/LegacyMoney) 是可选的：它走延迟加载，
 没装的服务器照常启动，只有经济相关的调用返回失败值。
 

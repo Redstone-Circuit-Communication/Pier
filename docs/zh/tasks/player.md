@@ -435,15 +435,15 @@
 #### 给予玩家物品
 
 `steve.give_item(&item)`  
-`steve.GiveItem(item.SNBT, 0, 0, 0)`  
-`steve.giveItem(allocator, snbt, 0, 0, 0)`  
+`steve.GiveItem(item.SNBT)`  
+`steve.giveItem(snbt)`
 
 - 参数：
     - item : 物品  
       要给的物品，见 [物品与容器](item.md)
 - 返回值：成功时没有返回值
-- 返回值类型：Rust `Result<()>`，Go `(string, error)`，Zig `levilamina.Error![]u8`
-- 对应槽位：`player_action`
+- 返回值类型：Rust `Result<()>`，Go `error`，Zig `levilamina.Error!void`
+- 对应槽位：`player_give_item`
 - 示例：
     - Rust
 
@@ -456,11 +456,11 @@
 
       ```go title="Go"
       diamonds := levilamina.ItemOf(`{Name:"minecraft:diamond",Count:3b}`)
-      _, err := steve.GiveItem(diamonds.SNBT, 0, 0, 0)
+      err := steve.GiveItem(diamonds.SNBT)
       ```
 
     - Zig
 
       ```zig title="Zig"
-      allocator.free(try steve.giveItem(allocator, "{Name:\"minecraft:diamond\",Count:3b}", 0, 0, 0));
+      try steve.giveItem("{Name:\"minecraft:diamond\",Count:3b}");
       ```

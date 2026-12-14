@@ -8,8 +8,8 @@
   <a href="../../actions/workflows/build.yml"><img src="../../actions/workflows/build.yml/badge.svg" alt="Build"></a>
   <a href="https://github.com/Redstone-Circuit-Communication/pier/releases"><img src="https://img.shields.io/github/v/release/Redstone-Circuit-Communication/pier?color=334155" alt="Release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="Apache-2.0"></a>
-  <img src="https://img.shields.io/badge/BDS-1.26.51-62B47A" alt="BDS 1.26.51">
-  <img src="https://img.shields.io/badge/LeviLamina-26.51.7-8B5CF6" alt="LeviLamina 26.51.7">
+  <img src="https://img.shields.io/badge/BDS-1.26.60-62B47A" alt="BDS 1.26.60">
+  <img src="https://img.shields.io/badge/LeviLamina-26.60.12-8B5CF6" alt="LeviLamina 26.60.12">
 </p>
 
 <p align="center">
@@ -64,10 +64,12 @@ sections below describe how the things this header settles each work.
 ### Every target shares one table
 
 `PierApi` carries no conditional compilation. The client-only slots and the custom dimension
-slots sit in the same place on every build, and hold NULL when the matching package was not
-compiled in.
+slots sit in the same place on every build. When the matching package was not compiled in,
+the host fills them with generated stubs that answer each slot's declared failure value, so
+no slot is ever NULL.
 
-A mod that wants to know whether the host has a capability looks at that slot at runtime.
+A mod that wants to know whether the host has a capability asks that capability's own query
+slot (`md_is_available`, `native_enabled`) or reads the client bit of `host_flags`.
 The same mod source therefore builds for server and client. The marker once kept in the top
 bits of the version number, and the patches that maintained it, have been removed.
 
@@ -78,10 +80,10 @@ know what fills the table. Each capability package registers four things with th
 through a service provider interface: the slot pack it fills, the teardown steps it needs,
 whether it vetoes an unload, and the events it provides.
 
-Delete a package from the build and it registers nothing: its slots stay NULL, and the host
-does not change by one line. Each package is one `includes(...)` line of the root build
-file; remove the line, and configuring, building and running all go on as before. A check
-removes each package in turn and builds again on every push.
+Delete a package from the build and it registers nothing: its slots get the stubs, and the
+host does not change by one line. Each package is one `includes(...)` line of the root build
+file; remove the line, and configuring, building and running all go on as before. CI removes
+each optional package in turn and builds again once a week, and on a manual run.
 
 Self-registration depends on every package being an object library and not a static one. A
 linker drops the units of a static library that no outside symbol refers to, and the
@@ -126,12 +128,12 @@ the return type of such a function has room for the third case.
 
 ### How the contract grows
 
-Adding a capability appends a slot and leaves the ABI version alone. Reordering, removing or
-changing a slot advances both version numbers together, and a mod built before that is
-refused at load with the reason in the log, rather than running into a slot that moved.
-
-The load check is a range: `MIN_SUPPORTED <= the mod's version <= the host's version`, so a
-mod built against an older Pier keeps loading.
+One ABI version has one function table. Any change to the table, adding a slot included,
+advances `PIER_ABI_VERSION` before the version is released; a mod loads only on a host of
+exactly its own version, and a mod of another version is refused at load with the reason in
+the log, rather than calling into a table it was not built against. Within a version each
+binding calls its slots without testing them. The table of a released version is fixed in
+`tools/abi-v<version>.slots`, and a push that changes it fails the `abi-frozen` check.
 
 ### The checks in the repository
 
@@ -185,8 +187,10 @@ it returns on failure, and what it requires of threads.
 1. Mirror `PierApi`, declaring every field unconditionally, with no target branch.
 2. Export `pier_main_v3` and fill the vtable with `struct_size`, `abi_version`, `mod_flags`
    and the three lifecycle callbacks.
-3. Before calling a non-core slot, check that `struct_size` covers it and that the slot is
-   not NULL.
+3. At load, refuse a host whose `abi_version` or `layout` (the `PIER_ABI_LAYOUT` fingerprint
+   of the tables) differs, whose `struct_size` is shorter than the mirror, or whose table holds
+   a NULL slot. Fill `layout` in the vtable before checking, so the host can say why. After that, call any slot without a check;
+   a capability is asked through its own query slot.
 
 `bindings/rust/pier-sys-rs` is the reference implementation.
 [Adding a language](docs/guide/adding-a-language.md) has the
@@ -202,7 +206,8 @@ lip install github.com/Redstone-Circuit-Communication/Pier
 
 Or unpack the release archive into `mods/Pier/`.
 
-Pier needs LeviLamina 26.51.7 on BDS 1.26.51.
+Pier needs LeviLamina on BDS 1.26.60: 26.60.12 for the server host and 26.60.7 for the client
+host (`ll_version` in `xmake.lua` is the source of truth).
 [LegacyMoney](https://github.com/LiteLDev/LegacyMoney) is optional: it is delay-loaded, so
 a server without it starts normally and only the economy calls return failure values.
 

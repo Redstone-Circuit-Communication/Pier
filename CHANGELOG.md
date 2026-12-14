@@ -6,10 +6,103 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Pie
 versioned as `<BDS major>.<BDS minor>.<release>`, so `26.20.1` is the first release for
 BDS 1.26.20. The ABI has its own version, currently v3.
 
+## [Unreleased]
+
+- A dedicated server no longer refuses an ability or permission-level write before the player has
+  finished joining. That guard existed for the `LoadingScreen` layer reaching the client, which
+  is now left out of every `SerializedAbilitiesData`. The client build, which has no such detour
+  for the server it hosts, still refuses. A write of build, mine, doors, containers or an attack
+  while the `LoadingScreen` layer is set is stored and applies when the layer goes; it is no
+  longer reported as a write that did not take effect.
+- An ability written while a player is in a loading screen, at join or after a dimension
+  change, no longer leaves the client unable to mine or attack. The engine sets a server-only
+  `LoadingScreen` ability layer during the loading screen, removes it a tick or two after the
+  client's `EndLoadingScreen` without telling the client, and every `UpdateAbilitiesPacket`
+  built in between carried that layer to the client, where it stayed. The layer is now left
+  out of every `SerializedAbilitiesData`; the server-side state is unchanged.
+- `md_retire_dimension` answers a `PIER_RETIRE_*` status instead of `bool`, and every answer but
+  `PIER_RETIRE_OK` changed nothing on the host. `pier-rs` returns `Result<Retired>`.
+- `schedule_for`, `schedule_after_for`, `schedule_on_server_for` and `form_send` take a
+  `PierReleaseFn release` last. An accepted task or form calls exactly one of `cb` and `release`,
+  once, while the mod is loaded; cancelling, muting a disabled mod and the unload teardown call
+  `release`, so `pier-rs` no longer leaks the closures of tasks and forms that never ran.
+- A service answers while its provider loads and while it is enabled, and no longer after it was
+  disabled.
+- Unloading asks every veto before it disables, enables a mod again when the unload is refused
+  before its own teardown, and a dylib that will not free leaves the mod pending release rather
+  than half removed. A cascade asks the vetoes of the whole group first.
+- Load, reload and adoption share one loadability test: platform, and each dependency loaded at a
+  version its range accepts. A reload judges every manifest it brings back before unloading any.
+- Two capability packages writing one slot stop the host from starting, naming both.
+- `PIER_ABI_LAYOUT`, a fingerprint of `PierApi` and `PierModVTable`, sits in the former
+  `_reserved0` of both tables (now `layout`). The host and `pier-rs` each refuse the other when
+  it differs, so a mod built against another table of the same unreleased version is refused
+  with "rebuild it" instead of calling the wrong slot. `tools/checks/abi_additive.py --bless`
+  writes it; the check fails when it is stale.
+- `mod_dir(mod, which, ...)` answers a mod's own directory (`PIER_DIR_MOD`, `_DATA`, `_CONFIG`,
+  `_LANG`) as LeviLamina keeps it; `pier-rs` has `Host::dir(ModDir::…)`. A mod no longer builds
+  a path from a folder name, which LeviLamina changed from `plugins` to `mods`.
+  `list_loaded_mods` answers each mod's own directory the same way.
+- `player_show_block(sel, x, y, z, block)` shows a block to one player alone, or the real one
+  again with an empty id; `pier-rs` has `Player::show_block`. The packet is built from the
+  block's own network id and goes through the checked path of `send_packet`.
+- An empty hand is `minecraft:air` in the `item` of `PlayerUseItemOnEvent` and of the payloads
+  Pier enriches, instead of an empty string a subscriber could not read as an id.
+- `PlayerDropItemEvent` judges the server-authoritative drop (the Q key, dragging out of the
+  screen) at the stack request, before the stack leaves its slot, and refuses it with the
+  engine's error result, which the client rolls back. A refusal at `Player::drop` for any other
+  caller puts the stack back into the inventory instead of destroying it; a dying player's
+  spill is not judged. Positions given as a list of three numbers are read when Pier names the
+  block of an event.
+
+- The Rust mirror of the function table, `pier-sys-rs/src/api.rs`, is generated from `abi.h` by
+  `tools/gen-rust-sys.py`. Before the switch the generator was compared with the hand-written file
+  slot for slot and type for type (281 cells, identical). It also writes `tests/layout.rs`, whose
+  437 assertions hold every slot offset and every struct size and field offset to what a C
+  compiler laid out from abi.h; the check `rust-sys-generated` fails on a stale table.
+- No slot is tested per call any more (contract §2.1, §2.2). The host fills every slot no
+  capability package filled with a generated stub (`Unsupported.gen.cpp`), the table of one ABI
+  version is frozen, and the `pier-rs` handshake checks once at load that the host has the same
+  ABI version, a table at least as long and no NULL slot. `PierApi` slots are plain function
+  pointers; `require_slot!` and `has_slot!` are gone, replaced by `slot!`, and with them every
+  fallback written for a host too old to have a slot.
+- One verb, one slot (contract §2). `player_action`, `actor_action`, `block_action`,
+  `client_action`, `item_transform` and `scoreboard_op`, which took a verb number and generic
+  arguments (`sarg`, `a`, `b`, `c`), are 125 slots with typed parameters, such as
+  `player_set_ability(sel, ability, value)` and `actor_teleport(id, dim, x, y, z)`. Dimensions
+  and actor ids that travelled as decimal text are integers. The verb enums
+  (`PierPlayerAction`, `PierActorAction`, `PierBlockAction`, `PierClientAction`, `PierItemOp`,
+  `PierScoreboardOp`) are gone, and with them the five client verbs that only ever answered
+  false (title, subtitle, tip, popup, developer console). Two verbs that duplicated slots of
+  their own, the item cooldown and the block state, use those slots. The block verb once
+  described as popping an item is `block_break_with_drops`, which is what it always did.
+  In `pier-rs`, `Player::act`, `Entity::act`, `Block::act` and `ItemStack::transform` are
+  replaced by one method per verb, which they already had.
+- A mod loads only on a host of exactly its ABI version; `PIER_ABI_MIN_SUPPORTED` is gone.
+  The slot snapshot (`tools/abi-v3.slots`) and the value snapshot (`tools/abi-v3.values`) are
+  the frozen facts of v3 once it is released.
+- The Go and Zig bindings now call the typed ABI v3 slots and check the table layout at load
+  time. Their contract checks run by default, and both API references are available again.
+- The command derive no longer generates a second type for each schema: a struct or enum that
+  derives `Command` is its own argument type, so a handler reads the fields and matches the
+  variants it declared, and nothing it declared is left unread. A nested command field is
+  declared `Option<Child>`. `#[command(default)]` on a unit variant makes it what the bare
+  command selects, without a word of its own. `register_named` takes a run-time name and
+  description. `NameArgs` and `__PierCommandArgsFor…` are gone.
+- Inside the host, the files that held several jobs are split by job: the player and actor
+  verbs, the sidebar, the save checkpoints, the former gap-fill slots, command execution and
+  command enums, the dimension ledger, registration and hooks, the rule hooks, packet dispatch,
+  the client verbs and mod discovery each have their own file, and the 38 world hooks are in
+  four folders by family. Helpers that were written twice (the event priority map, the
+  once-per-key warning, the hosted module lookup, the block spec parser, the packet hook
+  registration, the hook installers, the stack reader) are written once. A sink, callback or
+  output pointer is never NULL by contract, and the slots no longer test it.
+
 ## [26.60.2]
 
 Targets BDS 1.26.60. The server builds against LeviLamina 26.60.12 and the client against
-26.60.7. The Rust packages are `pier-rs` and `pier-rs-macros` 4.0.0, and `pier-sys-rs` 26.60.2.
+26.60.7. The Rust packages `pier-rs`, `pier-rs-macros` and `pier-sys-rs` are 3.0.0: their major
+version is the ABI version they bind, so every ABI v3 release stays on 3.x.
 
 ### Changed
 
@@ -22,6 +115,19 @@ Targets BDS 1.26.60. The server builds against LeviLamina 26.60.12 and the clien
 
 ### Added
 
+- `md_set_dimension_suspended` and `md_dimension_suspended`, and in Rust
+  `dimensions::set_suspended` and `is_suspended`: a suspended custom dimension is not ticked
+  and its unheld chunks are unloaded, while its data and id stay. The suspension belongs to
+  the mod that set it and is lifted when that mod unloads.
+- `PlayerAttackBlockEvent` carries `block`, `PlayerRequestItemActionEvent` carries
+  `actionName`, and `PlayerOpenContainerScreenEvent` carries `ownerType` for an actor owner,
+  so a permission node can be refined by them.
+- `lane::acquire_named` and `lane::publish_named` publish and acquire one contract under
+  names chosen at run time, so several mods can each supply an implementation of it.
+- A Rust `Lane` is `Send + Sync`, and `lane_acquire` and `lane_release` may be called from any
+  thread. A generated dimension's terrain source can hold a lease and call another mod's
+  table from the chunk worker threads; the table functions of such a contract must be
+  thread-safe.
 - Plugins can register native multi-chunk structures, bind loot tables to chests using the
   world seed and chest coordinates, and filter Bedrock natural spawn candidates per dimension.
 - Rust adds a structure builder, column access, `terrain_palette!` and `nbt!`. With the

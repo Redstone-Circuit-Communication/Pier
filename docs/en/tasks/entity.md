@@ -115,12 +115,12 @@ Health, type, whether it is on fire… In Go and Zig every `PIER_APROP_*` and `P
 #### Killing an entity
 
 Rust: `zombie.kill()`  
-Go: `zombie.Kill("", 0, 0, 0)`  
-Zig: `zombie.kill(allocator, "", 0, 0, 0)`  
+Go: `zombie.Kill()`  
+Zig: `zombie.kill()`
 
 - Return value: nothing on success
-- Return type: Rust `Result<()>`, Go `(string, error)`
-- Slot: `actor_action`
+- Return type: Rust `Result<()>`, Go `error`, Zig `levilamina.Error!void`
+- Slot: `actor_kill`
 - Example:
     - Rust
 
@@ -131,28 +131,27 @@ Zig: `zombie.kill(allocator, "", 0, 0, 0)`
     - Go
 
       ```go title="Go"
-      _, err := zombie.Kill("", 0, 0, 0)
+      err := zombie.Kill()
       ```
 
     - Zig
 
       ```zig title="Zig"
-      allocator.free(try zombie.kill(allocator, "", 0, 0, 0));
+      try zombie.kill();
       ```
 
 #### Healing an entity
 
 Rust: `zombie.heal(amount)`  
-Go: `zombie.Heal("", amount, 0, 0)`  
-Zig: `zombie.heal(allocator, "", amount, 0, 0)`  
+Go: `zombie.Heal(amount)`  
+Zig: `zombie.heal(amount)`
 
 - Parameters:
-    - amount : number  
+    - amount : `f64` in Rust, `int32` in Go, `i32` in Zig  
       how much to heal
 - Return value: nothing on success
-- Return type: Rust `Result<()>`, Go `(string, error)`
-    - Go and Zig verbs take a string and three numbers; which ones a verb uses is in the comment of its `PIER_AACT_*` constant in `abi.h`.
-- Slot: `actor_action`
+- Return type: Rust `Result<()>`, Go `error`, Zig `levilamina.Error!void`
+- Slot: `actor_heal`
 - Example:
     - Rust
 
@@ -163,27 +162,27 @@ Zig: `zombie.heal(allocator, "", amount, 0, 0)`
     - Go
 
       ```go title="Go"
-      _, err := zombie.Heal("", 5, 0, 0)
+      err := zombie.Heal(5)
       ```
 
     - Zig
 
       ```zig title="Zig"
-      allocator.free(try zombie.heal(allocator, "", 5, 0, 0));
+      try zombie.heal(5);
       ```
 
 #### Hurting an entity
 
 Rust: `zombie.hurt(amount)`  
-Go: `zombie.Hurt("", amount, 0, 0)`  
-Zig: `zombie.hurt(allocator, "", amount, 0, 0)`  
+Go: `zombie.Hurt(amount)`  
+Zig: `zombie.hurt(amount)`
 
 - Parameters:
     - amount : number  
       the damage
 - Return value: nothing on success
-- Return type: Rust `Result<()>`, Go `(string, error)`
-- Slot: `actor_action`
+- Return type: Rust `Result<()>`, Go `error`, Zig `levilamina.Error!void`
+- Slot: `actor_hurt`
 - Example:
     - Rust
 
@@ -194,29 +193,29 @@ Zig: `zombie.hurt(allocator, "", amount, 0, 0)`
     - Go
 
       ```go title="Go"
-      _, err := zombie.Hurt("", 3, 0, 0)
+      err := zombie.Hurt(3)
       ```
 
     - Zig
 
       ```zig title="Zig"
-      allocator.free(try zombie.hurt(allocator, "", 3, 0, 0));
+      try zombie.hurt(3);
       ```
 
 #### Teleporting an entity
 
 Rust: `zombie.teleport_to(dim, x, y, z)`  
 Go: `zombie.Teleport(dim, x, y, z)`  
-Zig: `zombie.teleport(allocator, dim, x, y, z)`  
+Zig: `zombie.teleport(dim, x, y, z)`
 
 - Parameters:
-    - dim : integer (text in Go and Zig)  
+    - dim : integer  
       the dimension
     - x, y, z : number  
       the position
 - Return value: nothing on success
-- Return type: Rust `Result<()>`, Go `(string, error)`
-- Slot: `actor_action`
+- Return type: Rust `Result<()>`, Go `error`, Zig `levilamina.Error!void`
+- Slot: `actor_teleport`
 - Example:
     - Rust
 
@@ -227,13 +226,13 @@ Zig: `zombie.teleport(allocator, dim, x, y, z)`
     - Go
 
       ```go title="Go"
-      _, err := zombie.Teleport("0", 100, 64, 100)
+      err := zombie.Teleport(0, 100, 64, 100)
       ```
 
     - Zig
 
       ```zig title="Zig"
-      allocator.free(try zombie.teleport(allocator, "0", 100, 64, 100));
+      try zombie.teleport(0, 100, 64, 100);
       ```
 
 #### An entity's owner

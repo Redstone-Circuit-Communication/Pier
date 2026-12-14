@@ -50,7 +50,7 @@ command::builder("plot", "Plot management", CommandPermission::Any)
 
 ~~~toml
 [dependencies]
-levilamina = { package = "pier-rs", version = "4", features = ["macros"] }
+levilamina = { package = "pier-rs", version = "3", features = ["macros"] }
 ~~~
 
 ~~~rust

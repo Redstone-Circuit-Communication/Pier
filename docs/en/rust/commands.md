@@ -52,7 +52,7 @@ Enable the macros feature on pier-rs to define a command and its typed arguments
 
 ~~~toml
 [dependencies]
-levilamina = { package = "pier-rs", version = "4", features = ["macros"] }
+levilamina = { package = "pier-rs", version = "3", features = ["macros"] }
 ~~~
 
 ~~~rust

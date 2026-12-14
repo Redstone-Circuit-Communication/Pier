@@ -435,15 +435,15 @@ The ender chest, armor and offhand: Rust has `ender_chest`, `armor` and `offhand
 #### Giving a player an item
 
 `steve.give_item(&item)`  
-`steve.GiveItem(item.SNBT, 0, 0, 0)`  
-`steve.giveItem(allocator, snbt, 0, 0, 0)`  
+`steve.GiveItem(item.SNBT)`  
+`steve.giveItem(snbt)`
 
 - Parameters:
     - item : item  
       the item to give; see [Items and containers](item.md)
 - Return value: nothing on success
-- Return type: Rust `Result<()>`, Go `(string, error)`, Zig `levilamina.Error![]u8`
-- Slot: `player_action`
+- Return type: Rust `Result<()>`, Go `error`, Zig `levilamina.Error!void`
+- Slot: `player_give_item`
 - Example:
     - Rust
 
@@ -456,11 +456,11 @@ The ender chest, armor and offhand: Rust has `ender_chest`, `armor` and `offhand
 
       ```go title="Go"
       diamonds := levilamina.ItemOf(`{Name:"minecraft:diamond",Count:3b}`)
-      _, err := steve.GiveItem(diamonds.SNBT, 0, 0, 0)
+      err := steve.GiveItem(diamonds.SNBT)
       ```
 
     - Zig
 
       ```zig title="Zig"
-      allocator.free(try steve.giveItem(allocator, "{Name:\"minecraft:diamond\",Count:3b}", 0, 0, 0));
+      try steve.giveItem("{Name:\"minecraft:diamond\",Count:3b}");
       ```
