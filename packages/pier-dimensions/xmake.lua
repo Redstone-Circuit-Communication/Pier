@@ -11,7 +11,7 @@
 -- absent, the api side recognizes only the three vanilla dimensions and warns once per
 -- function, which is a deliberate degradation and not a failure.
 target("pier-dimensions")
-    pier_common()
+    pier_common("pier-dimensions")
     set_kind("object")
     -- object and not static. Every TU in this package registers itself into the host
     -- SPI through a file-level static object and no external symbol references them.

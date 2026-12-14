@@ -41,7 +41,10 @@ local ll_version = is_client and "26.60.7" or "26.60.12"
 -- as an inline member template marked `MCAPI` (dllimport): `cl` stops on it with C2491,
 -- and the two files that hook it would take the address of the header's local body
 -- instead of the engine's function if `MCAPI` were emptied to get past that.
-function pier_common()
+local optional_deps = {}
+function pier_common(optional_name)
+    -- Only included packages register a dependency on the final host.
+    if optional_name then table.insert(optional_deps, optional_name) end
     set_toolchains("clang-cl")
     add_defines("NOMINMAX", "UNICODE", "_HAS_CXX23=1")
     add_cxflags("/utf-8", {tools = {"cl"}})
@@ -116,9 +119,9 @@ target("Pier")
     add_rules("@levibuildscript/linkrule")
     add_rules("@levibuildscript/modpacker", {modPlatform = is_client and "client" or "server", llVersion = ll_version})
     set_kind("shared")
-    add_deps("pier-abi", "pier-support", "pier-host", "pier-api", "pier-lane", "pier-adopt", "pier-hooks")
+    add_deps("pier-abi", "pier-support", "pier-host")
+    for _, name in ipairs(optional_deps) do add_deps(name) end
     if not is_client then
-        add_deps("pier-dimensions")
         add_packages("levilamina", "legacymoney", "bedrockdata", "snappy", "magic_enum")
 
         -- LegacyMoney is an optional backend. pier must come up without it and the

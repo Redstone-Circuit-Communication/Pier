@@ -7,7 +7,7 @@
 -- (name, UTF-8) -> UTF-8 and is the greatest common divisor across languages, keeps
 -- working. An absent slot is NULL and the SDK degrades under the empty-slot rule.
 target("pier-lane")
-    pier_common()
+    pier_common("pier-lane")
     set_kind("object")
     -- object and not static. Every TU in this package registers itself into the host
     -- SPI through a file-level static object and no external symbol references them.

@@ -5,7 +5,7 @@
 -- stays refused, LeviLamina's own error line is the only report, and nothing else in the
 -- host changes.
 target("pier-adopt")
-    pier_common()
+    pier_common("pier-adopt")
     set_kind("object")
     -- object and not static. Every TU in this package registers itself into the host
     -- SPI through a file-level static object and no external symbol references them.

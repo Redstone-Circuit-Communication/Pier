@@ -4,7 +4,7 @@
 -- self-registers with one EventProvider; events sharing a detour call one cached installer.
 -- Adding an event changes no table.
 target("pier-hooks")
-    pier_common()
+    pier_common("pier-hooks")
     set_kind("object")
     -- object and not static. Every TU in this package registers itself into the host
     -- SPI through a file-level static object and no external symbol references them.
