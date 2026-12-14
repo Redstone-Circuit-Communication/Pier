@@ -52,7 +52,7 @@ where
     T: Any + Send + Sync + 'static,
 {
     let raw = NEXT_COOKIE
-        .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |next| {
+        .try_update(Ordering::Relaxed, Ordering::Relaxed, |next| {
             next.checked_add(1)
         })
         .ok()?;
