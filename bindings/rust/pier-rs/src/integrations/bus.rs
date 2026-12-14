@@ -62,20 +62,7 @@ impl Drop for Subscription {
             return;
         }
         let token = self.callback;
-        if !crate::has_slot!(bus_unsubscribe) {
-            Logger::get().warn(&format!(
-                "host cannot unsubscribe from topic `{}`; its callback is retained to keep the host's cookie valid until process exit.",
-                self.topic
-            ));
-            return;
-        }
-        let Some(f) = crate::__rt::api().bus_unsubscribe else {
-            Logger::get().warn(&format!(
-                "host has no bus_unsubscribe function for topic `{}`; its callback is retained to keep the host's cookie valid until process exit.",
-                self.topic
-            ));
-            return;
-        };
+        let f = crate::slot!(bus_unsubscribe);
         if unsafe { f(rt().handle(), self.id) } {
             callback::retire(token);
         } else {
@@ -98,7 +85,7 @@ pub fn subscribe(
     topic: &str,
     handler: impl Fn(&str, &str) -> bool + Send + Sync + 'static,
 ) -> Result<Subscription> {
-    let f = crate::require_slot!(bus_subscribe, "subscribing to a bus topic");
+    let f = crate::slot!(bus_subscribe);
     let token = callback::insert(Box::new(handler) as Box<Handler>).ok_or_else(|| {
         Error("registering the bus callback failed: callback cookie space is exhausted".to_owned())
     })?;
@@ -119,7 +106,7 @@ pub fn subscribe(
 /// Broadcasts. It returns how many subscribers really ran, and 0 is a normal result
 /// meaning nobody is listening.
 pub fn publish(topic: &str, payload: &str) -> Result<u32> {
-    let f = crate::require_slot!(bus_publish, "publishing a bus message");
+    let f = crate::slot!(bus_publish);
     Ok(unsafe { f(rt().handle(), s(topic), s(payload)) })
 }
 
@@ -135,7 +122,7 @@ pub struct Vetoable {
 
 /// Broadcasts and collects the veto bit.
 pub fn publish_vetoable(topic: &str, payload: &str) -> Result<Vetoable> {
-    let f = crate::require_slot!(bus_publish_vetoable, "publishing a vetoable bus message");
+    let f = crate::slot!(bus_publish_vetoable);
     let mut delivered: u32 = 0;
     let vetoed = unsafe { f(rt().handle(), s(topic), s(payload), &mut delivered) };
     Ok(Vetoable { vetoed, delivered })
@@ -145,12 +132,9 @@ pub fn publish_vetoable(topic: &str, payload: &str) -> Result<Vetoable> {
 ///
 /// For skipping the cost of assembling a payload nobody will read.
 pub fn subscriber_count(topic: &str) -> u32 {
-    if !crate::has_slot!(bus_subscriber_count) {
-        return 0;
-    }
-    match crate::__rt::api().bus_subscriber_count {
-        Some(f) => unsafe { f(s(topic)) },
-        None => 0,
+    {
+        let f = crate::slot!(bus_subscriber_count);
+        unsafe { f(s(topic)) }
     }
 }
 

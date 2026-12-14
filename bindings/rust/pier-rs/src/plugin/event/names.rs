@@ -196,8 +196,9 @@ pub const PLAYER_EDIT_SIGN: &str = "PlayerEditSignEvent";
 /// one, or to consume the ingredients of a craft, as item stack requests applied one action
 /// at a time. Cancelling returns the engine's own error result, which makes the client put
 /// its screen back the way the server has it.
-/// Payload: `action` `amount` `srcContainer` `srcSlot` `dstContainer` `dstSlot` `x` `y` `z`
-/// `dim` `_player`. `action` is the engine's action type number and the containers are its
+/// Payload: `action` `actionName` `amount` `srcContainer` `srcSlot` `dstContainer` `dstSlot`
+/// `x` `y` `z` `dim` `_player`. `action` is the engine's action type number, `actionName` the
+/// same as a lowercase word (`take`, `place`, `consume`, …), and the containers are its
 /// container enum numbers. A removal or a consume has no destination worth reading, and its
 /// `dst` fields are only what the client sent.
 pub const PLAYER_REQUEST_ITEM_ACTION: &str = "PlayerRequestItemActionEvent";
@@ -340,7 +341,8 @@ pub const PLAYER_USE_RESPAWN_ANCHOR: &str = "PlayerUseRespawnAnchorEvent";
 /// Cancellable. A player starts hitting a block. It hooks the handler of the start-destroy
 /// request, which runs earlier than [`PLAYER_START_DESTROY_BLOCK`], so cancelling it stops the
 /// mining before the game mode hears of it.
-/// Payload: `x` `y` `z` `dim` `face` `_player`.
+/// Payload: `x` `y` `z` `dim` `face` `block` `_player`, where `block` is the type name of the
+/// block hit, empty when it could not be read.
 pub const PLAYER_ATTACK_BLOCK: &str = "PlayerAttackBlockEvent";
 
 /// Cancellable. A bucket is about to put its liquid into a cell. It is neither a block place
@@ -432,7 +434,8 @@ pub const PLAYER_OPEN_INVENTORY: &str = "PlayerOpenInventoryEvent";
 /// Cancellable. A container screen is about to open for a player, whoever owns it: a
 /// container block, a minecart chest, a horse. Cancelling means the screen does not open.
 /// Payload: `x` `y` `z` `dim` `owner` `_player`, with `owner` one of `block`, `actor` and
-/// `none`, and `ownerX` `ownerY` `ownerZ` for a block or `ownerId` for an actor.
+/// `none`, and `ownerX` `ownerY` `ownerZ` for a block or `ownerId` and `ownerType` (its type
+/// name) for an actor.
 pub const PLAYER_OPEN_CONTAINER_SCREEN: &str = "PlayerOpenContainerScreenEvent";
 
 /// Observation only, emitted before origin, so a callback still finds the screen open. A
@@ -809,26 +812,68 @@ const OBSERVE_ONLY: &[(&str, &str)] = &[
 /// Only remove an inline namespace when the class is actually declared in it.
 pub fn registry_leaf(id: &str) -> Option<&str> {
     let tail = id.strip_prefix("ll::event::")?;
-    let Some((category, leaf)) = tail.rsplit_once("::") else { return Some(tail) };
+    let Some((category, leaf)) = tail.rsplit_once("::") else {
+        return Some(tail);
+    };
     let real = match leaf {
-        "ClientEvent" | "ClientCancelJoinLevelEvent" | "ClientExitLevelEvent" |
-        "ClientJoinLevelEvent" | "ClientStartJoinLevelEvent" => "client",
-        "ClientCommandRegisterEvent" | "CommandRegisterEvent" | "ServerCommandRegisterEvent" |
-        "ExecuteCommandEvent" | "ExecutedCommandEvent" | "ExecutingCommandEvent" => "command",
+        "ClientEvent"
+        | "ClientCancelJoinLevelEvent"
+        | "ClientExitLevelEvent"
+        | "ClientJoinLevelEvent"
+        | "ClientStartJoinLevelEvent" => "client",
+        "ClientCommandRegisterEvent"
+        | "CommandRegisterEvent"
+        | "ServerCommandRegisterEvent"
+        | "ExecuteCommandEvent"
+        | "ExecutedCommandEvent"
+        | "ExecutingCommandEvent" => "command",
         "ActorEvent" | "ActorHurtEvent" | "MobDieEvent" | "MobEvent" => "entity",
         "InputEvent" | "KeyInputEvent" | "MouseInputEvent" => "input",
         "ConsoleOutputtedEvent" | "ConsoleOutputtingEvent" => "io",
-        "PlayerEvent" | "ServerPlayerEvent" | "PlayerAddExperienceEvent" | "PlayerAttackEvent" |
-        "PlayerChangePermEvent" | "PlayerChatEvent" | "PlayerClickEvent" | "PlayerConnectEvent" |
-        "PlayerDestroyBlockEvent" | "PlayerDieEvent" | "PlayerDisconnectEvent" | "PlayerInteractBlockEvent" |
-        "PlayerJoinEvent" | "PlayerJumpEvent" | "PlayerLeftClickEvent" | "PlayerPickUpItemEvent" |
-        "PlayerPlaceBlockEvent" | "PlayerPlacedBlockEvent" | "PlayerPlacingBlockEvent" | "PlayerRespawnEvent" |
-        "PlayerRightClickEvent" | "PlayerSneakEvent" | "PlayerSneakedEvent" | "PlayerSneakingEvent" |
-        "PlayerSprintEvent" | "PlayerSprintedEvent" | "PlayerSprintingEvent" | "PlayerSwingEvent" | "PlayerUseItemEvent" => "player",
+        "PlayerEvent"
+        | "ServerPlayerEvent"
+        | "PlayerAddExperienceEvent"
+        | "PlayerAttackEvent"
+        | "PlayerChangePermEvent"
+        | "PlayerChatEvent"
+        | "PlayerClickEvent"
+        | "PlayerConnectEvent"
+        | "PlayerDestroyBlockEvent"
+        | "PlayerDieEvent"
+        | "PlayerDisconnectEvent"
+        | "PlayerInteractBlockEvent"
+        | "PlayerJoinEvent"
+        | "PlayerJumpEvent"
+        | "PlayerLeftClickEvent"
+        | "PlayerPickUpItemEvent"
+        | "PlayerPlaceBlockEvent"
+        | "PlayerPlacedBlockEvent"
+        | "PlayerPlacingBlockEvent"
+        | "PlayerRespawnEvent"
+        | "PlayerRightClickEvent"
+        | "PlayerSneakEvent"
+        | "PlayerSneakedEvent"
+        | "PlayerSneakingEvent"
+        | "PlayerSprintEvent"
+        | "PlayerSprintedEvent"
+        | "PlayerSprintingEvent"
+        | "PlayerSwingEvent"
+        | "PlayerUseItemEvent" => "player",
         "AfterUIRenderEvent" | "BeforeUIRenderEvent" | "RenderEvent" | "UIRenderEvent" => "render",
-        "ServerStartedEvent" | "ServerStoppingEvent" | "ServiceEvent" | "ServiceRegisterEvent" | "ServiceUnregisterEvent" => "server",
-        "BlockChangedEvent" | "ClientLevelTickEvent" | "FireSpreadEvent" | "LevelEvent" | "ServerLevelTickEvent" |
-        "SpawnedMobEvent" | "SpawningMobEvent" | "SpawnMobEvent" | "WorldEvent" => "world",
+        "ServerStartedEvent"
+        | "ServerStoppingEvent"
+        | "ServiceEvent"
+        | "ServiceRegisterEvent"
+        | "ServiceUnregisterEvent" => "server",
+        "BlockChangedEvent"
+        | "ClientLevelTickEvent"
+        | "FireSpreadEvent"
+        | "LevelEvent"
+        | "ServerLevelTickEvent"
+        | "SpawnedMobEvent"
+        | "SpawningMobEvent"
+        | "SpawnMobEvent"
+        | "WorldEvent" => "world",
         _ => return None,
     };
     (category == real).then_some(leaf)
@@ -999,7 +1044,7 @@ mod tests {
     fn projectile_created_is_observation_only_and_listed_as_synthetic() {
         assert_eq!(is_cancellable(PROJECTILE_CREATED), Some(false));
         assert_eq!(
-            why_not_cancellable("ll::event::ProjectileCreatedEvent"),
+            why_not_cancellable(PROJECTILE_CREATED),
             Some("the projectile already exists; refuse a player launch with PlayerSpawnProjectileEvent")
         );
         assert!(ALL_SYNTHETIC.contains(&PROJECTILE_CREATED));

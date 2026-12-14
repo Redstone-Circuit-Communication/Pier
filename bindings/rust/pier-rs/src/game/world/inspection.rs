@@ -194,7 +194,7 @@ impl World {
     /// The engine may include other positions in the same chunks. Filter the list for exact bounds.
     /// Returns an empty list for no matches, or an error for invalid bounds or an unloaded dimension.
     pub fn block_entities_in(&self, dim: i32, bounds: Aabb) -> Result<Vec<PositionI32>> {
-        let fetch = crate::require_slot!(block_entities_in_box, "finding block entities");
+        let fetch = crate::slot!(block_entities_in_box);
         let (x1, y1, z1) = bounds.min;
         let (x2, y2, z2) = bounds.max;
         snapshot("block entities", |ctx, sink| unsafe {
@@ -210,21 +210,21 @@ impl World {
         cz: i32,
         queue: TickQueue,
     ) -> Result<Vec<BlockTick>> {
-        let f = crate::require_slot!(chunk_ticks, "reading pending block ticks");
+        let f = crate::slot!(chunk_ticks);
         snapshot("block tick queue", |ctx, sink| unsafe {
             f(dim, cx, cz, queue == TickQueue::Random, ctx, sink)
         })
     }
     /// Reads hardcoded spawn positions and structure-piece boxes without loading the chunk.
     pub fn chunk_structures(&self, dim: i32, cx: i32, cz: i32) -> Result<ChunkStructures> {
-        let f = crate::require_slot!(chunk_structures, "reading chunk structure data");
+        let f = crate::slot!(chunk_structures);
         snapshot("chunk structures", |ctx, sink| unsafe {
             f(dim, cx, cz, ctx, sink)
         })
     }
     /// Lists positions of active redstone components in a loaded chunk.
     pub fn chunk_circuits(&self, dim: i32, cx: i32, cz: i32) -> Result<Vec<PositionI32>> {
-        let f = crate::require_slot!(chunk_circuits, "listing active redstone components");
+        let f = crate::slot!(chunk_circuits);
         snapshot("chunk circuits", |ctx, sink| unsafe {
             f(dim, cx, cz, ctx, sink)
         })
@@ -235,14 +235,14 @@ impl World {
         dim: i32,
         pos: PositionI32,
     ) -> Result<Option<CircuitComponent>> {
-        let f = crate::require_slot!(circuit_component, "reading a redstone component");
+        let f = crate::slot!(circuit_component);
         snapshot("redstone component", |ctx, sink| unsafe {
             f(dim, pos.0, pos.1, pos.2, ctx, sink)
         })
     }
     /// Reads village centers and bounds at engine precision, including on hosts with only the original village slot.
     pub fn village_summaries(&self, dim: i32) -> Result<Vec<VillageSummary>> {
-        let f = crate::require_slot!(villages, "listing villages");
+        let f = crate::slot!(villages);
         Ok(super::parse_each(
             collect_strs(|ctx, sink| unsafe { f(dim, ctx, sink) }),
             "village",
@@ -251,14 +251,14 @@ impl World {
     }
     /// Reads residents, POI bindings and raid bounds. A village that has disappeared yields `Ok(None)`.
     pub fn village_details(&self, dim: i32, uuid: &str) -> Result<Option<VillageDetails>> {
-        let f = crate::require_slot!(village_details, "reading village bindings");
+        let f = crate::slot!(village_details);
         snapshot("village details", |ctx, sink| unsafe {
             f(dim, s(uuid), ctx, sink)
         })
     }
     /// Lists the live portal manager records across all dimensions.
     pub fn portal_records(&self) -> Result<Vec<PortalRecord>> {
-        let f = crate::require_slot!(portal_records, "listing portal records");
+        let f = crate::slot!(portal_records);
         snapshot("portal records", |ctx, sink| unsafe { f(ctx, sink) })
     }
 }

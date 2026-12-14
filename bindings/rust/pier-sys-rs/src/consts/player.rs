@@ -33,7 +33,7 @@ pub const PIER_PPROP_EXHAUSTION: i32 = 5;
 pub const PIER_PPROP_XP_NEEDED_NEXT_LEVEL: i32 = 6;
 /// (G) Player::getLuck
 pub const PIER_PPROP_LUCK: i32 = 7;
-/// (G) Player::getSelectedItemSlot; set via PIER_PACT_SET_SELECTED_SLOT
+/// (G) Player::getSelectedItemSlot; set via player_set_selected_slot
 pub const PIER_PPROP_SELECTED_SLOT: i32 = 8;
 /// (G) Player::isOperator
 pub const PIER_PPROP_IS_OPERATOR: i32 = 9;
@@ -59,7 +59,7 @@ pub const PIER_PPROP_HAS_RESPAWN_POSITION: i32 = 18;
 pub const PIER_PPROP_CLIENT_SUB_ID: i32 = 19;
 pub const PIER_PPROP_CAN_USE_ABILITY: i32 = 20;
 /// (G) Player::canUseAbility; ability index passed via player_action GET path — see
-/// PIER_PACT_CAN_USE_ABILITY
+/// player_can_use_ability
 /// Appended: player gap fill.
 /// (G) Player::getDirection (0=S,1=W,2=N,3=E)
 pub const PIER_PPROP_DIRECTION: i32 = 21;
@@ -127,85 +127,3 @@ pub const PIER_PSTR_SELECTED_ITEM: i32 = 11;
 pub const PIER_PSTR_DEVICE_MODEL: i32 = 12;
 /// Raw personal spawn point as SNBT; an empty string means no personal point.
 pub const PIER_PSTR_PERSONAL_SPAWN: i32 = 13;
-
-// ── PierPlayerAction ──────────────────────────────────────────
-
-/// a=AbilitiesIndex, b=0/1 or a float (FlySpeed and the like). The permission level is
-/// restored afterwards; use PIER_PACT_SET_PERMISSION_LEVEL to change it. Refused until the
-/// player has finished joining; simulated players are exempt.
-pub const PIER_PACT_SET_ABILITY: i32 = 0;
-/// a=AbilitiesIndex → out "0"/"1" Player::canUseAbility
-pub const PIER_PACT_CAN_USE_ABILITY: i32 = 1;
-/// a=slot                          Player::setSelectedSlot
-pub const PIER_PACT_SET_SELECTED_SLOT: i32 = 2;
-/// sarg=item SNBT                  ItemStack::fromTag + Player::addAndRefresh
-pub const PIER_PACT_GIVE_ITEM: i32 = 3;
-/// a,b,c=pos, sarg=dim id (any registered dimension); native Player::setRespawnPosition
-pub const PIER_PACT_SET_SPAWN_POINT: i32 = 4;
-/// native SetTitlePacket(Clear)
-pub const PIER_PACT_CLEAR_TITLE: i32 = 5;
-/// sarg=text, a=slot(0 title,1 subtitle,2 actionbar); native SetTitlePacket, text verbatim
-pub const PIER_PACT_SET_TITLE: i32 = 6;
-/// Appended.
-/// a=xp                  Player::addExperience
-pub const PIER_PACT_ADD_EXPERIENCE: i32 = 7;
-/// a=levels              Player::addLevels
-pub const PIER_PACT_ADD_LEVELS: i32 = 8;
-/// sarg=item name, a=ticks Player::startItemCooldown
-pub const PIER_PACT_START_COOLDOWN: i32 = 9;
-/// a=vehicle ActorUniqueID (lower 64b) Player::startRiding
-pub const PIER_PACT_START_RIDING: i32 = 10;
-/// Player::stopRiding
-pub const PIER_PACT_STOP_RIDING: i32 = 11;
-/// a=target ActorUniqueID (lower 64b) Player::attack
-pub const PIER_PACT_ATTACK: i32 = 12;
-/// sarg=item SNBT, a=random(0/1) Player::drop
-pub const PIER_PACT_DROP: i32 = 13;
-/// a=target ActorUniqueID        Player::interact
-pub const PIER_PACT_INTERACT: i32 = 14;
-/// sarg=item SNBT, a=duration    Player::startUsingItem
-pub const PIER_PACT_START_USING_ITEM: i32 = 15;
-/// Player::stopUsingItem
-pub const PIER_PACT_STOP_USING_ITEM: i32 = 16;
-/// a=radius              Player::setChunkRadius
-pub const PIER_PACT_SET_CHUNK_RADIUS: i32 = 17;
-/// a=seed                Player::setEnchantmentSeed
-pub const PIER_PACT_SET_ENCHANTMENT_SEED: i32 = 18;
-/// a=boss ActorUniqueID  Player::registerTrackedBoss
-pub const PIER_PACT_REGISTER_TRACKED_BOSS: i32 = 19;
-/// a=boss ActorUniqueID Player::unRegisterTrackedBoss
-pub const PIER_PACT_UNREGISTER_TRACKED_BOSS: i32 = 20;
-/// sarg=piece id         Player::playEmote
-pub const PIER_PACT_PLAY_EMOTE: i32 = 21;
-/// Player::resendAllChunks
-pub const PIER_PACT_RESEND_ALL_CHUNKS: i32 = 22;
-/// Player::openInventory
-pub const PIER_PACT_OPEN_INVENTORY: i32 = 23;
-/// sarg="obj\ntitle\nline…"  per-player sidebar
-pub const PIER_PACT_SIDEBAR_SET: i32 = 24;
-/// sarg=objective        RemoveObjectivePacket
-pub const PIER_PACT_SIDEBAR_CLEAR: i32 = 25;
-/// a=PlayerPermissionLevel (0 Visitor / 1 Member / 2 Operator / 3 Custom)
-/// LayeredAbilities::setPlayerPermissions + UpdateAbilitiesPacket.
-/// The reading side is PIER_PPROP_PERMISSION_LEVEL.
-pub const PIER_PACT_SET_PERMISSION_LEVEL: i32 = 26;
-pub const PIER_PACT_STOP_SLEEPING: i32 = 27;
-pub const PIER_PACT_CAUSE_EXHAUSTION: i32 = 28;
-pub const PIER_PACT_EAT: i32 = 29;
-pub const PIER_PACT_SYNC_ABILITIES: i32 = 30;
-/// Exchanges two main inventory slots on the authoritative player.
-pub const PIER_PACT_SWAP_INVENTORY_SLOTS: i32 = 31;
-/// Sends a normal inventory transaction for the local player from a client host.
-pub const PIER_PACT_REQUEST_INVENTORY_SWAP: i32 = 32;
-/// Clears a personal bed/anchor/command spawn.
-pub const PIER_PACT_CLEAR_SPAWN_POINT: i32 = 33;
-/// Saves this player and confirms an actor tag in the saved record.
-pub const PIER_PACT_CHECKPOINT: i32 = 34;
-/// Checks whether this host supports checkpointing this player without writing data.
-pub const PIER_PACT_CHECKPOINT_READY: i32 = 35;
-/// Restores both the personal respawn position and its bed/anchor block, as SNBT.
-pub const PIER_PACT_SET_PERSONAL_SPAWN: i32 = 36;
-/// Checks that temporary UI slots are empty and no external container is open.
-pub const PIER_PACT_INVENTORY_QUIESCENT: i32 = 37;
-/// Checks that the engine is no longer suspending the player's saves.
-pub const PIER_PACT_CHECKPOINT_STABLE: i32 = 38;

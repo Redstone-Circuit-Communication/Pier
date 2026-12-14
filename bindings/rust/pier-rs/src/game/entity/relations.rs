@@ -19,36 +19,27 @@ impl Entity {
     /// The vehicle being ridden. Riding nothing gives `Ok(None)` and only a missing slot is
     /// an `Err`.
     pub fn vehicle(&self) -> Result<Option<Entity>> {
-        let f = crate::require_slot!(actor_get_vehicle, "querying the vehicle of an actor");
+        let f = crate::slot!(actor_get_vehicle);
         Ok(self.related(f))
     }
     /// Returns the first passenger reported for this actor, or `None` if it has no passenger.
     pub fn first_passenger(&self) -> Result<Option<Entity>> {
-        let f = crate::require_slot!(
-            actor_get_first_passenger,
-            "querying the first passenger of an actor"
-        );
+        let f = crate::slot!(actor_get_first_passenger);
         Ok(self.related(f))
     }
     /// Returns the actor's owner, or `None` when the host reports no owner.
     pub fn owner(&self) -> Result<Option<Entity>> {
-        let f = crate::require_slot!(actor_get_owner, "querying the owner of an actor");
+        let f = crate::slot!(actor_get_owner);
         Ok(self.related(f))
     }
     /// Returns the actor's current attack target, or `None` when it has no target.
     pub fn target(&self) -> Result<Option<Entity>> {
-        let f = crate::require_slot!(actor_get_target, "querying the attack target of an actor");
+        let f = crate::slot!(actor_get_target);
         Ok(self.related(f))
     }
 
     /// The shared read shape of the four relation slots: a `false` means there is no such
     /// relation and is not an error.
-    ///
-    /// Both gates stay at their own call sites, expanded by `require_slot!`. Taking the
-    /// function pointer out and handing it to a shared helper is fine, but taking the pointer
-    /// itself has to pass the length gate first: with the host table too short to reach the
-    /// field, reading it is an out-of-bounds read, and what comes back often looks like a
-    /// valid function pointer.
     fn related(
         self,
         f: unsafe extern "C" fn(sys::PierActorId, *mut sys::PierActorId) -> bool,
@@ -63,7 +54,7 @@ impl Entity {
 
     /// The distance between two actors. The host returns a failure across dimensions.
     pub fn distance_to(&self, other: Entity) -> Result<f64> {
-        let f = crate::require_slot!(actor_distance_to, "computing the distance between actors");
+        let f = crate::slot!(actor_distance_to);
         let mut out = 0.0f64;
         let ok = unsafe { f(self.0, other.0, &mut out) };
         if ok {
@@ -78,7 +69,7 @@ impl Entity {
 
     /// The bounding box.
     pub fn aabb(&self) -> Result<Aabb> {
-        let f = crate::require_slot!(actor_get_aabb, "reading the bounding box of an actor");
+        let f = crate::slot!(actor_get_aabb);
         let text = call_out_str(|ctx, sink| unsafe { f(self.0, ctx, sink) }).ok_or_else(|| {
             Error(format!(
                 "the bounding box of actor {} could not be read",
@@ -95,7 +86,7 @@ impl Entity {
 
     /// Clones one to a given position.
     pub fn clone_at(&self, dim: i32, x: f64, y: f64, z: f64) -> Result<Entity> {
-        let f = crate::require_slot!(actor_clone, "cloning an actor");
+        let f = crate::slot!(actor_clone);
         let mut out: sys::PierActorId = 0;
         let ok = unsafe { f(self.0, dim, x, y, z, &mut out) };
         if ok {
@@ -112,7 +103,7 @@ impl Entity {
 
     /// Reads the item equipped in `slot`. An empty slot is returned as an air item.
     pub fn equipped_item(&self, slot: EquipSlot) -> Result<ItemStack> {
-        let f = crate::require_slot!(actor_get_equipped_item, "reading the equipment of an actor");
+        let f = crate::slot!(actor_get_equipped_item);
         let snbt = call_out_str(|ctx, sink| unsafe { f(self.0, slot.as_i32(), ctx, sink) })
             .ok_or_else(|| {
                 Error(format!(
@@ -127,7 +118,7 @@ impl Entity {
     ///
     /// Returns an error if the actor no longer exists or the item data is rejected.
     pub fn set_equipped_item(&self, slot: EquipSlot, item: &ItemStack) -> Result<()> {
-        let f = crate::require_slot!(actor_set_equipped_item, "writing the equipment of an actor");
+        let f = crate::slot!(actor_set_equipped_item);
         let ok = unsafe { f(self.0, slot.as_i32(), s(item.snbt())) };
         if ok {
             Ok(())
@@ -141,7 +132,7 @@ impl Entity {
 
     /// Every status effect on it.
     pub fn effects(&self) -> Result<Vec<Effect>> {
-        let f = crate::require_slot!(actor_get_effects, "reading the status effects of an actor");
+        let f = crate::slot!(actor_get_effects);
         let text = call_out_str(|ctx, sink| unsafe { f(self.0, ctx, sink) }).ok_or_else(|| {
             Error(format!(
                 "the status effects of actor {} could not be read",
@@ -180,7 +171,7 @@ impl Entity {
     /// this only states it truthfully.
     /// Call [`Entity::exists`] first when the two must be told apart.
     pub fn status_flag(&self, flag_index: i32) -> Result<bool> {
-        let f = crate::require_slot!(actor_get_status_flag, "reading a status bit of an actor");
+        let f = crate::slot!(actor_get_status_flag);
         Ok(unsafe { f(self.0, flag_index) })
     }
 
@@ -188,7 +179,7 @@ impl Entity {
     ///
     /// The host rejects an unknown or read-only flag and an actor that no longer exists.
     pub fn set_status_flag(&self, flag_index: i32, value: bool) -> Result<()> {
-        let f = crate::require_slot!(actor_set_status_flag, "writing a status bit of an actor");
+        let f = crate::slot!(actor_set_status_flag);
         let ok = unsafe { f(self.0, flag_index, value) };
         if ok {
             Ok(())
@@ -220,7 +211,7 @@ impl Entity {
         include_actors: bool,
         include_blocks: bool,
     ) -> Result<RayHit> {
-        let f = crate::require_slot!(edit_trace_ray, "tracing a ray in block cells");
+        let f = crate::slot!(edit_trace_ray);
         let text = call_out_str(|ctx, sink| unsafe {
             f(self.0, max_dist, include_actors, include_blocks, ctx, sink)
         })
@@ -231,7 +222,7 @@ impl Entity {
     /// Traces through liquid materials to the first block behind them. Set `include_actors`
     /// to also consider actors along the ray. Returns `RayHit::None` on a miss.
     pub fn trace_ray_without_liquids(self, max_dist: f32, include_actors: bool) -> Result<RayHit> {
-        let f = crate::require_slot!(actor_trace_without_liquids, "tracing through liquids");
+        let f = crate::slot!(actor_trace_without_liquids);
         let text =
             call_out_str(|ctx, sink| unsafe { f(self.0, max_dist, include_actors, ctx, sink) })
                 .ok_or_else(|| Error(format!("the ray trace of actor {} failed", self.0)))?;

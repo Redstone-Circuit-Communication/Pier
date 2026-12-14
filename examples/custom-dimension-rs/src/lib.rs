@@ -331,9 +331,12 @@ fn inspect_spawn_floor(dim: i32, floor: types::BlockPos, births: &NaturalBirths)
 
 impl LeviMod for CustomDimension {
     fn on_load(ctx: &ModContext) -> Result<Self> {
-        // LL discovers mod-local packs after loading mods and before enabling them.
-        let pack = std::path::PathBuf::from(ctx.host().mods_root()?)
-            .join("CustomDimension/behavior_packs/aurum_loot");
+        // LL discovers mod-local packs after loading mods and before enabling them. The folder is
+        // this mod's own, as the host reports it, and not one built from a folder name.
+        let pack = ctx
+            .host()
+            .dir(levilamina::ModDir::Mod)?
+            .join("behavior_packs/aurum_loot");
         loot::publish(&pack).map_err(|e| {
             levilamina::Error::new(format!(
                 "cannot publish Aurum loot in {}: {e}",
@@ -375,7 +378,7 @@ impl LeviMod for CustomDimension {
             }
         })?;
         DimensionCommands::register(move |args, output| {
-            use DimensionCommandsArgs::*;
+            use DimensionCommands::*;
             let watching = matches!(&args, Watch(_));
             let (targets, (x, y, z), landmark) = match args {
                 Visit(cmd) => (

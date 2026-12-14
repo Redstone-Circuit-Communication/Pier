@@ -59,17 +59,14 @@ pub struct DecorationWatch(PhantomData<Rc<()>>);
 impl DecorationWatch {
     /// Starts an independent stream. One stream per mod can be active.
     pub fn start() -> Result<Self> {
-        let watch = crate::require_slot!(decoration_watch, "observing chunk decoration");
+        let watch = crate::slot!(decoration_watch);
         Self::started(unsafe { watch(rt().handle(), true) })
     }
 
     /// Retains all completed passes until [`Self::take`] or drop, including large generation bursts.
     /// Drain on the server thread each tick to release the memory held by unread passes.
     pub fn start_lossless() -> Result<Self> {
-        let watch = crate::require_slot!(
-            decoration_watch_all,
-            "retaining all chunk decoration passes"
-        );
+        let watch = crate::slot!(decoration_watch_all);
         Self::started(unsafe { watch(rt().handle()) })
     }
 
@@ -86,7 +83,7 @@ impl DecorationWatch {
     /// A watch created with [`Self::start`] reports an error and resets its window after 4096 unread
     /// passes are exceeded. [`Self::start_lossless`] retains them all.
     pub fn take(&self) -> Result<Vec<Decoration>> {
-        let take = crate::require_slot!(decoration_take, "reading chunk decoration");
+        let take = crate::slot!(decoration_take);
         snapshot("decoration passes", |ctx, sink| unsafe {
             take(rt().handle(), ctx, sink)
         })
@@ -94,17 +91,15 @@ impl DecorationWatch {
 }
 impl Drop for DecorationWatch {
     fn drop(&mut self) {
-        if let Some(stop) = crate::opt_slot!(decoration_watch) {
-            unsafe {
-                stop(rt().handle(), false);
-            }
+        unsafe {
+            crate::slot!(decoration_watch)(rt().handle(), false);
         }
     }
 }
 impl World {
     /// Reads whether chunk storage has a saved record, including for unloaded chunks.
     pub fn is_chunk_saved(&self, dim: i32, cx: i32, cz: i32) -> Result<bool> {
-        let read = crate::require_slot!(chunk_saved, "checking chunk storage");
+        let read = crate::slot!(chunk_saved);
         let mut saved = false;
         if unsafe { read(dim, cx, cz, &mut saved) } {
             Ok(saved)

@@ -27,7 +27,7 @@ pub struct SimPlayer {
 
 /// Builds a simulated player. It fails when the name is taken by a real player.
 pub fn spawn(name: &str, dim: i32, x: f64, y: f64, z: f64) -> Result<SimPlayer> {
-    let f = crate::require_slot!(sim_spawn, "spawning a simulated player");
+    let f = crate::slot!(sim_spawn);
     if unsafe { f(s(name), dim, x, y, z) } {
         Ok(SimPlayer {
             name: name.to_owned(),
@@ -45,7 +45,7 @@ pub fn spawn(name: &str, dim: i32, x: f64, y: f64, z: f64) -> Result<SimPlayer> 
 /// A simulated player survives a restart with the save while an in-memory handle does not,
 /// so this is how they are found again after a restart.
 pub fn try_list() -> Result<Vec<SimPlayer>> {
-    let f = crate::require_slot!(sim_list, "listing simulated players");
+    let f = crate::slot!(sim_list);
     Ok(collect_strs(|ctx, sink| unsafe { f(ctx, sink) })
         .into_iter()
         .map(|name| SimPlayer { name })
@@ -85,7 +85,7 @@ impl SimPlayer {
     /// Whether this name currently points at a live simulated player, and `Err` when the
     /// host cannot tell.
     pub fn try_is_simulated(&self) -> Result<bool> {
-        let f = crate::require_slot!(sim_is, "asking whether a player is simulated");
+        let f = crate::slot!(sim_is);
         Ok(unsafe { f(self.sel().raw()) })
     }
 
@@ -105,7 +105,7 @@ impl SimPlayer {
     /// host can reject an unknown verb, invalid arguments, or an action the player cannot
     /// perform in its current state.
     pub fn act(&self, verb: &str, args_snbt: &str) -> Result<()> {
-        let f = crate::require_slot!(sim_do, "driving a simulated player");
+        let f = crate::slot!(sim_do);
         let ok = unsafe { f(self.sel().raw(), s(verb), s(args_snbt)) };
         if ok {
             Ok(())

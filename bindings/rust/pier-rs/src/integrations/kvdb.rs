@@ -49,9 +49,9 @@ impl KvDb {
 
     fn open_inner(path: &str, create: bool, world: bool) -> Result<KvDb> {
         let f = if world {
-            crate::require_slot!(kvdb_open_world, "opening a world key-value store")
+            crate::slot!(kvdb_open_world)
         } else {
-            crate::require_slot!(kvdb_open, "opening a key-value store")
+            crate::slot!(kvdb_open)
         };
         let handle = unsafe { f(rt().handle(), s(path), create) };
         if handle.is_null() {
@@ -83,7 +83,7 @@ impl KvDb {
     /// Both gates apply even after `open` has succeeded: `kvdb_get` sits after `kvdb_open` in
     /// the table at a larger offset, and the first being covered does not imply the second is.
     pub fn try_get(&self, key: &str) -> Result<Option<String>> {
-        let f = crate::require_slot!(kvdb_get, "reading a key-value store");
+        let f = crate::slot!(kvdb_get);
         Ok(call_out_str(|ctx, sink| unsafe {
             f(self.handle, s(key), ctx, sink)
         }))
@@ -98,7 +98,7 @@ impl KvDb {
     ///
     /// Returns an error if the host cannot write to this store.
     pub fn set(&self, key: &str, value: &str) -> Result<()> {
-        let f = crate::require_slot!(kvdb_set, "writing to a key-value store");
+        let f = crate::slot!(kvdb_set);
         if unsafe { f(self.handle, s(key), s(value)) } {
             Ok(())
         } else {
@@ -111,7 +111,7 @@ impl KvDb {
 
     /// Deletes one key. A key that never existed also counts as a success.
     pub fn del(&self, key: &str) -> Result<()> {
-        let f = crate::require_slot!(kvdb_del, "deleting a key");
+        let f = crate::slot!(kvdb_del);
         if unsafe { f(self.handle, s(key)) } {
             Ok(())
         } else {
@@ -126,12 +126,9 @@ impl KvDb {
     ///
     /// A host without the corresponding ABI slot is reported as `false`.
     pub fn has(&self, key: &str) -> bool {
-        if !crate::has_slot!(kvdb_has) {
-            return false;
-        }
-        match crate::__rt::api().kvdb_has {
-            Some(f) => unsafe { f(self.handle, s(key)) },
-            None => false,
+        {
+            let f = crate::slot!(kvdb_has);
+            unsafe { f(self.handle, s(key)) }
         }
     }
 
@@ -139,38 +136,22 @@ impl KvDb {
     ///
     /// A host without the corresponding ABI slot is reported as empty.
     pub fn is_empty(&self) -> bool {
-        if !crate::has_slot!(kvdb_is_empty) {
-            return true;
-        }
-        match crate::__rt::api().kvdb_is_empty {
-            Some(f) => unsafe { f(self.handle) },
-            None => true,
+        {
+            let f = crate::slot!(kvdb_is_empty);
+            unsafe { f(self.handle) }
         }
     }
 
     /// Every key-value pair. The whole store is read into memory, so a large one needs care.
     pub fn iter(&self) -> Vec<(String, String)> {
-        if !crate::has_slot!(kvdb_iter) {
-            return Vec::new();
-        }
-        let Some(f) = crate::__rt::api().kvdb_iter else {
-            return Vec::new();
-        };
+        let f = crate::slot!(kvdb_iter);
         collect_kv(|ctx, sink| unsafe { f(self.handle, ctx, sink) })
     }
 }
 
 impl Drop for KvDb {
     fn drop(&mut self) {
-        if !crate::has_slot!(kvdb_close) {
-            // It opened and cannot be closed. The host force-closes it when the mod unloads and
-            // warns, so this does not report it again, and it must never read a slot it cannot
-            // reach.
-            return;
-        }
-        if let Some(f) = crate::__rt::api().kvdb_close {
-            unsafe { f(self.handle) };
-        }
+        unsafe { crate::slot!(kvdb_close)(self.handle) };
     }
 }
 

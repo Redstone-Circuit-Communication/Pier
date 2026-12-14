@@ -176,12 +176,9 @@ pub struct ExistingDimension {
 
 /// Whether this host was built with the custom dimension capability.
 pub fn is_available() -> bool {
-    if !crate::has_slot!(md_is_available) {
-        return false;
-    }
-    match crate::opt_slot!(md_is_available) {
-        Some(f) => unsafe { f() },
-        None => false,
+    {
+        let f = crate::slot!(md_is_available);
+        unsafe { f() }
     }
 }
 
@@ -194,10 +191,7 @@ pub fn is_available() -> bool {
 /// It is rarely needed; see the note on registering unconditionally in the module
 /// documentation.
 pub fn dimension_id(name: &str) -> Option<i32> {
-    if !crate::has_slot!(md_get_dimension_id) {
-        return None;
-    }
-    let f = crate::opt_slot!(md_get_dimension_id)?;
+    let f = crate::slot!(md_get_dimension_id);
     match unsafe { f(s(name)) } {
         id if id >= 0 => Some(id),
         _ => None,
@@ -212,12 +206,7 @@ pub fn dimension_id(name: &str) -> Option<i32> {
 /// those dimensions being governed by no rule, and a newly created world possibly being
 /// assigned a dimension id that collides with theirs.
 pub fn list() -> Vec<ExistingDimension> {
-    if !crate::has_slot!(md_list_dimensions) {
-        return Vec::new();
-    }
-    let Some(f) = crate::opt_slot!(md_list_dimensions) else {
-        return Vec::new();
-    };
+    let f = crate::slot!(md_list_dimensions);
     // The host sinks once per dimension rather than handing over the whole array at once,
     // unlike `lane_list`. Using `call_out_str` would keep only the last entry.
     let raw = collect_strs(|ctx, sink| unsafe { f(ctx, sink) });
@@ -253,7 +242,7 @@ struct ExistingDimensionJson {
 
 /// Sets one per-dimension rule.
 pub fn set_rule(dimension: i32, rule: DimensionRule, allow: bool) -> Result<()> {
-    let f = crate::require_slot!(md_set_dimension_rule, "setting a dimension rule");
+    let f = crate::slot!(md_set_dimension_rule);
     unsafe { f(dimension, rule.as_i32(), allow) };
     Ok(())
 }
@@ -263,7 +252,7 @@ pub fn set_rule(dimension: i32, rule: DimensionRule, allow: bool) -> Result<()> 
 /// registered with the value false. A host older than this SDK that does not know `rule`
 /// also answers `Ok(None)`; the ABI gives no way to tell the two apart.
 pub fn rule(dimension: i32, rule: DimensionRule) -> Result<Option<bool>> {
-    let f = crate::require_slot!(md_get_dimension_rule, "reading a dimension rule");
+    let f = crate::slot!(md_get_dimension_rule);
     let mut out = false;
     if unsafe { f(dimension, rule.as_i32(), &mut out) } {
         Ok(Some(out))
@@ -274,7 +263,7 @@ pub fn rule(dimension: i32, rule: DimensionRule) -> Result<Option<bool>> {
 
 /// Clears every rule of a dimension, for when the world was deleted.
 pub fn clear_rules(dimension: i32) -> Result<()> {
-    let f = crate::require_slot!(md_clear_dimension_rules, "clearing the dimension rules");
+    let f = crate::slot!(md_clear_dimension_rules);
     unsafe { f(dimension) };
     Ok(())
 }
@@ -330,7 +319,7 @@ impl PlotMerge {
 ///
 /// Set cell geometry before publishing merges.
 pub fn set_plot_merges(dimension: i32, merges: &[PlotMerge]) -> Result<()> {
-    let f = crate::require_slot!(md_set_plot_merges, "pushing the plot merge table");
+    let f = crate::slot!(md_set_plot_merges);
     // The ABI takes count triples of (x, z, mask), meaning count*3 i32 values.
     let mut flat: Vec<i32> = Vec::with_capacity(merges.len() * 3);
     for m in merges {
@@ -347,7 +336,7 @@ pub fn set_plot_merges(dimension: i32, merges: &[PlotMerge]) -> Result<()> {
 /// The host interprets the SNBT recipe. For a plugin callback instead of a native-only
 /// generator, use [`add_dimension_generated`].
 pub fn add_dimension(name: &str, spec_snbt: &str) -> Result<i32> {
-    let f = crate::require_slot!(md_add_dimension, "registering a dimension from a spec");
+    let f = crate::slot!(md_add_dimension);
     let r = unsafe { f(s(name), s(spec_snbt)) };
     if r < 0 {
         return Err(Error(format!(
@@ -357,6 +346,36 @@ pub fn add_dimension(name: &str, spec_snbt: &str) -> Result<i32> {
     Ok(r)
 }
 
+/// Suspends or resumes a custom dimension; see `md_set_dimension_suspended` in `abi.h`.
+///
+/// A suspended dimension is not ticked: nothing in it moves, grows, spawns or computes a
+/// circuit, and the chunks nobody holds are unloaded. Its data and id stay. A player inside
+/// stands in a frozen world, so the caller keeps players out and resumes first. The
+/// suspension belongs to this mod and is lifted when it unloads.
+pub fn set_suspended(dimension: i32, suspended: bool) -> Result<()> {
+    let f = crate::slot!(md_set_dimension_suspended);
+    if unsafe { f(crate::rt::runtime::rt().handle(), dimension, suspended) } {
+        Ok(())
+    } else {
+        Err(Error(format!(
+            "dimension {dimension} could not be {}: it is not a custom dimension of this host, \
+             another mod holds its suspension, or the host could not install the tick hooks",
+            if suspended { "suspended" } else { "resumed" }
+        )))
+    }
+}
+
+/// Whether a custom dimension is suspended; `None` when it is not a custom dimension of this
+/// host.
+pub fn is_suspended(dimension: i32) -> Result<Option<bool>> {
+    let f = crate::slot!(md_dimension_suspended);
+    Ok(match unsafe { f(dimension) } {
+        1 => Some(true),
+        0 => Some(false),
+        _ => None,
+    })
+}
+
 /// Retires a custom dimension; see `md_retire_dimension` in `abi.h`.
 ///
 /// The host drops the name from `dimension_config.json`, from its own tables and from the
@@ -364,15 +383,39 @@ pub fn add_dimension(name: &str, spec_snbt: &str) -> Result<i32> {
 /// running engine is undone: the dimension built for this session stays and a player
 /// inside it is not moved.
 ///
-/// The chunks stay in the save and the id is not handed out again. Registering the same
-/// name afterwards is a new dimension with a new id, so the old terrain is orphaned
-/// rather than inherited.
+/// The chunks stay in the save and the id is not handed out again: the same name registered
+/// afterwards is a new dimension with a new id.
 ///
-/// `Ok(false)` when the host had no dimension of that name, which is also the answer to a
-/// second call.
-pub fn retire_dimension(name: &str) -> Result<bool> {
-    let f = crate::require_slot!(md_retire_dimension, "retiring a dimension");
-    Ok(unsafe { f(s(name)) })
+/// `Ok(Retired::NotFound)` is a name the host does not have, also the answer to a second
+/// call. An `Err` changed nothing on the host, so a caller keeps what it holds about the
+/// dimension on everything but `Ok(Retired::Done)`.
+pub fn retire_dimension(name: &str) -> Result<Retired> {
+    let f = crate::slot!(md_retire_dimension);
+    match unsafe { f(s(name)) } {
+        sys::PIER_RETIRE_OK => Ok(Retired::Done),
+        sys::PIER_RETIRE_NOT_FOUND => Ok(Retired::NotFound),
+        sys::PIER_RETIRE_UNVERIFIED => Err(Error(format!(
+            "the host could not confirm the id of '{name}' and retired nothing"
+        ))),
+        sys::PIER_RETIRE_SAVE_FAILED => Err(Error(format!(
+            "the host could not write its dimension config and retired nothing of '{name}'"
+        ))),
+        sys::PIER_RETIRE_UNAVAILABLE => Err(Error(
+            "this host has no custom dimension capability".to_string(),
+        )),
+        other => Err(Error(format!(
+            "the host answered {other} to retiring '{name}', which this binding does not know"
+        ))),
+    }
+}
+
+/// What [`retire_dimension`] did when the host could answer.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Retired {
+    /// The name was dropped from the host's config, tables and factory.
+    Done,
+    /// The host had no dimension of that name.
+    NotFound,
 }
 
 /// A dimension whose terrain the mod fills itself.
@@ -630,10 +673,7 @@ fn attach_structures(
 ///
 /// Ownership transfers on success. Replacement, retirement and unload drop the source after the last callback.
 pub fn add_dimension_generated(name: &str, spec_snbt: &str, terrain: Terrain) -> Result<i32> {
-    let f = crate::require_slot!(
-        md_add_dimension_generated,
-        "registering a generated dimension"
-    );
+    let f = crate::slot!(md_add_dimension_generated);
     if terrain.materials.first().map(String::as_str) != Some("minecraft:air") {
         return Err(Error(
             "material palette entry 0 must be minecraft:air; the host writes it where nothing was filled".into(),
@@ -681,10 +721,7 @@ pub fn add_dimension_generated(name: &str, spec_snbt: &str, terrain: Terrain) ->
 /// of 0 removes the geometry, after which the two `PIER_DIMRULE_*_CROSS_CELL` rules have
 /// nothing to answer from.
 pub fn set_dimension_cells(dim_id: i32, cell: i32, gap: i32) -> Result<()> {
-    let f = crate::require_slot!(
-        md_set_dimension_cells,
-        "setting a dimension's cell geometry"
-    );
+    let f = crate::slot!(md_set_dimension_cells);
     if unsafe { f(dim_id, cell, gap) } {
         Ok(())
     } else {

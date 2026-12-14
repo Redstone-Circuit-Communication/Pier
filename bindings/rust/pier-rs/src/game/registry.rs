@@ -190,14 +190,7 @@ impl EntityType {
 }
 
 fn list<T: serde::de::DeserializeOwned>(kind: i32, what: &str) -> Result<Vec<T>> {
-    if !crate::has_slot!(registry_list) {
-        return Err(Error(format!(
-            "this host cannot list the {what} registry: it predates the registry_list slot"
-        )));
-    }
-    let Some(f) = crate::__rt::api().registry_list else {
-        return Err(Error(format!("this host cannot list the {what} registry")));
-    };
+    let f = crate::slot!(registry_list);
     let mut ok = false;
     let raw = collect_strs(|ctx, sink| {
         ok = unsafe { f(kind, ctx, sink) };

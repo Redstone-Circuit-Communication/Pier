@@ -822,13 +822,13 @@ mod tests {
     #[allow(dead_code)]
     #[command(terminal)]
     struct Branch {
-        leaf: Leaf,
+        leaf: Option<Leaf>,
     }
 
     #[derive(Command)]
     #[allow(dead_code)]
     struct Root {
-        branch: Branch,
+        branch: Option<Branch>,
     }
 
     #[derive(Command)]
@@ -840,7 +840,7 @@ mod tests {
         optional: Option<String>,
         #[command(choices)]
         mode: Mode,
-        nested: Nested,
+        nested: Option<Nested>,
     }
 
     #[test]
@@ -894,7 +894,7 @@ mod tests {
         );
         assert_eq!(overloads[0][3].literal.as_deref(), Some("nested"));
 
-        let args = __PierCommandArgsForSchema {
+        let args = Schema {
             count: 7,
             optional: None,
             mode: Mode::Fast,

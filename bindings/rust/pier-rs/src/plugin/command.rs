@@ -329,12 +329,9 @@ fn register_in(
     handler: impl FnMut(&mut Invocation<'_>) + Send + 'static,
 ) -> Result<()> {
     let f = if client {
-        crate::require_slot!(
-            client_register_command,
-            "registering a command on the client"
-        )
+        crate::slot!(client_register_command)
     } else {
-        crate::require_slot!(register_command, "registering a command")
+        crate::slot!(register_command)
     };
     let handler: Handler = Mutex::new(Box::new(handler));
     let ok = callback::bind_command(client, name, handler, |user| unsafe {
@@ -487,12 +484,9 @@ impl CommandBuilder {
     /// failure to be guessed at.
     pub fn register(self, handler: impl FnMut(&mut Invocation<'_>) + Send + 'static) -> Result<()> {
         let f = if self.client {
-            crate::require_slot!(
-                client_register_command_ex,
-                "registering a local client command"
-            )
+            crate::slot!(client_register_command_ex)
         } else {
-            crate::require_slot!(register_command_ex, "registering a command with arguments")
+            crate::slot!(register_command_ex)
         };
         if self.overloads.is_empty() {
             return Err(Error(format!(
@@ -536,12 +530,9 @@ pub fn client_register_enum(name: &str, values: &[(&str, u64)]) -> Result<()> {
 
 fn register_enum_in(client: bool, name: &str, values: &[(&str, u64)]) -> Result<()> {
     let f = if client {
-        crate::require_slot!(
-            client_register_command_enum,
-            "registering a command enum on the client"
-        )
+        crate::slot!(client_register_command_enum)
     } else {
-        crate::require_slot!(register_command_enum, "registering a command enum")
+        crate::slot!(register_command_enum)
     };
     let list = NbtValue::list(
         values
@@ -573,15 +564,9 @@ pub fn client_register_soft_enum(name: &str, values: &[&str]) -> Result<()> {
 
 fn register_soft_enum_in(client: bool, name: &str, values: &[&str]) -> Result<()> {
     let f = if client {
-        crate::require_slot!(
-            client_register_command_soft_enum,
-            "registering a command soft enum on the client"
-        )
+        crate::slot!(client_register_command_soft_enum)
     } else {
-        crate::require_slot!(
-            register_command_soft_enum,
-            "registering a command soft enum"
-        )
+        crate::slot!(register_command_soft_enum)
     };
     let spec = soft_enum_snbt(values);
     if unsafe { f(s(name), s(&spec)) } {
@@ -618,12 +603,9 @@ pub fn client_update_soft_enum(name: &str, op: SoftEnumOp, values: &[&str]) -> R
 
 fn update_soft_enum_in(client: bool, name: &str, op: SoftEnumOp, values: &[&str]) -> Result<()> {
     let f = if client {
-        crate::require_slot!(
-            client_update_command_soft_enum,
-            "updating a command soft enum on the client"
-        )
+        crate::slot!(client_update_command_soft_enum)
     } else {
-        crate::require_slot!(update_command_soft_enum, "updating a command soft enum")
+        crate::slot!(update_command_soft_enum)
     };
     let spec = soft_enum_snbt(values);
     if unsafe { f(s(name), op as i32, s(&spec)) } {

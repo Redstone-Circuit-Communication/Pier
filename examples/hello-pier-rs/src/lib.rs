@@ -6,7 +6,7 @@
 //! verifies is whether the contract itself works, not how convenient a domain wrapper is.
 //! A mod that can be loaded, log, and be unloaded proves all four steps:
 //!
-//! 1. Read `sdk/abi.h` alone, here through the hand-written mirror in
+//! 1. Read `sdk/abi.h` alone, here through the generated mirror in
 //!    `levilamina_sys`.
 //! 2. Declare the whole table unconditionally, which the mirror does and
 //!    `sys-mirrors-abi` guards.
@@ -40,19 +40,15 @@ impl LeviMod for HelloPier {
             }
         ));
 
-        // Step 4 of contract §10 in practice: check both gates before calling a
-        // non-core slot. `has_slot!` checks that the table is long enough and that
-        // the slot is non-null. The first guards against an out-of-bounds read, the
-        // second against the capability package not being compiled into the host.
-        if levilamina::has_slot!(md_is_available) {
+        // A capability is asked through its own query slot (contract §2.2). Every slot is
+        // there: one whose package was not built into this host is a stub that answers false,
+        // which is a deliberate degradation and not an error (contract §1 rule 3).
+        if levilamina::game::dimensions::is_available() {
             ctx.logger()
-                .info("host has the custom dimension capability, md_* slots are set.");
+                .info("host has the custom dimension capability.");
         } else {
-            // Not an error but a deliberate degradation. pier-dimensions is an
-            // optional package (contract §1 rule 3) and its slots are NULL when it
-            // is not compiled in.
             ctx.logger()
-                .info("host lacks the custom dimension capability, slots are empty, treating as unsupported.");
+                .info("host lacks the custom dimension capability, treating it as unsupported.");
         }
 
         Ok(HelloPier { enabled_times: 0 })

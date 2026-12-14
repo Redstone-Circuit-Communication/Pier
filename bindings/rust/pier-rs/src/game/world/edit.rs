@@ -50,7 +50,7 @@ impl World {
         on_block: &mut dyn FnMut(BlockInfo),
         on_entity: &mut dyn FnMut(EntityInfo),
     ) -> Result<()> {
-        let f = crate::require_slot!(scan_region, "scanning a region");
+        let f = crate::slot!(scan_region);
         let mut ctx = ScanCtx {
             on_block,
             on_entity,
@@ -91,7 +91,7 @@ impl World {
     /// form for copying, saving and diffing regions. Entities are not included; use
     /// [`World::scan`] with the entity half for those. The same 2^24-cell limit applies.
     pub fn scan_indexed(&self, dim: i32, bounds: Bounds) -> Result<IndexedScan> {
-        let f = crate::require_slot!(scan_region_indexed, "scanning a region by palette");
+        let f = crate::slot!(scan_region_indexed);
         let mut out = IndexedScan::default();
         let ok = unsafe {
             f(
@@ -132,7 +132,7 @@ impl World {
         spec: &str,
         update: BlockUpdate,
     ) -> Result<u64> {
-        let f = crate::require_slot!(edit_fill_region, "filling a region");
+        let f = crate::slot!(edit_fill_region);
         let n = unsafe {
             f(
                 dim,
@@ -167,7 +167,7 @@ impl World {
         cells: &[BlockCell],
         update: BlockUpdate,
     ) -> Result<u64> {
-        let f = crate::require_slot!(edit_set_blocks, "writing many blocks");
+        let f = crate::slot!(edit_set_blocks);
         if palette.len() > u32::MAX as usize {
             return Err(Error("the palette has more than 2^32 entries".to_owned()));
         }
@@ -209,7 +209,7 @@ impl World {
     /// Returns the new entity handle, or an error if the type is unknown or the dimension is
     /// unavailable.
     pub fn spawn_mob(&self, dim: i32, type_name: &str, x: f64, y: f64, z: f64) -> Result<Entity> {
-        let f = crate::require_slot!(spawn_mob, "spawning a mob");
+        let f = crate::slot!(spawn_mob);
         let mut out: sys::PierActorId = 0;
         let ok = unsafe { f(dim, s(type_name), x, y, z, &mut out) };
         if ok {
@@ -231,7 +231,7 @@ impl World {
         snbt: &str,
         pos: Option<(f64, f64, f64)>,
     ) -> Result<Entity> {
-        let f = crate::require_slot!(edit_spawn_entity_nbt, "spawning an actor from NBT");
+        let f = crate::slot!(edit_spawn_entity_nbt);
         let (use_pos, (x, y, z)) = match pos {
             Some(p) => (true, p),
             None => (false, (0.0, 0.0, 0.0)),
@@ -262,7 +262,7 @@ impl World {
         breaks_blocks: bool,
         allow_underwater: bool,
     ) -> Result<()> {
-        let f = crate::require_slot!(explode, "detonating");
+        let f = crate::slot!(explode);
         let ok = unsafe {
             f(
                 dim,
@@ -289,7 +289,7 @@ impl World {
     /// A particle visible across the whole dimension. Showing it to one person only uses
     /// [`crate::game::player::Player::spawn_particle`].
     pub fn spawn_particle(&self, dim: i32, effect: &str, x: f64, y: f64, z: f64) -> Result<()> {
-        let f = crate::require_slot!(spawn_particle, "spawning a particle");
+        let f = crate::slot!(spawn_particle);
         if unsafe { f(dim, s(effect), x, y, z) } {
             Ok(())
         } else {
@@ -303,7 +303,7 @@ impl World {
     /// `reached` is false if navigation stopped short of the requested cell.
     /// Actors without navigation return an error.
     pub fn find_path(&self, who: Entity, x: i32, y: i32, z: i32) -> Result<NbtValue> {
-        let f = crate::require_slot!(level_find_path, "pathfinding");
+        let f = crate::slot!(level_find_path);
         let text = call_out_str(|ctx, sink| unsafe { f(who.id(), x, y, z, ctx, sink) })
             .ok_or_else(|| {
                 Error(format!(

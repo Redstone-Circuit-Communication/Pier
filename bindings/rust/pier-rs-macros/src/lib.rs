@@ -11,8 +11,11 @@ use syn::{
 ///
 /// Each argument's Rust type selects both its native parameter kind and its payload decoder.
 /// Field attributes declare required and optional arguments, static or soft enums, and nested
-/// command nodes. An enum handler matches `NameArgs`; siblings with identical argument
-/// schemas share one native completion parameter.
+/// command nodes. A schema is its own argument type: a struct's handler reads the fields it
+/// declared, an enum's handler matches the variants it declared, and a nested command field is
+/// declared `Option<Child>`. `#[command(default)]` on a unit variant makes it what the bare
+/// command selects. Siblings with identical argument schemas share one native completion
+/// parameter.
 #[proc_macro_derive(Command, attributes(command))]
 pub fn derive_command(input: TokenStream) -> TokenStream {
     expand_command(parse_macro_input!(input as DeriveInput))
@@ -67,6 +70,8 @@ struct FieldOptions {
 #[derive(Default)]
 struct VariantOptions {
     rename: Option<LitStr>,
+    /// The variant the bare command selects: a unit variant with no word of its own.
+    default: bool,
 }
 
 enum FieldKind {
@@ -86,7 +91,6 @@ struct FieldModel {
     optional: bool,
     label: String,
     kind: FieldKind,
-    docs: Vec<syn::Attribute>,
 }
 
 fn parse_container_options(attrs: &[syn::Attribute]) -> syn::Result<ContainerOptions> {
@@ -156,8 +160,13 @@ fn parse_variant_options(attrs: &[syn::Attribute]) -> syn::Result<VariantOptions
             if meta.path.is_ident("rename") {
                 options.rename = Some(meta.value()?.parse()?);
                 Ok(())
+            } else if meta.path.is_ident("default") {
+                options.default = true;
+                Ok(())
             } else {
-                Err(meta.error("enum variants support only command(rename = \"value\")"))
+                Err(meta.error(
+                    "enum variants support only command(rename = \"value\") and command(default)",
+                ))
             }
         })?;
     }
@@ -352,6 +361,18 @@ fn field_models(fields: &syn::FieldsNamed) -> syn::Result<Vec<FieldModel>> {
         let is_subcommand =
             options.subcommand || (!explicit_argument && !is_builtin_value_type(&value_type));
 
+        if is_subcommand && wrapped.is_none() {
+            return Err(syn::Error::new_spanned(
+                &field.ty,
+                "a nested command field is declared Option<Child>: it is None when its word was not typed",
+            ));
+        }
+        if options.optional && !is_subcommand && wrapped.is_none() {
+            return Err(syn::Error::new_spanned(
+                &field.ty,
+                "an optional command argument is declared Option<T>, the value its handler receives",
+            ));
+        }
         if is_subcommand {
             let word = child_word(&ident, options.rename.as_ref(), &mut child_words)?;
             models.push(FieldModel {
@@ -361,12 +382,6 @@ fn field_models(fields: &syn::FieldsNamed) -> syn::Result<Vec<FieldModel>> {
                 optional: true,
                 label: word,
                 kind: FieldKind::Subcommand,
-                docs: field
-                    .attrs
-                    .iter()
-                    .filter(|attr| attr.path().is_ident("doc"))
-                    .cloned()
-                    .collect(),
             });
             continue;
         }
@@ -451,12 +466,6 @@ fn field_models(fields: &syn::FieldsNamed) -> syn::Result<Vec<FieldModel>> {
             optional,
             label,
             kind,
-            docs: field
-                .attrs
-                .iter()
-                .filter(|attr| attr.path().is_ident("doc"))
-                .cloned()
-                .collect(),
         });
     }
     Ok(models)
@@ -530,6 +539,27 @@ fn expand_command(input: DeriveInput) -> syn::Result<proc_macro2::TokenStream> {
                         handler,
                     )
                 }
+
+                /// Registers this command tree under a name and a description chosen at run
+                /// time, such as an alias from the mod's configuration and a description in the
+                /// server's language; the permission is the one the type declares. Call it once
+                /// per name.
+                pub fn register_named(
+                    name: &str,
+                    description: &str,
+                    handler: impl for<'a> ::core::ops::FnMut(
+                        <Self as ::levilamina::plugin::command::__macro_support::CommandNode>::Args,
+                        &mut ::levilamina::plugin::command::Invocation<'a>,
+                    ) + ::core::marker::Send + 'static,
+                ) -> ::levilamina::Result<()> {
+                    ::levilamina::plugin::command::__macro_support::register::<Self>(
+                        name,
+                        description,
+                        ::levilamina::plugin::command::CommandPermission::#permission,
+                        #client,
+                        handler,
+                    )
+                }
             }
         });
     } else if options.description.is_some() || options.permission.is_some() || options.client {
@@ -547,40 +577,11 @@ fn expand_command_struct(
     options: &ContainerOptions,
 ) -> syn::Result<proc_macro2::TokenStream> {
     let models = field_models(fields)?;
-    let args_ident = format_ident!("__PierCommandArgsFor{}", ident);
     let children: Vec<_> = models
         .iter()
         .filter(|field| matches!(field.kind, FieldKind::Subcommand))
         .collect();
     let terminal = options.terminal || children.is_empty();
-
-    let args_fields = models.iter().map(|field| {
-        let field_ident = &field.ident;
-        let docs = &field.docs;
-        match &field.kind {
-            FieldKind::Subcommand => {
-                let ty = &field.original_type;
-                quote! {
-                    #(#docs)*
-                    pub #field_ident: ::core::option::Option<<#ty as ::levilamina::plugin::command::__macro_support::CommandNode>::Args>,
-                }
-            }
-            FieldKind::Argument { .. } if field.optional => {
-                let ty = &field.value_type;
-                quote! {
-                    #(#docs)*
-                    pub #field_ident: ::core::option::Option<#ty>,
-                }
-            }
-            FieldKind::Argument { .. } => {
-                let ty = &field.value_type;
-                quote! {
-                    #(#docs)*
-                    pub #field_ident: #ty,
-                }
-            }
-        }
-    });
 
     let append_params = models.iter().filter_map(|field| {
         match &field.kind {
@@ -705,14 +706,8 @@ fn expand_command_struct(
     });
 
     Ok(quote! {
-        #[doc(hidden)]
-        #[allow(missing_docs, non_camel_case_types, dead_code)]
-        pub struct #args_ident {
-            #(#args_fields)*
-        }
-
         impl ::levilamina::plugin::command::__macro_support::CommandNode for #ident {
-            type Args = #args_ident;
+            type Args = Self;
 
             fn __append(
                 prefix: &mut ::std::vec::Vec<::levilamina::plugin::command::__macro_support::CommandParameter>,
@@ -733,7 +728,7 @@ fn expand_command_struct(
                 invocation: &mut ::levilamina::plugin::command::Invocation<'_>,
                 path: &mut ::std::vec::Vec<&'static str>,
             ) -> ::levilamina::Result<Self::Args> {
-                Ok(#args_ident {
+                Ok(Self {
                     #(#decode_fields)*
                 })
             }
@@ -978,6 +973,25 @@ mod type_classification_tests {
         };
         let error = super::expand_command(input).unwrap_err().to_string();
         assert!(error.contains("a named soft enum field must use String"));
+    }
+
+    #[test]
+    fn a_nested_command_and_an_optional_argument_are_declared_as_option() {
+        let nested: syn::DeriveInput = syn::parse_quote! {
+            struct Invalid {
+                child: Child,
+            }
+        };
+        let error = super::expand_command(nested).unwrap_err().to_string();
+        assert!(error.contains("Option<Child>"));
+        let optional: syn::DeriveInput = syn::parse_quote! {
+            struct Invalid {
+                #[command(optional)]
+                count: i32,
+            }
+        };
+        let error = super::expand_command(optional).unwrap_err().to_string();
+        assert!(error.contains("Option<T>"));
     }
 
     #[test]

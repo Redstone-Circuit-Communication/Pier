@@ -1,4 +1,4 @@
-//! Actor actions: the `PIER_AACT_*` family.
+//! Actor actions: one typed slot per verb.
 //!
 //! They share one multiplexed slot, `actor_action`, and therefore share the same failure
 //! modes: the actor is gone, an argument is invalid, or the host does not recognize the
@@ -12,75 +12,99 @@ use crate::sys;
 impl Entity {
     // Actions
 
-    /// Runs one `PIER_AACT_*` action and returns its output, which is an empty string for most
-    /// actions.
-    pub fn act(&self, action: i32, sarg: &str, a: f64, b: f64, c: f64) -> Result<String> {
-        let f = crate::require_slot!(actor_action, "running an actor action");
-        call_out_str(|ctx, sink| unsafe { f(self.0, action, s(sarg), a, b, c, ctx, sink) })
-            .ok_or_else(|| {
-                Error(format!(
-                    "action {action} on actor {} failed: it is gone, an argument is invalid, or the host does not recognize the action number",
-                    self.0
-                ))
-            })
+    /// Runs one verb slot on this actor; the output is what the slot wrote, empty for the verbs
+    /// that write nothing.
+    fn verb(
+        &self,
+        what: &str,
+        f: impl FnOnce(sys::PierActorId, *mut core::ffi::c_void, sys::PierStrSink) -> bool,
+    ) -> Result<String> {
+        call_out_str(|ctx, sink| f(self.0, ctx, sink)).ok_or_else(|| {
+            Error(format!(
+                "{what} on actor {} failed: it is gone, or an argument is invalid",
+                self.0
+            ))
+        })
     }
 
-    fn act0(&self, action: i32) -> Result<()> {
-        self.act(action, "", 0.0, 0.0, 0.0).map(|_| ())
-    }
-
-    /// The actions that answer `"0"` or `"1"`, such as `ADD_TAG` and `HAS_TAG`.
-    fn act_bool(&self, action: i32, sarg: &str) -> Result<bool> {
-        let out = self.act(action, sarg, 0.0, 0.0, 0.0)?;
-        match out.trim() {
+    /// A verb that answers `"1"` or `"0"`.
+    fn flag(
+        &self,
+        what: &str,
+        f: impl FnOnce(sys::PierActorId, *mut core::ffi::c_void, sys::PierStrSink) -> bool,
+    ) -> Result<bool> {
+        match self.verb(what, f)?.trim() {
             "1" => Ok(true),
             "0" => Ok(false),
             other => Err(Error(format!(
-                "action {action} should answer \"0\" or \"1\" and answered {other:?}"
+                "{what} should answer \"0\" or \"1\" and answered {other:?}"
             ))),
         }
     }
 
     /// Kills this entity.
     pub fn kill(&self) -> Result<()> {
-        self.act0(sys::PIER_AACT_KILL)
+        self.verb("actor_kill", |this, _, _| unsafe {
+            crate::slot!(actor_kill)(this)
+        })
+        .map(|_| ())
     }
     /// Removes this entity without applying the kill action.
     pub fn despawn(&self) -> Result<()> {
-        self.act0(sys::PIER_AACT_DESPAWN)
+        self.verb("actor_despawn", |this, _, _| unsafe {
+            crate::slot!(actor_despawn)(this)
+        })
+        .map(|_| ())
     }
     /// Removes all status effects from this entity.
     pub fn clear_effects(&self) -> Result<()> {
-        self.act0(sys::PIER_AACT_CLEAR_EFFECTS)
+        self.verb("actor_clear_effects", |this, _, _| unsafe {
+            crate::slot!(actor_clear_effects)(this)
+        })
+        .map(|_| ())
     }
     /// Stops this entity from burning.
     pub fn stop_fire(&self) -> Result<()> {
-        self.act0(sys::PIER_AACT_STOP_FIRE)
+        self.verb("actor_stop_fire", |this, _, _| unsafe {
+            crate::slot!(actor_stop_fire)(this)
+        })
+        .map(|_| ())
     }
     /// Dismounts every passenger riding this entity.
     pub fn remove_all_passengers(&self) -> Result<()> {
-        self.act0(sys::PIER_AACT_REMOVE_ALL_PASSENGERS)
+        self.verb("actor_remove_all_passengers", |this, _, _| unsafe {
+            crate::slot!(actor_remove_all_passengers)(this)
+        })
+        .map(|_| ())
     }
 
     /// Restores the specified amount of health.
     pub fn heal(&self, amount: f64) -> Result<()> {
-        self.act(sys::PIER_AACT_HEAL, "", amount, 0.0, 0.0)
-            .map(|_| ())
+        self.verb("actor_heal", |this, _, _| unsafe {
+            crate::slot!(actor_heal)(this, (amount) as i32)
+        })
+        .map(|_| ())
     }
     /// Applies the specified amount of ordinary damage.
     pub fn hurt(&self, amount: f64) -> Result<()> {
-        self.act(sys::PIER_AACT_HURT, "", amount, 0.0, 0.0)
-            .map(|_| ())
+        self.verb("actor_hurt", |this, _, _| unsafe {
+            crate::slot!(actor_hurt)(this, (amount) as f32)
+        })
+        .map(|_| ())
     }
     /// Applies fire damage without setting a burn duration.
     pub fn burn(&self, damage: f64) -> Result<()> {
-        self.act(sys::PIER_AACT_BURN, "", damage, 0.0, 0.0)
-            .map(|_| ())
+        self.verb("actor_burn", |this, _, _| unsafe {
+            crate::slot!(actor_burn)(this, (damage) as i32)
+        })
+        .map(|_| ())
     }
     /// Sets how long this entity burns, in seconds.
     pub fn set_on_fire(&self, seconds: i32) -> Result<()> {
-        self.act(sys::PIER_AACT_SET_ON_FIRE, "", seconds as f64, 0.0, 0.0)
-            .map(|_| ())
+        self.verb("actor_set_on_fire", |this, _, _| unsafe {
+            crate::slot!(actor_set_on_fire)(this, seconds)
+        })
+        .map(|_| ())
     }
 
     /// Teleports elsewhere within the same dimension.
@@ -93,14 +117,18 @@ impl Entity {
     /// through here too. A cross-dimension move can be asynchronous; `Ok` acknowledges
     /// submission. Re-resolve the actor and read its actual dimension and position to confirm arrival.
     pub fn teleport_to(&self, dim: i32, x: f64, y: f64, z: f64) -> Result<()> {
-        self.act(sys::PIER_AACT_TELEPORT, &dim.to_string(), x, y, z)
-            .map(|_| ())
+        self.verb("actor_teleport", |this, _, _| unsafe {
+            crate::slot!(actor_teleport)(this, dim, x, y, z)
+        })
+        .map(|_| ())
     }
 
     /// Sets the entity rotation using pitch and yaw angles.
     pub fn set_rotation(&self, pitch: f64, yaw: f64) -> Result<()> {
-        self.act(sys::PIER_AACT_SET_ROTATION, "", pitch, yaw, 0.0)
-            .map(|_| ())
+        self.verb("actor_set_rotation", |this, _, _| unsafe {
+            crate::slot!(actor_set_rotation)(this, pitch, yaw)
+        })
+        .map(|_| ())
     }
 
     /// The tags the entity carries, the ones `/tag` lists.
@@ -127,28 +155,26 @@ impl Entity {
 
     /// Sets whether this entity is sitting.
     pub fn set_sitting(&self, sitting: bool) -> Result<()> {
-        let a = if sitting { 1.0 } else { 0.0 };
-        self.act(sys::PIER_AACT_SET_SITTING, "", a, 0.0, 0.0)
-            .map(|_| ())
+        self.verb("actor_set_sitting", |this, _, _| unsafe {
+            crate::slot!(actor_set_sitting)(this, sitting)
+        })
+        .map(|_| ())
     }
 
     /// Mounts this entity on `vehicle`; `force` mounts it where the vehicle has no free seat.
     pub fn start_riding(&self, vehicle: &Entity, force: bool) -> Result<()> {
-        let a = if force { 1.0 } else { 0.0 };
-        self.act(
-            sys::PIER_AACT_START_RIDING,
-            &vehicle.id().to_string(),
-            a,
-            0.0,
-            0.0,
-        )
+        self.verb("actor_start_riding", |this, _, _| unsafe {
+            crate::slot!(actor_start_riding)(this, vehicle.id(), force)
+        })
         .map(|_| ())
     }
 
     /// The current, minimum, maximum and default value of one attribute, by a name such as
     /// `"minecraft:health"` or `"minecraft:movement"`.
     pub fn attribute_info(&self, name: &str) -> Result<crate::data::types::AttributeValue> {
-        let text = self.act(sys::PIER_AACT_ATTRIBUTE_INFO, name, 0.0, 0.0, 0.0)?;
+        let text = self.verb("actor_attribute_info", |this, ctx, sink| unsafe {
+            crate::slot!(actor_attribute_info)(this, s(name), ctx, sink)
+        })?;
         let v: serde_json::Value = serde_json::from_str(&text).map_err(|e| {
             crate::Error(format!(
                 "attribute {name} of entity {} could not be read: {e}",
@@ -175,43 +201,33 @@ impl Entity {
 
     /// Sets the current value of a named attribute, such as `minecraft:health`.
     pub fn set_attribute(&self, name: &str, value: f32) -> Result<()> {
-        self.act(
-            sys::PIER_AACT_ATTRIBUTE_SET,
-            name,
-            f64::from(value),
-            0.0,
-            0.0,
-        )
+        self.verb("actor_attribute_set", |this, _, _| unsafe {
+            crate::slot!(actor_attribute_set)(this, s(name), (f64::from(value)) as f32)
+        })
         .map(|_| ())
     }
 
     /// Sets the maximum value of a named attribute.
     pub fn set_attribute_max(&self, name: &str, value: f32) -> Result<()> {
-        self.act(
-            sys::PIER_AACT_ATTRIBUTE_SET_MAX,
-            name,
-            f64::from(value),
-            0.0,
-            0.0,
-        )
+        self.verb("actor_attribute_set_max", |this, _, _| unsafe {
+            crate::slot!(actor_attribute_set_max)(this, s(name), (f64::from(value)) as f32)
+        })
         .map(|_| ())
     }
 
     /// Sets the default value of a named attribute.
     pub fn set_attribute_default(&self, name: &str, value: f32) -> Result<()> {
-        self.act(
-            sys::PIER_AACT_ATTRIBUTE_SET_DEFAULT,
-            name,
-            f64::from(value),
-            0.0,
-            0.0,
-        )
+        self.verb("actor_attribute_set_default", |this, _, _| unsafe {
+            crate::slot!(actor_attribute_set_default)(this, s(name), (f64::from(value)) as f32)
+        })
         .map(|_| ())
     }
 
     /// The names of the attributes the entity has, of the ones the attribute calls can name.
     pub fn attribute_names(&self) -> Result<Vec<String>> {
-        let text = self.act(sys::PIER_AACT_ATTRIBUTE_LIST, "", 0.0, 0.0, 0.0)?;
+        let text = self.verb("actor_attribute_list", |this, ctx, sink| unsafe {
+            crate::slot!(actor_attribute_list)(this, ctx, sink)
+        })?;
         serde_json::from_str(&text).map_err(|e| {
             crate::Error(format!(
                 "the attributes of entity {} could not be listed: {e}",
@@ -221,48 +237,58 @@ impl Entity {
     }
     /// Replaces the entity velocity with the supplied `(x, y, z)` components.
     pub fn set_velocity(&self, x: f64, y: f64, z: f64) -> Result<()> {
-        self.act(sys::PIER_AACT_SET_VELOCITY, "", x, y, z)
-            .map(|_| ())
+        self.verb("actor_set_velocity", |this, _, _| unsafe {
+            crate::slot!(actor_set_velocity)(this, (x) as f32, (y) as f32, (z) as f32)
+        })
+        .map(|_| ())
     }
     /// Adds an impulse with the supplied `(x, y, z)` components.
     pub fn apply_impulse(&self, x: f64, y: f64, z: f64) -> Result<()> {
-        self.act(sys::PIER_AACT_APPLY_IMPULSE, "", x, y, z)
-            .map(|_| ())
+        self.verb("actor_apply_impulse", |this, _, _| unsafe {
+            crate::slot!(actor_apply_impulse)(this, (x) as f32, (y) as f32, (z) as f32)
+        })
+        .map(|_| ())
     }
 
     /// Sets the text displayed above the entity.
     pub fn set_name_tag(&self, name: &str) -> Result<()> {
-        self.act(sys::PIER_AACT_SET_NAME_TAG, name, 0.0, 0.0, 0.0)
-            .map(|_| ())
+        self.verb("actor_set_name_tag", |this, _, _| unsafe {
+            crate::slot!(actor_set_name_tag)(this, s(name))
+        })
+        .map(|_| ())
     }
     /// Shows or hides the name tag above the entity.
     pub fn set_name_tag_visible(&self, on: bool) -> Result<()> {
-        self.act(
-            sys::PIER_AACT_SET_NAME_TAG_VISIBLE,
-            "",
-            if on { 1.0 } else { 0.0 },
-            0.0,
-            0.0,
-        )
+        self.verb("actor_set_name_tag_visible", |this, _, _| unsafe {
+            crate::slot!(actor_set_name_tag_visible)(this, on)
+        })
         .map(|_| ())
     }
     /// Sets the line below the name tag. Returns an error if the entity has no score field.
     pub fn set_score_tag(&self, text: &str) -> Result<()> {
-        self.act(sys::PIER_AACT_SET_SCORE_TAG, text, 0.0, 0.0, 0.0)
-            .map(|_| ())
+        self.verb("actor_set_score_tag", |this, _, _| unsafe {
+            crate::slot!(actor_set_score_tag)(this, s(text))
+        })
+        .map(|_| ())
     }
 
     /// Adds a tag and reports whether the tag set changed.
     pub fn add_tag(&self, tag: &str) -> Result<bool> {
-        self.act_bool(sys::PIER_AACT_ADD_TAG, tag)
+        self.flag("actor_add_tag", |this, ctx, sink| unsafe {
+            crate::slot!(actor_add_tag)(this, s(tag), ctx, sink)
+        })
     }
     /// Removes a tag and reports whether the tag set changed.
     pub fn remove_tag(&self, tag: &str) -> Result<bool> {
-        self.act_bool(sys::PIER_AACT_REMOVE_TAG, tag)
+        self.flag("actor_remove_tag", |this, ctx, sink| unsafe {
+            crate::slot!(actor_remove_tag)(this, s(tag), ctx, sink)
+        })
     }
     /// Returns whether the entity currently has the given tag.
     pub fn has_tag(&self, tag: &str) -> Result<bool> {
-        self.act_bool(sys::PIER_AACT_HAS_TAG, tag)
+        self.flag("actor_has_tag", |this, ctx, sink| unsafe {
+            crate::slot!(actor_has_tag)(this, s(tag), ctx, sink)
+        })
     }
 
     /// Adds one status effect.
@@ -273,25 +299,25 @@ impl Entity {
         amplifier: i32,
         visible: bool,
     ) -> Result<()> {
-        self.act(
-            sys::PIER_AACT_ADD_EFFECT,
-            effect,
-            ticks as f64,
-            amplifier as f64,
-            if visible { 1.0 } else { 0.0 },
-        )
+        self.verb("actor_add_effect", |this, _, _| unsafe {
+            crate::slot!(actor_add_effect)(this, s(effect), ticks, amplifier, visible)
+        })
         .map(|_| ())
     }
 
     /// Removes the named status effect from the entity.
     pub fn remove_effect(&self, effect: &str) -> Result<()> {
-        self.act(sys::PIER_AACT_REMOVE_EFFECT, effect, 0.0, 0.0, 0.0)
-            .map(|_| ())
+        self.verb("actor_remove_effect", |this, _, _| unsafe {
+            crate::slot!(actor_remove_effect)(this, s(effect))
+        })
+        .map(|_| ())
     }
 
     /// Reads the current value of one attribute, named as `minecraft:health` is.
     pub fn attribute(&self, name: &str) -> Result<f64> {
-        let out = self.act(sys::PIER_AACT_ATTRIBUTE_GET, name, 0.0, 0.0, 0.0)?;
+        let out = self.verb("actor_attribute_get", |this, ctx, sink| unsafe {
+            crate::slot!(actor_attribute_get)(this, s(name), ctx, sink)
+        })?;
         out.trim().parse::<f64>().map_err(|e| {
             Error(format!(
                 "the value {out:?} of attribute {name} does not parse as a number: {e}"
@@ -301,74 +327,79 @@ impl Entity {
 
     /// Sets the entity variant value used by its type.
     pub fn set_variant(&self, v: i32) -> Result<()> {
-        self.act(sys::PIER_AACT_SET_VARIANT, "", v as f64, 0.0, 0.0)
-            .map(|_| ())
+        self.verb("actor_set_variant", |this, _, _| unsafe {
+            crate::slot!(actor_set_variant)(this, v as f64)
+        })
+        .map(|_| ())
     }
     /// Sets the entity mark-variant value used by its type.
     pub fn set_mark_variant(&self, v: i32) -> Result<()> {
-        self.act(sys::PIER_AACT_SET_MARK_VARIANT, "", v as f64, 0.0, 0.0)
-            .map(|_| ())
+        self.verb("actor_set_mark_variant", |this, _, _| unsafe {
+            crate::slot!(actor_set_mark_variant)(this, v as f64)
+        })
+        .map(|_| ())
     }
     /// Marks the entity as persistent so it is not removed by normal despawn rules.
     pub fn set_persistent(&self) -> Result<()> {
-        self.act0(sys::PIER_AACT_SET_PERSISTENT)
+        self.verb("actor_set_persistent", |this, _, _| unsafe {
+            crate::slot!(actor_set_persistent)(this)
+        })
+        .map(|_| ())
     }
     /// Sets whether the entity is invisible.
     pub fn set_invisible(&self, on: bool) -> Result<()> {
-        self.act(
-            sys::PIER_AACT_SET_INVISIBLE,
-            "",
-            if on { 1.0 } else { 0.0 },
-            0.0,
-            0.0,
-        )
+        self.verb("actor_set_invisible", |this, _, _| unsafe {
+            crate::slot!(actor_set_invisible)(this, on)
+        })
         .map(|_| ())
     }
     /// Sets whether the entity is sneaking.
     pub fn set_sneaking(&self, on: bool) -> Result<()> {
-        self.act(
-            sys::PIER_AACT_SET_SNEAKING,
-            "",
-            if on { 1.0 } else { 0.0 },
-            0.0,
-            0.0,
-        )
+        self.verb("actor_set_sneaking", |this, _, _| unsafe {
+            crate::slot!(actor_set_sneaking)(this, on)
+        })
         .map(|_| ())
     }
     /// Sets the numeric skin identifier in the entity metadata.
     pub fn set_skin_id(&self, id: i32) -> Result<()> {
-        self.act(sys::PIER_AACT_SET_SKIN_ID, "", id as f64, 0.0, 0.0)
-            .map(|_| ())
+        self.verb("actor_set_skin_id", |this, _, _| unsafe {
+            crate::slot!(actor_set_skin_id)(this, id)
+        })
+        .map(|_| ())
     }
     /// Sets the entity strength value used by its type.
     pub fn set_strength(&self, v: i32) -> Result<()> {
-        self.act(sys::PIER_AACT_SET_STRENGTH, "", v as f64, 0.0, 0.0)
-            .map(|_| ())
+        self.verb("actor_set_strength", |this, _, _| unsafe {
+            crate::slot!(actor_set_strength)(this, v)
+        })
+        .map(|_| ())
     }
     /// Sets this entity's current target.
     pub fn set_target(&self, target: Entity) -> Result<()> {
-        self.act(sys::PIER_AACT_SET_TARGET, "", target.0 as f64, 0.0, 0.0)
-            .map(|_| ())
+        self.verb("actor_set_target", |this, _, _| unsafe {
+            crate::slot!(actor_set_target)(this, target.0 as sys::PierActorId)
+        })
+        .map(|_| ())
     }
     /// Sets the owning entity.
     pub fn set_owner(&self, owner: Entity) -> Result<()> {
-        self.act(sys::PIER_AACT_SET_OWNER, "", owner.0 as f64, 0.0, 0.0)
-            .map(|_| ())
+        self.verb("actor_set_owner", |this, _, _| unsafe {
+            crate::slot!(actor_set_owner)(this, owner.0 as sys::PierActorId)
+        })
+        .map(|_| ())
     }
     /// Sets the entity holding this entity's leash.
     pub fn set_leash_holder(&self, holder: Entity) -> Result<()> {
-        self.act(
-            sys::PIER_AACT_SET_LEASH_HOLDER,
-            "",
-            holder.0 as f64,
-            0.0,
-            0.0,
-        )
+        self.verb("actor_set_leash_holder", |this, _, _| unsafe {
+            crate::slot!(actor_set_leash_holder)(this, holder.0 as sys::PierActorId)
+        })
         .map(|_| ())
     }
     /// Runs a named entity event defined by the entity type.
     pub fn execute_event(&self, event: &str) -> Result<()> {
-        self.act(sys::PIER_AACT_EXECUTE_EVENT, event, 0.0, 0.0, 0.0)
-            .map(|_| ())
+        self.verb("actor_execute_event", |this, _, _| unsafe {
+            crate::slot!(actor_execute_event)(this, s(event))
+        })
+        .map(|_| ())
     }
 }

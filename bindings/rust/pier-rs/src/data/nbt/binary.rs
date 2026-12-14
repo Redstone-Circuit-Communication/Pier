@@ -28,14 +28,14 @@ impl NbtFormat {
 
 /// Converts SNBT text into binary.
 pub fn to_binary(snbt: &str, fmt: NbtFormat) -> Result<Vec<u8>> {
-    let f = crate::require_slot!(nbt_snbt_to_binary, "converting SNBT into binary NBT");
+    let f = crate::slot!(nbt_snbt_to_binary);
     call_out_bytes(|ctx, sink| unsafe { f(s(snbt), fmt.as_i32(), ctx, sink) })
         .ok_or_else(|| Error("converting SNBT into binary failed: this SNBT is invalid".to_owned()))
 }
 
 /// Converts binary into SNBT text.
 pub fn from_binary(data: &[u8], fmt: NbtFormat) -> Result<String> {
-    let f = crate::require_slot!(nbt_binary_to_snbt, "converting binary NBT into SNBT");
+    let f = crate::slot!(nbt_binary_to_snbt);
     call_out_str(|ctx, sink| unsafe { f(data.as_ptr(), data.len(), fmt.as_i32(), ctx, sink) })
         .ok_or_else(|| {
             Error(format!(

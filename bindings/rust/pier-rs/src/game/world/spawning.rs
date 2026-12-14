@@ -60,7 +60,7 @@ pub struct SpawnConditions {
 impl World {
     /// Overrides the global natural spawn budget. `None` restores vanilla. The host releases the override on unload.
     pub fn set_global_spawn_cap(&self, cap: Option<u32>) -> Result<()> {
-        let set = crate::require_slot!(spawn_set_global_cap, "setting the global spawn budget");
+        let set = crate::slot!(spawn_set_global_cap);
         let value = cap
             .map(i32::try_from)
             .transpose()
@@ -86,10 +86,7 @@ impl World {
     /// candidates in the dimension. The entity must have native spawn rules in the behavior pack;
     /// this API does not construct unavailable Bedrock `MobSpawnRules` objects in Rust.
     pub fn set_native_spawn_profile(&self, dim: i32, profile_snbt: &str) -> Result<()> {
-        let set = crate::require_slot!(
-            spawn_set_native_profile,
-            "setting a native natural-spawn profile"
-        );
+        let set = crate::slot!(spawn_set_native_profile);
         if unsafe {
             set(
                 crate::rt::runtime::rt().handle(),
@@ -112,7 +109,7 @@ impl World {
         type_name: &str,
         floor: PositionI32,
     ) -> Result<crate::game::entity::Entity> {
-        let spawn = crate::require_slot!(spawn_natural_mob, "spawning a natural mob");
+        let spawn = crate::slot!(spawn_natural_mob);
         let mut id = 0;
         if unsafe {
             spawn(
@@ -140,7 +137,7 @@ impl World {
         pos: PositionI32,
         global_cap: u32,
     ) -> Result<Vec<String>> {
-        let f = crate::require_slot!(spawn_cluster, "spawning a herd");
+        let f = crate::slot!(spawn_cluster);
         snapshot("spawned herd", |ctx, sink| unsafe {
             f(dim, pos.0, pos.1, pos.2, global_cap, ctx, sink)
         })
@@ -148,14 +145,14 @@ impl World {
 
     /// Refreshes and reads both natural spawning pools around a loaded chunk.
     pub fn spawn_density(&self, dim: i32, cx: i32, cz: i32) -> Result<SpawnDensity> {
-        let f = crate::require_slot!(spawn_density, "reading local mob density");
+        let f = crate::slot!(spawn_density);
         snapshot("spawn density", |ctx, sink| unsafe {
             f(dim, cx, cz, ctx, sink)
         })
     }
     /// Evaluates natural spawning rules at a ground block. `None` means it is not a spawn floor.
     pub fn spawn_conditions(&self, dim: i32, pos: PositionI32) -> Result<Option<SpawnConditions>> {
-        let f = crate::require_slot!(spawn_conditions, "evaluating spawn conditions");
+        let f = crate::slot!(spawn_conditions);
         snapshot("spawn conditions", |ctx, sink| unsafe {
             f(dim, pos.0, pos.1, pos.2, ctx, sink)
         })
@@ -168,7 +165,7 @@ impl World {
         surface: bool,
         limits: [Option<f32>; 7],
     ) -> Result<()> {
-        let set = crate::require_slot!(spawn_override_caps, "overriding dimension spawn caps");
+        let set = crate::slot!(spawn_override_caps);
         let mut mask = 0;
         let mut values = [0.0; 7];
         for (i, cap) in limits.into_iter().enumerate() {
@@ -196,7 +193,7 @@ impl World {
 
     /// Replaces one dimension's seven category caps. Read the previous caps through [`Self::spawn_density`].
     pub fn set_spawn_density_caps(&self, dim: i32, surface: bool, caps: [f32; 7]) -> Result<()> {
-        let f = crate::require_slot!(spawn_set_density_caps, "setting mob density caps");
+        let f = crate::slot!(spawn_set_density_caps);
         if unsafe { f(dim, surface, caps.as_ptr(), caps.len()) } {
             Ok(())
         } else {

@@ -591,20 +591,7 @@ impl Drop for Listener {
         let Some(token) = self.callback else {
             return;
         };
-        if !crate::has_slot!(unsubscribe_event) {
-            Logger::get().warn(&format!(
-                "host cannot unsubscribe from event `{}`; its callback is retained until process exit.",
-                self.id
-            ));
-            return;
-        }
-        let Some(f) = rt().api.unsubscribe_event else {
-            Logger::get().warn(&format!(
-                "host has no unsubscribe_event function for `{}`; its callback is retained until process exit.",
-                self.id
-            ));
-            return;
-        };
+        let f = crate::slot!(unsubscribe_event);
         if unsafe { f(rt().handle(), self.handle.get()) } {
             callback::retire(token);
         } else {
@@ -645,7 +632,7 @@ pub fn subscribe_with(
     priority: Priority,
     handler: impl Fn(&mut Event<'_>) + Send + Sync + 'static,
 ) -> Result<Listener> {
-    let f = crate::require_slot!(subscribe_event, "subscribing to an event");
+    let f = crate::slot!(subscribe_event);
     let token = callback::insert(Box::new(handler) as Box<Handler>).ok_or_else(|| {
         Error(
             "registering the event callback failed: callback cookie space is exhausted".to_owned(),
@@ -678,16 +665,13 @@ pub fn subscribe_with(
 ///
 /// Reading it beats guessing when an event name is misspelled.
 pub fn list() -> Vec<String> {
-    // Preserve the best-effort listing on older hosts. New coverage consumers use try_list.
-    if crate::has_slot!(list_events_checked) { return try_list().unwrap_or_default(); }
-    if !crate::has_slot!(list_events) { return Vec::new(); }
-    rt().api.list_events.map(|f| crate::rt::ffi::collect_strs(|ctx, sink| unsafe { f(ctx, sink) })).unwrap_or_default()
+    try_list().unwrap_or_default()
 }
 
 /// Lists registered IDs only when the host confirms that the registry and all providers
 /// were visited. A missing checked capability or partial callback stream is not an empty list.
 pub fn try_list() -> Result<Vec<String>> {
-    let f = crate::require_slot!(list_events_checked, "checked event enumeration");
+    let f = crate::slot!(list_events_checked);
     crate::rt::ffi::try_collect_strs(|ctx, sink| unsafe { f(ctx, sink) })
         .ok_or_else(|| Error("event enumeration did not finish".into()))
 }

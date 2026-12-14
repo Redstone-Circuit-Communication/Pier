@@ -22,10 +22,14 @@ impl Handle {
         Handle(AtomicPtr::new(p))
     }
 
-    /// `Relaxed` suffices: this pointer never changes after `set_runtime` and there is no
-    /// other write that needs a happens-before relationship with it.
+    /// The pointer changes only when the same image is entered again after a reload.
     pub(crate) fn get(&self) -> *mut c_void {
-        self.0.load(Ordering::Relaxed)
+        self.0.load(Ordering::Acquire)
+    }
+
+    /// Replaces the handle, when the same image runs `pier_main_v3` again after a reload.
+    pub(crate) fn set(&self, p: *mut c_void) {
+        self.0.store(p, Ordering::Release);
     }
 
     #[allow(dead_code)]

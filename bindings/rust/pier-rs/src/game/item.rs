@@ -76,7 +76,7 @@ impl ItemStack {
         dim: i32,
         pos: crate::data::types::PositionI32,
     ) -> Result<f32> {
-        let f = crate::require_slot!(item_mining_speed, "evaluating tool speed");
+        let f = crate::slot!(item_mining_speed);
         let mut speed = 0.0;
         if unsafe {
             f(
@@ -165,7 +165,7 @@ impl ItemStack {
     /// A property number the host does not recognize returns `Err` and not 0:
     /// cannot-be-determined and an answer of 0 must stay apart (contract §5.2).
     pub fn num(&self, prop: i32) -> Result<f64> {
-        let f = crate::require_slot!(item_get_num, "reading a numeric item property");
+        let f = crate::slot!(item_get_num);
         let mut out = 0.0f64;
         let ok = unsafe { f(s(&self.snbt), prop, &mut out) };
         if ok {
@@ -423,7 +423,7 @@ impl ItemStack {
 
     /// Reads a `PIER_ISTR_*` string property.
     pub fn text(&self, prop: i32) -> Result<String> {
-        let f = crate::require_slot!(item_get_str, "reading a string item property");
+        let f = crate::slot!(item_get_str);
         call_out_str(|ctx, sink| unsafe { f(s(&self.snbt), prop, ctx, sink) }).ok_or_else(|| {
             Error(format!(
                 "the host could not read string item property {prop}"
@@ -505,7 +505,7 @@ impl ItemStack {
             // No `tag` is an empty compound, the same answer the host gives.
             return Ok(self.local_tag().cloned().unwrap_or_else(NbtValue::compound));
         }
-        let f = crate::require_slot!(item_get_user_data, "reading the custom NBT of an item");
+        let f = crate::slot!(item_get_user_data);
         let text =
             call_out_str(|ctx, sink| unsafe { f(s(&self.snbt), ctx, sink) }).ok_or_else(|| {
                 Error("the host could not read the custom NBT of this item".to_owned())
@@ -533,92 +533,107 @@ impl ItemStack {
 
     // Transforms
 
-    /// Runs one `PIER_IOP_*` transform and replaces itself with the result.
+    /// Runs one item verb slot on this snapshot and replaces it with the result.
     ///
     /// On failure it stays unchanged: with no new SNBT from the host there is nothing to write
     /// back, and writing half a result in is harder to diagnose than doing nothing.
-    pub fn transform(&mut self, op: i32, sarg: &str, narg: f64) -> Result<()> {
-        let f = crate::require_slot!(item_transform, "transforming an item");
-        let out =
-            call_out_str(|ctx, sink| unsafe { f(s(&self.snbt), op, s(sarg), narg, ctx, sink) })
-                .ok_or_else(|| {
-                    Error(format!("item transform {op} failed: the operation number is unrecognized, or an argument is invalid"))
-                })?;
+    fn transform_with(
+        &mut self,
+        what: &str,
+        f: impl FnOnce(sys::PierStr, *mut core::ffi::c_void, sys::PierStrSink) -> bool,
+    ) -> Result<()> {
+        let out = call_out_str(|ctx, sink| f(s(&self.snbt), ctx, sink))
+            .ok_or_else(|| Error(format!("{what} failed: an argument is invalid")))?;
         *self = Self::from_snbt(out);
         Ok(())
     }
 
-    /// As above, returning a new item and leaving this one unchanged.
-    pub fn transformed(&self, op: i32, sarg: &str, narg: f64) -> Result<ItemStack> {
-        let mut copy = self.clone();
-        copy.transform(op, sarg, narg)?;
-        Ok(copy)
-    }
-
     /// Sets the custom display name on this snapshot.
     pub fn set_custom_name(&mut self, name: &str) -> Result<()> {
-        self.transform(sys::PIER_IOP_SET_CUSTOM_NAME, name, 0.0)
+        self.transform_with("item_set_custom_name", |item, ctx, sink| unsafe {
+            crate::slot!(item_set_custom_name)(item, s(name), ctx, sink)
+        })
     }
     /// Removes the custom display name from this snapshot.
     pub fn reset_name(&mut self) -> Result<()> {
-        self.transform(sys::PIER_IOP_RESET_NAME, "", 0.0)
+        self.transform_with("item_reset_name", |item, ctx, sink| unsafe {
+            crate::slot!(item_reset_name)(item, ctx, sink)
+        })
     }
     /// Sets the current durability damage value.
     pub fn set_damage(&mut self, damage: i32) -> Result<()> {
-        self.transform(sys::PIER_IOP_SET_DAMAGE, "", damage as f64)
+        self.transform_with("item_set_damage", |item, ctx, sink| unsafe {
+            crate::slot!(item_set_damage)(item, damage, ctx, sink)
+        })
     }
     /// Sets the stack count on this snapshot.
     pub fn set_count(&mut self, count: u8) -> Result<()> {
-        self.transform(sys::PIER_IOP_SET_COUNT, "", count as f64)
+        self.transform_with("item_set_count", |item, ctx, sink| unsafe {
+            crate::slot!(item_set_count)(item, count as i32, ctx, sink)
+        })
     }
     /// Sets or clears the unbreakable flag.
     pub fn set_unbreakable(&mut self, on: bool) -> Result<()> {
-        self.transform(
-            sys::PIER_IOP_SET_UNBREAKABLE,
-            "",
-            if on { 1.0 } else { 0.0 },
-        )
+        self.transform_with("item_set_unbreakable", |item, ctx, sink| unsafe {
+            crate::slot!(item_set_unbreakable)(item, on, ctx, sink)
+        })
     }
     /// Applies damage as if the item had been used, including break behavior.
     pub fn hurt_and_break(&mut self, damage: i32) -> Result<()> {
-        self.transform(sys::PIER_IOP_HURT_AND_BREAK, "", damage as f64)
+        self.transform_with("item_hurt_and_break", |item, ctx, sink| unsafe {
+            crate::slot!(item_hurt_and_break)(item, damage, ctx, sink)
+        })
     }
     /// Sets the anvil repair cost stored on the item.
     pub fn set_repair_cost(&mut self, cost: i32) -> Result<()> {
-        self.transform(sys::PIER_IOP_SET_REPAIR_COST, "", cost as f64)
+        self.transform_with("item_set_repair_cost", |item, ctx, sink| unsafe {
+            crate::slot!(item_set_repair_cost)(item, cost, ctx, sink)
+        })
     }
     /// Removes all lore lines from the item.
     pub fn clear_lore(&mut self) -> Result<()> {
-        self.transform(sys::PIER_IOP_CLEAR_LORE, "", 0.0)
+        self.transform_with("item_clear_lore", |item, ctx, sink| unsafe {
+            crate::slot!(item_clear_lore)(item, ctx, sink)
+        })
     }
     /// Removes all enchantments from the item.
     pub fn remove_enchants(&mut self) -> Result<()> {
-        self.transform(sys::PIER_IOP_REMOVE_ENCHANTS, "", 0.0)
+        self.transform_with("item_remove_enchants", |item, ctx, sink| unsafe {
+            crate::slot!(item_remove_enchants)(item, ctx, sink)
+        })
     }
 
     /// Replaces the item lore with the supplied lines.
     pub fn set_lore(&mut self, lines: &[&str]) -> Result<()> {
-        self.transform(sys::PIER_IOP_SET_LORE, &str_list_snbt(lines), 0.0)
+        self.transform_with("item_set_lore", |item, ctx, sink| unsafe {
+            crate::slot!(item_set_lore)(item, s(&str_list_snbt(lines)), ctx, sink)
+        })
     }
     /// Replaces the list of blocks this item can destroy in adventure mode.
     pub fn set_can_destroy(&mut self, blocks: &[&str]) -> Result<()> {
-        self.transform(sys::PIER_IOP_SET_CAN_DESTROY, &str_list_snbt(blocks), 0.0)
+        self.transform_with("item_set_can_destroy", |item, ctx, sink| unsafe {
+            crate::slot!(item_set_can_destroy)(item, s(&str_list_snbt(blocks)), ctx, sink)
+        })
     }
     /// Replaces the list of blocks this item can be placed on in adventure mode.
     pub fn set_can_place_on(&mut self, blocks: &[&str]) -> Result<()> {
-        self.transform(sys::PIER_IOP_SET_CAN_PLACE_ON, &str_list_snbt(blocks), 0.0)
+        self.transform_with("item_set_can_place_on", |item, ctx, sink| unsafe {
+            crate::slot!(item_set_can_place_on)(item, s(&str_list_snbt(blocks)), ctx, sink)
+        })
     }
 
     /// Adds an enchantment. A level of 0 removes it, as far as the engine is concerned.
     pub fn add_enchant(&mut self, id: &str, level: i32) -> Result<()> {
-        self.transform(sys::PIER_IOP_ADD_ENCHANT, &format!("{id}:{level}"), 0.0)
+        self.transform_with("item_add_enchant", |item, ctx, sink| unsafe {
+            crate::slot!(item_add_enchant)(item, s(&format!("{id}:{level}")), ctx, sink)
+        })
     }
 
     // Enchantments and comparison
 
     /// Returns the enchantments attached to this item snapshot.
     pub fn enchants(&self) -> Result<Vec<Enchant>> {
-        let f = crate::require_slot!(item_get_enchants, "reading the enchantments of an item");
+        let f = crate::slot!(item_get_enchants);
         let text =
             call_out_str(|ctx, sink| unsafe { f(s(&self.snbt), ctx, sink) }).ok_or_else(|| {
                 Error("the host could not read the enchantments of this item".to_owned())
@@ -653,7 +668,7 @@ impl ItemStack {
 
     /// Replaces the whole enchantment set and returns a new item.
     pub fn with_enchants(&self, enchants: &[Enchant]) -> Result<ItemStack> {
-        let f = crate::require_slot!(item_set_enchants, "writing the enchantments of an item");
+        let f = crate::slot!(item_set_enchants);
         let list = NbtValue::list(enchants.iter().map(|e| {
             NbtValue::obj([
                 ("id", NbtValue::from(e.id.as_str())),
@@ -670,7 +685,7 @@ impl ItemStack {
     /// item identity, auxiliary value and item data are compared by the engine.
     /// Returns `Err` if the host does not provide item comparison.
     pub fn matches(&self, other: &ItemStack) -> Result<bool> {
-        let f = crate::require_slot!(item_matches, "comparing two items");
+        let f = crate::slot!(item_matches);
         Ok(unsafe { f(s(&self.snbt), s(&other.snbt)) })
     }
 }

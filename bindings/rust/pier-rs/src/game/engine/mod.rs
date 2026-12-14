@@ -49,7 +49,7 @@ impl EngineHook {
         let Some(token) = self.token.take() else {
             return Ok(());
         };
-        let release = crate::require_slot!(engine_unlisten, "releasing an engine hook");
+        let release = crate::slot!(engine_unlisten);
         let ok = unsafe { release(rt().handle(), self.id) };
         callback::retire(token);
         if ok {
@@ -79,8 +79,8 @@ fn listen(
     point: i32,
     handler: impl Fn(*const c_void, *mut c_void) + Send + Sync + 'static,
 ) -> Result<EngineHook> {
-    let register = crate::require_slot!(engine_listen, "installing an engine hook");
-    let _ = crate::require_slot!(engine_unlisten, "releasing an engine hook");
+    let register = crate::slot!(engine_listen);
+    let _ = crate::slot!(engine_unlisten);
     let token = callback::insert(Box::new(handler) as Handler)
         .ok_or_else(|| Error("no engine callback cookies remain".into()))?;
     let id = unsafe { register(rt().handle(), point, trampoline, token.as_user()) };

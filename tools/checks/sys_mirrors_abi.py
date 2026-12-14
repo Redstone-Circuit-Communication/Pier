@@ -126,10 +126,10 @@ def _c_slot_signature(decl):
         if "const" in p and "const" not in ptype:
             ptype = "const " + ptype
         ps.append(_c_to_rust(ptype))
-    sig = 'Option<unsafe extern "C" fn(' + ", ".join(ps) + ")"
+    # Every slot is a plain function pointer: the host fills each one (contract §2.1).
+    sig = 'unsafe extern "C" fn(' + ", ".join(ps) + ")"
     if ret != "void":
         sig += " -> " + _c_to_rust(ret)
-    sig += ">"
     return name, sig
 
 

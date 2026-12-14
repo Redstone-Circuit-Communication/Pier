@@ -48,7 +48,7 @@ impl DisplaySource {
             Self::Actor(id) => (2, id, 0, (0, 0, 0)),
             Self::SelectedItem(id) => (3, id, 0, (0, 0, 0)),
         };
-        let format = crate::require_slot!(nbt_display, "formatting live NBT for chat");
+        let format = crate::slot!(nbt_display);
         let path = serde_json::to_string(path).map_err(crate::Error::new)?;
         crate::rt::ffi::call_out_str(|ctx, sink| unsafe {
             format(

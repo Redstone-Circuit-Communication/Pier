@@ -88,7 +88,7 @@ impl Block {
 
     /// The type name and the full SNBT, both from one call.
     pub fn read(&self) -> Result<BlockInfo> {
-        let f = crate::require_slot!(get_block, "reading a block");
+        let f = crate::slot!(get_block);
         let mut out: Option<BlockInfo> = None;
         let ok = unsafe {
             f(
@@ -121,7 +121,7 @@ impl Block {
 
     /// Reads a `PIER_BPROP_*` numeric property.
     pub fn num(&self, prop: i32) -> Result<f64> {
-        let f = crate::require_slot!(block_get_num, "reading a numeric block property");
+        let f = crate::slot!(block_get_num);
         let mut out = 0.0f64;
         let ok = unsafe { f(self.dim, self.x, self.y, self.z, prop, &mut out) };
         if ok {
@@ -135,7 +135,7 @@ impl Block {
 
     /// Reads a `PIER_BSTR_*` string property.
     pub fn text(&self, prop: i32) -> Result<String> {
-        let f = crate::require_slot!(block_get_str, "reading a string block property");
+        let f = crate::slot!(block_get_str);
         call_out_str(|ctx, sink| unsafe { f(self.dim, self.x, self.y, self.z, prop, ctx, sink) })
             .ok_or_else(|| {
                 Error(format!(
@@ -149,42 +149,59 @@ impl Block {
         crate::game::item::parse_str_list(&self.text(sys::PIER_BSTR_TAGS)?, "the block tags")
     }
 
-    /// Runs a `PIER_BACT_*` action.
-    pub fn act(&self, action: i32, sarg: &str) -> Result<String> {
-        let f = crate::require_slot!(block_action, "running a block action");
-        call_out_str(|ctx, sink| unsafe {
-            f(self.dim, self.x, self.y, self.z, action, s(sarg), ctx, sink)
-        })
-        .ok_or_else(|| Error(format!("action {action} on {self} failed")))
+    /// Runs one verb slot on this block; the output is what the slot wrote.
+    fn verb(
+        &self,
+        what: &str,
+        f: impl FnOnce(*mut c_void, sys::PierStrSink) -> bool,
+    ) -> Result<String> {
+        call_out_str(f).ok_or_else(|| Error(format!("{what} on {self} failed")))
     }
 
     /// Checks whether the block has `tag`.
     ///
     /// Returns an error if the host cannot read the block or run the tag action.
     pub fn has_tag(&self, tag: &str) -> Result<bool> {
-        let out = self.act(sys::PIER_BACT_HAS_TAG, tag)?;
+        let out = self.verb("block_has_tag", |ctx, sink| unsafe {
+            crate::slot!(block_has_tag)(self.dim, self.x, self.y, self.z, s(tag), ctx, sink)
+        })?;
         Ok(out.trim() == "1")
     }
 
     /// Treats this cell as an item, through `Block::asItemInstance`.
     pub fn as_item(&self) -> Result<crate::game::item::ItemStack> {
-        Ok(crate::game::item::ItemStack::from_snbt(
-            self.act(sys::PIER_BACT_AS_ITEM, "")?,
-        ))
+        Ok(crate::game::item::ItemStack::from_snbt(self.verb(
+            "block_as_item",
+            |ctx, sink| unsafe {
+                crate::slot!(block_as_item)(self.dim, self.x, self.y, self.z, s(""), ctx, sink)
+            },
+        )?))
     }
 
     /// Returns the stack produced by the engine pick-block action, optionally including block actor data.
     pub fn pick_stack(&self, with_data: bool) -> Result<crate::game::item::ItemStack> {
-        Ok(crate::game::item::ItemStack::from_snbt(self.act(
-            sys::PIER_BACT_AS_ITEM,
-            if with_data { "" } else { "without_data" },
+        Ok(crate::game::item::ItemStack::from_snbt(self.verb(
+            "block_as_item",
+            |ctx, sink| unsafe {
+                crate::slot!(block_as_item)(
+                    self.dim,
+                    self.x,
+                    self.y,
+                    self.z,
+                    s(if with_data { "" } else { "without_data" }),
+                    ctx,
+                    sink,
+                )
+            },
         )?))
     }
 
-    /// Drops one item at this cell.
-    pub fn pop_resource(&self, item: &crate::game::item::ItemStack) -> Result<()> {
-        self.act(sys::PIER_BACT_POP_RESOURCE, item.snbt())
-            .map(|_| ())
+    /// Breaks the block with its drops, as `/setblock ... destroy` does.
+    pub fn break_with_drops(&self) -> Result<()> {
+        self.verb("block_break_with_drops", |_, _| unsafe {
+            crate::slot!(block_break_with_drops)(self.dim, self.x, self.y, self.z)
+        })
+        .map(|_| ())
     }
 }
 

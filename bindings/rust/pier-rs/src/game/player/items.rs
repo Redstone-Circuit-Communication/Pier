@@ -9,7 +9,6 @@ use crate::game::item::ItemStack;
 use crate::game::player::Player;
 use crate::rt::error::{Error, Result};
 use crate::rt::ffi::{call_out_str, s};
-use crate::sys;
 
 impl Player {
     // Inventory
@@ -49,7 +48,7 @@ impl Player {
 
     /// The item in hand.
     pub fn carried_item(&self) -> Result<ItemStack> {
-        let f = crate::require_slot!(player_get_carried_item, "reading the held item of a player");
+        let f = crate::slot!(player_get_carried_item);
         let snbt = call_out_str(|ctx, sink| unsafe { f(self.sel.raw(), ctx, sink) })
             .ok_or_else(|| Error(format!("what player {} holds could not be read", self.sel)))?;
         Ok(ItemStack::from_snbt(snbt))
@@ -57,7 +56,7 @@ impl Player {
 
     /// One inventory slot.
     pub fn item(&self, slot: i32) -> Result<ItemStack> {
-        let f = crate::require_slot!(player_get_item, "reading an inventory slot of a player");
+        let f = crate::slot!(player_get_item);
         let snbt = call_out_str(|ctx, sink| unsafe { f(self.sel.raw(), slot, ctx, sink) })
             .ok_or_else(|| {
                 Error(format!(
@@ -72,7 +71,7 @@ impl Player {
     ///
     /// Call [`Container::refresh`] after writing if the client must immediately see the change.
     pub fn set_item(&self, slot: i32, item: &ItemStack) -> Result<()> {
-        let f = crate::require_slot!(player_set_item, "writing an inventory slot of a player");
+        let f = crate::slot!(player_set_item);
         let ok = unsafe { f(self.sel.raw(), slot, s(item.snbt())) };
         if ok {
             Ok(())
@@ -87,32 +86,24 @@ impl Player {
     /// Exchanges two main inventory slots on the server. Call [`Container::refresh`] to update the client.
     /// Identical slot indices succeed. An invalid slot or a client-side player returns an error.
     pub fn swap_inventory_slots(&self, from: i32, to: i32) -> Result<()> {
-        self.act(
-            sys::PIER_PACT_SWAP_INVENTORY_SLOTS,
-            "",
-            from.into(),
-            to.into(),
-            0.0,
-        )
+        self.verb("player_swap_inventory_slots", |this, _, _| unsafe {
+            crate::slot!(player_swap_inventory_slots)(this, from, to)
+        })
         .map(|_| ())
     }
 
     /// Sends a normal two-slot swap transaction for the local player on a client host.
     /// Equal items need no packet. A dedicated host, a different player or an invalid slot returns an error.
     pub fn request_inventory_swap(&self, from: i32, to: i32) -> Result<()> {
-        self.act(
-            sys::PIER_PACT_REQUEST_INVENTORY_SWAP,
-            "",
-            from.into(),
-            to.into(),
-            0.0,
-        )
+        self.verb("player_request_inventory_swap", |this, _, _| unsafe {
+            crate::slot!(player_request_inventory_swap)(this, from, to)
+        })
         .map(|_| ())
     }
 
     /// The full equipment set. For the `slot` numbering see [`crate::data::types::EquipSlot`].
     pub fn equipment(&self) -> Result<Vec<(i32, ItemStack)>> {
-        let f = crate::require_slot!(player_get_equipment, "reading the equipment of a player");
+        let f = crate::slot!(player_get_equipment);
         let text =
             call_out_str(|ctx, sink| unsafe { f(self.sel.raw(), ctx, sink) }).ok_or_else(|| {
                 Error(format!(
@@ -145,33 +136,31 @@ impl Player {
     /// (contract §5.2). Telling them apart starts with
     /// [`Player::is_online`].
     pub fn cooldown(&self, item_name: &str) -> Result<i32> {
-        let f = crate::require_slot!(player_get_cooldown, "reading an item cooldown");
+        let f = crate::slot!(player_get_cooldown);
         Ok(unsafe { f(self.sel.raw(), s(item_name)) })
     }
 
     /// Starts using `item` in the main hand for `duration_ticks` game ticks.
     pub fn start_using_item(&self, item: &ItemStack, duration_ticks: i32) -> Result<()> {
-        self.act(
-            sys::PIER_PACT_START_USING_ITEM,
-            item.snbt(),
-            f64::from(duration_ticks),
-            0.0,
-            0.0,
-        )
+        self.verb("player_start_using_item", |this, _, _| unsafe {
+            crate::slot!(player_start_using_item)(this, s(item.snbt()), duration_ticks)
+        })
         .map(|_| ())
     }
 
     /// Releases the item the player is currently using.
     pub fn stop_using_item(&self) -> Result<()> {
-        self.act(sys::PIER_PACT_STOP_USING_ITEM, "", 0.0, 0.0, 0.0)
-            .map(|_| ())
+        self.verb("player_stop_using_item", |this, _, _| unsafe {
+            crate::slot!(player_stop_using_item)(this)
+        })
+        .map(|_| ())
     }
 
     /// Starts an item cooldown for `ticks` game ticks.
     ///
     /// Returns an error if the player is offline or the host does not recognize `item_name`.
     pub fn start_cooldown(&self, item_name: &str, ticks: i32) -> Result<()> {
-        let f = crate::require_slot!(player_start_cooldown, "starting an item cooldown");
+        let f = crate::slot!(player_start_cooldown);
         let ok = unsafe { f(self.sel.raw(), s(item_name), ticks) };
         if ok {
             Ok(())

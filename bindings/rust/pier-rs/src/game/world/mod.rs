@@ -186,7 +186,7 @@ impl World {
 
     /// Returns the current world time in engine ticks.
     pub fn time(&self) -> Result<i64> {
-        let f = crate::require_slot!(get_time, "reading the world time");
+        let f = crate::slot!(get_time);
         let mut out = 0i64;
         if unsafe { f(&mut out) } {
             Ok(out)
@@ -199,7 +199,7 @@ impl World {
 
     /// Sets the world time in engine ticks.
     pub fn set_time(&self, t: i64) -> Result<()> {
-        let f = crate::require_slot!(set_time, "setting the world time");
+        let f = crate::slot!(set_time);
         if unsafe { f(t) } {
             Ok(())
         } else {
@@ -211,7 +211,7 @@ impl World {
 
     /// Sets the world weather.
     pub fn set_weather(&self, weather: Weather) -> Result<()> {
-        let f = crate::require_slot!(set_weather, "setting the weather");
+        let f = crate::slot!(set_weather);
         if unsafe { f(weather.as_i32()) } {
             Ok(())
         } else {
@@ -233,7 +233,7 @@ impl World {
         lightning_level: f32,
         lightning_ticks: i32,
     ) -> Result<()> {
-        let f = crate::require_slot!(level_update_weather, "updating the weather parameters");
+        let f = crate::slot!(level_update_weather);
         let ok = unsafe { f(rain_level, rain_ticks, lightning_level, lightning_ticks) };
         if ok {
             Ok(())
@@ -248,7 +248,7 @@ impl World {
 
     /// Returns the current world difficulty.
     pub fn difficulty(&self) -> Result<Difficulty> {
-        let f = crate::require_slot!(get_difficulty, "reading the difficulty");
+        let f = crate::slot!(get_difficulty);
         let mut out = 0i32;
         if !unsafe { f(&mut out) } {
             return Err(Error(
@@ -264,7 +264,7 @@ impl World {
 
     /// Sets the world difficulty.
     pub fn set_difficulty(&self, d: Difficulty) -> Result<()> {
-        let f = crate::require_slot!(set_difficulty, "setting the difficulty");
+        let f = crate::slot!(set_difficulty);
         if unsafe { f(d.as_i32()) } {
             Ok(())
         } else {
@@ -276,7 +276,7 @@ impl World {
 
     /// Returns the world seed.
     pub fn seed(&self) -> Result<i64> {
-        let f = crate::require_slot!(get_seed, "reading the world seed");
+        let f = crate::slot!(get_seed);
         let mut out = 0i64;
         if unsafe { f(&mut out) } {
             Ok(out)
@@ -289,7 +289,7 @@ impl World {
 
     /// Reads one game rule. An unrecognized rule name is an `Err` and not some default value.
     pub fn game_rule(&self, name: &str) -> Result<GameRuleValue> {
-        let f = crate::require_slot!(game_rule_get, "reading a game rule");
+        let f = crate::slot!(game_rule_get);
         let text = call_out_str(|ctx, sink| unsafe { f(s(name), ctx, sink) })
             .ok_or_else(|| Error(format!("there is no game rule named {name}")))?;
         let v = NbtValue::parse(&text)
@@ -307,7 +307,7 @@ impl World {
 
     /// Sets a game rule by its engine name and textual value. The value must match that rule's type.
     pub fn set_game_rule(&self, name: &str, value: &str) -> Result<()> {
-        let f = crate::require_slot!(game_rule_set, "setting a game rule");
+        let f = crate::slot!(game_rule_set);
         if unsafe { f(s(name), s(value)) } {
             Ok(())
         } else {
@@ -319,7 +319,7 @@ impl World {
 
     /// Returns the world's default spawn block coordinate.
     pub fn default_spawn(&self) -> Result<PositionI32> {
-        let f = crate::require_slot!(level_get_default_spawn, "reading the default spawn point");
+        let f = crate::slot!(level_get_default_spawn);
         let (mut x, mut y, mut z) = (0i32, 0i32, 0i32);
         if unsafe { f(&mut x, &mut y, &mut z) } {
             Ok((x, y, z))
@@ -332,7 +332,7 @@ impl World {
 
     /// Sets the world's default spawn block coordinate.
     pub fn set_default_spawn(&self, x: i32, y: i32, z: i32) -> Result<()> {
-        let f = crate::require_slot!(level_set_default_spawn, "setting the default spawn point");
+        let f = crate::slot!(level_set_default_spawn);
         if unsafe { f(x, y, z) } {
             Ok(())
         } else {
@@ -344,7 +344,7 @@ impl World {
 
     /// Saves to disk immediately.
     pub fn save(&self) -> Result<()> {
-        let f = crate::require_slot!(level_save, "saving the level");
+        let f = crate::slot!(level_save);
         if unsafe { f() } {
             Ok(())
         } else {
@@ -356,7 +356,7 @@ impl World {
 
     /// Returns the current player counts used by the world sleep check.
     pub fn sleep_status(&self) -> Result<SleepStatus> {
-        let f = crate::require_slot!(level_get_sleep_status, "reading the sleep status");
+        let f = crate::slot!(level_get_sleep_status);
         let text = call_out_str(|ctx, sink| unsafe { f(ctx, sink) }).ok_or_else(|| {
             Error("the level is not ready, so the sleep status cannot be read".to_owned())
         })?;
@@ -380,7 +380,7 @@ impl World {
 
     /// Returns the biome identifier at a block coordinate in the given dimension.
     pub fn biome(&self, dim: i32, x: i32, y: i32, z: i32) -> Result<String> {
-        let f = crate::require_slot!(level_get_biome, "reading a biome");
+        let f = crate::slot!(level_get_biome);
         call_out_str(|ctx, sink| unsafe { f(dim, x, y, z, ctx, sink) }).ok_or_else(|| {
             Error(format!(
                 "the biome at ({x},{y},{z}) in dimension {dim} could not be read"
@@ -401,7 +401,7 @@ impl World {
         to: (i32, i32),
         biome: &str,
     ) -> Result<i32> {
-        let f = crate::require_slot!(level_set_biome, "setting a biome");
+        let f = crate::slot!(level_set_biome);
         let (min_x, max_x) = (from.0.min(to.0), from.0.max(to.0));
         let (min_z, max_z) = (from.1.min(to.1), from.1.max(to.1));
         Ok(unsafe { f(dim, min_x, min_z, max_x, max_z, s(biome)) })
@@ -441,7 +441,7 @@ impl World {
         z: i32,
         radius: i32,
     ) -> Result<Vec<StructureInfo>> {
-        let f = crate::require_slot!(structures_near, "listing nearby structures");
+        let f = crate::slot!(structures_near);
         Ok(parse_each(
             collect_strs(|ctx, sink| unsafe { f(dim, x, y, z, radius, ctx, sink) }),
             "structure",
@@ -486,7 +486,7 @@ impl World {
         max_x: i32,
         max_z: i32,
     ) -> Result<bool> {
-        let f = crate::require_slot!(level_chunks_loaded, "querying the chunk load state");
+        let f = crate::slot!(level_chunks_loaded);
         match unsafe { f(dim, min_x, min_z, max_x, max_z) } {
             1 => Ok(true),
             0 => Ok(false),
@@ -506,7 +506,7 @@ impl World {
     /// It returns how many keys were deleted. A 0 is a normal result and means that chunk was
     /// never generated.
     pub fn delete_chunk_keys(&self, dim: i32, chunk_x: i32, chunk_z: i32) -> Result<i32> {
-        let f = crate::require_slot!(level_delete_chunk_keys, "deleting the save keys of a chunk");
+        let f = crate::slot!(level_delete_chunk_keys);
         let n = unsafe { f(dim, chunk_x, chunk_z) };
         if n < 0 {
             Err(Error(
@@ -522,7 +522,7 @@ impl World {
     /// A key is binary and contains zero bytes, so it is a `Vec<u8>` and not a `String`: a
     /// UTF-8 conversion would corrupt it into a key that cannot be deleted.
     pub fn chunk_keys(&self, dim: i32, chunk_x: i32, chunk_z: i32) -> Result<Vec<Vec<u8>>> {
-        let f = crate::require_slot!(level_chunk_keys, "listing the save keys of a chunk");
+        let f = crate::slot!(level_chunk_keys);
         let mut n = 0i32;
         let keys = collect_raw(|ctx, sink| {
             n = unsafe { f(dim, chunk_x, chunk_z, ctx, sink) };
@@ -539,7 +539,7 @@ impl World {
     /// Deletes one save key byte for byte. The content is not interpreted and what is passed
     /// is what is deleted.
     pub fn delete_key(&self, key: &[u8]) -> Result<()> {
-        let f = crate::require_slot!(level_delete_key, "deleting a save key");
+        let f = crate::slot!(level_delete_key);
         if unsafe { f(s_raw(key)) } {
             Ok(())
         } else {
@@ -591,7 +591,7 @@ fn parse_bounds(v: &NbtValue) -> Option<Bounds> {
 impl World {
     /// One weather value of a dimension by its `PIER_WPROP_*` key.
     pub fn weather_value(&self, dim: i32, prop: i32) -> crate::Result<f64> {
-        let f = crate::require_slot!(world_get_num, "reading the world state");
+        let f = crate::slot!(world_get_num);
         let mut out = 0.0f64;
         if unsafe { f(dim, prop, &mut out) } {
             Ok(out)

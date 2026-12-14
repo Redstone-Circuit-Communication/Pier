@@ -125,12 +125,7 @@ impl Player {
     /// server unanswerable. Every ABI v2 host fills `list_players`, server and client alike,
     /// so an empty list means that nobody is online.
     pub fn list() -> Vec<PlayerInfo> {
-        if !crate::has_slot!(list_players) {
-            return Vec::new();
-        }
-        let Some(f) = crate::__rt::api().list_players else {
-            return Vec::new();
-        };
+        let f = crate::slot!(list_players);
         let raw = collect_strs(|ctx, sink| unsafe { f(ctx, sink) });
         let mut out = Vec::with_capacity(raw.len());
         for text in raw {
@@ -158,7 +153,7 @@ impl Player {
 
     /// Sends one message to every online player.
     pub fn broadcast(msg: &str) -> Result<()> {
-        let f = crate::require_slot!(broadcast_message, "broadcasting to the server");
+        let f = crate::slot!(broadcast_message);
         unsafe { f(s(msg)) };
         Ok(())
     }
@@ -172,7 +167,7 @@ impl Player {
 
     /// Resolves into an `ActorUniqueID`.
     fn resolve(&self) -> Result<sys::PierActorId> {
-        let f = crate::require_slot!(player_resolve, "resolving a player");
+        let f = crate::slot!(player_resolve);
         let mut out: sys::PierActorId = 0;
         let ok = unsafe { f(self.sel.raw(), &mut out) };
         if ok {
@@ -194,7 +189,7 @@ impl Player {
 
     /// Reads a `PIER_PPROP_*` numeric property.
     pub fn num(&self, prop: i32) -> Result<f64> {
-        let f = crate::require_slot!(player_get_num, "reading a numeric player property");
+        let f = crate::slot!(player_get_num);
         let mut out = 0.0f64;
         let ok = unsafe { f(self.sel.raw(), prop, &mut out) };
         if ok {
@@ -209,7 +204,7 @@ impl Player {
 
     /// Writes a `PIER_PPROP_*` numeric property. Only the ones marked (S) are writable.
     pub fn set_num(&self, prop: i32, v: f64) -> Result<()> {
-        let f = crate::require_slot!(player_set_num, "writing a numeric player property");
+        let f = crate::slot!(player_set_num);
         let ok = unsafe { f(self.sel.raw(), prop, v) };
         if ok {
             Ok(())
@@ -223,7 +218,7 @@ impl Player {
 
     /// Reads a `PIER_PSTR_*` string property.
     pub fn text(&self, prop: i32) -> Result<String> {
-        let f = crate::require_slot!(player_get_str, "reading a string player property");
+        let f = crate::slot!(player_get_str);
         call_out_str(|ctx, sink| unsafe { f(self.sel.raw(), prop, ctx, sink) }).ok_or_else(|| {
             Error(format!(
                 "string property {prop} of player {} could not be read",
@@ -299,7 +294,7 @@ impl Player {
     /// one call gives all three axes plus the dimension, while a player may have moved between
     /// three separate property calls.
     pub fn position(&self) -> Result<(PositionF64, i32)> {
-        let f = crate::require_slot!(get_player_position, "reading a player position");
+        let f = crate::slot!(get_player_position);
         let name = self
             .real_name()
             .unwrap_or_else(|_| self.sel.value().to_owned());
@@ -316,10 +311,7 @@ impl Player {
 
     /// The network status in detail.
     pub fn network_status(&self) -> Result<NetworkStatus> {
-        let f = crate::require_slot!(
-            player_get_network_status,
-            "reading the network status of a player"
-        );
+        let f = crate::slot!(player_get_network_status);
         let text =
             call_out_str(|ctx, sink| unsafe { f(self.sel.raw(), ctx, sink) }).ok_or_else(|| {
                 Error(format!(
@@ -342,7 +334,7 @@ impl Player {
     /// A 0 means offline or no network identity available. On the ABI 0 is not a valid
     /// connection id, so this reports it truthfully as an `Err` rather than handing over a 0.
     pub fn conn_id(&self) -> Result<u64> {
-        let f = crate::require_slot!(player_conn_id, "reading the connection id of a player");
+        let f = crate::slot!(player_conn_id);
         let id = unsafe { f(self.sel.raw()) };
         if id == 0 {
             Err(Error(format!(

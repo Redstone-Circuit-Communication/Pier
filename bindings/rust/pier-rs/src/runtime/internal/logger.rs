@@ -40,14 +40,7 @@ impl Logger {
     /// Sends `msg` to the host logger at `level`.
     pub fn log(&self, level: LogLevel, msg: &str) {
         let rt = rt();
-        // `log` is a core slot every host has: it sits first after the header, any host that
-        // passes the version gate covers it, and require_slot! is therefore not used here.
-        // It is still checked for non-null: a host that left the table incomplete should not
-        // turn logging into a crash, and logging is the one channel that can say something went
-        // wrong.
-        if let Some(f) = rt.api.log {
-            unsafe { f(rt.handle(), level as i32, s(msg)) }
-        }
+        unsafe { (rt.api.log)(rt.handle(), level as i32, s(msg)) }
     }
 
     /// Logs `msg` at [`LogLevel::Fatal`].

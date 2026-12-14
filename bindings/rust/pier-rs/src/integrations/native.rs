@@ -27,12 +27,9 @@ pub const PRIORITY_LOWEST: i32 = 400;
 
 /// Whether the host answers the native calls, which its `config.json` decides.
 pub fn enabled() -> bool {
-    if !crate::has_slot!(native_enabled) {
-        return false;
-    }
-    match crate::__rt::api().native_enabled {
-        Some(f) => unsafe { f() },
-        None => false,
+    {
+        let f = crate::slot!(native_enabled);
+        unsafe { f() }
     }
 }
 
@@ -61,7 +58,7 @@ fn address(what: &str, call: impl FnOnce(*mut *mut c_void) -> i32) -> Result<*mu
 
 /// The address of an engine function by its decorated symbol name.
 pub fn resolve_symbol(symbol: &str) -> Result<*mut c_void> {
-    let f = crate::require_slot!(native_resolve_symbol, "resolving a native symbol");
+    let f = crate::slot!(native_resolve_symbol);
     address("resolving a native symbol", |out| unsafe {
         f(rt().handle(), s(symbol), out)
     })
@@ -69,7 +66,7 @@ pub fn resolve_symbol(symbol: &str) -> Result<*mut c_void> {
 
 /// The first match of a byte pattern such as `"48 8B ?? 08"` in the engine executable.
 pub fn resolve_signature(pattern: &str) -> Result<*mut c_void> {
-    let f = crate::require_slot!(native_resolve_signature, "resolving a byte pattern");
+    let f = crate::slot!(native_resolve_signature);
     address("resolving a byte pattern", |out| unsafe {
         f(rt().handle(), s(pattern), out)
     })
@@ -78,7 +75,7 @@ pub fn resolve_signature(pattern: &str) -> Result<*mut c_void> {
 /// An export of a module already loaded into the process; an empty `module` names the
 /// engine executable. LeviLamina's API is an export of `LeviLamina.dll`.
 pub fn module_export(module: &str, name: &str) -> Result<*mut c_void> {
-    let f = crate::require_slot!(native_module_export, "reading a module export");
+    let f = crate::slot!(native_module_export);
     address("reading a module export", |out| unsafe {
         f(rt().handle(), s(module), s(name), out)
     })
@@ -125,7 +122,7 @@ impl NativeObject {
 
 /// The address of one engine service object. An `Err` while it does not exist yet.
 pub fn object(kind: NativeObject) -> Result<*mut c_void> {
-    let f = crate::require_slot!(native_object, "reading a native object");
+    let f = crate::slot!(native_object);
     address("reading a native object", |out| unsafe {
         f(rt().handle(), kind.raw(), out)
     })
@@ -133,7 +130,7 @@ pub fn object(kind: NativeObject) -> Result<*mut c_void> {
 
 /// The engine's Player object of an online player. Valid while the player stays online.
 pub fn player(player: &crate::Player) -> Result<*mut c_void> {
-    let f = crate::require_slot!(native_player, "reading a native player");
+    let f = crate::slot!(native_player);
     let sel = player.sel();
     address("reading a native player", |out| unsafe {
         f(rt().handle(), sel.raw(), out)
@@ -142,7 +139,7 @@ pub fn player(player: &crate::Player) -> Result<*mut c_void> {
 
 /// The engine's Actor object of a loaded actor. Valid while the actor stays loaded.
 pub fn actor(entity: &crate::Entity) -> Result<*mut c_void> {
-    let f = crate::require_slot!(native_actor, "reading a native actor");
+    let f = crate::slot!(native_actor);
     address("reading a native actor", |out| unsafe {
         f(rt().handle(), entity.id(), out)
     })
@@ -150,7 +147,7 @@ pub fn actor(entity: &crate::Entity) -> Result<*mut c_void> {
 
 /// The engine's Dimension object of a dimension id, custom dimensions included.
 pub fn dimension(dim: i32) -> Result<*mut c_void> {
-    let f = crate::require_slot!(native_dimension, "reading a native dimension");
+    let f = crate::slot!(native_dimension);
     address("reading a native dimension", |out| unsafe {
         f(rt().handle(), dim, out)
     })
@@ -158,7 +155,7 @@ pub fn dimension(dim: i32) -> Result<*mut c_void> {
 
 /// The engine's BlockSource of a dimension id.
 pub fn block_source(dim: i32) -> Result<*mut c_void> {
-    let f = crate::require_slot!(native_block_source, "reading a native block source");
+    let f = crate::slot!(native_block_source);
     address("reading a native block source", |out| unsafe {
         f(rt().handle(), dim, out)
     })
@@ -187,7 +184,7 @@ pub unsafe fn hook_install(
     detour: *mut c_void,
     priority: i32,
 ) -> Result<NativeHook> {
-    let f = crate::require_slot!(native_hook_install, "installing a native detour");
+    let f = crate::slot!(native_hook_install);
     let mut original: *mut c_void = core::ptr::null_mut();
     let mut id = 0u64;
     check(
@@ -206,7 +203,7 @@ pub unsafe fn hook_install(
 
 /// Removes a detour this mod installed.
 pub fn hook_remove(hook: NativeHook) -> Result<()> {
-    let f = crate::require_slot!(native_hook_remove, "removing a native detour");
+    let f = crate::slot!(native_hook_remove);
     check(
         unsafe { f(rt().handle(), hook.id) },
         "removing a native detour",

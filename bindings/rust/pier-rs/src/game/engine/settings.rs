@@ -11,7 +11,7 @@ pub struct ChunkCacheLimits {
 }
 /// Reads both entry limits from this engine build.
 pub fn chunk_cache_limits() -> Result<ChunkCacheLimits> {
-    let f = crate::require_slot!(chunk_cache_limits, "reading chunk cache limits");
+    let f = crate::slot!(chunk_cache_limits);
     let (mut blending, mut existence) = (0, 0);
     if unsafe { f(&mut blending, &mut existence) } {
         Ok(ChunkCacheLimits {
@@ -26,7 +26,7 @@ pub fn chunk_cache_limits() -> Result<ChunkCacheLimits> {
 }
 /// Reads the async worker pool's current backlog threshold.
 pub fn worker_backlog() -> Result<Duration> {
-    let f = crate::require_slot!(worker_backlog, "reading worker backlog");
+    let f = crate::slot!(worker_backlog);
     let mut seconds = 0.0;
     if unsafe { f(&mut seconds) } {
         Duration::try_from_secs_f32(seconds).map_err(|e| Error(e.to_string()))
@@ -55,11 +55,11 @@ impl SettingOverride {
         };
         let ok = match setting {
             Setting::Cache => {
-                let f = crate::require_slot!(chunk_cache_override, "restoring chunk cache limits");
+                let f = crate::slot!(chunk_cache_override);
                 unsafe { f(rt().handle(), 0, 0, true) }
             }
             Setting::Worker => {
-                let f = crate::require_slot!(worker_backlog_override, "restoring worker backlog");
+                let f = crate::slot!(worker_backlog_override);
                 unsafe { f(rt().handle(), 0., true) }
             }
         };
@@ -81,7 +81,7 @@ impl Drop for SettingOverride {
 }
 /// Applies positive entry limits to both chunk caches until the guard is released.
 pub fn override_chunk_cache_limits(limits: ChunkCacheLimits) -> Result<SettingOverride> {
-    let f = crate::require_slot!(chunk_cache_override, "overriding chunk cache limits");
+    let f = crate::slot!(chunk_cache_override);
     if !unsafe { f(rt().handle(), limits.blending, limits.existence, false) } {
         return Err(Error(
             "invalid, unavailable or already owned chunk cache limits".into(),
@@ -93,7 +93,7 @@ pub fn override_chunk_cache_limits(limits: ChunkCacheLimits) -> Result<SettingOv
 }
 /// Sets the async worker backlog threshold until the guard is released. Zero is valid.
 pub fn override_worker_backlog(wait: Duration) -> Result<SettingOverride> {
-    let f = crate::require_slot!(worker_backlog_override, "overriding worker backlog");
+    let f = crate::slot!(worker_backlog_override);
     if !unsafe { f(rt().handle(), wait.as_secs_f32(), false) } {
         return Err(Error(
             "async worker pool is unavailable or already has an override".into(),
@@ -113,7 +113,7 @@ pub struct MapTracker {
 }
 /// Lists entity trackers across saved maps; an empty world returns an empty list.
 pub fn map_trackers() -> Result<Vec<MapTracker>> {
-    let f = crate::require_slot!(map_entity_trackers, "reading saved map trackers");
+    let f = crate::slot!(map_entity_trackers);
     let text = crate::rt::ffi::try_collect_strs(|ctx, sink| unsafe { f(ctx, sink) })
         .and_then(|mut items| items.pop())
         .ok_or_else(|| Error("saved map data unavailable".into()))?;
@@ -125,7 +125,7 @@ pub fn map_trackers() -> Result<Vec<MapTracker>> {
 }
 /// Removes this actor's trackers from one map, or from all maps when map is None.
 pub fn remove_map_trackers(actor: i64, map: Option<i64>) -> Result<u64> {
-    let f = crate::require_slot!(map_remove_entity_trackers, "removing saved map trackers");
+    let f = crate::slot!(map_remove_entity_trackers);
     let count = unsafe { f(actor, map.is_some(), map.unwrap_or_default()) };
     u64::try_from(count).map_err(|_| Error("saved map data unavailable".into()))
 }

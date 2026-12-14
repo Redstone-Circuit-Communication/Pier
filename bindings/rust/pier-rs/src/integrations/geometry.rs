@@ -86,7 +86,7 @@ pub struct Drawing {
 impl Drawing {
     /// Creates all shapes together. Fails if the backend is absent or cannot create any requested primitive.
     pub fn new(dimension: i32, shapes: &[Shape]) -> Result<Self> {
-        let draw = crate::require_slot!(draw_geometry, "drawing geometry");
+        let draw = crate::slot!(draw_geometry);
         let json = serde_json::to_string(shapes).map_err(Error::new)?;
         let id = unsafe { draw(rt().handle(), dimension, s(&json)) };
         if id == 0 {
@@ -102,7 +102,7 @@ impl Drawing {
         if self.id == 0 {
             return Ok(());
         }
-        let remove = crate::require_slot!(remove_geometry, "removing geometry");
+        let remove = crate::slot!(remove_geometry);
         if !unsafe { remove(rt().handle(), self.id) } {
             return Err(Error("could not remove drawing".into()));
         }

@@ -47,6 +47,30 @@ impl From<i32> for GamingStatus {
 #[derive(Clone, Copy)]
 pub struct Host(());
 
+/// One of this mod's own directories, as LeviLamina keeps them for it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ModDir {
+    /// Where the manifest and the dll are.
+    Mod,
+    /// What the mod writes and keeps.
+    Data,
+    /// What the operator edits.
+    Config,
+    /// The wording files.
+    Lang,
+}
+
+impl ModDir {
+    fn raw(self) -> i32 {
+        match self {
+            ModDir::Mod => sys::PIER_DIR_MOD,
+            ModDir::Data => sys::PIER_DIR_DATA,
+            ModDir::Config => sys::PIER_DIR_CONFIG,
+            ModDir::Lang => sys::PIER_DIR_LANG,
+        }
+    }
+}
+
 /// Information about a loaded Pier mod.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LoadedMod {
@@ -77,19 +101,13 @@ impl Host {
 
     /// Which stage the server is in. The ABI marks it thread safe, so any thread may ask.
     pub fn gaming_status(&self) -> GamingStatus {
-        match crate::opt_slot!(gaming_status) {
-            Some(f) => GamingStatus::from(unsafe { f() }),
-            // A missing core slot can only mean the host left it out while filling the table. No
-            // panic: a status query must not take the server down. Returning Unknown(-1) lets the
-            // caller decide what to do.
-            None => GamingStatus::Unknown(-1),
-        }
+        GamingStatus::from(unsafe { crate::slot!(gaming_status)() })
     }
 
     /// Runs a closure on the host's default game thread, the client thread on a client host.
     /// The returned ticket can be canceled with [`Host::cancel`].
     pub fn schedule(&self, f: impl FnOnce() + Send + 'static) -> Result<TaskId> {
-        let cb = crate::require_slot!(schedule_for, "scheduling a task");
+        let cb = crate::slot!(schedule_for);
         self.submit_task(cb, f)
     }
 
@@ -97,18 +115,30 @@ impl Host {
     /// client key handler to query the authoritative player and execute a command as that player.
     /// A remote-only client returns an error. A queued task belongs to the current server session.
     pub fn schedule_on_server(&self, f: impl FnOnce() + Send + 'static) -> Result<TaskId> {
-        let cb = crate::require_slot!(schedule_on_server_for, "scheduling on the local server");
+        let cb = crate::slot!(schedule_on_server_for);
         self.submit_task(cb, f)
     }
 
     fn submit_task(
         &self,
-        cb: unsafe extern "C" fn(sys::PierModHandle, sys::PierTaskCb, *mut c_void) -> u64,
+        cb: unsafe extern "C" fn(
+            sys::PierModHandle,
+            sys::PierTaskCb,
+            *mut c_void,
+            sys::PierReleaseFn,
+        ) -> u64,
         f: impl FnOnce() + Send + 'static,
     ) -> Result<TaskId> {
         let boxed: Box<Box<dyn FnOnce() + Send>> = Box::new(Box::new(f));
         let user = Box::into_raw(boxed);
-        let id = unsafe { cb(rt().handle(), task_trampoline, user.cast()) };
+        let id = unsafe {
+            cb(
+                rt().handle(),
+                task_trampoline,
+                user.cast(),
+                Some(task_release),
+            )
+        };
         if id == 0 {
             // The host refused. The closure was not handed over, so ownership comes back.
             drop(unsafe { Box::from_raw(user) });
@@ -134,11 +164,19 @@ impl Host {
         delay: std::time::Duration,
         f: impl FnOnce() + Send + 'static,
     ) -> Result<TaskId> {
-        let cb = crate::require_slot!(schedule_after_for, "scheduling a delayed task");
+        let cb = crate::slot!(schedule_after_for);
         let delay_ms = u64::try_from(delay.as_millis()).unwrap_or(u64::MAX);
         let boxed: Box<Box<dyn FnOnce() + Send>> = Box::new(Box::new(f));
         let user = Box::into_raw(boxed);
-        let id = unsafe { cb(rt().handle(), task_trampoline, user.cast(), delay_ms) };
+        let id = unsafe {
+            cb(
+                rt().handle(),
+                task_trampoline,
+                user.cast(),
+                delay_ms,
+                Some(task_release),
+            )
+        };
         if id == 0 {
             drop(unsafe { Box::from_raw(user) });
             return Err(Error(
@@ -151,23 +189,21 @@ impl Host {
     /// Cancels a task that has not run yet. A ticket that already ran, was already cancelled,
     /// or does not belong to this mod returns `false`.
     ///
-    /// Note that cancelling only voids the ticket. The closure itself is neither called nor
-    /// freed when the host tears down and is reclaimed when the process ends. Avoiding a leak
-    /// means not scheduling and cancelling in bulk on a hot path.
+    /// A cancelled closure is dropped without being called, before this returns.
     pub fn cancel(&self, task: TaskId) -> bool {
         if !task.is_valid() {
             return false;
         }
-        match crate::opt_slot!(schedule_cancel) {
-            Some(f) => unsafe { f(rt().handle(), task.0) },
-            None => false,
+        {
+            let f = crate::slot!(schedule_cancel);
+            unsafe { f(rt().handle(), task.0) }
         }
     }
 
     /// How many tasks under this mod have not run. Suited to asserting 0 in `on_unload`: a
     /// host that cannot count returns `Err`, which the assertion receives in place of a 0.
     pub fn try_pending_tasks(&self) -> Result<u32> {
-        let f = crate::require_slot!(schedule_pending_count, "counting pending tasks");
+        let f = crate::slot!(schedule_pending_count);
         Ok(unsafe { f(rt().handle()) })
     }
 
@@ -185,7 +221,7 @@ impl Host {
     /// The two `Err` cases stay apart: a missing slot, meaning the host is too old, and the
     /// command itself failing, where `success == false` and the output holds the error.
     pub fn execute_command(&self, cmd: &str) -> Result<String> {
-        let f = crate::require_slot!(execute_command, "executing a command");
+        let f = crate::slot!(execute_command);
         let mut out = CmdOut {
             success: false,
             text: String::new(),
@@ -207,15 +243,13 @@ impl Host {
     /// Printing this list when a subscription fails is far more useful than a bare subscribe
     /// failed (contract §5.3: a log line has to answer what to do about it).
     pub fn list_events(&self) -> Vec<String> {
-        let Some(f) = crate::opt_slot!(list_events) else {
-            return Vec::new();
-        };
+        let f = crate::slot!(list_events);
         collect_strs(|ctx, sink| unsafe { f(ctx, sink) })
     }
 
     /// Information at the operating-system level. `prop` comes from `sys::PIER_SYS_*`.
     pub fn sys_info(&self, prop: i32) -> Result<String> {
-        let f = crate::require_slot!(sys_info_str, "reading system information");
+        let f = crate::slot!(sys_info_str);
         call_out_str(|ctx, sink| unsafe { f(prop, ctx, sink) }).ok_or_else(|| {
             Error(format!(
                 "the host could not read system information item {prop}"
@@ -225,7 +259,7 @@ impl Host {
 
     /// Information at the server level. `prop` comes from `sys::PIER_SRV_*`.
     pub fn server_info(&self, prop: i32) -> Result<String> {
-        let f = crate::require_slot!(server_info_str, "reading server information");
+        let f = crate::slot!(server_info_str);
         call_out_str(|ctx, sink| unsafe { f(prop, ctx, sink) }).ok_or_else(|| {
             Error(format!(
                 "the host could not read server information item {prop}"
@@ -239,9 +273,23 @@ impl Host {
     /// Mods can use this to construct paths to their own directories dynamically
     /// instead of hardcoding `"plugins/"` or `"mods/"`.
     pub fn mods_root(&self) -> Result<String> {
-        let f = crate::require_slot!(get_mods_root, "reading mods root directory");
+        let f = crate::slot!(get_mods_root);
         call_out_str(|ctx, sink| unsafe { f(ctx, sink) })
             .ok_or_else(|| Error("the host could not read mods root directory".into()))
+    }
+
+    /// One of this mod's own directories. The path comes from LeviLamina, which decides where
+    /// a mod lives, so a mod never builds it from a folder name; the directory may not exist
+    /// yet, and the mod creates what it writes into.
+    pub fn dir(&self, which: ModDir) -> Result<std::path::PathBuf> {
+        let f = crate::slot!(mod_dir);
+        call_out_str(|ctx, sink| unsafe { f(rt().handle(), which.raw(), ctx, sink) })
+            .map(std::path::PathBuf::from)
+            .ok_or_else(|| {
+                Error(format!(
+                    "the host could not say where this mod's {which:?} directory is"
+                ))
+            })
     }
 
     /// Lists all currently loaded Pier mods with their name, version, and directory.
@@ -249,7 +297,7 @@ impl Host {
     /// Returns a vector of `LoadedMod` structs. This allows mods to discover other
     /// loaded mods and their locations at runtime.
     pub fn loaded_mods(&self) -> Result<Vec<LoadedMod>> {
-        let f = crate::require_slot!(list_loaded_mods, "listing loaded mods");
+        let f = crate::slot!(list_loaded_mods);
         let snbts = try_collect_strs(|ctx, sink| unsafe { f(ctx, sink) })
             .ok_or_else(|| Error("the host could not list loaded mods".into()))?;
         snbts
@@ -341,12 +389,12 @@ impl Host {
 
     /// Returns the current server tick when the host can report it.
     pub fn current_tick(&self) -> Option<u64> {
-        crate::opt_slot!(get_current_tick).map(|f| unsafe { f() })
+        Some(unsafe { crate::slot!(get_current_tick)() })
     }
 
     /// Returns the online player count when the host can report it.
     pub fn player_count(&self) -> Option<i32> {
-        crate::opt_slot!(get_player_count).map(|f| unsafe { f() })
+        Some(unsafe { crate::slot!(get_player_count)() })
     }
 
     /// Reads an environment variable.
@@ -355,13 +403,13 @@ impl Host {
     /// bit of this slot on the ABI means only that the host could not perform the read, and an
     /// existing empty variable in a process environment is the same as an absent one.
     pub fn env(&self, name: &str) -> Result<String> {
-        let f = crate::require_slot!(sys_get_env, "reading an environment variable");
+        let f = crate::slot!(sys_get_env);
         Ok(call_out_str(|ctx, sink| unsafe { f(s(name), ctx, sink) }).unwrap_or_default())
     }
 
     /// Sets an environment variable. It affects this process only.
     pub fn set_env(&self, name: &str, value: &str) -> Result<()> {
-        let f = crate::require_slot!(sys_set_env, "setting an environment variable");
+        let f = crate::slot!(sys_set_env);
         if unsafe { f(s(name), s(value)) } {
             Ok(())
         } else {
@@ -376,7 +424,7 @@ impl Host {
     /// Worth asking on its own: some Windows APIs behave differently under Wine than on real
     /// Windows, and the symptom usually appears far from the cause.
     pub fn try_is_wine(&self) -> Result<bool> {
-        let f = crate::require_slot!(sys_is_wine, "asking whether the host runs under Wine");
+        let f = crate::slot!(sys_is_wine);
         Ok(unsafe { f() })
     }
 
@@ -443,6 +491,18 @@ fn parse_local_time(text: &str) -> Result<crate::data::types::LocalTime> {
 
 /// # Safety
 /// `user` must come from `Box<Box<dyn FnOnce() + Send>>::into_raw` and be called once.
+/// The host's answer for a task that will not run: cancelled, muted while the mod is disabled,
+/// or dropped at unload. The closure is dropped without being called.
+///
+/// # Safety
+/// `user` must come from the `Box<Box<dyn FnOnce>>::into_raw` of a task submission, and the
+/// host calls this or `task_trampoline` for it once.
+unsafe extern "C" fn task_release(user: *mut c_void) {
+    if !user.is_null() {
+        drop(Box::<Box<dyn FnOnce() + Send>>::from_raw(user.cast()));
+    }
+}
+
 unsafe extern "C" fn task_trampoline(user: *mut c_void) {
     if user.is_null() {
         return;

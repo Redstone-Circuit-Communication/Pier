@@ -190,7 +190,7 @@ impl<'a> Packet<'a> {
 #[must_use = "dropping it deregisters the hook; keep it, or call forget() to keep it until the mod unloads"]
 pub struct PacketHook {
     handle: Handle,
-    unregister: Option<unsafe extern "C" fn(sys::PierModHandle, sys::PierPacketHookHandle) -> bool>,
+    unregister: unsafe extern "C" fn(sys::PierModHandle, sys::PierPacketHookHandle) -> bool,
     /// The callback stays in the process registry until host unregistration succeeds.
     callback: Option<Token>,
 }
@@ -213,13 +213,7 @@ impl Drop for PacketHook {
         let Some(token) = self.callback else {
             return;
         };
-        let Some(unregister) = self.unregister else {
-            Logger::get().warn(
-                "host cannot unregister this packet hook; its callback is retained until process exit.",
-            );
-            return;
-        };
-        if unsafe { unregister(rt().handle(), self.handle.get()) } {
+        if unsafe { (self.unregister)(rt().handle(), self.handle.get()) } {
             callback::retire(token);
         } else {
             Logger::get().error(
@@ -248,16 +242,8 @@ impl Packets {
     where
         F: Fn(&mut Packet<'_>) -> Verdict + Send + Sync + 'static,
     {
-        let reg = crate::require_slot!(packet_hook_register, "intercepting packets");
-        // Neither gate may be skipped (contract §2.2): first whether the table is long
-        // enough, then whether the slot is non-null. The deregistration slot sits at a
-        // larger offset than the registration slot, so a successful registration does not
-        // imply this slot can be read.
-        let unreg = if crate::has_slot!(packet_hook_unregister) {
-            rt().api.packet_hook_unregister
-        } else {
-            None
-        };
+        let reg = crate::slot!(packet_hook_register);
+        let unreg = crate::slot!(packet_hook_unregister);
 
         let token = callback::insert(Box::new(f) as Box<PacketFn>).ok_or_else(|| {
             Error(
@@ -296,44 +282,31 @@ impl Packets {
                 "intercept_ids needs at least one packet id; an interceptor that can never fire is a bug at the call site".to_owned(),
             ));
         }
-        let unreg = if crate::has_slot!(packet_hook_unregister) {
-            rt().api.packet_hook_unregister
-        } else {
-            None
+        let unreg = crate::slot!(packet_hook_unregister);
+        let reg = crate::slot!(packet_hook_register_ids);
+        let token = callback::insert(Box::new(f) as Box<PacketFn>).ok_or_else(|| {
+            Error(
+                "registering the packet callback failed: callback cookie space is exhausted"
+                    .to_owned(),
+            )
+        })?;
+        let handle = unsafe {
+            reg(
+                rt().handle(),
+                dirs.mask(),
+                ids.as_ptr(),
+                ids.len(),
+                packet_trampoline,
+                token.as_user(),
+            )
         };
-        if crate::has_slot!(packet_hook_register_ids) {
-            if let Some(reg) = rt().api.packet_hook_register_ids {
-                let token = callback::insert(Box::new(f) as Box<PacketFn>).ok_or_else(|| {
-                    Error("registering the packet callback failed: callback cookie space is exhausted".to_owned())
-                })?;
-                let handle = unsafe {
-                    reg(
-                        rt().handle(),
-                        dirs.mask(),
-                        ids.as_ptr(),
-                        ids.len(),
-                        packet_trampoline,
-                        token.as_user(),
-                    )
-                };
-                return Self::finish_register(handle, token, unreg);
-            }
-        }
-        // Older host: filter here. The set is small, so a linear scan beats a hash.
-        let wanted: Vec<i32> = ids.to_vec();
-        self.intercept(dirs, move |p| {
-            if wanted.contains(&p.packet_id()) {
-                f(p)
-            } else {
-                Verdict::Forward
-            }
-        })
+        Self::finish_register(handle, token, unreg)
     }
 
     fn finish_register(
         handle: sys::PierPacketHookHandle,
         token: Token,
-        unreg: Option<unsafe extern "C" fn(sys::PierModHandle, sys::PierPacketHookHandle) -> bool>,
+        unreg: unsafe extern "C" fn(sys::PierModHandle, sys::PierPacketHookHandle) -> bool,
     ) -> Result<PacketHook> {
         if handle.is_null() {
             callback::retire(token);
@@ -353,16 +326,8 @@ impl Packets {
     where
         F: Fn(u64, &str, ConnectionState) + Send + Sync + 'static,
     {
-        let reg = crate::require_slot!(
-            packet_conn_hook_register,
-            "observing connection opens and closes"
-        );
-        // Neither gate may be skipped (contract §2.2): first whether the table is long
-        let unreg = if crate::has_slot!(packet_conn_hook_unregister) {
-            rt().api.packet_conn_hook_unregister
-        } else {
-            None
-        };
+        let reg = crate::slot!(packet_conn_hook_register);
+        let unreg = crate::slot!(packet_conn_hook_unregister);
 
         let token = callback::insert(Box::new(f) as Box<ConnFn>).ok_or_else(|| {
             Error(

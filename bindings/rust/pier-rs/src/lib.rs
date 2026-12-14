@@ -37,12 +37,11 @@ pub use game::selector::PlayerSel;
 pub use game::simulation::SimPlayer;
 pub use game::world::{BlockCell, Box3D, IndexedScan, PaletteEntry, Scan, World};
 pub use integrations::kvdb::KvDb;
-// Compatibility re-exports for mods written against Pier v2. The v4 API groups host
+// Compatibility re-exports for mods written against Pier v2. The v3 API groups host
 // integrations under their owning modules, while these names remain source-compatible.
-pub use integrations::{lane, service};
-pub use integrations::service::CallError;
-pub use plugin::{command, event, gui};
 pub use data::nbt;
+pub use integrations::service::CallError;
+pub use integrations::{lane, service};
 #[cfg(feature = "macros")]
 pub use plugin::command::{Command, CommandEnum, CommandValue, SoftEnum};
 pub use plugin::command::{CommandOrigin, CommandPermission, Invocation, ParamType, SoftEnumOp};
@@ -53,8 +52,9 @@ pub use plugin::gui::{CustomForm, FormResponse, FormValue, ModalForm, SimpleForm
 pub use plugin::packet::{
     ConnectionState, Direction, Directions, Packet, PacketHook, Packets, Verdict,
 };
+pub use plugin::{command, event, gui};
 pub use runtime::context::ModContext;
-pub use runtime::host::{GamingStatus, Host, LoadedMod};
+pub use runtime::host::{GamingStatus, Host, LoadedMod, ModDir};
 pub use runtime::server::Server;
 pub use runtime::{__init_runtime, __lifecycle, __load, LeviMod, ModSlot};
 pub use runtime::{Error, LogLevel, Logger, Result, TaskId};
@@ -64,7 +64,7 @@ pub use runtime::{Error, LogLevel, Logger, Result, TaskId};
 #[doc(hidden)]
 pub mod __rt {
     pub use crate::rt::registration::mod_flags;
-    pub use crate::rt::runtime::{api, has_slot, host_abi};
+    pub use crate::rt::runtime::{api, host_abi};
 }
 
 pub mod prelude {

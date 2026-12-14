@@ -1,7 +1,8 @@
-//! Derives a tagged handler for mutually exclusive native command overloads.
+//! Derives a tagged handler for mutually exclusive native command overloads. The enum is its own
+//! argument type: the handler matches on the variants it declared.
 use super::{child_word, parse_variant_options, ContainerOptions};
 use proc_macro2::TokenStream;
-use quote::{format_ident, quote};
+use quote::quote;
 use std::collections::HashSet;
 use syn::{DataEnum, DeriveInput, Fields};
 
@@ -17,30 +18,41 @@ pub(super) fn expand(
             "a command enum must select one variant; it cannot be empty or terminal",
         ));
     }
-    let args = format_ident!("{}Args", ident);
-    let vis = &input.vis;
     let support = quote!(::levilamina::plugin::command::__macro_support);
     let mut words = HashSet::new();
-    let mut variants = Vec::new();
     let mut shapes = Vec::new();
     let mut arms = Vec::new();
     let mut children = Vec::new();
+    let mut default = None;
     for variant in &data.variants {
         let id = &variant.ident;
-        let rename = parse_variant_options(&variant.attrs)?.rename;
-        let word = child_word(id, rename.as_ref(), &mut words)?;
+        let options = parse_variant_options(&variant.attrs)?;
         if variant.discriminant.is_some() {
             return Err(syn::Error::new_spanned(
                 variant,
                 "subcommands cannot have numeric discriminants",
             ));
         }
-        let doc = format!("Arguments selected by the `{word}` subcommand.");
+        if options.default {
+            if !matches!(variant.fields, Fields::Unit) || options.rename.is_some() {
+                return Err(syn::Error::new_spanned(
+                    variant,
+                    "the default variant is a unit variant with no word: the bare command selects it",
+                ));
+            }
+            if default.replace(id).is_some() {
+                return Err(syn::Error::new_spanned(
+                    variant,
+                    "only one variant can be the default",
+                ));
+            }
+            continue;
+        }
+        let word = child_word(id, options.rename.as_ref(), &mut words)?;
         match &variant.fields {
             Fields::Unit => {
-                variants.push(quote!(#[doc = #doc] #id));
                 shapes.push(quote!((#word, None)));
-                arms.push(quote!(s if s.eq_ignore_ascii_case(#word) => Ok(#args::#id)));
+                arms.push(quote!(s if s.eq_ignore_ascii_case(#word) => Ok(Self::#id)));
             }
             Fields::Unnamed(fields) if fields.unnamed.len() == 1 => {
                 let field = &fields.unnamed[0];
@@ -49,32 +61,47 @@ pub(super) fn expand(
                 }
                 let ty = &field.ty;
                 children.push(ty);
-                variants.push(quote!(#[doc = #doc] #id(<#ty as #support::CommandNode>::Args)));
                 shapes.push(quote!((#word, Some(<#ty as #support::CommandNode>::__append))));
                 arms.push(quote!(s if s.eq_ignore_ascii_case(#word) => {
                     path.push(#support::ROUTE_WORD);
                     let result = <#ty as #support::CommandNode>::__decode(invocation, path);
                     path.pop();
-                    result.map(#args::#id)
+                    result.map(Self::#id)
                 }));
             }
             _ => return Err(syn::Error::new_spanned(variant, "a subcommand variant is a unit word or contains one Command schema, e.g. Visit(Target)")),
         }
     }
+    if shapes.is_empty() {
+        return Err(syn::Error::new_spanned(
+            ident,
+            "a command enum needs at least one variant with a word besides the default",
+        ));
+    }
+    // The bare command: an overload with no word when there is a default, and what decoding
+    // answers when no word was typed.
+    let bare_overload = default.map(|_| quote!(overloads.push(prefix.clone());));
+    let missing = match default {
+        Some(id) => quote!(return Ok(Self::#id)),
+        None => quote!(
+            return Err(::levilamina::Error::new(::std::format!(
+                "expected a subcommand word at '{key}'"
+            )))
+        ),
+    };
     Ok(quote! {
-        /// The selected subcommand and its decoded arguments.
-        #vis enum #args { #(#variants,)* }
-
         impl #support::CommandNode for #ident {
-            type Args = #args;
+            type Args = Self;
             fn __append(prefix: &mut ::std::vec::Vec<#support::CommandParameter>, path: &mut ::std::vec::Vec<&'static str>, overloads: &mut ::std::vec::Vec<::std::vec::Vec<#support::CommandParameter>>) -> ::levilamina::Result<()> {
+                #bare_overload
                 #support::append_routes(prefix, path, overloads, &[#(#shapes,)*])
             }
             fn __decode(invocation: &mut ::levilamina::plugin::command::Invocation<'_>, path: &mut ::std::vec::Vec<&'static str>) -> ::levilamina::Result<Self::Args> {
                 let key = #support::command_arg_key(path, #support::ROUTE_WORD);
-                let word = invocation.__command_arg(&key)?
-                    .and_then(::levilamina::NbtValue::as_str)
-                    .ok_or_else(|| ::levilamina::Error::new(::std::format!("expected a subcommand word at '{key}'")))?;
+                let word = match invocation.__command_arg(&key)?.and_then(::levilamina::NbtValue::as_str) {
+                    Some(word) => word,
+                    None => #missing,
+                };
                 match word {
                     #(#arms,)*
                     _ => Err(::levilamina::Error::new(::std::format!("unknown subcommand '{word}' at '{key}'"))),
@@ -163,6 +190,37 @@ mod tests {
                     }
                 ),
                 "child schema",
+            ),
+            (
+                parse_quote!(
+                    enum DefaultWithSchema {
+                        #[command(default)]
+                        Visit(Target),
+                        Help,
+                    }
+                ),
+                "unit variant with no word",
+            ),
+            (
+                parse_quote!(
+                    enum TwoDefaults {
+                        #[command(default)]
+                        Home,
+                        #[command(default)]
+                        Away,
+                        Help,
+                    }
+                ),
+                "only one variant",
+            ),
+            (
+                parse_quote!(
+                    enum OnlyDefault {
+                        #[command(default)]
+                        Home,
+                    }
+                ),
+                "besides the default",
             ),
         ] {
             assert!(

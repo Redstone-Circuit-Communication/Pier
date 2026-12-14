@@ -82,12 +82,7 @@ impl Entity {
     /// empty table means either that the dimension holds no actor or that the level has not
     /// come up, and a caller tells them apart with `Host::gaming_status()`.
     pub fn list(dim: Option<i32>) -> Vec<ActorEntry> {
-        if !crate::has_slot!(list_actors) {
-            return Vec::new();
-        }
-        let Some(f) = crate::__rt::api().list_actors else {
-            return Vec::new();
-        };
+        let f = crate::slot!(list_actors);
         let mut out: Vec<ActorEntry> = Vec::new();
         unsafe {
             f(
@@ -109,7 +104,7 @@ impl Entity {
 
     /// Reads the current actor save data as an NBT compound.
     pub fn snapshot(&self) -> Result<NbtValue> {
-        let f = crate::require_slot!(actor_snapshot, "reading an actor snapshot");
+        let f = crate::slot!(actor_snapshot);
         let text = call_out_str(|ctx, sink| unsafe { f(self.0, ctx, sink) }).ok_or_else(|| {
             Error(format!(
                 "actor {} does not resolve, so no snapshot can be taken",
@@ -124,7 +119,7 @@ impl Entity {
 
     /// Reads a `PIER_APROP_*` numeric property.
     pub fn num(&self, prop: i32) -> Result<f64> {
-        let f = crate::require_slot!(actor_get_num, "reading a numeric actor property");
+        let f = crate::slot!(actor_get_num);
         let mut out = 0.0f64;
         let ok = unsafe { f(self.0, prop, &mut out) };
         if ok {
@@ -139,7 +134,7 @@ impl Entity {
 
     /// Reads a `PIER_ASTR_*` string property.
     pub fn text(&self, prop: i32) -> Result<String> {
-        let f = crate::require_slot!(actor_get_str, "reading a string actor property");
+        let f = crate::slot!(actor_get_str);
         call_out_str(|ctx, sink| unsafe { f(self.0, prop, ctx, sink) }).ok_or_else(|| {
             Error(format!(
                 "string property {prop} of actor {} could not be read",

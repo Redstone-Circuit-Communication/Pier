@@ -53,6 +53,7 @@ SCRIPTS = [
     ("include_resolves.py", ["include-resolves"]),
     ("sources_are_built.py", ["sources-are-built"]),
     ("sys_mirrors_abi.py", ["sys-mirrors-abi"]),
+    ("rust_sys_generated.py", ["rust-sys-generated"]),
     ("abi_stubs_generated.py", ["abi-stubs-generated"]),
     ("rust_layering.py", ["rust-layering"]),
     ("rust_comment_budget.py", ["rust-comment-budget"]),

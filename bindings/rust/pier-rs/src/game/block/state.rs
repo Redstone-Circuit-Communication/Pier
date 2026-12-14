@@ -27,7 +27,7 @@ impl Block {
 
     /// Reads the value of one block state.
     pub fn state(&self, name: &str) -> Result<String> {
-        let f = crate::require_slot!(block_get_state, "reading a block state");
+        let f = crate::slot!(block_get_state);
         call_out_str(|ctx, sink| unsafe { f(self.dim, self.x, self.y, self.z, s(name), ctx, sink) })
             .ok_or_else(|| Error(format!("{self} has no block state named {name}")))
     }
@@ -43,7 +43,7 @@ impl Block {
     ///
     /// The host rejects unknown state names and values outside the state range.
     pub fn set_state(&self, name: &str, value: &str) -> Result<()> {
-        let f = crate::require_slot!(block_set_state, "writing a block state");
+        let f = crate::slot!(block_set_state);
         let ok = unsafe { f(self.dim, self.x, self.y, self.z, s(name), s(value)) };
         if ok {
             Ok(())
@@ -56,10 +56,7 @@ impl Block {
 
     /// The collision box.
     pub fn collision_shape(&self) -> Result<Vec<Bounds>> {
-        let f = crate::require_slot!(
-            block_get_collision_shape,
-            "reading the collision box of a block"
-        );
+        let f = crate::slot!(block_get_collision_shape);
         let text =
             call_out_str(|ctx, sink| unsafe { f(self.dim, self.x, self.y, self.z, ctx, sink) })
                 .ok_or_else(|| Error(format!("the collision box of {self} could not be read")))?;
@@ -70,7 +67,7 @@ impl Block {
 
     /// The NBT of the block entity. A cell with no block entity gives `Ok(None)`.
     pub fn block_entity(&self) -> Result<Option<NbtValue>> {
-        let f = crate::require_slot!(block_entity_snbt, "reading a block entity");
+        let f = crate::slot!(block_entity_snbt);
         let Some(text) =
             call_out_str(|ctx, sink| unsafe { f(self.dim, self.x, self.y, self.z, ctx, sink) })
         else {
@@ -84,7 +81,7 @@ impl Block {
     /// Writes the NBT of the block entity back, through `BlockActor::load`.
     /// The cell already has to hold the matching kind of block.
     pub fn set_block_entity(&self, snbt: &str) -> Result<()> {
-        let f = crate::require_slot!(edit_set_block_entity, "writing a block entity");
+        let f = crate::slot!(edit_set_block_entity);
         let ok = unsafe { f(self.dim, self.x, self.y, self.z, s(snbt)) };
         if ok {
             Ok(())

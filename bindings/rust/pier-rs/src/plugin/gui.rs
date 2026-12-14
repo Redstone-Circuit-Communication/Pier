@@ -452,7 +452,7 @@ fn send(
     form_snbt: &str,
     cb: impl FnOnce(FormResponse) + Send + 'static,
 ) -> Result<()> {
-    let f = crate::require_slot!(form_send, "sending a form");
+    let f = crate::slot!(form_send);
     let boxed: Box<Box<Callback>> = Box::new(Box::new(cb));
     let user = Box::into_raw(boxed);
     let ok = unsafe {
@@ -463,6 +463,7 @@ fn send(
             s(form_snbt),
             trampoline,
             user.cast(),
+            Some(release),
         )
     };
     if ok {
@@ -474,6 +475,18 @@ fn send(
         Err(Error(format!(
             "sending a form to player {player} failed: they are offline, or the form SNBT is invalid"
         )))
+    }
+}
+
+/// The host's answer for a form whose answer will not be delivered: the mod was disabled or is
+/// unloading. The callback is dropped without being called.
+///
+/// # Safety
+/// `user` must come from the `Box<Box<Callback>>::into_raw` inside `send`, and the host calls
+/// this or `trampoline` for it once.
+unsafe extern "C" fn release(user: *mut c_void) {
+    if !user.is_null() {
+        drop(Box::<Box<Callback>>::from_raw(user.cast()));
     }
 }
 

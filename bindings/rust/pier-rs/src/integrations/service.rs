@@ -95,12 +95,7 @@ pub fn call(name: &str, request: &str) -> CallResult<String> {
     // Neither gate may be skipped (contract §2.2): with a table too short to reach this
     // field, reading it is an out-of-bounds read, and what comes back often looks like a
     // valid function pointer.
-    if !crate::has_slot!(service_call) {
-        return Err(CallError::Unavailable);
-    }
-    let Some(f) = rt().api.service_call else {
-        return Err(CallError::Unavailable);
-    };
+    let f = crate::slot!(service_call);
     let mut reply: Option<String> = None;
     let code = unsafe {
         f(
@@ -117,14 +112,21 @@ pub fn call(name: &str, request: &str) -> CallResult<String> {
 /// Calls the exact provider registration recorded by [`list`]. A replacement,
 /// even by the same mod, cannot receive an in-flight caller's request.
 pub fn call_bound(endpoint: &ServiceInfo, request: &str) -> CallResult<String> {
-    if !crate::has_slot!(service_call_bound) || endpoint.registration == 0 {
+    if endpoint.registration == 0 {
         return Err(CallError::Unavailable);
     }
-    let Some(f) = rt().api.service_call_bound else { return Err(CallError::Unavailable) };
+    let f = crate::slot!(service_call_bound);
     let mut reply: Option<String> = None;
     let code = unsafe {
-        f(rt().handle(), s(&endpoint.name), s(&endpoint.owner), endpoint.registration, s(request),
-            (&mut reply as *mut Option<String>).cast(), crate::rt::ffi::set_string)
+        f(
+            rt().handle(),
+            s(&endpoint.name),
+            s(&endpoint.owner),
+            endpoint.registration,
+            s(request),
+            (&mut reply as *mut Option<String>).cast(),
+            crate::rt::ffi::set_string,
+        )
     };
     decode_call(&endpoint.name, code, reply)
 }
@@ -221,12 +223,7 @@ pub struct ServiceInfo {
 ///
 /// For when [`list`] cannot parse it, or the host added a field this layer does not know.
 pub fn list_json() -> String {
-    if !crate::has_slot!(service_list) {
-        return String::new();
-    }
-    let Some(f) = rt().api.service_list else {
-        return String::new();
-    };
+    let f = crate::slot!(service_list);
     call_out_str(|ctx, sink| {
         unsafe { f(ctx, sink) };
         true
@@ -236,12 +233,7 @@ pub fn list_json() -> String {
 
 /// Every currently registered service.
 pub fn list() -> Vec<ServiceInfo> {
-    if !crate::has_slot!(service_list) {
-        return Vec::new();
-    }
-    let Some(f) = rt().api.service_list else {
-        return Vec::new();
-    };
+    let f = crate::slot!(service_list);
     let Some(text) = call_out_str(|ctx, sink| {
         unsafe { f(ctx, sink) };
         true
@@ -264,15 +256,11 @@ pub fn list() -> Vec<ServiceInfo> {
 /// the sender's word; this asks the host, which knows whose `service::call` is on the
 /// stack. Nested calls report the innermost one.
 ///
-/// `None` outside a callback, when the call came without a mod handle, or on a host too
-/// old to have the slot. The last case matters: a provider that wants attribution must
-/// decide what to do when there is none, and "attribute to nobody" and "refuse" are both
-/// defensible while "attribute to the empty name" is not.
+/// `None` outside a callback, or when the call came without a mod handle. A provider that wants
+/// attribution must decide what to do when there is none: "attribute to nobody" and "refuse"
+/// are both defensible while "attribute to the empty name" is not.
 pub fn caller() -> Option<String> {
-    if !crate::has_slot!(service_caller) {
-        return None;
-    }
-    let f = rt().api.service_caller?;
+    let f = crate::slot!(service_caller);
     let mut out: Option<String> = None;
     unsafe {
         f(
@@ -331,20 +319,7 @@ impl Drop for Registration {
             return;
         }
         let token = self.callback;
-        if !crate::has_slot!(service_unregister) {
-            Logger::get().warn(&format!(
-                "host cannot unregister service `{}`; its callback is retained to keep the host's cookie valid until process exit.",
-                self.name
-            ));
-            return;
-        }
-        let Some(f) = rt().api.service_unregister else {
-            Logger::get().warn(&format!(
-                "host has no service_unregister function for `{}`; its callback is retained to keep the host's cookie valid until process exit.",
-                self.name
-            ));
-            return;
-        };
+        let f = crate::slot!(service_unregister);
         if unsafe { f(rt().handle(), self.id) } {
             callback::retire(token);
         } else {
@@ -380,7 +355,7 @@ pub fn register(
     name: &str,
     provider: impl Fn(&str, &str) -> std::result::Result<String, String> + Send + Sync + 'static,
 ) -> Result<Registration> {
-    let f = crate::require_slot!(service_register, "registering a cross-mod service");
+    let f = crate::slot!(service_register);
     let token = callback::insert(Box::new(provider) as Box<Provider>).ok_or_else(|| {
         Error("registering the service failed: callback cookie space is exhausted".to_owned())
     })?;

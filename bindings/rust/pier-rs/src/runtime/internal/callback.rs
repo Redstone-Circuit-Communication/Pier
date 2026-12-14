@@ -52,7 +52,7 @@ where
     T: Any + Send + Sync + 'static,
 {
     let raw = NEXT_COOKIE
-        .try_update(Ordering::Relaxed, Ordering::Relaxed, |next| {
+        .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |next| {
             next.checked_add(1)
         })
         .ok()?;
@@ -116,6 +116,15 @@ pub(crate) fn clear_commands() {
     for token in old.into_values() {
         retire(token);
     }
+}
+
+/// Drops every callback state, at unload: the host has stopped dispatching to this mod and its
+/// teardown removes every registration, so no cookie can be called again. Without this, a mod
+/// reloaded in the same image keeps the states of its earlier run alive next to the new ones.
+pub(crate) fn clear_all() {
+    clear_commands();
+    let old = std::mem::take(&mut *lock_callbacks());
+    drop(old);
 }
 
 #[cfg(test)]

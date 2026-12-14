@@ -20,6 +20,7 @@
 
 pub mod api;
 pub mod consts;
+mod table;
 pub mod types;
 pub mod vtable;
 
@@ -30,14 +31,8 @@ pub use vtable::{PierMainFn, PierModVTable};
 
 /// The ABI version this crate is compiled against. Goes into `PierModVTable::abi_version`.
 pub const PIER_ABI_VERSION: u32 = 3;
-
-/// The oldest mod ABI the host accepts. Compatibility is a range and not an equality:
-/// `MIN_SUPPORTED <= mod_abi <= VERSION` (contract §2.2).
-///
-/// A copy lives in the mirror so that a mod can state for itself, when loading fails,
-/// that it was built against one version while the host wants a given range, rather than
-/// reporting only that the version does not match.
-pub const PIER_ABI_MIN_SUPPORTED: u32 = 3;
+/// The fingerprint of the two tables; see `PIER_ABI_LAYOUT` in abi.h.
+pub const PIER_ABI_LAYOUT: u32 = 0x6EDEE61B;
 
 /// The entry symbol name a mod must export.
 pub const PIER_MAIN_SYMBOL: &str = "pier_main_v3";
@@ -101,6 +96,30 @@ pub const PIER_REGISTRY_ITEMS: i32 = 1;
 pub const PIER_REGISTRY_ENTITIES: i32 = 2;
 /// `registry_list`: every command the engine's registry holds.
 pub const PIER_REGISTRY_COMMANDS: i32 = 3;
+
+// `mod_dir`: which directory of the mod.
+
+/// The directory its manifest and dll are in.
+pub const PIER_DIR_MOD: i32 = 0;
+/// What the mod writes and keeps.
+pub const PIER_DIR_DATA: i32 = 1;
+/// What the operator edits.
+pub const PIER_DIR_CONFIG: i32 = 2;
+/// Its wording files.
+pub const PIER_DIR_LANG: i32 = 3;
+
+// `md_retire_dimension`. Every answer but OK changed nothing on the host.
+
+/// Retired: dropped from the config, the tables and the factory.
+pub const PIER_RETIRE_OK: i32 = 0;
+/// The host has no dimension of this name; also the answer to a second call.
+pub const PIER_RETIRE_NOT_FOUND: i32 = 1;
+/// Its id could not be confirmed against the config.
+pub const PIER_RETIRE_UNVERIFIED: i32 = 2;
+/// `dimension_config.json` could not be written.
+pub const PIER_RETIRE_SAVE_FAILED: i32 = 3;
+/// This host was built without the dimension capability.
+pub const PIER_RETIRE_UNAVAILABLE: i32 = 4;
 
 // The native escape hatch. Every `native_*` slot but `native_enabled` answers one of these.
 

@@ -119,7 +119,7 @@ impl Server {
 
     /// Freezes or unfreezes the world.
     pub fn set_tick_freeze(&self, on: bool) -> Result<()> {
-        let f = crate::require_slot!(tick_freeze, "freezing the world tick");
+        let f = crate::slot!(tick_freeze);
         if unsafe { f(on) } {
             Ok(())
         } else {
@@ -131,7 +131,7 @@ impl Server {
 
     /// Valid only while frozen: lets `n` more frames through.
     pub fn step_ticks(&self, n: u32) -> Result<()> {
-        let f = crate::require_slot!(tick_step, "stepping the tick");
+        let f = crate::slot!(tick_step);
         if unsafe { f(n) } {
             Ok(())
         } else {
@@ -143,7 +143,7 @@ impl Server {
 
     /// The time warp. `0 < factor <= 100`, below 1 is slow motion and 1.0 is normal.
     pub fn set_tick_warp(&self, factor: f64) -> Result<()> {
-        let f = crate::require_slot!(tick_warp, "setting the tick warp");
+        let f = crate::slot!(tick_warp);
         if unsafe { f(factor) } {
             Ok(())
         } else {
@@ -155,7 +155,7 @@ impl Server {
 
     /// Opens a sampling window of `ticks` frames, from 1 to 12000. Only one window at a time.
     pub fn begin_profile(&self, ticks: u32) -> Result<()> {
-        let f = crate::require_slot!(profile_begin, "beginning performance sampling");
+        let f = crate::slot!(profile_begin);
         if unsafe { f(ticks) } {
             Ok(())
         } else {
@@ -167,7 +167,7 @@ impl Server {
 
     /// Starts a detailed window of 1 to 12000 level ticks. The legacy and detailed windows share one sampler.
     pub fn begin_detailed_profile(&self, ticks: u32) -> Result<()> {
-        let f = crate::require_slot!(profile_begin_detailed, "starting detailed sampling");
+        let f = crate::slot!(profile_begin_detailed);
         if unsafe { f(ticks) } {
             Ok(())
         } else {
@@ -181,10 +181,7 @@ impl Server {
     /// Natural chunk spawning resumes after `ticks` world ticks or on mod unload. The report includes block work
     /// between the skipped call and the next queue drain. Use [`Self::take_detailed_profile`] to read it.
     pub fn profile_without_chunk_spawning(&self, ticks: u32) -> Result<()> {
-        let start = crate::require_slot!(
-            profile_begin_detailed_with,
-            "sampling without chunk spawning"
-        );
+        let start = crate::slot!(profile_begin_detailed_with);
         if unsafe { start(crate::rt::runtime::rt().handle(), ticks, true) } {
             Ok(())
         } else {
@@ -197,7 +194,7 @@ impl Server {
     /// Takes a completed detailed window once. Returns `None` while collecting samples.
     /// A legacy window can be consumed using [`Self::take_profile`].
     pub fn take_detailed_profile(&self) -> Result<Option<DetailedProfile>> {
-        let f = crate::require_slot!(profile_take, "reading detailed sampling");
+        let f = crate::slot!(profile_take);
         let Some(text) = call_out_str(|ctx, sink| unsafe { f(ctx, sink) }) else {
             return Ok(None);
         };
@@ -213,7 +210,7 @@ impl Server {
     /// Overrides the maximum number of block ticks processed by each queue drain. `None` restores the engine limit.
     /// One mod can own the override at a time. Unloading that mod restores the engine limit.
     pub fn set_block_tick_limit(&self, limit: Option<u32>) -> Result<()> {
-        let f = crate::require_slot!(set_block_tick_limit, "setting the block tick budget");
+        let f = crate::slot!(set_block_tick_limit);
         let n = limit
             .map(i32::try_from)
             .transpose()
@@ -235,7 +232,7 @@ impl Server {
     /// The per-item times are inclusive of nesting, so they are read side by side and not
     /// summed.
     pub fn take_profile(&self) -> Result<Option<NbtValue>> {
-        let f = crate::require_slot!(profile_take, "taking the performance sampling report");
+        let f = crate::slot!(profile_take);
         let Some(text) = call_out_str(|ctx, sink| unsafe { f(ctx, sink) }) else {
             return Ok(None);
         };
@@ -246,7 +243,7 @@ impl Server {
 
     /// Reads the engine simulation timer on the server thread.
     pub fn simulation_clock(&self) -> Result<SimulationClock> {
-        let read = crate::require_slot!(simulation_clock, "reading the simulation timer");
+        let read = crate::slot!(simulation_clock);
         let (mut scale, mut stepping_ticks) = (0.0, 0.0);
         if unsafe { read(&mut scale, &mut stepping_ticks) } {
             Ok(SimulationClock {
@@ -260,7 +257,7 @@ impl Server {
 
     /// Sets the engine timer multiplier. A scale of 1.0 gives normal speed, and zero stops elapsed simulation time.
     pub fn set_simulation_scale(&self, scale: f32) -> Result<()> {
-        let set = crate::require_slot!(simulation_set_scale, "setting simulation speed");
+        let set = crate::slot!(simulation_set_scale);
         if unsafe { set(scale) } {
             Ok(())
         } else {
@@ -272,7 +269,7 @@ impl Server {
 
     /// Pauses or resumes the engine simulation timer.
     pub fn set_simulation_paused(&self, paused: bool) -> Result<()> {
-        let set = crate::require_slot!(simulation_set_paused, "pausing simulation time");
+        let set = crate::slot!(simulation_set_paused);
         if unsafe { set(paused) } {
             Ok(())
         } else {
@@ -282,7 +279,7 @@ impl Server {
 
     /// Sets the remaining simulation timer steps. Read these back with [`Self::simulation_clock`].
     pub fn step_simulation(&self, ticks: i32) -> Result<()> {
-        let set = crate::require_slot!(simulation_step, "stepping simulation time");
+        let set = crate::slot!(simulation_step);
         if unsafe { set(ticks) } {
             Ok(())
         } else {
@@ -292,7 +289,7 @@ impl Server {
 
     /// Whether the simulation is paused.
     pub fn is_sim_paused(&self) -> Result<bool> {
-        let f = crate::require_slot!(get_sim_paused, "querying the simulation pause state");
+        let f = crate::slot!(get_sim_paused);
         Ok(unsafe { f() })
     }
 
@@ -306,7 +303,7 @@ impl Server {
     /// The host returns -1.0 when it cannot read it, translated here into an `Err`: a negative
     /// frame duration would have a caller compute a negative TPS without noticing.
     pub fn tick_delta_time(&self) -> Result<f64> {
-        let f = crate::require_slot!(get_tick_delta_time, "reading the frame duration");
+        let f = crate::slot!(get_tick_delta_time);
         let v = unsafe { f() };
         if v < 0.0 {
             Err(Error(
@@ -332,7 +329,7 @@ impl Server {
 
     /// As [`Server::tps`], over a window of `window_seconds` (1..=60, clipped by the host).
     pub fn tps_over(&self, window_seconds: u32) -> Result<f64> {
-        let f = crate::require_slot!(get_tps, "reading the tick rate");
+        let f = crate::slot!(get_tps);
         let v = unsafe { f(window_seconds.clamp(1, 60) as i32) };
         if v < 0.0 {
             return Err(Error(
@@ -345,7 +342,7 @@ impl Server {
 
     /// Duration of the last server tick recorded by the engine profiler.
     pub fn last_tick_duration(&self) -> Result<std::time::Duration> {
-        let read = crate::require_slot!(last_server_tick_ns, "reading the last server tick");
+        let read = crate::slot!(last_server_tick_ns);
         Ok(std::time::Duration::from_nanos(unsafe { read() }))
     }
 
@@ -360,7 +357,7 @@ impl Server {
 
     /// As [`Server::mspt`], over a window of `window_seconds` (1..=60, clipped by the host).
     pub fn mspt_over(&self, window_seconds: u32) -> Result<f64> {
-        let f = crate::require_slot!(get_mspt, "reading the time per tick");
+        let f = crate::slot!(get_mspt);
         let v = unsafe { f(window_seconds.clamp(1, 60) as i32) };
         if v < 0.0 {
             return Err(Error(

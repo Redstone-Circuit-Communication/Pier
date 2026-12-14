@@ -53,30 +53,27 @@ impl KeyAction {
 }
 
 /// Whether this host was built for the client target, meaning whether the `client_*` slots
-/// are filled.
+/// reach a client rather than the stubs of a server.
 pub fn is_available() -> bool {
-    crate::has_slot!(client_is_in_level)
+    crate::rt::runtime::rt().api.is_client_host()
 }
 
 /// Whether the client is currently in a world.
 pub fn is_in_level() -> Result<bool> {
-    let f = crate::require_slot!(
-        client_is_in_level,
-        "querying whether the client is in a world"
-    );
+    let f = crate::slot!(client_is_in_level);
     Ok(unsafe { f() })
 }
 
 /// The name of the local player. Not being in a world is an `Err`.
 pub fn local_player_name() -> Result<String> {
-    let f = crate::require_slot!(client_get_local_player, "reading the local player");
+    let f = crate::slot!(client_get_local_player);
     call_out_str(|ctx, sink| unsafe { f(ctx, sink) })
         .ok_or_else(|| Error("the client is not in any world yet".to_owned()))
 }
 
 /// The current screen name, such as `"hud_screen"` or `"pause_screen"`.
 pub fn screen_name() -> Result<String> {
-    let f = crate::require_slot!(client_get_screen_name, "reading the current screen name");
+    let f = crate::slot!(client_get_screen_name);
     call_out_str(|ctx, sink| unsafe { f(ctx, sink) })
         .ok_or_else(|| Error("the current screen name could not be read".to_owned()))
 }
@@ -99,7 +96,7 @@ impl KeyBinding {
     /// The key codes currently bound. They differ from the defaults once the player has
     /// rebound them.
     pub fn key_codes(&self) -> Result<Vec<i32>> {
-        let f = crate::require_slot!(client_get_key_codes, "reading the key codes of a hotkey");
+        let f = crate::slot!(client_get_key_codes);
         let text = call_out_str(|ctx, sink| unsafe { f(self.handle.get(), ctx, sink) })
             .ok_or_else(|| {
                 Error(format!(
@@ -132,20 +129,7 @@ impl Drop for KeyBinding {
         let Some(token) = self.callback else {
             return;
         };
-        if !crate::has_slot!(client_unregister_key) {
-            Logger::get().warn(&format!(
-                "host cannot unregister hotkey {}; its callback is retained until process exit.",
-                self.name
-            ));
-            return;
-        }
-        let Some(f) = crate::__rt::api().client_unregister_key else {
-            Logger::get().warn(&format!(
-                "host has no client_unregister_key function for {}; its callback is retained until process exit.",
-                self.name
-            ));
-            return;
-        };
+        let f = crate::slot!(client_unregister_key);
         if unsafe { f(self.handle.get()) } {
             callback::retire(token);
         } else {
@@ -170,7 +154,7 @@ pub fn register_key(
     allow_remap: bool,
     handler: impl Fn(KeyAction, i32) + Send + Sync + 'static,
 ) -> Result<KeyBinding> {
-    let f = crate::require_slot!(client_register_key, "registering a hotkey");
+    let f = crate::slot!(client_register_key);
     let token = callback::insert(Box::new(handler) as Box<KeyHandler>).ok_or_else(|| {
         Error("registering the key callback failed: callback cookie space is exhausted".to_owned())
     })?;
@@ -246,7 +230,7 @@ unsafe fn dispatch(user: *mut c_void, action: sys::PierKeyAction, impact: sys::P
 /// An `Err` covers a host without the slot, a key this host does not know, and a key about
 /// the local player read while the client is not in a world.
 pub fn property(prop: i32) -> Result<f64> {
-    let f = crate::require_slot!(client_get_num, "reading a client property");
+    let f = crate::slot!(client_get_num);
     let mut out = 0.0f64;
     if unsafe { f(prop, &mut out) } {
         Ok(out)
@@ -320,141 +304,84 @@ pub fn is_game_input_enabled() -> Result<bool> {
 
 /// The topmost screen of the client's screen stack.
 pub fn top_screen_name() -> Result<String> {
-    let f = crate::require_slot!(client_get_str, "reading the top screen name");
+    let f = crate::slot!(client_get_str);
     call_out_str(|ctx, sink| unsafe { f(sys::PIER_CSTR_TOP_SCREEN_NAME, ctx, sink) })
         .ok_or_else(|| Error("the top screen name could not be read".to_owned()))
 }
 
-fn act(action: i32, text: &str, a: f64, b: f64, what: &str) -> Result<()> {
-    let f = crate::require_slot!(client_action, "performing a client action");
-    if unsafe { f(action, s(text), a, b, 0.0) } {
+fn act(what: &str, f: impl FnOnce() -> bool) -> Result<()> {
+    if f() {
         Ok(())
     } else {
         Err(Error(format!(
-            "{what} failed: the client has no world loaded, the text is empty, or this host does not know the action"
+            "{what} failed: the client has no world loaded, or the text is empty"
         )))
     }
 }
 
 /// Sends a command as the local player. Success means sent; the server checks permissions and reports the result.
 pub fn send_command(command: &str) -> Result<()> {
-    act(
-        sys::PIER_CACT_SEND_COMMAND,
-        command,
-        0.,
-        0.,
-        "sending a player command",
-    )
+    act("sending a player command", || unsafe {
+        crate::slot!(client_send_command)(s(command))
+    })
 }
 
 /// Shows `text` in this client's chat. Nothing is sent to a server.
 pub fn show_message(text: &str) -> Result<()> {
-    act(
-        sys::PIER_CACT_SHOW_MESSAGE,
-        text,
-        0.0,
-        0.0,
-        "showing a client message",
-    )
-}
-
-/// Shows `text` as the title on this client.
-pub fn set_title(text: &str) -> Result<()> {
-    act(
-        sys::PIER_CACT_SET_TITLE,
-        text,
-        0.0,
-        0.0,
-        "setting the title",
-    )
-}
-
-/// Shows `text` as the subtitle on this client.
-pub fn set_subtitle(text: &str) -> Result<()> {
-    act(
-        sys::PIER_CACT_SET_SUBTITLE,
-        text,
-        0.0,
-        0.0,
-        "setting the subtitle",
-    )
+    act("showing a client message", || unsafe {
+        crate::slot!(client_show_message)(s(text))
+    })
 }
 
 /// Shows `text` above the hotbar on this client.
 pub fn set_action_bar(text: &str) -> Result<()> {
-    act(
-        sys::PIER_CACT_SET_ACTION_BAR,
-        text,
-        0.0,
-        0.0,
-        "setting the action bar",
-    )
-}
-
-/// Shows `text` as a tip on this client.
-pub fn show_tip(text: &str) -> Result<()> {
-    act(sys::PIER_CACT_SHOW_TIP, text, 0.0, 0.0, "showing a tip")
+    act("setting the action bar", || unsafe {
+        crate::slot!(client_set_action_bar)(s(text))
+    })
 }
 
 /// Plays a UI sound by name on this client, such as `"random.click"`.
 pub fn play_ui_sound(name: &str, volume: f32, pitch: f32) -> Result<()> {
-    act(
-        sys::PIER_CACT_PLAY_UI_SOUND,
-        name,
-        f64::from(volume),
-        f64::from(pitch),
-        "playing a UI sound",
-    )
+    act("playing a UI sound", || unsafe {
+        crate::slot!(client_play_ui_sound)(
+            s(name),
+            (f64::from(volume)) as f32,
+            (f64::from(pitch)) as f32,
+        )
+    })
 }
 
 /// Captures the mouse for the game, as a click into the world does.
 pub fn grab_mouse() -> Result<()> {
-    act(
-        sys::PIER_CACT_GRAB_MOUSE,
-        "",
-        0.0,
-        0.0,
-        "grabbing the mouse",
-    )
+    act("grabbing the mouse", || unsafe {
+        crate::slot!(client_grab_mouse)()
+    })
 }
 
 /// Releases the mouse to the screen.
 pub fn release_mouse() -> Result<()> {
-    act(
-        sys::PIER_CACT_RELEASE_MOUSE,
-        "",
-        0.0,
-        0.0,
-        "releasing the mouse",
-    )
+    act("releasing the mouse", || unsafe {
+        crate::slot!(client_release_mouse)()
+    })
 }
 
 /// Disables or enables game input.
 pub fn set_input_disabled(disabled: bool) -> Result<()> {
-    let a = if disabled { 1.0 } else { 0.0 };
-    act(
-        sys::PIER_CACT_SET_INPUT_DISABLED,
-        "",
-        a,
-        0.0,
-        "switching game input",
-    )
+    act("switching game input", || unsafe {
+        crate::slot!(client_set_input_disabled)(disabled)
+    })
 }
 
 /// Leaves the current world for the menus. The engine does it asynchronously.
 pub fn leave_level() -> Result<()> {
-    act(
-        sys::PIER_CACT_LEAVE_LEVEL,
-        "",
-        0.0,
-        0.0,
-        "leaving the world",
-    )
+    act("leaving the world", || unsafe {
+        crate::slot!(client_leave_level)()
+    })
 }
 
 /// Every key binding name the key registry holds, whichever mod registered it.
 pub fn registered_keys() -> Result<Vec<String>> {
-    let f = crate::require_slot!(client_list_keys, "listing the registered key bindings");
+    let f = crate::slot!(client_list_keys);
     Ok(collect_strs(|ctx, sink| {
         unsafe { f(ctx, sink) };
     }))
@@ -466,7 +393,7 @@ pub fn has_key(name: &str) -> Result<bool> {
 }
 
 fn text_property(prop: i32) -> Result<String> {
-    let f = crate::require_slot!(client_get_str, "reading a client text property");
+    let f = crate::slot!(client_get_str);
     call_out_str(|ctx, sink| unsafe { f(prop, ctx, sink) }).ok_or_else(|| {
         Error(format!(
             "client text property {prop} could not be read: this host does not know the key, or it needs a world the client is not in"
@@ -569,167 +496,100 @@ accessors! { Client;
     str  clipboard                          = PIER_CSTR_CLIPBOARD;
 }
 
-/// Shows a popup with an optional subtitle on this client.
-pub fn show_popup(message: &str, subtitle: &str) -> Result<()> {
-    let text = if subtitle.is_empty() {
-        message.to_owned()
-    } else {
-        format!("{message}\n{subtitle}")
-    };
-    act(
-        sys::PIER_CACT_SHOW_POPUP,
-        &text,
-        0.0,
-        0.0,
-        "showing a popup",
-    )
-}
-
-/// Writes `text` to the client's developer console.
-pub fn show_dev_console_message(text: &str) -> Result<()> {
-    act(
-        sys::PIER_CACT_SHOW_DEV_CONSOLE_MESSAGE,
-        text,
-        0.0,
-        0.0,
-        "writing to the dev console",
-    )
-}
-
 /// Suspends or resumes all input.
 pub fn set_suspend_input(suspended: bool) -> Result<()> {
-    act(
-        sys::PIER_CACT_SET_SUSPEND_INPUT,
-        "",
-        f64::from(u8::from(suspended)),
-        0.0,
-        "suspending input",
-    )
+    act("suspending input", || unsafe {
+        crate::slot!(client_set_suspend_input)(suspended)
+    })
 }
 
 /// Suspends or resumes movement input.
 pub fn set_suspend_directional_input(suspended: bool) -> Result<()> {
-    act(
-        sys::PIER_CACT_SET_SUSPEND_DIRECTIONAL_INPUT,
-        "",
-        f64::from(u8::from(suspended)),
-        0.0,
-        "suspending movement input",
-    )
+    act("suspending movement input", || unsafe {
+        crate::slot!(client_set_suspend_directional_input)(suspended)
+    })
 }
 
 /// Enables or disables game input.
 pub fn set_game_input_enabled(enabled: bool) -> Result<()> {
-    act(
-        sys::PIER_CACT_SET_GAME_INPUT_ENABLED,
-        "",
-        f64::from(u8::from(enabled)),
-        0.0,
-        "switching game input",
-    )
+    act("switching game input", || unsafe {
+        crate::slot!(client_set_game_input_enabled)(enabled)
+    })
 }
 
 /// Gives the mouse back to the game; `lost` tells the engine the focus was lost.
 pub fn refocus_mouse(lost: bool) -> Result<()> {
-    act(
-        sys::PIER_CACT_REFOCUS_MOUSE,
-        "",
-        f64::from(u8::from(lost)),
-        0.0,
-        "refocusing the mouse",
-    )
+    act("refocusing the mouse", || unsafe {
+        crate::slot!(client_refocus_mouse)(lost)
+    })
 }
 
 /// Mutes the client's audio.
 pub fn mute_audio() -> Result<()> {
-    act(sys::PIER_CACT_MUTE_AUDIO, "", 0.0, 0.0, "muting audio")
+    act("muting audio", || unsafe {
+        crate::slot!(client_mute_audio)()
+    })
 }
 
 /// Unmutes the client's audio.
 pub fn unmute_audio() -> Result<()> {
-    act(sys::PIER_CACT_UNMUTE_AUDIO, "", 0.0, 0.0, "unmuting audio")
+    act("unmuting audio", || unsafe {
+        crate::slot!(client_unmute_audio)()
+    })
 }
 
 /// Fades out the music that is playing.
 pub fn fade_out_music() -> Result<()> {
-    act(
-        sys::PIER_CACT_FADE_OUT_MUSIC,
-        "",
-        0.0,
-        0.0,
-        "fading out music",
-    )
+    act("fading out music", || unsafe {
+        crate::slot!(client_fade_out_music)()
+    })
 }
 
 /// Sets the GUI scale offset.
 pub fn set_gui_scale_offset(offset: i32) -> Result<()> {
-    act(
-        sys::PIER_CACT_SET_GUI_SCALE_OFFSET,
-        "",
-        f64::from(offset),
-        0.0,
-        "setting the GUI scale offset",
-    )
+    act("setting the GUI scale offset", || unsafe {
+        crate::slot!(client_set_gui_scale_offset)(offset)
+    })
 }
 
 /// Resets the local player's movement input.
 pub fn reset_player_movement() -> Result<()> {
-    act(
-        sys::PIER_CACT_RESET_PLAYER_MOVEMENT,
-        "",
-        0.0,
-        0.0,
-        "resetting player movement",
-    )
+    act("resetting player movement", || unsafe {
+        crate::slot!(client_reset_player_movement)()
+    })
 }
 
 /// Opens the screen that asks whether to leave the world.
 pub fn push_leave_game_screen() -> Result<()> {
-    act(
-        sys::PIER_CACT_PUSH_LEAVE_GAME_SCREEN,
-        "",
-        0.0,
-        0.0,
-        "opening the leave-game screen",
-    )
+    act("opening the leave-game screen", || unsafe {
+        crate::slot!(client_push_leave_game_screen)()
+    })
 }
 
 /// Opens the content log history.
 pub fn open_content_log_history() -> Result<()> {
-    act(
-        sys::PIER_CACT_OPEN_CONTENT_LOG_HISTORY,
-        "",
-        0.0,
-        0.0,
-        "opening the content log",
-    )
+    act("opening the content log", || unsafe {
+        crate::slot!(client_open_content_log_history)()
+    })
 }
 
 /// Writes `text` to the system clipboard.
 pub fn set_clipboard(text: &str) -> Result<()> {
-    act(
-        sys::PIER_CACT_SET_CLIPBOARD,
-        text,
-        0.0,
-        0.0,
-        "writing the clipboard",
-    )
+    act("writing the clipboard", || unsafe {
+        crate::slot!(client_set_clipboard)(s(text))
+    })
 }
 
 /// Opens the How to Play screen at `topic`, or at its start for an empty topic.
 pub fn navigate_how_to_play(topic: &str) -> Result<()> {
-    act(
-        sys::PIER_CACT_NAVIGATE_HOW_TO_PLAY,
-        topic,
-        0.0,
-        0.0,
-        "opening How to Play",
-    )
+    act("opening How to Play", || unsafe {
+        crate::slot!(client_navigate_how_to_play)(s(topic))
+    })
 }
 
 /// Every client option as `(key, value)` pairs, in the text form `options.txt` stores.
 pub fn options() -> Result<Vec<(String, String)>> {
-    let f = crate::require_slot!(client_option_list, "listing the client options");
+    let f = crate::slot!(client_option_list);
     let mut ok = false;
     let pairs = collect_kv(|ctx, sink| ok = unsafe { f(ctx, sink) });
     if ok {
@@ -743,7 +603,7 @@ pub fn options() -> Result<Vec<(String, String)>> {
 
 /// One client option by its `options.txt` key, such as `"gfx_field_of_view"`.
 pub fn option(key: &str) -> Result<String> {
-    let f = crate::require_slot!(client_option_get, "reading a client option");
+    let f = crate::slot!(client_option_get);
     call_out_str(|ctx, sink| unsafe { f(s(key), ctx, sink) }).ok_or_else(|| {
         Error(format!(
             "the client option {key} does not exist, or the client has no instance yet"
@@ -754,7 +614,7 @@ pub fn option(key: &str) -> Result<String> {
 /// Writes one client option from its `options.txt` text form. The engine keeps what it can
 /// parse and reports nothing, so a caller that needs to know reads the key back.
 pub fn set_option(key: &str, value: &str) -> Result<()> {
-    let f = crate::require_slot!(client_option_set, "writing a client option");
+    let f = crate::slot!(client_option_set);
     if unsafe { f(s(key), s(value)) } {
         Ok(())
     } else {

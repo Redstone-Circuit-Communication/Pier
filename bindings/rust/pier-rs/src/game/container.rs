@@ -119,7 +119,7 @@ impl Container {
     /// `Err` and not 0: a 0 would make a caller's `for i in 0..size` run zero times in
     /// silence (contract §5.2).
     pub fn size(&self) -> Result<i32> {
-        let f = crate::require_slot!(container_size, "reading the size of a container");
+        let f = crate::slot!(container_size);
         let mut out = 0i32;
         let ok = unsafe { f(self.raw(), &mut out) };
         if ok {
@@ -131,7 +131,7 @@ impl Container {
 
     /// What is in one slot. An empty slot gives the SNBT of the air item and is not an error.
     pub fn item(&self, slot: i32) -> Result<ItemStack> {
-        let f = crate::require_slot!(container_get_item, "reading a container slot");
+        let f = crate::slot!(container_get_item);
         let snbt = call_out_str(|ctx, sink| unsafe { f(self.raw(), slot, ctx, sink) }).ok_or_else(
             || {
                 Error(format!(
@@ -147,37 +147,26 @@ impl Container {
     /// One slot failing to read fails the whole thing rather than being skipped: a listing
     /// missing a few items gives the wrong answer to what is in this chest.
     pub fn items(&self) -> Result<Vec<ItemStack>> {
-        // One crossing for the whole container where the host offers it; a host without
-        // the slot is read one slot at a time.
-        if crate::has_slot!(container_get_items) {
-            if let Some(f) = crate::rt::runtime::rt().api.container_get_items {
-                let mut out: Vec<ItemStack> = Vec::new();
-                let ok = unsafe {
-                    f(
-                        self.raw(),
-                        (&mut out as *mut Vec<ItemStack>).cast(),
-                        slot_sink,
-                    )
-                };
-                if ok {
-                    return Ok(out);
-                }
-                return Err(Error(format!(
-                    "{self} could not be read: the owner is offline, or the block is not a container"
-                )));
-            }
+        let f = crate::slot!(container_get_items);
+        let mut out: Vec<ItemStack> = Vec::new();
+        let ok = unsafe {
+            f(
+                self.raw(),
+                (&mut out as *mut Vec<ItemStack>).cast(),
+                slot_sink,
+            )
+        };
+        if ok {
+            return Ok(out);
         }
-        let n = self.size()?;
-        let mut out = Vec::with_capacity(n.max(0) as usize);
-        for slot in 0..n {
-            out.push(self.item(slot)?);
-        }
-        Ok(out)
+        Err(Error(format!(
+            "{self} could not be read: the owner is offline, or the block is not a container"
+        )))
     }
 
     /// Writes one slot. Remember [`Container::refresh`] afterwards.
     pub fn set_item(&self, slot: i32, item: &ItemStack) -> Result<()> {
-        let f = crate::require_slot!(container_set_item, "writing a container slot");
+        let f = crate::slot!(container_set_item);
         let ok = unsafe { f(self.raw(), slot, s(item.snbt())) };
         if ok {
             Ok(())
@@ -193,7 +182,7 @@ impl Container {
     /// A full container is an `Err` and not a silent discard, whose symptom is a player's
     /// items vanishing.
     pub fn add_item(&self, item: &ItemStack) -> Result<()> {
-        let f = crate::require_slot!(container_add_item, "adding an item to a container");
+        let f = crate::slot!(container_add_item);
         let ok = unsafe { f(self.raw(), s(item.snbt())) };
         if ok {
             Ok(())
@@ -206,7 +195,7 @@ impl Container {
 
     /// Takes `count` items out of one slot.
     pub fn remove_item(&self, slot: i32, count: i32) -> Result<()> {
-        let f = crate::require_slot!(container_remove_item, "removing an item from a container");
+        let f = crate::slot!(container_remove_item);
         let ok = unsafe { f(self.raw(), slot, count) };
         if ok {
             Ok(())
@@ -222,7 +211,7 @@ impl Container {
     /// For player-owned containers, call [`Container::refresh`] after clearing so the client
     /// receives the updated contents.
     pub fn clear(&self) -> Result<()> {
-        let f = crate::require_slot!(container_clear, "clearing a container");
+        let f = crate::slot!(container_clear);
         let ok = unsafe { f(self.raw()) };
         if ok {
             Ok(())
@@ -237,7 +226,7 @@ impl Container {
     /// viewers are refreshed by the engine's own container transaction path. That is a host
     /// rule and not a choice of this layer.
     pub fn refresh(&self) -> Result<()> {
-        let f = crate::require_slot!(container_refresh, "resynchronizing a container");
+        let f = crate::slot!(container_refresh);
         if !self.kind.is_player_owned() {
             return Err(Error(
                 "a block container cannot be resynchronized: it has no single owner, and its viewers are refreshed by the container transaction path of the engine".to_owned(),

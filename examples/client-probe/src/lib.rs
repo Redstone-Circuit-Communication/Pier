@@ -2,7 +2,6 @@
 //! writes a pass or fail line for each, to the game log and to a file that survives a crash.
 //!
 //! What it covers:
-//! * the slot map: which of the 202 host slots a client build really fills;
 //! * the client-only calls: two hotkey registrations (in `on_load` and in `on_enable`, to tell
 //!   a timing problem from a dead callback), unregistering, the screen name, the cancel
 //!   semantics of an input event, `ClientCancelJoinLevelEvent` and the two render events;
@@ -31,17 +30,17 @@ use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 use std::thread::ThreadId;
 use std::time::Duration;
 
-use levilamina::plugin::client::{self, KeyAction, KeyBinding};
-use levilamina::plugin::event;
-use levilamina::integrations::kvdb::KvDb;
 use levilamina::data::nbt::binary::{from_binary, to_binary};
 use levilamina::data::nbt::NbtFormat;
+use levilamina::data::types::Bounds;
+use levilamina::game::registry;
+use levilamina::game::world::GameRuleValue;
+use levilamina::integrations::kvdb::KvDb;
+use levilamina::integrations::{bus, lane};
+use levilamina::plugin::client::{self, KeyAction, KeyBinding};
+use levilamina::plugin::event;
 use levilamina::prelude::*;
 use levilamina::sys;
-use levilamina::data::types::Bounds;
-use levilamina::game::world::GameRuleValue;
-use levilamina::game::registry;
-use levilamina::integrations::{bus, lane};
 
 /// Writes that put back exactly what was just read, plus harmless messages and particles.
 const NOOP_WRITES: bool = true;
@@ -72,9 +71,6 @@ const EVENTS: &[&str] = &[
 ];
 /// Subscribed for three seconds on F6 only: they fire every frame.
 const RENDER_EVENTS: &[&str] = &["BeforeUIRenderEvent", "AfterUIRenderEvent"];
-
-/// The slots a client build was predicted to fill, from reading the sources.
-const PREDICTED_PRESENT: &str = "log,gaming_status,schedule,schedule_after,subscribe_event,unsubscribe_event,list_events,execute_command,register_command,get_current_tick,get_tick_delta_time,get_player_count,get_sim_paused,spawn_particle,get_player_position,scan_region,get_block,set_block,get_time,set_time,set_weather,list_players,player_resolve,player_send_message,player_disconnect,broadcast_message,player_set_gamemode,player_teleport,player_get_num,player_get_str,player_set_num,player_action,list_actors,actor_snapshot,actor_get_num,actor_get_str,actor_action,spawn_mob,explode,block_get_num,block_get_str,block_action,block_entity_snbt,item_get_num,item_get_str,item_transform,container_size,container_get_item,container_set_item,container_add_item,container_remove_item,container_clear,register_command_ex,register_command_enum,register_command_soft_enum,update_command_soft_enum,nbt_snbt_to_binary,nbt_binary_to_snbt,kvdb_open,kvdb_close,kvdb_get,kvdb_set,kvdb_del,kvdb_has,kvdb_is_empty,kvdb_iter,sys_info_str,sys_get_env,sys_set_env,sys_is_wine,get_difficulty,set_difficulty,get_seed,game_rule_get,game_rule_set,server_info_str,player_send_message_typed,client_get_local_player,client_is_in_level,client_register_key,client_unregister_key,client_get_key_codes,schedule_for,schedule_after_for,schedule_cancel,schedule_pending_count,container_refresh,bus_subscribe,bus_unsubscribe,bus_publish,bus_publish_vetoable,bus_subscriber_count,service_register,service_unregister,service_call,service_list,lane_publish,lane_unpublish,lane_acquire,lane_release,lane_list,level_set_biome,scan_region_indexed,container_get_items,service_caller,registry_list,player_execute_command";
 
 static ENABLED: AtomicBool = AtomicBool::new(false);
 static CANCEL_ARMED: AtomicBool = AtomicBool::new(false);
@@ -266,255 +262,6 @@ fn payload_budget(name: &str) -> u32 {
 
 fn count(name: &str) -> u64 {
     stats().seen.get(name).copied().unwrap_or(0)
-}
-
-// ---------------------------------------------------------------- slot map
-
-macro_rules! slots {
-    ($($name:ident),* $(,)?) => {
-        vec![$((stringify!($name), levilamina::has_slot!($name))),*]
-    };
-}
-
-fn slot_map() -> Vec<(&'static str, bool)> {
-    slots!(
-        log,
-        gaming_status,
-        schedule,
-        schedule_after,
-        subscribe_event,
-        unsubscribe_event,
-        list_events,
-        execute_command,
-        register_command,
-        get_current_tick,
-        get_tick_delta_time,
-        get_player_count,
-        get_sim_paused,
-        spawn_particle,
-        get_player_position,
-        scan_region,
-        get_block,
-        set_block,
-        get_time,
-        set_time,
-        set_weather,
-        list_players,
-        player_resolve,
-        player_send_message,
-        player_disconnect,
-        broadcast_message,
-        player_set_gamemode,
-        player_teleport,
-        player_get_num,
-        player_get_str,
-        player_set_num,
-        player_action,
-        list_actors,
-        actor_snapshot,
-        actor_get_num,
-        actor_get_str,
-        actor_action,
-        spawn_mob,
-        explode,
-        block_get_num,
-        block_get_str,
-        block_action,
-        block_entity_snbt,
-        item_get_num,
-        item_get_str,
-        item_transform,
-        container_size,
-        container_get_item,
-        container_set_item,
-        container_add_item,
-        container_remove_item,
-        container_clear,
-        scoreboard_op,
-        form_send,
-        register_command_ex,
-        register_command_enum,
-        register_command_soft_enum,
-        update_command_soft_enum,
-        nbt_snbt_to_binary,
-        nbt_binary_to_snbt,
-        kvdb_open,
-        kvdb_close,
-        kvdb_get,
-        kvdb_set,
-        kvdb_del,
-        kvdb_has,
-        kvdb_is_empty,
-        kvdb_iter,
-        sys_info_str,
-        sys_get_env,
-        sys_set_env,
-        sys_is_wine,
-        get_difficulty,
-        set_difficulty,
-        get_seed,
-        game_rule_get,
-        game_rule_set,
-        server_info_str,
-        spawn_particle_for,
-        send_packet,
-        tick_freeze,
-        tick_step,
-        tick_warp,
-        profile_begin,
-        profile_take,
-        sim_spawn,
-        sim_do,
-        sim_is,
-        sim_list,
-        villages,
-        structures_near,
-        player_send_message_typed,
-        get_money,
-        set_money,
-        add_money,
-        reduce_money,
-        trans_money,
-        money_get_hist,
-        money_clear_hist,
-        money_listen_before_event,
-        money_listen_after_event,
-        money_ranking,
-        player_get_carried_item,
-        player_get_item,
-        player_set_item,
-        player_get_equipment,
-        player_get_cooldown,
-        player_start_cooldown,
-        player_get_network_status,
-        actor_get_vehicle,
-        actor_get_first_passenger,
-        actor_get_owner,
-        actor_get_target,
-        actor_get_equipped_item,
-        actor_set_equipped_item,
-        actor_get_effects,
-        actor_get_status_flag,
-        actor_set_status_flag,
-        actor_trace_ray,
-        actor_distance_to,
-        actor_get_aabb,
-        actor_clone,
-        block_get_state,
-        block_set_state,
-        block_get_collision_shape,
-        item_get_enchants,
-        item_set_enchants,
-        item_matches,
-        item_get_user_data,
-        level_get_biome,
-        level_get_default_spawn,
-        level_set_default_spawn,
-        level_save,
-        level_get_sleep_status,
-        level_update_weather,
-        level_find_path,
-        packet_hook_register,
-        packet_hook_unregister,
-        packet_conn_hook_register,
-        packet_conn_hook_unregister,
-        client_get_local_player,
-        client_is_in_level,
-        client_get_screen_name,
-        client_register_key,
-        client_unregister_key,
-        client_get_key_codes,
-        md_is_available,
-        md_set_dimension_rule,
-        md_get_dimension_rule,
-        md_clear_dimension_rules,
-        md_get_dimension_id,
-        schedule_for,
-        schedule_after_for,
-        schedule_cancel,
-        schedule_pending_count,
-        container_refresh,
-        player_send_title,
-        bus_subscribe,
-        bus_unsubscribe,
-        bus_publish,
-        bus_publish_vetoable,
-        bus_subscriber_count,
-        md_set_plot_merges,
-        service_register,
-        service_unregister,
-        service_call,
-        service_list,
-        edit_set_block_nbt,
-        edit_set_block_states,
-        edit_set_block_entity,
-        edit_spawn_entity_nbt,
-        edit_trace_ray,
-        lane_publish,
-        lane_unpublish,
-        lane_acquire,
-        lane_release,
-        lane_list,
-        md_list_dimensions,
-        level_delete_chunk_keys,
-        level_chunks_loaded,
-        player_conn_id,
-        level_chunk_keys,
-        level_delete_key,
-        level_set_biome,
-        get_extra_block,
-        set_extra_block,
-        get_tps,
-        get_mspt,
-        packet_hook_register_ids,
-        scan_region_indexed,
-        edit_fill_region,
-        edit_set_blocks,
-        container_get_items,
-        md_add_dimension,
-        md_retire_dimension,
-        service_caller,
-        md_add_dimension_generated,
-        md_set_dimension_cells,
-        registry_list,
-        player_execute_command,
-    )
-}
-
-fn report_slots() {
-    let map = slot_map();
-    let present: Vec<&str> = map.iter().filter(|s| s.1).map(|s| s.0).collect();
-    let null: Vec<&str> = map.iter().filter(|s| !s.1).map(|s| s.0).collect();
-    say(&format!(
-        "[slots] {} of {} host slots are filled on this client",
-        present.len(),
-        map.len()
-    ));
-    for chunk in present.chunks(16) {
-        say(&format!("[slots] present: {}", chunk.join(", ")));
-    }
-    for chunk in null.chunks(16) {
-        say(&format!("[slots] NULL: {}", chunk.join(", ")));
-    }
-    let predicted: Vec<&str> = PREDICTED_PRESENT.split(',').collect();
-    let wrong_null: Vec<&str> = predicted
-        .iter()
-        .copied()
-        .filter(|p| null.contains(p))
-        .collect();
-    let wrong_present: Vec<&str> = present
-        .iter()
-        .copied()
-        .filter(|p| !predicted.contains(p))
-        .collect();
-    say(&format!(
-        "[slots] predicted filled but NULL: {}",
-        wrong_null.join(", ")
-    ));
-    say(&format!(
-        "[slots] predicted NULL but filled: {}",
-        wrong_present.join(", ")
-    ));
 }
 
 // ---------------------------------------------------------------- client state
@@ -1237,7 +984,9 @@ fn run_client_surface_tests() {
     });
     run_test("native-gate", || {
         let enabled = levilamina::integrations::native::enabled();
-        let answer = levilamina::integrations::native::object(levilamina::integrations::native::NativeObject::ClientInstance);
+        let answer = levilamina::integrations::native::object(
+            levilamina::integrations::native::NativeObject::ClientInstance,
+        );
         match (enabled, answer) {
             (true, Ok(p)) => Ok(format!("enabled, ClientInstance at {p:p}")),
             (false, Err(e)) if e.to_string().contains("native_detour") => {
@@ -1261,20 +1010,9 @@ fn run_client_surface_tests() {
             client::show_message("[probe] show_message works")?;
             Ok("shown".to_owned())
         });
-        run_test("client-titles", || {
-            client::set_title("[probe] title")?;
-            client::set_subtitle("[probe] subtitle")?;
+        run_test("client-action-bar", || {
             client::set_action_bar("[probe] action bar")?;
-            client::show_tip("[probe] tip")?;
             Ok("shown".to_owned())
-        });
-        run_test("client-popup", || {
-            client::show_popup("[probe] popup", "subtitle")?;
-            Ok("shown".to_owned())
-        });
-        run_test("client-dev-console", || {
-            client::show_dev_console_message("[probe] dev console works")?;
-            Ok("written".to_owned())
         });
         run_test("client-ui-sound", || {
             client::play_ui_sound("random.click", 1.0, 1.0)?;
@@ -1370,7 +1108,6 @@ impl LeviMod for ClientProbe {
         ENABLED.store(true, Ordering::Relaxed);
         stats().subscribed.clear();
 
-        report_slots();
         report_registry();
         log_client_state("enable");
 

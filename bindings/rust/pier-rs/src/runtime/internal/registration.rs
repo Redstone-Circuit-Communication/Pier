@@ -1,14 +1,10 @@
 //! The mod-side handshake and the lifecycle fence.
 //!
-//! # The handshake: three checks, in a deliberate order
+//! # The handshake: the one compatibility check
 //!
-//! It has to match the host side in `pier-host/src/ModHost.cpp`:
-//!
-//! 1. Length. With a table too short to cover even the core slots, the other two cannot be
-//!    spoken of, since reading the version number is itself reading that memory.
-//! 2. The version range, `MIN_SUPPORTED <= ours <= the host`. Compatibility is a range and
-//!    not an equality (§2.2).
-//! 3. The target flags: bit 0 of `host_flags` and of `mod_flags` must be equal.
+//! It matches the host side in `pier-host/src/ModHost.cpp`: the host is of this crate's ABI
+//! version, its table is at least as long as this crate's and has no NULL slot, and bit 0 of
+//! `host_flags` and of `mod_flags` agree (contract §2.2). After it no call tests a slot.
 //!
 //! All three lifecycle callbacks sit inside a `catch_unwind`: a panic crossing
 //! `extern "C"` is undefined behavior, so it is caught into a `false` plus a log line and
@@ -68,52 +64,39 @@ pub unsafe fn __init_runtime(api: *const sys::PierApi, handle: sys::PierModHandl
         return false;
     }
     let host_size = std::ptr::addr_of!((*api).struct_size).read() as usize;
-
-    // Gate one: length
-    //
-    // The criterion is the four header scalars plus the core slots really used
-    // unconditionally. It takes the offset of `log` plus one pointer width: once log is
-    // covered, every later failure can speak.
-    let core_min = core::mem::offset_of!(sys::PierApi, log) + core::mem::size_of::<usize>();
-    if host_size < core_min {
-        return false;
-    }
-
-    // Gate two: the version range
-    //
-    // A host newer than the mod is allowed, with a longer table whose unreachable part is
-    // left alone. A host older than the version this crate was compiled against means the
-    // table layout may no longer be a prefix of ours.
     let version = std::ptr::addr_of!((*api).abi_version).read();
-    if version < sys::PIER_ABI_MIN_SUPPORTED {
+
+    // The whole compatibility check, once. Within one ABI version the table never changes
+    // (contract §2.2), so the host is of this version with a table at least as long as the one
+    // this crate was built against, or the mod does not load. After this, no call tests a slot.
+    if version != sys::PIER_ABI_VERSION || host_size < core::mem::size_of::<sys::PierApi>() {
         return false;
     }
-    if sys::PIER_ABI_VERSION > version {
+    // Same version, same table: an unreleased version's table can still change, and the
+    // fingerprint is what tells a host built from another one.
+    if std::ptr::addr_of!((*api).layout).read() != sys::PIER_ABI_LAYOUT {
         return false;
     }
 
-    // Gate three: the target flags
-    //
-    // The host checks this too, against the mod_flags in the vtable. Checking on both
-    // sides is deliberate: checking here lets the mod say so in its own log, and checking
-    // there is the authoritative decision, since a malicious or mistaken mod may skip its
-    // check while the host may not.
+    // The host fills every slot (contract §2.1). A NULL one would be a host bug, and a NULL
+    // function pointer in the typed table below would be undefined behaviour, so the raw words
+    // are looked at before the table is read as `PierApi`.
+    let header = core::mem::offset_of!(sys::PierApi, log);
+    let words = (core::mem::size_of::<sys::PierApi>() - header) / core::mem::size_of::<usize>();
+    let first = api.cast::<u8>().add(header).cast::<usize>();
+    if (0..words).any(|i| first.add(i).read_unaligned() == 0) {
+        return false;
+    }
+
+    // The target flags are checked here and by the host. Here lets the mod say so in its own
+    // log; the host's check is the authoritative one, since a mod may skip its own.
     if (std::ptr::addr_of!((*api).host_flags).read() & sys::PIER_FLAG_CLIENT)
         != mod_flags() & sys::PIER_FLAG_CLIENT
     {
         return false;
     }
 
-    crate::rt::runtime::set_runtime(copy_api_prefix(api, host_size), handle)
-}
-
-/// Copies complete slots only. Every field after the four integers is a nullable function pointer.
-unsafe fn copy_api_prefix(api: *const sys::PierApi, size: usize) -> sys::PierApi {
-    let mut table = std::mem::MaybeUninit::<sys::PierApi>::zeroed();
-    let slot = std::mem::size_of::<usize>();
-    let bytes = size.min(std::mem::size_of::<sys::PierApi>()) / slot * slot;
-    std::ptr::copy_nonoverlapping(api.cast::<u8>(), table.as_mut_ptr().cast::<u8>(), bytes);
-    table.assume_init()
+    crate::rt::runtime::set_runtime(api.read(), handle)
 }
 
 /// The `mod_flags` of this build.
@@ -174,7 +157,7 @@ pub fn __lifecycle<T: LeviMod>(slot: &'static ModSlot<T>, stage: u8) -> bool {
         }
     };
     if ok && stage == 3 {
-        super::callback::clear_commands();
+        super::callback::clear_all();
     }
     ok
 }
@@ -232,7 +215,22 @@ macro_rules! register_mod {
             handle: $crate::sys::PierModHandle,
             out: *mut $crate::sys::PierModVTable,
         ) -> bool {
-            if out.is_null() || !$crate::__init_runtime(api, handle) {
+            if out.is_null() {
+                return false;
+            }
+            // The header first, callbacks empty: a mod that refuses the host's table below has
+            // still said which table it was built against, and the host tells the operator.
+            (*out) = $crate::sys::PierModVTable {
+                struct_size: ::core::mem::size_of::<$crate::sys::PierModVTable>() as u32,
+                abi_version: $crate::sys::PIER_ABI_VERSION,
+                mod_flags: $crate::__rt::mod_flags(),
+                layout: $crate::sys::PIER_ABI_LAYOUT,
+                instance: ::core::ptr::null_mut(),
+                on_enable: None,
+                on_disable: None,
+                on_unload: None,
+            };
+            if !$crate::__init_runtime(api, handle) {
                 return false;
             }
             if !$crate::__load::<$ty>(&__PIER_SLOT) {
@@ -254,7 +252,7 @@ macro_rules! register_mod {
                 struct_size: ::core::mem::size_of::<$crate::sys::PierModVTable>() as u32,
                 abi_version: $crate::sys::PIER_ABI_VERSION,
                 mod_flags: $crate::__rt::mod_flags(),
-                _reserved0: 0,
+                layout: $crate::sys::PIER_ABI_LAYOUT,
                 instance: ::core::ptr::null_mut(),
                 on_enable: Some(on_enable),
                 on_disable: Some(on_disable),
@@ -266,18 +264,49 @@ macro_rules! register_mod {
 }
 
 #[cfg(test)]
-mod prefix_tests {
+mod handshake_tests {
     use super::*;
-    #[test]
-    fn an_older_hosts_last_complete_slot_is_read_and_the_tail_is_empty() {
-        let end = std::mem::offset_of!(sys::PierApi, client_register_command);
-        let mut prefix = vec![0_usize; end / std::mem::size_of::<usize>()];
-        let ptr = prefix.as_mut_ptr().cast::<u8>();
+
+    /// A table of `len` bytes from a host of `version`, every slot pointing at `target`.
+    fn table(version: u32, len: usize, target: usize) -> Vec<usize> {
+        let words = std::mem::size_of::<sys::PierApi>() / std::mem::size_of::<usize>();
+        let mut t = vec![target; words];
+        let p = t.as_mut_ptr().cast::<u32>();
         unsafe {
-            ptr.cast::<u32>().write(end as u32);
+            p.write(len as u32);
+            p.add(1).write(version);
+            p.add(2).write(mod_flags() & sys::PIER_FLAG_CLIENT);
+            p.add(3).write(sys::PIER_ABI_LAYOUT);
         }
-        let table = unsafe { copy_api_prefix(ptr.cast(), end) };
-        assert_eq!(table.struct_size, end as u32);
-        assert!(table.client_register_command.is_none() && table.engine_listen.is_none());
+        t
+    }
+
+    fn accepted(t: &[usize]) -> bool {
+        unsafe { __init_runtime(t.as_ptr().cast(), std::ptr::null_mut()) }
+    }
+
+    #[test]
+    fn only_a_complete_table_of_this_abi_version_is_taken() {
+        let full = std::mem::size_of::<sys::PierApi>();
+        let target = accepted as *const () as usize;
+        assert!(
+            !accepted(&table(sys::PIER_ABI_VERSION + 1, full, target)),
+            "another version"
+        );
+        assert!(
+            !accepted(&table(sys::PIER_ABI_VERSION, full - 8, target)),
+            "a shorter table"
+        );
+        let mut wrong_layout = table(sys::PIER_ABI_VERSION, full, target);
+        unsafe {
+            std::ptr::addr_of_mut!((*wrong_layout.as_mut_ptr().cast::<sys::PierApi>()).layout)
+                .write(sys::PIER_ABI_LAYOUT ^ 1);
+        }
+        assert!(!accepted(&wrong_layout), "another layout");
+        let mut hole = table(sys::PIER_ABI_VERSION, full, target);
+        let last = hole.len() - 1;
+        hole[last] = 0;
+        assert!(!accepted(&hole), "a NULL slot");
+        assert!(accepted(&table(sys::PIER_ABI_VERSION, full, target)));
     }
 }

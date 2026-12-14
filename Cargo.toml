@@ -9,8 +9,8 @@
 #
 # There is no build dependency between the two lines, only a contract dependency.
 # The Rust side reads the single header packages/pier-abi/include/sdk/abi.h, and it
-# reads it through a hand-written mirror in `pier-sys-rs`, whose consistency the
-# `sys-mirrors-abi` check guards.
+# reads it through the mirror in `pier-sys-rs`, which tools/gen-rust-sys.py generates
+# from that header; the `rust-sys-generated` check fails when the mirror is stale.
 #
 # A host that does not compile and a binding that does not compile are therefore two
 # independent facts that can be fixed separately, which is the practical consequence

@@ -13,10 +13,7 @@ impl Block {
     /// Replaces the full block state and retains the compatible attached block actor.
     /// A replacement with a different block actor type is refused before the cell is changed.
     pub fn replace_preserving_entity(&self, block_snbt: &str, update: BlockUpdate) -> Result<()> {
-        let set = crate::require_slot!(
-            replace_block_preserving_entity,
-            "replacing a block with its data"
-        );
+        let set = crate::slot!(replace_block_preserving_entity);
         if unsafe {
             set(
                 self.dim,
@@ -40,7 +37,7 @@ impl Block {
     /// An unrecognized name fails and no placeholder block is put down, whose symptom would
     /// be a patch of purple-and-black in the world with no visible origin.
     pub fn set(&self, spec: &str) -> Result<()> {
-        let f = crate::require_slot!(set_block, "placing a block");
+        let f = crate::slot!(set_block);
         let ok = unsafe { f(self.dim, self.x, self.y, self.z, s(spec)) };
         if ok {
             Ok(())
@@ -53,7 +50,7 @@ impl Block {
 
     /// Places a block from full NBT, deciding the update flags yourself.
     pub fn set_nbt(&self, snbt: &str, update: BlockUpdate) -> Result<()> {
-        let f = crate::require_slot!(edit_set_block_nbt, "placing a block from NBT");
+        let f = crate::slot!(edit_set_block_nbt);
         let ok = unsafe { f(self.dim, self.x, self.y, self.z, s(snbt), update.bits()) };
         if ok {
             Ok(())
@@ -70,7 +67,7 @@ impl Block {
     /// number from the default states and a caller must not fill it in: a wrong version number
     /// lands the block under a different set of state meanings.
     pub fn set_states(self, name: &str, states: Option<&str>, update: BlockUpdate) -> Result<()> {
-        let f = crate::require_slot!(edit_set_block_states, "placing a block by states");
+        let f = crate::slot!(edit_set_block_states);
         let ok = unsafe {
             f(
                 self.dim,
@@ -96,14 +93,14 @@ impl Block {
     /// Reads the liquid layer. An empty one reads back as `"minecraft:air"` and is not an
     /// error.
     pub fn extra(&self) -> Result<String> {
-        let f = crate::require_slot!(get_extra_block, "reading the liquid layer");
+        let f = crate::slot!(get_extra_block);
         call_out_str(|ctx, sink| unsafe { f(self.dim, self.x, self.y, self.z, ctx, sink) })
             .ok_or_else(|| Error(format!("the liquid layer of {self} could not be read")))
     }
 
     /// Writes the liquid layer. Writing `"minecraft:air"` clears it.
     pub fn set_extra(&self, spec: &str, update: BlockUpdate) -> Result<()> {
-        let f = crate::require_slot!(set_extra_block, "writing the liquid layer");
+        let f = crate::slot!(set_extra_block);
         let ok = unsafe { f(self.dim, self.x, self.y, self.z, s(spec), update.bits()) };
         if ok {
             Ok(())

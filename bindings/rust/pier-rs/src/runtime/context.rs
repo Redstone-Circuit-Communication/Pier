@@ -65,7 +65,7 @@ impl ModContext {
     /// with it.
     pub fn host_abi(&self) -> (u32, usize) {
         let r = rt();
-        (r.api.abi_version, r.host_struct_size)
+        (r.api.abi_version, r.api.struct_size as usize)
     }
 }
 

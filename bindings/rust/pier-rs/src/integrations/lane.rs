@@ -100,6 +100,14 @@ impl From<LaneError> for Error {
 }
 
 /// An acquired lane. Dropping it returns the lease.
+///
+/// A lane is `Send + Sync`, so one lease can be shared with threads the host does not run
+/// callbacks on, such as the chunk worker threads that call a generated dimension's terrain
+/// source. [`Lane::with`] touches only the host's liveness flag and busy count, both atomic,
+/// and the table itself; [`Drop`] calls `lane_release`, which the host serializes behind its
+/// own lock and allows on any thread. What the table functions may do on another thread is
+/// the contract's business: a contract shared across threads states that its functions are
+/// thread-safe.
 pub struct Lane<C: LaneContract> {
     lease: u64,
     fingerprint: u64,
@@ -108,6 +116,17 @@ pub struct Lane<C: LaneContract> {
     alive: *const u32,
     busy: *mut u32,
 }
+
+// SAFETY: the raw pointers are the host's liveness flag and busy count, read and written only
+// as `AtomicU32`, and the provider's data and table, which the provider keeps valid until the
+// lane is withdrawn and which `with` reaches only while the busy count holds off a withdrawal.
+// Returning the lease from another thread is allowed by `lane_release` (see `abi.h`).
+unsafe impl<C: LaneContract> Send for Lane<C> {}
+
+// SAFETY: every `&self` method reads plain fields or does atomic operations on host-owned
+// counters, so concurrent calls from several threads do not race. Concurrent entry into the
+// table is what a thread-safe contract promises; see the type's documentation.
+unsafe impl<C: LaneContract> Sync for Lane<C> {}
 
 impl<C: LaneContract> Lane<C> {
     /// Whether the provider is still there.
@@ -192,12 +211,7 @@ impl<C: LaneContract> Drop for Lane<C> {
         if self.lease == 0 {
             return;
         }
-        if !crate::has_slot!(lane_release) {
-            return;
-        }
-        let Some(f) = crate::__rt::api().lane_release else {
-            return;
-        };
+        let f = crate::slot!(lane_release);
         // A false means the provider is already gone, the host released it already by
         // then, and calling again would double release. So there is no retry and no error.
         unsafe { f(rt().handle(), self.lease) };
@@ -208,12 +222,16 @@ impl<C: LaneContract> Drop for Lane<C> {
 ///
 /// Fails if it is unavailable, missing, refused, or has a different build fingerprint.
 pub fn acquire<C: LaneContract>() -> std::result::Result<Lane<C>, LaneError> {
-    if !crate::has_slot!(lane_acquire) {
-        return Err(LaneError::Unavailable);
-    }
-    let Some(f) = crate::__rt::api().lane_acquire else {
-        return Err(LaneError::Unavailable);
-    };
+    acquire_named::<C>(C::NAME)
+}
+
+/// Acquires a lane of contract `C` published under `name` rather than `C::NAME`.
+///
+/// One contract can be published many times under different names: every mod that supplies a
+/// world generator publishes the same generator contract under its own name, and the consumer
+/// learns the names at run time. The fingerprint check is the same as for [`acquire`].
+pub fn acquire_named<C: LaneContract>(name: &str) -> std::result::Result<Lane<C>, LaneError> {
+    let f = crate::slot!(lane_acquire);
     let mut out = sys::PierLaneRef {
         struct_size: core::mem::size_of::<sys::PierLaneRef>() as u32,
         lease: 0,
@@ -226,7 +244,7 @@ pub fn acquire<C: LaneContract>() -> std::result::Result<Lane<C>, LaneError> {
     let code = unsafe {
         f(
             rt().handle(),
-            s(C::NAME),
+            s(name),
             C::FINGERPRINT,
             &mut out as *mut sys::PierLaneRef,
         )
@@ -241,15 +259,15 @@ pub fn acquire<C: LaneContract>() -> std::result::Result<Lane<C>, LaneError> {
             busy: out.busy,
         }),
         sys::PIER_LANE_NOT_FOUND => Err(LaneError::NotFound {
-            name: C::NAME.to_owned(),
+            name: name.to_owned(),
         }),
         sys::PIER_LANE_FINGERPRINT => Err(LaneError::Fingerprint {
-            name: C::NAME.to_owned(),
+            name: name.to_owned(),
             theirs: out.fingerprint,
             ours: C::FINGERPRINT,
         }),
         _ => Err(LaneError::Refused {
-            name: C::NAME.to_owned(),
+            name: name.to_owned(),
         }),
     }
 }
@@ -301,12 +319,7 @@ impl Drop for Publication {
         if self.id == 0 {
             return;
         }
-        if !crate::has_slot!(lane_unpublish) {
-            return;
-        }
-        let Some(f) = crate::__rt::api().lane_unpublish else {
-            return;
-        };
+        let f = crate::slot!(lane_unpublish);
         if !unsafe { f(rt().handle(), self.id) } {
             Logger::get().error(&format!("withdrawing lane `{}` failed.", self.name));
         }
@@ -331,11 +344,27 @@ pub unsafe fn publish<C: LaneContract>(
     retain: Option<sys::PierLaneRefFn>,
     release: Option<sys::PierLaneRefFn>,
 ) -> Result<Publication> {
-    let f = crate::require_slot!(lane_publish, "publishing a fast lane");
+    // SAFETY: the caller's guarantees are the same as publish_named's; only the name differs.
+    unsafe { publish_named::<C>(C::NAME, data, vtable, retain, release) }
+}
+
+/// Publishes a lane of contract `C` under `name` rather than `C::NAME`; see [`acquire_named`].
+///
+/// # Safety
+///
+/// As for [`publish`].
+pub unsafe fn publish_named<C: LaneContract>(
+    name: &str,
+    data: *mut c_void,
+    vtable: *const C::Table,
+    retain: Option<sys::PierLaneRefFn>,
+    release: Option<sys::PierLaneRefFn>,
+) -> Result<Publication> {
+    let f = crate::slot!(lane_publish);
     if C::FINGERPRINT == 0 {
         return Err(Error(format!(
             "the fingerprint of lane `{}` is 0, which is reserved to mean anyone may connect, and the ABI refuses it",
-            C::NAME
+            name
         )));
     }
     let desc = sys::PierLaneDesc {
@@ -347,16 +376,16 @@ pub unsafe fn publish<C: LaneContract>(
         retain,
         release,
     };
-    let id = f(rt().handle(), s(C::NAME), &desc as *const sys::PierLaneDesc);
+    let id = f(rt().handle(), s(name), &desc as *const sys::PierLaneDesc);
     if id == 0 {
         return Err(Error(format!(
             "publishing lane `{}` failed because the name is taken; the host log names the holder",
-            C::NAME
+            name
         )));
     }
     Ok(Publication {
         id,
-        name: C::NAME.to_owned(),
+        name: name.to_owned(),
     })
 }
 
@@ -385,12 +414,7 @@ pub struct LaneInfo {
 
 /// Every lane. It passes no pointer at all, so it suits looking at what exists first.
 pub fn list() -> Vec<LaneInfo> {
-    if !crate::has_slot!(lane_list) {
-        return Vec::new();
-    }
-    let Some(f) = crate::__rt::api().lane_list else {
-        return Vec::new();
-    };
+    let f = crate::slot!(lane_list);
     let Some(text) = call_out_str(|ctx, sink| {
         unsafe { f(ctx, sink) };
         true
@@ -525,12 +549,7 @@ pub fn collect_strings(call: impl FnOnce(*mut c_void, LaneStrSink) -> u32) -> Ve
 ///
 /// For when [`list`] cannot parse it, or the host added a field this layer does not know.
 pub fn list_json() -> String {
-    if !crate::has_slot!(lane_list) {
-        return String::new();
-    }
-    let Some(f) = crate::__rt::api().lane_list else {
-        return String::new();
-    };
+    let f = crate::slot!(lane_list);
     call_out_str(|ctx, sink| {
         unsafe { f(ctx, sink) };
         true
@@ -579,5 +598,25 @@ impl core::fmt::Debug for LaneData {
         f.debug_struct("LaneData")
             .field("ptr", &self.0)
             .finish_non_exhaustive()
+    }
+}
+
+#[cfg(test)]
+mod thread_tests {
+    use super::{Lane, LaneContract};
+
+    struct Probe;
+
+    impl LaneContract for Probe {
+        const NAME: &'static str = "pier:probe";
+        const FINGERPRINT: u64 = 1;
+        type Table = u8;
+    }
+
+    fn shareable<T: Send + Sync>() {}
+
+    #[test]
+    fn a_lease_can_cross_to_a_worker_thread() {
+        shareable::<Lane<Probe>>();
     }
 }

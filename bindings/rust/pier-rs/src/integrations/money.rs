@@ -79,7 +79,7 @@ impl MoneyEvent {
 /// Note this read is not free of side effects: the backend opens an account at the
 /// configured default for an xuid it has not seen.
 pub fn balance(xuid: &str) -> Result<i64> {
-    let f = crate::require_slot!(get_money, "reading a balance");
+    let f = crate::slot!(get_money);
     let v = unsafe { f(s(xuid)) };
     if v < 0 {
         Err(Error(format!(
@@ -92,26 +92,26 @@ pub fn balance(xuid: &str) -> Result<i64> {
 
 /// Sets it to a target balance.
 pub fn set(xuid: &str, amount: i64) -> Result<()> {
-    let f = crate::require_slot!(set_money, "setting a balance");
+    let f = crate::slot!(set_money);
     ok(unsafe { f(s(xuid), amount) }, "setting a balance", xuid)
 }
 
 /// Adds a non-negative amount to the account balance.
 pub fn add(xuid: &str, delta: i64) -> Result<()> {
-    let f = crate::require_slot!(add_money, "increasing a balance");
+    let f = crate::slot!(add_money);
     ok(unsafe { f(s(xuid), delta) }, "increasing a balance", xuid)
 }
 
 /// Deducts a non-negative amount from the account balance.
 pub fn reduce(xuid: &str, delta: i64) -> Result<()> {
-    let f = crate::require_slot!(reduce_money, "reducing a balance");
+    let f = crate::slot!(reduce_money);
     ok(unsafe { f(s(xuid), delta) }, "reducing a balance", xuid)
 }
 
 /// Transfers. A `from == to` is refused by the backend, and the amount the recipient
 /// receives is already taxed; see the module documentation.
 pub fn transfer(from: &str, to: &str, value: i64, note: &str) -> Result<()> {
-    let f = crate::require_slot!(trans_money, "transferring");
+    let f = crate::slot!(trans_money);
     let done = unsafe { f(s(from), s(to), value, s(note)) };
     if done {
         Ok(())
@@ -135,7 +135,7 @@ fn ok(done: bool, what: &str, xuid: &str) -> Result<()> {
 /// The transactions of the last `seconds` seconds, one per line, and `Err` for a host
 /// without the history slot, which an empty list would hide.
 pub fn try_history(xuid: &str, seconds: i32) -> Result<Vec<String>> {
-    let f = crate::require_slot!(money_get_hist, "reading the transaction history");
+    let f = crate::slot!(money_get_hist);
     Ok(collect_strs(|ctx, sink| unsafe {
         f(s(xuid), seconds, ctx, sink)
     }))
@@ -153,7 +153,7 @@ pub fn history(xuid: &str, seconds: i32) -> Vec<String> {
 
 /// Clears transactions older than `seconds` seconds, and `Err` for a host that cannot.
 pub fn try_clear_history(seconds: i32) -> Result<()> {
-    let f = crate::require_slot!(money_clear_hist, "clearing the transaction history");
+    let f = crate::slot!(money_clear_hist);
     unsafe { f(seconds) };
     Ok(())
 }
@@ -170,7 +170,7 @@ pub fn clear_history(seconds: i32) {
 /// The top `top_n` of the rich list, one per line, and `Err` for a host without the
 /// ranking slot.
 pub fn try_ranking(top_n: u16) -> Result<Vec<String>> {
-    let f = crate::require_slot!(money_ranking, "reading the rich list");
+    let f = crate::slot!(money_ranking);
     Ok(collect_strs(|ctx, sink| unsafe { f(top_n, ctx, sink) }))
 }
 
@@ -198,20 +198,14 @@ pub fn ranking(top_n: u16) -> Vec<String> {
 /// the mod unloads. Carrying state means a `static` inside the mod itself, cleared in
 /// `on_unload`.
 pub fn on_before(callback: sys::PierMoneyCb) -> Result<()> {
-    let f = crate::require_slot!(
-        money_listen_before_event,
-        "registering an economy before-callback"
-    );
+    let f = crate::slot!(money_listen_before_event);
     unsafe { f(callback) };
     Ok(())
 }
 
 /// Registers a callback that runs after the event. The return value is ignored.
 pub fn on_after(callback: sys::PierMoneyCb) -> Result<()> {
-    let f = crate::require_slot!(
-        money_listen_after_event,
-        "registering an economy after-callback"
-    );
+    let f = crate::slot!(money_listen_after_event);
     unsafe { f(callback) };
     Ok(())
 }

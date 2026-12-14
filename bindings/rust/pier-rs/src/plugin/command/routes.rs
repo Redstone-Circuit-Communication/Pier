@@ -129,7 +129,13 @@ mod tests {
     #[derive(Command)]
     struct Legacy {
         #[command(rename = "nav.tip")]
-        nav: Travel,
+        nav: Option<Travel>,
+    }
+    #[derive(Command)]
+    enum Home {
+        #[command(default)]
+        Start,
+        Help,
     }
 
     fn schema<S: CommandNode>() -> Vec<Vec<CommandParameter>> {
@@ -185,19 +191,19 @@ mod tests {
 
     #[test]
     fn selected_variant_decodes_only_its_native_payload() {
-        let TravelArgs::Cave(cave) = decode::<Travel>(
+        let Travel::Cave(cave) = decode::<Travel>(
             r#"{args:{action:"CAVE",action_player:[{name:"Alex",xuid:"1",uuid:"2",id:9L}]}}"#,
         )
         .unwrap() else {
             panic!("wrong variant")
         };
         assert_eq!(cave.player[0].name, "Alex");
-        let TravelArgs::Spawns(spawns) = decode::<Travel>(r#"{args:{action:"spawns"}}"#).unwrap()
+        let Travel::Spawns(spawns) = decode::<Travel>(r#"{args:{action:"spawns"}}"#).unwrap()
         else {
             panic!("wrong variant")
         };
         assert_eq!(spawns.floor, None);
-        let TravelArgs::Spawns(spawns) =
+        let Travel::Spawns(spawns) =
             decode::<Travel>(r#"{args:{action:"spawns",action_floor:{x:2,y:5,z:-8}}}"#).unwrap()
         else {
             panic!("wrong variant")
@@ -228,9 +234,9 @@ mod tests {
         assert_eq!(overloads[0][0].enum_name, overloads[1][0].enum_name);
         assert!(matches!(
             decode::<Root>("{args:{action:manual.tip}}").unwrap(),
-            RootArgs::Manual
+            Root::Manual
         ));
-        let RootArgs::Two(TravelArgs::Visit(target)) =
+        let Root::Two(Travel::Visit(target)) =
             decode::<Root>("{args:{action:two,action_action:visit,action_action_player:[]}}")
                 .unwrap()
         else {
@@ -238,12 +244,25 @@ mod tests {
         };
         assert!(target.player.is_empty());
         let args = decode::<Legacy>(r#"{args:{"__pier_cmd_7_nav.tip":"nav.tip","nav.tip_action":"watch","nav.tip_action_player":[]}}"#).unwrap();
-        assert!(matches!(args.nav, Some(TravelArgs::Watch(_))));
+        assert!(matches!(args.nav, Some(Travel::Watch(_))));
         assert!(decode::<Root>("{args:{action:one,action_action:visit}}").is_err());
         let err = bind_groups("root", &mut schema::<Root>(), |_, _| {
             Err(Error::new("registry unavailable"))
         })
         .unwrap_err();
         assert_eq!(err.to_string(), "registry unavailable");
+    }
+
+    #[test]
+    fn a_default_variant_is_the_bare_command_and_has_no_word() {
+        let overloads = schema::<Home>();
+        assert_eq!(overloads.len(), 2);
+        assert!(overloads[0].is_empty());
+        assert!(matches!(decode::<Home>("{args:{}}").unwrap(), Home::Start));
+        assert!(matches!(
+            decode::<Home>("{args:{action:help}}").unwrap(),
+            Home::Help
+        ));
+        assert!(decode::<Home>("{args:{action:start}}").is_err());
     }
 }

@@ -109,18 +109,6 @@ pub const PIER_BSTR_OUTLINE_SHAPE: i32 = 7;
 /// Block::getDisplayName
 pub const PIER_BSTR_DISPLAY_NAME: i32 = 8;
 
-// ── PierBlockAction ──────────────────────────────────────────
-
-/// sarg=tag → out "0"/"1"  Block::hasTag
-pub const PIER_BACT_HAS_TAG: i32 = 0;
-/// Appended.
-/// sarg=state name → out value string  Block::getState
-pub const PIER_BACT_GET_STATE: i32 = 1;
-/// sarg=item SNBT → pop resource at pos  Block::popResource
-pub const PIER_BACT_POP_RESOURCE: i32 = 2;
-/// → out item SNBT   Block::asItemInstance
-pub const PIER_BACT_AS_ITEM: i32 = 3;
-
 // ── PierItemNumProp ──────────────────────────────────────────
 
 /// ItemStackBase::mCount
@@ -219,59 +207,6 @@ pub const PIER_ISTR_HOVER_NAME: i32 = 8;
 pub const PIER_ISTR_EFFECT_NAME: i32 = 9;
 /// SNBT {r,g,b}  ItemStackBase::getColor
 pub const PIER_ISTR_COLOR: i32 = 10;
-
-// ── PierItemOp ──────────────────────────────────────────
-
-/// sarg=name             ItemStackBase::setCustomName
-pub const PIER_IOP_SET_CUSTOM_NAME: i32 = 0;
-/// narg=damage           ItemStackBase::setDamageValue
-pub const PIER_IOP_SET_DAMAGE: i32 = 1;
-/// narg=count            ItemStackBase::mCount
-pub const PIER_IOP_SET_COUNT: i32 = 2;
-/// sarg=SNBT list ["l1","l2"]  ItemStackBase::setCustomLore
-pub const PIER_IOP_SET_LORE: i32 = 3;
-/// Appended.
-/// narg=0/1               ItemStackBase::setUnbreakable
-pub const PIER_IOP_SET_UNBREAKABLE: i32 = 4;
-/// narg=damage            ItemStackBase::hurtAndBreak
-pub const PIER_IOP_HURT_AND_BREAK: i32 = 5;
-/// narg=cost              ItemStackBase::setRepairCost
-pub const PIER_IOP_SET_REPAIR_COST: i32 = 6;
-/// sarg="name:level"      saveEnchantsToUserData
-pub const PIER_IOP_ADD_ENCHANT: i32 = 7;
-/// ItemStackBase::removeEnchants
-pub const PIER_IOP_REMOVE_ENCHANTS: i32 = 8;
-/// ItemStackBase::clearCustomLore
-pub const PIER_IOP_CLEAR_LORE: i32 = 9;
-/// ItemStackBase::resetHoverName
-pub const PIER_IOP_RESET_NAME: i32 = 10;
-/// sarg=SNBT list         ItemStackBase::setCanDestroy
-pub const PIER_IOP_SET_CAN_DESTROY: i32 = 11;
-/// sarg=SNBT list         ItemStackBase::setCanPlaceOn
-pub const PIER_IOP_SET_CAN_PLACE_ON: i32 = 12;
-
-// ── PierScoreboardOp ──────────────────────────────────────────
-
-/// a=name, b=display name → out "1"      Scoreboard::addObjective("dummy")
-pub const PIER_SB_ADD_OBJECTIVE: i32 = 0;
-/// a=name                                Scoreboard::removeObjective
-pub const PIER_SB_REMOVE_OBJECTIVE: i32 = 1;
-/// → out SNBT [{name,display}, …]        Scoreboard::getObjectives
-pub const PIER_SB_LIST_OBJECTIVES: i32 = 2;
-/// a=objective, b=fake-player name → out value  Objective::getPlayerScore
-pub const PIER_SB_GET_SCORE: i32 = 3;
-/// a=objective, b=name, n=value          Scoreboard::modifyPlayerScore(Set)
-pub const PIER_SB_SET_SCORE: i32 = 4;
-/// a=objective, b=name, n=value          … (Add)
-pub const PIER_SB_ADD_SCORE: i32 = 5;
-/// a=objective, b=name, n=value          … (Subtract)
-pub const PIER_SB_REDUCE_SCORE: i32 = 6;
-/// a=objective, b=name                   Scoreboard::resetPlayerScore
-pub const PIER_SB_RESET_SCORE: i32 = 7;
-/// a=slot("sidebar"/"list"/"belowname"), b=objective  setDisplayObjective
-pub const PIER_SB_SET_DISPLAY: i32 = 8;
-/// a=slot                                clearDisplayObjective
-pub const PIER_SB_CLEAR_DISPLAY: i32 = 9;
 
 // ── PierDimRule ──────────────────────────────────────────
 
