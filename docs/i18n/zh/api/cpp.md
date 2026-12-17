@@ -4779,16 +4779,14 @@ bridge 负责解码包头：`packet_id` 是它的低 10 位，`sender_sub_id` / 
 
 能力组：客户端（`client_*`）。在服务器宿主上全部为 NULL
 
-## 68b6f31df3
+## 9c0c69a5bf
 
-> Two capability groups follow, client and dimensions. They are unconditionally
-> present in the layout; when the capability package was not built into the
-> host, their slots are NULL (see the file header). New slots still go at the
-> real end of the struct, never inside a capability group.
+> The client and dimension groups have fixed positions on both targets.
+> If a package is omitted, the host fills its slots with typed stubs.
 >
 > Every callback fires on the client thread.
 
-后面是两个能力组：客户端和维度。它们在布局里无条件存在；宿主没有编入对应的能力包时，它们的槽位为 NULL（见文件头）。新槽位仍然加在结构体真正的末尾，永远不加在能力组中间。
+客户端和维度两个能力组在两端的表中位置固定。如果未编入某个包，宿主用签名匹配的桩函数填充其槽位。
 
 所有回调都在客户端线程上触发。
 

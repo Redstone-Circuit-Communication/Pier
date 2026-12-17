@@ -8,8 +8,8 @@ SDK 本来会替你做的四件事归你自己做：
 
 | | Rust | C++ |
 |---|---|---|
-| 入口点 | 宏生成 | 自己写 `pier_main` |
-| 能力检查 | 每个封装里都有 | 每个调用点自己比对 `struct_size` |
+| 入口点 | 宏生成 | 自己写 `pier_main_v3` |
+| ABI 检查 | 加载时自动检查 | 在 `pier_main_v3` 中校验宿主 |
 | 字符串 | `&str` 转换 | 自己构造 `PierStr` |
 | 错误 | `Result<T>` | `bool` 返回值加出参 |
 
@@ -51,16 +51,18 @@ namespace {
     bool onUnload(void*)  { return true; }
 }
 
-PIER_MAIN_EXPORT bool pier_main(PierApi const* api, PierModHandle self,
+PIER_MAIN_EXPORT bool pier_main_v3(PierApi const* api, PierModHandle self,
                                 PierModVTable* out) {
     if (api == nullptr || out == nullptr) return false;
-    gApi = api;
-    gSelf = self;
-
     out->struct_size = sizeof(PierModVTable);
     out->abi_version = PIER_ABI_VERSION;
     out->mod_flags = 0;
-    out->_reserved0 = 0;
+    out->layout = PIER_ABI_LAYOUT;
+    if (api->struct_size < sizeof(PierApi) || api->abi_version != PIER_ABI_VERSION ||
+        api->layout != PIER_ABI_LAYOUT || ((api->host_flags ^ out->mod_flags) & PIER_FLAG_CLIENT) != 0 ||
+        !api->log) return false;
+    gApi = api;
+    gSelf = self;
 
     out->instance = nullptr;
     out->on_enable = &onEnable;
@@ -74,7 +76,7 @@ PIER_MAIN_EXPORT bool pier_main(PierApi const* api, PierModHandle self,
 
 **`PIER_MAIN_EXPORT`，不是裸的 `extern "C"`。** 给符号起名不等于把它导出。
 DLL 不主动要求就什么都不导出，光声明能干净编过，加载时才被拒，报
-"does not export pier_main"。
+"does not export pier_main_v3"。
 
 **那四个头部标量。** 宿主读 `struct_size` 才知道能碰你这张表的多少，这正是你对它的表做的事情的镜像。
 留零就等于告诉宿主这张表长度为零。
@@ -83,36 +85,10 @@ DLL 不主动要求就什么都不导出，光声明能干净编过，加载时�
 宿主拿第 0 位和自己的比，不一致就在加载时拒绝，这样一个为某个目标构建的 DLL
 会直接说出来，而不是在另一个目标上一个槽位一个槽位地失败。
 
-**`log` 调用前不做能力检查**，而且只有 `log` 这样。它是固定头部里四个槽位之一，任何宿主都有。
-头部之后的一切都要做下面这个检查。
+## 判断能力是否可用
 
-## 调用前先检查能力
-
-`PierApi` 只增不减。比你编译时用的头文件旧的宿主，那张表更短、提前结束，
-所以读一个超出末尾的槽位读的是宿主从没写过的内存。
-
-```cpp
-#include <cstddef>   // offsetof、std::size_t
-
-bool has(std::size_t end) {
-    return gApi != nullptr && gApi->struct_size >= end;
-}
-
-#define HAS_SLOT(m) (has(offsetof(PierApi, m) + sizeof(void*)) && gApi->m != nullptr)
-
-if (HAS_SLOT(register_command)) {
-    gApi->register_command(gSelf, str("hello"), str("Says hello."), 0, &onHello, nullptr);
-}
-```
-
-槽位不可用有两种原因，都属正常：
-
-- **超出 `struct_size`** —— 宿主比这个能力还早。
-- **为 NULL** —— 宿主够新，但构建时没编进填这个槽位的包。
-  `pier-dimensions` 和 `pier-lane` 是可裁的，客户端构建填的是另一组。
-  NULL 不是要上报的 bug，是一个要学会没有它也能过的能力。
-
-`tools/pier-probe` 是一个把这两种原因逐槽位报出来的模组。
+[握手](../guide/abi.md)校验的是函数表，不能据此判断安装了哪些能力包。
+例如，检查维度支持时应调用 `gApi->md_is_available()`，仅检查指针无法区分实际实现和桩函数。
 
 ## 字符串
 
@@ -138,11 +114,11 @@ false 和「结果是 0」是两个不同的答案。把它们合并正是契约
 
 ## 异常
 
-宿主调用的每个函数都是 C 函数：`pier_main`、生命周期回调，以及所有事件、命令、任务、服务和 sink 回调。
+宿主调用的每个函数都是 C 函数：`pier_main_v3`、生命周期回调，以及所有事件、命令、任务、服务和 sink 回调。
 **异常绝不能从其中任何一个里抛出去。** 栈展开进入宿主的帧是未定义行为；
 宿主用 MSVC 的 `/EHsc` 编译，前提就是 C 函数从不抛异常。
 
-宿主会在 `pier_main` 和生命周期回调外面尽量接住异常并按拒绝处理，但那只是最后一道栏杆，不是契约。
+宿主会在 `pier_main_v3` 和生命周期回调外面尽量接住异常并按拒绝处理，但那只是最后一道栏杆，不是契约。
 凡是会分配内存、解析数据、或调用可能抛异常的库的回调，都要在最外层自己包一个 `try`：
 
 ```cpp

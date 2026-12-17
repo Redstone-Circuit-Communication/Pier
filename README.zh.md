@@ -23,6 +23,9 @@ Pier 用一份 C ABI 把基岩服务端暴露出来。模组就是一个会说�
 Rust、C++、Go 和 Zig 都有官方绑定。任何有 C FFI 的语言都可以有自己的绑定，
 而且加一个绑定不需要动 Pier。
 
+> **升级到 [Pier 26.60.2](CHANGELOG.md#26602)（ABI v3）前**，请用新版 SDK 重新编译 ABI v2 模组。
+> 使用模组生成地形的世界需要先备份，再离线迁移或改用独立存档。
+
 ## Pier 为什么存在
 
 它的前身是 [levilamina-rust-loader](https://github.com/Maskviva/levilamina-rust-loader)，

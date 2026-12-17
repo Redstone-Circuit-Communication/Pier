@@ -10,14 +10,14 @@ Rust：`levilamina::register_mod!(MyMod)`
 Go：`levilamina.Register(name, mod)`  
 Zig：`levilamina.exportMod(MyMod, name)`  
 
-告诉 Pier 你的模组是哪个类型，Pier 会通过它调用四个阶段的函数。这一步会导出服务器要找的入口函数 `pier_main`，少了它，模组在加载时会被拒绝。
+告诉 Pier 你的模组是哪个类型，Pier 会通过它调用四个阶段的函数。这一步会导出服务器要找的入口函数 `pier_main_v3`，少了它，模组在加载时会被拒绝。
 
 - 参数：
     - MyMod / mod : 类型  
       Rust 实现 `LeviMod`；Go 实现 `Mod` 接口（`Enable`、`Disable`，可选 `Load`、`Unload`）；Zig 声明 `load`、`enable`、`disable`、`unload` 中需要的几个
     - name : 字符串  
       （Go、Zig）日志里显示的模组名
-    - Go 里要在 `init` 函数中调用 `Register`：服务器调用 `pier_main` 时，Go 运行时已经跑完了所有 `init`。
+    - Go 里要在 `init` 函数中调用 `Register`：服务器调用 `pier_main_v3` 时，Go 运行时已经跑完了所有 `init`。
 - 示例：
     - Rust
 

@@ -78,7 +78,7 @@ cargo doc --open -p pier-rs
 | `kvdb` | 圈在模组自己数据目录里的键值库。线程安全。 |
 | `packet` | 原始数据包拦截。**不在服务器线程上。** |
 | `dimensions` | 注册自定义维度、格子网格、逐维度规则。可选包。 |
-| `client` | 客户端专属能力。服务端宿主上是空槽。 |
+| `client` | 客户端专属能力。使用前请检查 `client::is_available()`。 |
 | `sim` | 模拟玩家。 |
 | `nbt` | `NbtValue`、SNBT 解析与写出、二进制互转。 |
 

@@ -889,12 +889,11 @@ PositionOf 按名字查找一名已连接玩家的脚下位置和所在维度。
 
 这名玩家对应的实体。返回错误表示没有人和选择器对得上。
 
-## 51765b258d
+## 0525f9222a
 
-> IsOnline reports whether the selector matches an online player. Every ABI v2 host has the
-> slot it asks, so false means nobody matches.
+> IsOnline reports whether the selector matches an online player.
 
-判断选择器是否对得上一名在线玩家。每个 ABI v2 宿主都有它用到的那个槽位，所以 false 就表示没有人对得上。
+判断选择器是否匹配一名在线玩家。
 
 ## 68f34de64d
 

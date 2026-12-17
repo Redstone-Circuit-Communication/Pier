@@ -16,7 +16,7 @@ The header is the product. Everything else in the repository is one implementati
 ### 2. Mirror `PierApi`, unconditionally
 
 Declare **every** field, with no target branch anywhere. The layout is identical on every
-build target, and an absent capability is a NULL slot rather than a missing field.
+build target, even when a package is omitted.
 
 This is the one rule whose violation is worst. A conditional field set made the tail
 offsets drift per target once, every slot after the fork landed on the wrong function
@@ -28,28 +28,15 @@ pointer, and both sides compiled. Do not reintroduce it.
 bool pier_main_v3(const PierApi* api, PierModHandle self, PierModVTable* out);
 ```
 
-Fill `out` with `struct_size`, `abi_version`, `mod_flags` and the three lifecycle
-callbacks. The host looks for that one symbol and refuses to load with no fallback when
-it is absent.
+Fill `out` with `struct_size`, `abi_version`, `mod_flags`, `layout` and the lifecycle callbacks.
+Use `PIER_MAIN_EXPORT` in C or C++ to export the entry point.
 
-`struct_size` is the length **your** side compiled, and the host reads only fields within
-it. That is what lets the vtable gain callbacks later without an ABI version bump.
+### 4. Validate the host at load
 
-### 4. Gate every non-core call
-
-Two gates, and the order cannot be reversed:
-
-```c
-/* 1: is the table long enough to reach this field? */
-if (api->struct_size < offsetof(PierApi, some_slot) + sizeof(void*)) { ... }
-/* 2: is the slot non-null? */
-if (api->some_slot == NULL) { ... }
-```
-
-Checking only for non-null reads out of bounds when the host is older and the table is
-short, and what comes back often looks like a valid function pointer. Checking only the
-length calls a null pointer when the table is long enough but the capability package was
-not compiled in.
+Set `out->layout` to `PIER_ABI_LAYOUT` before checking the host. First check that
+`api->struct_size >= sizeof(PierApi)`, then compare `abi_version` and `layout` for exact
+matches and verify that `PIER_FLAG_CLIENT` agrees on both sides. Reject an incomplete
+function table at load, before calling into the host.
 
 ## Three rules that are not optional
 
@@ -70,18 +57,12 @@ remove in the release whose ABI version changes. That is when every mod is rebui
 The one exception is an item that is unsound as declared: fix it at once, but keep the old
 spelling compiling where the language allows. Contract §2.5 is the full rule.
 
-## The handshake
+## Checking optional features
 
-The host checks three things in this order, and your side should check the same three so
-that a failure can be explained from either log:
-
-1. **Length.** With a table too short to cover the core slots, the other two cannot even
-   be read.
-2. **Version range.** `MIN_SUPPORTED <= your abi_version <= the host's`. Compatibility is
-   a range, not an equality.
-3. **Target flags.** Bit 0 of `mod_flags` and `host_flags` must be equal. A mismatch is
-   refused explicitly rather than being allowed to crash later on the first slot that
-   exists on one side only.
+Server and client builds share one table. If a package is omitted, Pier fills its slots with
+stub functions that return zero values or do nothing. A non-null pointer does not prove that
+a feature is available. Check `md_is_available()`, `native_enabled()` or the client bit in
+`host_flags` as appropriate, and handle the documented result of each call.
 
 ## Where a binding lives
 

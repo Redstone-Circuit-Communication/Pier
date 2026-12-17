@@ -71,7 +71,7 @@ comptime {
 }
 ```
 
-`exportMod` exports `pier_main` for the mod type. It runs the handshake, then calls `load`
+`exportMod` exports `pier_main_v3` for the mod type. It runs the handshake, then calls `load`
 before the vtable is filled in, and the host calls `enable`, `disable` and `unload` later.
 Each one the type declares takes a `*levilamina.Context` and returns `!void`; an error is logged
 with its name and refuses that step.

@@ -151,7 +151,7 @@ func (p Player) Resolve() (Entity, error)
 func (p Player) IsOnline() bool
 ```
 
-判断选择器是否对得上一名在线玩家。每个 ABI v2 宿主都有它用到的那个槽位，所以 false 就表示没有人对得上。
+判断选择器是否匹配一名在线玩家。
 
 - 返回值类型：`bool`
 - 对应槽位：[`player_resolve`](../cpp/player.md#player_resolve)

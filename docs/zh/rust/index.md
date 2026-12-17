@@ -20,7 +20,7 @@ crate 名贴着你实际在写的东西——LeviLamina 的模组代码。
 crate-type = ["cdylib"]
 
 [dependencies]
-pier-rs = { git = "https://github.com/Redstone-Circuit-Communication/pier", tag = "26.51.4" }
+pier-rs = { git = "https://github.com/Redstone-Circuit-Communication/pier", tag = "v26.60.2" }
 ```
 
 ## 最小的模组
@@ -47,8 +47,7 @@ levilamina::register_mod!(MyMod);
 
 `levilamina` 建在 `levilamina_sys` 之上，只做四件事，一件不多：
 
-- **两道槽位闸。** 每个非核心调用都先查宿主的表覆盖得到这个槽、且槽非空，
-  失败时翻成一条指明是哪一道的错误。
+- **ABI 检查。** 绑定在加载时一次性检查版本、布局、表长和槽位。
 - **字符串收口。** 跨边界来的东西活不过它所在的那次调用，所以你拿到的已经是拷贝。
 - **panic 围栏。** panic 穿回 C++ 是未定义行为，所以每个回调都被包住。
   各条路径分别往哪个方向降级，见 [错误与日志](errors.md#panic)。

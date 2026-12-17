@@ -2227,10 +2227,8 @@ typedef struct PierApi
     /** Unregister. Safe to call from inside the callback. */
     bool (*packet_conn_hook_unregister)(PierModHandle mod, PierPacketHookHandle handle);
 
-    /* Two capability groups follow, client and dimensions. They are unconditionally
-     * present in the layout; when the capability package was not built into the
-     * host, their slots are NULL (see the file header). New slots still go at the
-     * real end of the struct, never inside a capability group. */
+    /* The client and dimension groups have fixed positions on both targets.
+     * If a package is omitted, the host fills its slots with typed stubs. */
 
     /*  Capability group: client (client_*). All NULL on a server host.
      * Every callback fires on the client thread.  */

@@ -151,7 +151,7 @@ Resolve is the player's actor. An error means nobody matches the selector.
 func (p Player) IsOnline() bool
 ```
 
-IsOnline reports whether the selector matches an online player. Every ABI v2 host has the slot it asks, so false means nobody matches.
+IsOnline reports whether the selector matches an online player.
 
 - Return type: `bool`
 - Slots: [`player_resolve`](../cpp/player.md#player_resolve)

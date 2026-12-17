@@ -7,9 +7,14 @@ a few minutes.
 
 | | Version |
 |---|---|
-| Server | Bedrock Dedicated Server (BDS) 1.26.51 |
-| Loader | LeviLamina 26.51.7 |
+| Server | Bedrock Dedicated Server (BDS) 1.26.60 |
+| Loader | LeviLamina 26.60.12 |
 | Optional | [LegacyMoney](https://github.com/LiteLDev/LegacyMoney), only for the economy functions |
+
+!!! warning "Upgrading to Pier 26.60.2 (ABI v3)"
+
+    Replace ABI v2 mods with builds for v3. If a mod generates terrain, back up the world
+    before upgrading. See [Compatibility](compatibility.md) for migration steps and client versions.
 
 !!! tip "LegacyMoney really is optional"
 
@@ -50,8 +55,7 @@ Start the server. Once Pier is ready, the log has this line:
 [host] ready, ABI v3, api table … bytes
 ```
 
-`ABI v3` is what to look for. The byte count grows as Pier gains functions; no need to
-check it.
+`ABI v3` is what to look for. Include the table size when reporting a loading problem.
 
 Then type in the server console:
 

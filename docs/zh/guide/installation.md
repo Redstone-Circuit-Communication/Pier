@@ -6,9 +6,14 @@
 
 | | 版本 |
 |---|---|
-| 服务端 | 基岩版专用服务器（BDS）1.26.51 |
-| 装载器 | LeviLamina 26.51.7 |
+| 服务端 | 基岩版专用服务器（BDS）1.26.60 |
+| 装载器 | LeviLamina 26.60.12 |
 | 可选 | [LegacyMoney](https://github.com/LiteLDev/LegacyMoney)，用到经济功能时才需要 |
+
+!!! warning "升级到 Pier 26.60.2（ABI v3）"
+
+    请将 ABI v2 模组换成针对 v3 编译的版本。若模组负责生成地形，请在升级前备份世界。
+    迁移步骤和客户端版本见[兼容性说明](compatibility.md)。
 
 !!! tip "LegacyMoney 真的是可选的"
 
@@ -46,7 +51,7 @@ lip install github.com/Redstone-Circuit-Communication/Pier
 [host] ready, ABI v3, api table … bytes
 ```
 
-看到 `ABI v3` 就对了。后面的字节数会随着 Pier 增加功能而变大，不用去核对。
+看到 `ABI v3` 就对了。排查加载问题时，请一并提供表的字节数。
 
 然后在服务器控制台里输入：
 

@@ -2,17 +2,14 @@
 
 ## Which languages can I write a mod in?
 
-Any language that can export a C function from a DLL. Rust and C++ are official; the
+Any language that can export a C function from a DLL. Rust, Go, Zig and C++ are official; the
 [Adding a language](adding-a-language.md) guide is the whole list of what a new binding
 has to do.
 
 ## Do I have to rebuild my mod when Pier updates?
 
-Only when the ABI version changes. A release that keeps `PIER_ABI_VERSION` loads every mod
-built against the same version unchanged, and no binding removes anything from its public
-surface in such a release; what is retired is deprecated first. The
-[changelog](https://github.com/Redstone-Circuit-Communication/pier/blob/main/CHANGELOG.md) states the ABI
-version of every release.
+Rebuild when the ABI changes. In particular, Pier 26.60.1 and 26.60.2 target the same BDS
+but use different ABIs. Follow the [upgrade steps](compatibility.md) before switching.
 
 ## How do I get the killer from a death event?
 
@@ -29,15 +26,12 @@ supervisor restarts it.
 
 ## Does Pier work on the client?
 
-Pier has a client build that loads client-target mods. Server-only capabilities are NULL
-slots there, and every binding reports them as not provided rather than failing silently.
-The [bridge](bridge.md) is server only.
+Yes. Install the client archive and use client-target mods. The [bridge](bridge.md) is server only.
 
-## Why does a call return "not provided" when the slot exists?
+## How do I check whether a feature is available?
 
-A slot can be in the table and empty: its capability package was not built into the host,
-or the host does not implement it on this engine version. Bindings report both as not
-provided, which is different from a call that ran and failed.
+Use the feature query, such as `md_is_available()` for custom dimensions. A non-null
+[ABI slot](abi.md) can point to a stub when a package is omitted.
 
 ## Can a LeviLamina C++ plugin call into a Pier mod?
 

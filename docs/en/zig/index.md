@@ -15,9 +15,9 @@ types, slots and constants are the C compiler's own reading of it; nothing is mi
 hand. The package carries a copy of the header, because a dependency sees only its own
 directory, and a check keeps the copy identical to the original.
 
-**Zig calls the slots directly.** `levilamina.slot("name")` is the function pointer of a slot,
-or null when the host's table is too short to hold it or the slot is NULL: both gates of
-the contract in one call, for every slot of the table. Everything else is built on it.
+**Zig calls the slots directly.** The handshake checks the ABI version and layout.
+`levilamina.slot("name")` looks up a function pointer, not feature availability. An omitted
+package still has callable stubs.
 
 **`zig build test` checks the binding against the header.** Its test makes the compiler
 analyze every function of the binding against the table translate-c produced, so a slot

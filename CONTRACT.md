@@ -319,7 +319,7 @@ passed" into "this property holds".
 | Check | What it watches | Coverage boundary |
 |---|---|---|
 | `abi-c-parse` | `sdk/abi.h` compiles under both `gcc -std=c11` and `g++ -std=c++20` | complete |
-| `abi-additive` | append only against the baseline `tools/abi-v1.slots`; a non-append change advances both version numbers together | complete |
+| `abi-additive` | the frozen slot table and values match `tools/abi-v3.slots` and `tools/abi-v3.values`, and the layout fingerprint is current | complete |
 | `abi-values` | every released `PIER_*` constant and enum member keeps its value, against the baseline `tools/abi-v2.values`; names may be added | complete for the numbers; a meaning that changed while the number stayed is prose and needs a human |
 | `abi-no-lang` | `pier-abi/` comments carry no consumer-language spelling and declarations no C++ type; a user-visible string carries no historical product name | complete |
 | `abi-fixed-width` | the contract carries no type whose width depends on the platform, such as `int`, `long` or `unsigned short` | complete except `size_t`, which the ABI uses on purpose for lengths: the only build target is x64, and replacing it would itself be an ABI change |
@@ -378,12 +378,12 @@ the error is, it is whether something else already guards it.**
 2. Declare the `PierApi` mirror, declaring every field unconditionally, with no target branch
    anywhere.
 3. Export `pier_main_v3(const PierApi*, PierModHandle, PierModVTable*) -> bool` and fill the
-   vtable with `struct_size`, `abi_version`, `mod_flags` and the three lifecycle callbacks.
-4. Before calling a non-core slot, check that `struct_size` covers it and that the slot is
-   not NULL.
+   vtable with `struct_size`, `abi_version`, `mod_flags`, `layout` and the lifecycle callbacks.
+4. Validate table size, exact ABI version, `PIER_ABI_LAYOUT`, target and non-null slots at load.
+   Use capability queries rather than pointer checks after the handshake.
 5. Remove nothing from the binding's public surface while the ABI version is unchanged;
    deprecate instead, and remove with the next ABI version (2.5).
 
-`bindings/rust/pier-sys-rs` is the reference implementation of those four steps. A binding
+`bindings/rust/pier-sys-rs` is the reference implementation of those five steps. A binding
 for a new language goes in `bindings/<language>/` and not in the unconditional include list
 of the main repository; what Pier maintains is the contract.

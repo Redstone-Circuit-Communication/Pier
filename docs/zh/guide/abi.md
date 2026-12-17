@@ -15,36 +15,22 @@
 typedef struct PierApi {
     uint32_t struct_size;     /* 这个宿主编出来的长度 */
     uint32_t abi_version;
-    uint32_t host_flags;      /* bit 0：这是客户端构建 */
-    uint32_t reserved;
+    uint32_t host_flags;      /* bit 0: PIER_FLAG_CLIENT */
+    uint32_t layout;          /* PIER_ABI_LAYOUT */
 
-    /* ... 每个槽位，都是一个可空函数指针 ... */
+    /* ... */
 } PierApi;
 ```
 
-从这个头部推出三条性质：
+服务端和客户端共用同一张表。未编入某个能力包时，Pier 用返回零值或不执行操作的桩函数填充对应槽位。
+指针非空不代表功能可用。请按需查询 `md_is_available()`、`native_enabled()` 或 `host_flags` 的客户端标志位，
+并按每个接口的约定处理返回值。
 
-**布局在所有构建目标下相同。** `PierApi` 里任何地方都没有条件编译。客户端那组和维度那组
-永远占着位置，只在对应包没编进来时为 NULL。
+## 加载时检查
 
-**能力缺席就是槽位为 NULL。** 有没有某个能力，就是它的槽是不是空——一个运行期的问题，
-有运行期的答案。
-
-**`struct_size` 是前向兼容的全部依据。** 宿主报出自己编出来的长度，模组只读这个长度以内的东西。
-
-## 两道闸
-
-调用任何非核心槽之前：
-
-```c
-if (api->struct_size < offsetof(PierApi, slot) + sizeof(void*)) { /* 宿主太老 */ }
-if (api->slot == NULL)                                          { /* 没编进来 */ }
-```
-
-缺一不可，顺序也不能反。只查非空，会在表短时读越界，而越界读回来的东西常常看起来像
-一个合法的函数指针。只查长度，会在能力包没编进来时调一个空指针。
-
-Rust 侧的 `require_slot!` 宏两道一起做，并产出一条指明是哪一道失败的错误。
+先把 `out->layout` 设为 `PIER_ABI_LAYOUT`，再检查宿主。先确认 `api->struct_size >= sizeof(PierApi)`，
+再核对 `abi_version` 和 `layout` 是否分别完全一致，以及两端的 `PIER_FLAG_CLIENT` 位是否相同。
+如果函数表不完整，在加载时就要拒绝，不能先调用宿主。
 
 ## 所有权
 
@@ -61,7 +47,7 @@ ABI 上永远不会返回一个需要对方释放的指针。那需要跨边界�
 
 ## 结构化数据是 SNBT
 
-这条 ABI 上没有按值传递的结构体。事件载荷、表单、物品、方块状态、实体快照、
+事件载荷、表单、物品、方块状态、实体快照、
 命令参数、服务请求，全都是 SNBT 字符串。
 
 Rust SDK 用 `NbtValue` 替你解析。别的语言的绑定，要么自己写一个 SNBT 解析器，
@@ -76,13 +62,8 @@ Rust SDK 用 `NbtValue` 替你解析。别的语言的绑定，要么自己写�
 
 ## 演进
 
-只增不减。新增能力就是在表尾追加，版本号不动。重排、删除或改签名，
-则 `PIER_ABI_VERSION` 和 `PIER_ABI_MIN_SUPPORTED` 一起推进到同一个数。
-
-ABI 3 移除了宿主地形包。所有插件都要重编；唯一入口是 `pier_main_v3`，旧版 DLL 不会拿到错位的函数表。旧地形包世界请先备份，离线迁移或使用独立存档；不要删除原记录再同名注册。
-
-`tools/abi-v1.slots` 是基线，`abi-additive` 检查每次推送都对着它比，
-所以非追加式的变更没法悄悄落地。文件名沿用最初那个，版本记在文件自己里。
+每个已发布的 ABI 版本对应一张固定的表。增加、删除、重排槽位或修改签名都需要升级 ABI 版本。
+CI 会校验 `tools/abi-v3.slots`、`tools/abi-v3.values` 和布局指纹。升级至 v3 的步骤见[兼容性说明](compatibility.md)。
 
 ## 在真实宿主上看一眼
 
@@ -96,6 +77,4 @@ ABI 3 移除了宿主地形包。所有插件都要重编；唯一入口是 `pie
 Windows 的 DLL 不主动要求就什么都不导出，光声明能编过、加载时才被拒。
 ELF 构建默认全导出，所以这一条值得写出来，而不是留给读者自己踩。
 
-四种判定。`ABSENT` 按原因分两种：超出 `struct_size` 是宿主比 mod 旧，
-槽位为 NULL 是宿主没编进填它的那个包。`REFUSED` 是槽位被调用了、报告失败，
-在 BDS 1.26.32 上这是一批能力的既定答案。`THREW` 是唯一一种永远算缺陷的结果。
+`ABSENT` 表示表不完整，而不是某个可选包没编入。`REFUSED` 表示调用报告失败，`THREW` 表示异常跨越了 ABI 边界。

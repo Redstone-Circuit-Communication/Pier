@@ -58,12 +58,8 @@ at four points:
 | An unload veto | Asked before an unload is allowed |
 | An event provider | While a subscription is being resolved |
 
-The package is absent, the registration does not happen, the slots stay NULL, and
-`pier-host` changes by not one line.
-
-**Optional is therefore executable**, and it is defined that way: delete the
-`includes(...)` line from the root build file and configuring, compiling and running all
-proceed with the matching slots NULL. A check runs that sentence once per package.
+Omit a package and the host fills its slots with generated stubs. The build matrix tests
+client and server builds with each optional package removed in turn.
 
 Self-registration has one precondition worth naming: every package is compiled as an
 object library rather than a static one. A static library lets the linker discard a
@@ -74,36 +70,17 @@ it was violated once after being written down.
 
 ## Every target shares one table
 
-`PierApi` contains no conditional compilation anywhere. The client group and the dimension
-group always occupy their places and are NULL when the matching package was not compiled
-in.
+Keeping every slot in the same position prevents a server binding from reading a different
+function at the same offset on a client build. The [ABI guide](abi.md) explains how to
+check for optional features.
 
-Whether a capability exists is whether its slot is null: a runtime question with a runtime
-answer, which a binding reports by name. The version-number marker the loader needed, and
-the chain of patches defending it, are all gone, because the layout no longer forks.
+`tools/gen-rust-sys.py` generates the Rust mirror and layout tests from `abi.h`. The tests
+compare field offsets and sizes against the C compiler, not just the names of the slots.
 
-The Rust mirror of that header is hand written, and a check compares it to `abi.h`
-**parameter by parameter** rather than slot name by slot name. `cargo check` catches `int`
-not being a Rust type; it cannot catch the mirror writing `i32` where the header has
-`int64_t`, which compiles on both sides and reads half a number at runtime.
+## One check at load time
 
-## Two gates before every call
-
-A non-core slot is reached only after both:
-
-```c
-if (api->struct_size < offsetof(PierApi, slot) + sizeof(void*)) { /* host too old */ }
-if (api->slot == NULL)                                          { /* not compiled in */ }
-```
-
-Neither may be skipped and the order cannot be reversed. Checking only for non-null reads
-out of bounds when the host is older and the table is short, and out-of-bounds memory
-often looks like a valid function pointer. Checking only the length calls a null pointer
-when the table is long enough but the capability was not built in.
-
-The two failures are also reported differently, because they call for different actions:
-beyond the table means upgrade Pier, in the table and empty means this build lacks the
-package and upgrading will not help.
+The binding checks the ABI version, layout, size and target during the [handshake](abi.md).
+After that, a call does not need a table-length or null check.
 
 ## What crosses the boundary: names and ids
 
@@ -174,15 +151,9 @@ appears upstream, because that shadowing has to be visible.
 
 ## How the contract grows
 
-Adding a capability appends a slot at the end and leaves the version alone. Reordering,
-removing or changing a signature advances `PIER_ABI_VERSION` and `PIER_ABI_MIN_SUPPORTED`
-together to the same number, and every mod built before it is refused at load with a
-message saying so.
-
-Compatibility is a range: `MIN_SUPPORTED <= a mod's version <= the host's`.
-
-`tools/abi-v1.slots` records the released slot order. A check compares the table with it on
-every push, and a commit that changes an existing slot fails there.
+A released ABI version fixes the entire table. Adding, removing, reordering or changing a
+slot requires a new ABI version. CI checks `tools/abi-v3.slots`, `tools/abi-v3.values` and
+the layout fingerprint. See [Compatibility](compatibility.md) for the v3 upgrade steps.
 
 ## The checks in the repository
 
@@ -196,7 +167,7 @@ can:
 | | |
 |---|---|
 | `abi-c-parse` | the header compiles as C11 and as C++20 |
-| `abi-additive` | the slot order only ever grew, against the baseline |
+| `abi-additive` | the ABI table, values and layout match the baseline |
 | `abi-fixed-width` | no platform-dependent width in the contract |
 | `abi-no-lang` | no consumer language's spelling or types in the header |
 | `pkg-layering` | both graphs follow the package diagram |

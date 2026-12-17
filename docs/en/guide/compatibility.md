@@ -7,6 +7,8 @@ name the BDS the release was built for and the third counts releases against it.
 
 | Pier    | BDS     | LeviLamina | Notes       |
 |---------|---------|------------|-------------|
+| 26.60.2 | 1.26.60 | 26.60.12 (server), 26.60.7 (client) | ABI v3 |
+| 26.60.1 | 1.26.60 | 26.60.7 | ABI v2 |
 | 26.51.4 | 1.26.51 | 26.51.7    |             |
 | 26.51.3 | 1.26.51 | 26.51.7    |             |
 | 26.51.2 | 1.26.51 | 26.51.5    |             |
@@ -25,50 +27,21 @@ not run on the others: Mojang's 26.32 build inlined away about a third of the fu
 LeviLamina could declare in 26.20, so a 26.32 host calls things a 26.20 engine does not
 have and the reverse. Match the row, do not interpolate between them.
 
-## The ABI is separate from the release
+## Upgrading to Pier 26.60.2
 
-The ABI has its own version, currently **v3**, and it moves far more slowly than the
-release number. Adding a capability appends a slot and does not move it.
+1. Back up the world and mod data. If a mod generated terrain with the old terrain packs,
+   migrate the world offline or start a separate save. Reusing a dimension name does not convert chunks.
+2. Install `pier-server-windows-x64.zip` on BDS or `pier-client-windows-x64.zip` on Windows clients.
+   The host and mod must target the same side (`PIER_FLAG_CLIENT`).
+3. Replace every ABI v2 DLL. Authors should rebuild against tag `v26.60.2` (Rust crates 3.0.0)
+   and export `pier_main_v3`. Renaming the old entry point alone is not enough.
+4. Run `/pier abi` to check for ABI v3 and `/pier list` to confirm the expected mods loaded.
 
-That is what makes a mod built against an older Pier keep working:
+## Matching the ABI
 
-- A **new capability** is a slot appended at the end of the table. Your mod does not
-  reach it and does not care.
-- A **removed or reordered** slot advances `PIER_ABI_VERSION`, and 26.32.2 did that once:
-  the four slots retired in 26.20.3 were deleted, so `PIER_ABI_VERSION` and
-  `PIER_ABI_MIN_SUPPORTED` both moved to 2 together. A mod built against v1 is refused
-  explicitly at load rather than being allowed to crash later, and needs a rebuild
-  against the v2 SDK.
-
-Compatibility is a range, not an equality:
-ABI 3 removes host terrain packs. Rebuild every plugin; the sole entry is `pier_main_v3`, so ABI 2 code never receives the new table. Existing plugin worlds require an explicit offline migration or a separate save, not a same-name re-registration.
-
-`PIER_ABI_MIN_SUPPORTED <= your abi_version <= the host's PIER_ABI_VERSION`.
-
-## What a mod sees
-
-```rust
-let (abi_version, table_bytes) = ctx.host_abi();
-```
-
-Include both in a bug report. A "your pier is too old" message is only actionable with
-them.
-
-The SDK checks every non-core call for you and turns a missing capability into one
-specific error naming the slot. Two things are kept apart:
-
-- **The slot is beyond the table.** The host predates that capability. Upgrade Pier.
-- **The slot is in the table and empty.** The capability package was not compiled into
-  this build. Upgrading will not help; a different build will.
-
-## Client and server builds
-
-One source builds for both. The client-only slots exist on a server host and are simply
-empty, so calling one returns an error rather than failing to compile.
-
-Which target a mod is for is declared in `mod_flags`, and the host compares bit 0 during
-the handshake. A mismatch is refused explicitly and says so. Letting it load and then
-crashing on the first slot that exists on one side only cannot be traced.
+A matching BDS version does not imply a matching ABI. The [handshake](abi.md) checks the
+exact ABI version and layout fingerprint. Even a development build labeled v3 may need a
+rebuild if its table differs. For Rust, `ctx.host_abi()` returns the version and table size.
 
 ## Optional external dependencies
 
@@ -78,6 +51,4 @@ unaffected. The `money` module documents which value each call returns.
 
 ## What is not promised
 
-The **ABI** only ever gains slots. The **Rust SDK surface** may change between Pier
-releases: a method can be renamed or a signature tightened when the old one made a
-mistake easy. Pin the tag you build against, and read the release notes before moving.
+The Rust SDK can evolve independently of the ABI. Pin your SDK tag and review the release notes before upgrading.

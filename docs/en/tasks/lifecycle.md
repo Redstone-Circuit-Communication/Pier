@@ -10,14 +10,14 @@ Rust: `levilamina::register_mod!(MyMod)`
 Go: `levilamina.Register(name, mod)`  
 Zig: `levilamina.exportMod(MyMod, name)`  
 
-Tells Pier which type your mod is; Pier calls the four stages through it. This exports `pier_main`, the entry function the server looks for; without it the mod is refused at load.
+Tells Pier which type your mod is; Pier calls the four stages through it. This exports `pier_main_v3`, the entry function the server looks for; without it the mod is refused at load.
 
 - Parameters:
     - MyMod / mod : type  
       Rust implements `LeviMod`; Go implements the `Mod` interface (`Enable`, `Disable`, optionally `Load`, `Unload`); Zig declares whichever of `load`, `enable`, `disable`, `unload` it needs
     - name : string  
       (Go, Zig) the mod's name in the log
-    - In Go, call `Register` from an `init` function: when the server calls `pier_main`, the Go runtime has run every `init`.
+    - In Go, call `Register` from an `init` function: when the server calls `pier_main_v3`, the Go runtime has run every `init`.
 - Example:
     - Rust
 

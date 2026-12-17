@@ -17,41 +17,24 @@ This page covers the shape. Read the header for the slots.
 typedef struct PierApi {
     uint32_t struct_size;     /* the length THIS host compiled */
     uint32_t abi_version;
-    uint32_t host_flags;      /* bit 0: this is a client build */
-    uint32_t reserved;
+    uint32_t host_flags;      /* bit 0: PIER_FLAG_CLIENT */
+    uint32_t layout;          /* PIER_ABI_LAYOUT */
 
-    /* ... every slot, as an optional function pointer ... */
+    /* ... */
 } PierApi;
 ```
 
-Three properties follow from that header:
+Server and client builds share one table. If a package is omitted, Pier fills its slots with
+stub functions that return zero values or do nothing. A non-null pointer does not prove that
+a feature is available. Check `md_is_available()`, `native_enabled()` or the client bit in
+`host_flags` as appropriate, and handle the documented result of each call.
 
-**The layout is identical on every build target.** There is no conditional compilation
-anywhere in `PierApi`. The client group and the dimension group always occupy their
-places and are NULL when the matching package was not built in.
+## Load-time checks
 
-**An absent capability is a NULL slot.** Whether a capability exists is whether its slot
-is null, which is a runtime question with a runtime answer.
-
-**`struct_size` is the whole basis of forward compatibility.** A host reports the length
-it compiled, and a mod reads only what fits within it.
-
-## The two gates
-
-Before calling any non-core slot:
-
-```c
-if (api->struct_size < offsetof(PierApi, slot) + sizeof(void*)) { /* too old */ }
-if (api->slot == NULL)                                          { /* not built in */ }
-```
-
-Neither may be skipped and the order cannot be reversed. Checking only for non-null reads
-out of bounds when the table is short, and what comes back often looks like a valid
-function pointer. Checking only the length calls a null pointer when the capability was
-not compiled in.
-
-In Rust the `require_slot!` macro does both and produces an error naming which one
-failed.
+Set `out->layout` to `PIER_ABI_LAYOUT` before checking the host. First check that
+`api->struct_size >= sizeof(PierApi)`, then compare `abi_version` and `layout` for exact
+matches and verify that `PIER_FLAG_CLIENT` agrees on both sides. Reject an incomplete
+function table at load, before calling into the host.
 
 ## Ownership
 
@@ -70,7 +53,7 @@ through a sink.
 
 ## Structured data is SNBT
 
-There is no struct passed by value on this ABI. Event payloads, forms, items, block
+Event payloads, forms, items, block
 states, actor snapshots, command arguments and service requests are all SNBT strings.
 
 The Rust SDK parses them for you through `NbtValue`. A binding in another language either
@@ -87,15 +70,9 @@ on the server thread at all.
 
 ## Evolution
 
-Append only. Adding a capability appends a slot at the end and leaves the version alone.
-Reordering, deleting or changing a signature advances `PIER_ABI_VERSION` and
-`PIER_ABI_MIN_SUPPORTED` together to the same number.
-
-ABI 3 removes host terrain packs. Rebuild every plugin; the sole entry is `pier_main_v3`, so ABI 2 code never receives the new table. Existing plugin worlds require an explicit offline migration or a separate save, not a same-name re-registration.
-
-`tools/abi-v1.slots` is the baseline, and the `abi-additive` check compares against it on
-every push, so a non-append change cannot land quietly. The file name is the original one
-and the file itself records the version it was blessed at.
+A released ABI version fixes the entire table. Adding, removing, reordering or changing a
+slot requires a new ABI version. CI checks `tools/abi-v3.slots`, `tools/abi-v3.values` and
+the layout fingerprint. See [Compatibility](compatibility.md) for the v3 upgrade steps.
 
 ## Seeing it on a real host
 
@@ -112,8 +89,5 @@ symbol does not export it: a Windows DLL exports only what is marked, so a plain
 declaration builds and then fails to load. An ELF build exports it by default,
 which is what makes this worth stating rather than leaving to the reader.
 
-Four verdicts. `ABSENT` splits by cause: past `struct_size` means the host is older than
-the mod, while a NULL slot means the host was built without the package that fills it.
-`REFUSED` means the slot was called and reported failure, which on BDS 1.26.32 is the
-documented answer for a known set of capabilities. `THREW` is the only one that is always
-a defect.
+`ABSENT` indicates an incomplete table, not an optional package. `REFUSED` means the call
+reported failure. `THREW` indicates an exception crossing the ABI boundary.

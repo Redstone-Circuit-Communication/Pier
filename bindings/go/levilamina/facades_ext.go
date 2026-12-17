@@ -248,8 +248,7 @@ func (p Player) Resolve() (Entity, error) {
 	return Entity{ID: id}, nil
 }
 
-// IsOnline reports whether the selector matches an online player. Every ABI v2 host has the
-// slot it asks, so false means nobody matches.
+// IsOnline reports whether the selector matches an online player.
 func (p Player) IsOnline() bool {
 	_, err := p.Resolve()
 	return err == nil

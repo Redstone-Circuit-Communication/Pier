@@ -105,9 +105,9 @@ pub fn sel(&self) -> &PlayerSel
 pub fn list() -> Vec<PlayerInfo>
 ```
 
-在线玩家的列表。
+在线玩家列表。
 
-宿主每个玩家输出一段 SNBT。解析不了的条目会被跳过并记一条警告，不会让整张表变空：一条坏数据不应该让「服务器上有谁」变得答不上来。每个 ABI v2 宿主都提供 `list_players`，服务器和客户端都一样，所以列表为空就表示没有人在线。
+宿主为每个玩家发送一条 SNBT 记录。解析失败的记录会被跳过并记一条警告。玩家接口不可用时也会返回空列表。
 
 - 返回值类型：`Vec<PlayerInfo>`
 
@@ -129,7 +129,7 @@ pub fn broadcast(msg: &str) -> Result<()>
 pub fn is_online(&self) -> bool
 ```
 
-这个选择器当前能不能解析到某个人。每个 ABI v2 宿主都提供 `player_resolve`，服务器和客户端都一样，所以这里的 false 表示没有人对得上，不会是宿主分辨不出来。
+判断此选择器当前是否匹配一名在线玩家。
 
 - 返回值类型：`bool`
 

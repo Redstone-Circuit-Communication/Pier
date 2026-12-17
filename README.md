@@ -24,6 +24,9 @@ platform's.
 Rust, C++, Go and Zig have official bindings. Anything else with a C FFI can have one,
 and adding it does not require touching Pier.
 
+> **Upgrading to [Pier 26.60.2](CHANGELOG.md#26602) (ABI v3)?** Rebuild ABI v2 mods with
+> the new SDK. Back up plugin-generated worlds and migrate them offline or use a separate save.
+
 ## Why Pier exists
 
 It started as [levilamina-rust-loader](https://github.com/Maskviva/levilamina-rust-loader),

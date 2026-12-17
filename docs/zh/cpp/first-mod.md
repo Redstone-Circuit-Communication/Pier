@@ -38,8 +38,7 @@ my-mod/
 
 见[上一页的完整代码](index.md)，或者仓库里的 `examples/hello-pier-cpp/src/Main.cpp`。
 
-看一下 enable 路径在 `register_command` 缺失时做了什么：打一条 warning，然后**仍然返回 true**。
-模组于是在没有这条命令的情况下启用，其他功能照常工作；日志里那条 warning 写着少了哪条命令、为什么。
+注册 `/hello` 时要检查 `register_command` 的返回值。例如，命令名已被占用时注册会失败。
 
 还要注意 `onHello` 里的 `try`。往 `std::string` 里追加内容可能抛异常，而宿主是通过 C 函数指针调用 `onHello` 的，
 异常在那里没有定义好的出路。[异常](index.md#异常) 一节说明了那时会发生什么，并给出每个回调都该照抄的写法。
@@ -112,15 +111,13 @@ mods/my-mod/
 
 ## 加载不了的时候
 
-**"does not export pier_main"** —— 符号有名字但没导出。在定义前面加 `PIER_MAIN_EXPORT`。
+**"does not export pier_main_v3"** —— 符号有名字但没导出。在定义前面加 `PIER_MAIN_EXPORT`。
 这是最常见的第一个失败。
 
 **日志里什么都没有** —— 核对 manifest.json 的 `entry` 和 DLL 名字，
 并确认文件在 `mods/<名字>/` 目录里而不是散在 `mods/` 下。
 
-**能加载，但某个槽位什么都不做** —— 那个槽位可能是缺失而不是坏了。
-拿 `tools/pier-probe` 对着同一个宿主跑一遍：它会把每个槽位报成存在、NULL 或超出
-`struct_size`，你就知道该看自己的代码还是看宿主的构建。
+**能加载，但某个操作没有效果** —— 核对目标端、能力包和调用返回值，见[能力检查](index.md)。
 
 ## 接着看
 

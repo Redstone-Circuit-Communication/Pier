@@ -68,7 +68,7 @@ remember:
 
 | The problem | What replaces it |
 |---|---|
-| Layout forked per target | One layout on every target; an absent capability is a NULL slot |
+| Layout forked per target | One layout on every target; omitted packages use typed stubs |
 | The center called out to capabilities | Capabilities register inward through an SPI; dropping one changes no host code |
 | Missing became plausible | Nothing answers with a value it could not determine; cannot-determine and no stay apart |
 | Substring matching | An exact id or a namespaced suffix, one matcher, no fallthrough |

@@ -17,11 +17,11 @@ a check keeps the copy identical to the original.
 
 **Every slot is reached through a generated C function.** Go cannot call a C function
 pointer, so `slots_gen.h` has, for each slot, a `piergo_call_<slot>` that forwards the call
-and a `piergo_has_<slot>` that applies both gates of the contract: the table is long enough
-to hold the slot, and the slot is not NULL. `tools/gen-go-slots.py` writes it from `abi.h`,
+and a `piergo_has_<slot>` that checks bounds and pointer validity, not feature availability.
+The handshake checks the ABI version and layout. `tools/gen-go-slots.py` generates the header,
 and the `go-binding` check fails when it is stale.
 
-**The host calls exported Go functions.** `pier_main`, the lifecycle callbacks, and the
+**The host calls exported Go functions.** `pier_main_v3`, the lifecycle callbacks, and the
 callbacks of tasks, events and commands are `//export`ed, and a small C file hands them to
 the host as the function pointers it expects. A panic in any of them is recovered at the
 boundary and logged; nothing unwinds into the host.

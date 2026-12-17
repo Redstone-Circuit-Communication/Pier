@@ -115,7 +115,7 @@ Every player object has these functions; `steve` stands for the player object yo
 
 - Return value: whether the player is online
 - Return type: `bool`
-    - Every ABI v2 host provides this slot, so `false` means nobody online matches.
+    - With the player API available, `false` means no online player matches.
 - Slot: `player_resolve`
 - Example:
     - Rust

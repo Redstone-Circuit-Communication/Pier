@@ -69,7 +69,7 @@ comptime {
 }
 ```
 
-`exportMod` 为这个模组类型导出 `pier_main`。它先完成握手，在填写 vtable 之前调用 `load`；宿主之后再调用 `enable`、`disable` 和 `unload`。
+`exportMod` 为这个模组类型导出 `pier_main_v3`。它先完成握手，在填写 vtable 之前调用 `load`；宿主之后再调用 `enable`、`disable` 和 `unload`。
 类型里声明的每一个都接收 `*levilamina.Context` 并返回 `!void`；返回的错误会连同名字记进日志，并拒绝这一步。
 
 ## 构建和安装

@@ -773,18 +773,16 @@
 
 返回此玩家句柄使用的选择器。
 
-## a99c1587cd
+## cdc58c947d
 
 >  The list of online players.
 >
->  The host sinks one SNBT per player. An unparsable entry is skipped with a warning
->  rather than emptying the whole table: one bad entry should not make who is on the
->  server unanswerable. Every ABI v2 host fills `list_players`, server and client alike,
->  so an empty list means that nobody is online.
+>  The host sends one SNBT record per player. Invalid records are skipped with a warning.
+>  An empty list can also mean that the player API is unavailable.
 
-在线玩家的列表。
+在线玩家列表。
 
-宿主每个玩家输出一段 SNBT。解析不了的条目会被跳过并记一条警告，不会让整张表变空：一条坏数据不应该让「服务器上有谁」变得答不上来。每个 ABI v2 宿主都提供 `list_players`，服务器和客户端都一样，所以列表为空就表示没有人在线。
+宿主为每个玩家发送一条 SNBT 记录。解析失败的记录会被跳过并记一条警告。玩家接口不可用时也会返回空列表。
 
 ## 9f16382f4c
 
@@ -792,13 +790,11 @@
 
 给每个在线玩家发送一条消息。
 
-## 2622b1305b
+## e0fe60b987
 
->  Whether this selector currently resolves to anyone. Every ABI v2 host fills
->  `player_resolve`, server and client alike, so false here means nobody matches, never
->  a host that cannot tell.
+>  Whether this selector currently matches an online player.
 
-这个选择器当前能不能解析到某个人。每个 ABI v2 宿主都提供 `player_resolve`，服务器和客户端都一样，所以这里的 false 表示没有人对得上，不会是宿主分辨不出来。
+判断此选择器当前是否匹配一名在线玩家。
 
 ## 80678c1a30
 
@@ -9517,16 +9513,14 @@ assert_eq!(Ground::Gold as u16, 1);
 assert_eq!(Ground::NAMES[Ground::Air as usize], "minecraft:air");
 ```
 
-## 94f4616174
+## 9b81521537
 
 >  Client-only capabilities.
 >
->  # On a server host this whole family is empty slots
+> # Check the host target at run time
 >
->  Not a compile error but a runtime `Err`. Contract §2.1: the layout is identical on every
->  target and an absent capability is a NULL slot, so the same mod source compiles for both
->  targets and loading onto the wrong one is refused explicitly by the host during the
->  handshake, from `mod_flags`.
+> The same table layout is used on both targets. Server builds fill client slots with
+> stubs. The host rejects a mod built for the wrong target during the handshake.
 >
 >  Decide with [`is_available`] and not with a `cfg`.
 >
@@ -9537,9 +9531,9 @@ assert_eq!(Ground::NAMES[Ground::Air as usize], "minecraft:air");
 
 只在客户端可用的能力。
 
-**在服务器宿主上，这一整组都是空槽位**
+**运行时检查宿主目标端**
 
-在服务器宿主上调用，得到的是运行时的 `Err`，编译不会报错。契约 §2.1：所有目标上的布局都一样，缺少的能力就是 NULL 槽位，所以同一份模组源码能为两个目标编译；加载到错误的目标上时，宿主会在握手时根据 `mod_flags` 明确拒绝。
+两端共用相同的函数表布局。服务端构建用桩函数填充客户端槽位。宿主在握手时会拒绝为另一端编译的模组。
 
 用 [`is_available`] 判断，不要用 `cfg`。
 

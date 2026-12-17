@@ -1,11 +1,9 @@
 //! Client-only capabilities.
 //!
-//! # On a server host this whole family is empty slots
+//! # Check the host target at run time
 //!
-//! Not a compile error but a runtime `Err`. Contract §2.1: the layout is identical on every
-//! target and an absent capability is a NULL slot, so the same mod source compiles for both
-//! targets and loading onto the wrong one is refused explicitly by the host during the
-//! handshake, from `mod_flags`.
+//! The same table layout is used on both targets. Server builds fill client slots with
+//! stubs. The host rejects a mod built for the wrong target during the handshake.
 //!
 //! Decide with [`is_available`] and not with a `cfg`.
 //!

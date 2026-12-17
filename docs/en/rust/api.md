@@ -81,7 +81,7 @@ the details are in rustdoc.
 | `kvdb` | A key-value store scoped to your mod's data directory. Thread safe. |
 | `packet` | Raw packet interception. **Not on the server thread.** |
 | `dimensions` | Registering custom dimensions, cell grids, per-dimension rules. Optional package. |
-| `client` | Client-only capabilities. Empty slots on a server host. |
+| `client` | Client-only capabilities. Check `client::is_available()` before use. |
 | `sim` | Simulated players. |
 | `nbt` | `NbtValue`, SNBT parsing and writing, the binary bridge. |
 

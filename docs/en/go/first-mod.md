@@ -73,7 +73,7 @@ func init() {
 func main() {}
 ```
 
-`Register` runs from `init`, because the host calls `pier_main` after the Go runtime has run
+`Register` runs from `init`, because the host calls `pier_main_v3` after the Go runtime has run
 every `init` and before anything else. `main` is required by the build mode and never runs.
 
 A failed command registration logs a warning and enabling goes on: the rest of the mod does

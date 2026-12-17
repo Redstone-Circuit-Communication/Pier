@@ -119,10 +119,8 @@ pub fn list() -> Vec<PlayerInfo>
 
 The list of online players.
 
-The host sinks one SNBT per player. An unparsable entry is skipped with a warning
-rather than emptying the whole table: one bad entry should not make who is on the
-server unanswerable. Every ABI v2 host fills `list_players`, server and client alike,
-so an empty list means that nobody is online.
+The host sends one SNBT record per player. Invalid records are skipped with a warning.
+An empty list can also mean that the player API is unavailable.
 
 - Return type: `Vec<PlayerInfo>`
 
@@ -144,9 +142,7 @@ Sends one message to every online player.
 pub fn is_online(&self) -> bool
 ```
 
-Whether this selector currently resolves to anyone. Every ABI v2 host fills
-`player_resolve`, server and client alike, so false here means nobody matches, never
-a host that cannot tell.
+Whether this selector currently matches an online player.
 
 - Return type: `bool`
 

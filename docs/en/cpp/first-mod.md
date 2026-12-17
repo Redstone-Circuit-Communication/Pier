@@ -62,9 +62,6 @@ namespace {
         if (gApi != nullptr && gApi->log != nullptr) gApi->log(gSelf, level, str(msg));
     }
 
-    bool has(std::size_t end) { return gApi != nullptr && gApi->struct_size >= end; }
-#define HAS_SLOT(m) (has(offsetof(PierApi, m) + sizeof(void*)) && gApi->m != nullptr)
-
     void onHello(void*, PierStr args, PierStr originName, void* ctx,
                  PierStrSink outSuccess, PierStrSink outError) {
         if (outSuccess == nullptr) return;
@@ -82,10 +79,6 @@ namespace {
 
     bool onEnable(void*) {
         log(3, "my-mod enabled");
-        if (!HAS_SLOT(register_command)) {
-            log(2, "this host has no register_command, so /hello is not available");
-            return true;
-        }
         if (!gApi->register_command(gSelf, str("hello"), str("Says hello."),
                                     0, &onHello, nullptr)) {
             log(1, "registering /hello failed; another mod may already own that name");
@@ -97,21 +90,18 @@ namespace {
     bool onUnload(void*)  { log(3, "my-mod unloaded");  return true; }
 }
 
-PIER_MAIN_EXPORT bool pier_main(PierApi const* api, PierModHandle self,
+PIER_MAIN_EXPORT bool pier_main_v3(PierApi const* api, PierModHandle self,
                                 PierModVTable* out) {
     if (api == nullptr || out == nullptr) return false;
-    if (api->struct_size < offsetof(PierApi, log) + sizeof(void*)) return false;
-    gApi = api;
-    gSelf = self;
-    if (api->abi_version < PIER_ABI_VERSION) {
-        log(1, "this host is older than the ABI this mod was built against");
-        return false;
-    }
-
     out->struct_size = sizeof(PierModVTable);
     out->abi_version = PIER_ABI_VERSION;
     out->mod_flags = kModFlags;
-    out->_reserved0 = 0;
+    out->layout = PIER_ABI_LAYOUT;
+    if (api->struct_size < sizeof(PierApi) || api->abi_version != PIER_ABI_VERSION ||
+        api->layout != PIER_ABI_LAYOUT || ((api->host_flags ^ out->mod_flags) & PIER_FLAG_CLIENT) != 0 ||
+        !api->log || !api->register_command) return false;
+    gApi = api;
+    gSelf = self;
 
     out->instance = nullptr;
     out->on_enable = &onEnable;
@@ -123,9 +113,7 @@ PIER_MAIN_EXPORT bool pier_main(PierApi const* api, PierModHandle self,
 }
 ```
 
-Look at what the enable path does when `register_command` is missing: it logs at warning
-level and still returns true. The mod then enables without its command, the rest of it
-works, and the warning in the log says which command is missing and why.
+If command registration fails, the mod logs the failure and still enables without `/hello`.
 
 Note also the `try` in `onHello`. Appending to a `std::string` can throw, and the host calls
 `onHello` through a C function pointer, where an exception has no defined way out.
@@ -201,15 +189,13 @@ Then in game, `/hello`.
 
 ## When it does not load
 
-**"does not export pier_main"** — the symbol is named but not exported. Use
+**"does not export pier_main_v3"** — the symbol is named but not exported. Use
 `PIER_MAIN_EXPORT` in front of the definition. This is the most common first failure.
 
 **Nothing in the log at all** — check `entry` in manifest.json against the DLL name, and
 check that the file is in `mods/<name>/` rather than loose in `mods/`.
 
-**Loads, then a slot does nothing** — the slot may be absent rather than broken. Run
-`tools/pier-probe` against the same host: it reports every slot as present, NULL, or past
-`struct_size`, which tells you whether to look at your code or at the host build.
+**Loads, but an operation has no effect** — check the target, capability package and return value.
 
 ## Next
 

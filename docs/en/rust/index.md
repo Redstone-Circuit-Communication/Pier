@@ -23,7 +23,7 @@ code.
 crate-type = ["cdylib"]
 
 [dependencies]
-pier-rs = { git = "https://github.com/Redstone-Circuit-Communication/pier", tag = "26.51.4" }
+pier-rs = { git = "https://github.com/Redstone-Circuit-Communication/pier", tag = "v26.60.2" }
 ```
 
 ## The smallest mod
@@ -51,8 +51,7 @@ refused at load.
 
 `levilamina` sits on `levilamina_sys` and does four things, and no more:
 
-- **The two slot gates.** Every non-core call checks that the host's table reaches the
-  slot and that the slot is non-null, and turns a failure into an error naming which.
+- **ABI checks.** The binding validates the version, layout, size and slots once at load.
 - **String handling.** Nothing crossing the boundary outlives the call it came from, so
   what you receive is already copied.
 - **A panic fence.** A panic crossing back into C++ is undefined behaviour, so every
