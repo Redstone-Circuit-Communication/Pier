@@ -20,11 +20,8 @@
 #include "mc/world/level/ChangeDimensionRequest.h"
 #include "mc/world/level/Level.h"
 #include "mc/world/level/PlayerDimensionTransferManager.h"
-#include "mc/world/level/PlayerDimensionTransferer.h"
 #include "mc/world/level/dimension/DimensionType.h"
 
-#include "pier/host/spi.h"
-#include "pier/support/log.h"
 #include "pier/support/snbt.h"
 
 namespace pier::hooks {
@@ -151,12 +148,6 @@ LL_TYPE_INSTANCE_HOOK(PlayerDimensionChangedHook,
                       ll::memory::HookPriority::Normal, Player,
                       &Player::fireDimensionChangedEvent, void,
                       ::DimensionType from, ::DimensionType to) {
-  // DIAGNOSTIC, not for release: is this called, and where is the player when
-  // it is.
-  hostLogger().info(
-      "[dim-diag] fireDimensionChangedEvent player={} from={} to={} now={}",
-      getRealName(), static_cast<int>(from), static_cast<int>(to),
-      static_cast<int>(getDimensionId()));
   origin(from, to);
   auto &def = changedDimDef();
   if (def.live() &&
@@ -172,31 +163,5 @@ HookEventDef gAfter{"PlayerChangedDimensionEvent",
 HookEventDef &changedDimDef() { return gAfter; }
 HookEventRegistrar gAfterReg{gAfter};
 
-// DIAGNOSTIC, not for release: logs the end of every transfer, always
-// installed.
-LL_TYPE_INSTANCE_HOOK(FinalizeDimensionDiag, ll::memory::HookPriority::Normal,
-                      PlayerDimensionTransferer,
-                      &PlayerDimensionTransferer::_finalizeDimensionChange,
-                      void, ::Player &player,
-                      ::ChangeDimensionRequest const &req) {
-  hostLogger().info("[dim-diag] _finalizeDimensionChange before player={} "
-                    "from={} to={} now={}",
-                    player.getRealName(),
-                    static_cast<int>(req.mFromDimensionId->mValue),
-                    static_cast<int>(req.mToDimensionId->mValue),
-                    static_cast<int>(player.getDimensionId()));
-  origin(player, req);
-  hostLogger().info(
-      "[dim-diag] _finalizeDimensionChange after player={} now={}",
-      player.getRealName(), static_cast<int>(player.getDimensionId()));
-}
-
-void installDimensionDiag() {
-  if (FinalizeDimensionDiag::hook() != 0)
-    hostLogger().error("[dim-diag] could not attach _finalizeDimensionChange");
-  else
-    hostLogger().info("[dim-diag] _finalizeDimensionChange attached");
-}
-spi::BootstrapReg gDimensionDiag{{46, "dim-diag", &installDimensionDiag}};
 } // namespace
 } // namespace pier::hooks
