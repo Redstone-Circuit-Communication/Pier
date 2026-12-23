@@ -1,5 +1,7 @@
 # API reference
 
+**[Event reference](events.md)** · Look up subscription IDs, SNBT fields, cancellation and edits. Includes Go, Zig, C++ and Rust examples.
+
 Pier's API is listed binding by binding.
 
 | Binding | Brought in with | Functions and methods | Types | Constants |

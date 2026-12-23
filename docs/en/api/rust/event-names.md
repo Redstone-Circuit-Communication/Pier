@@ -1,5 +1,7 @@
 # levilamina::plugin::event::names
 
+**[Event reference](../events.md)** · Look up subscription IDs, SNBT fields, cancellation and edits. Includes Go, Zig, C++ and Rust examples.
+
 Event id constants.
 
 An event id is a string, and the cost of a typo is a subscription that succeeds

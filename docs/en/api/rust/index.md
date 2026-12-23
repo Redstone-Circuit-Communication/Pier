@@ -4,6 +4,8 @@ The `pier-rs` package exports the `levilamina` crate. Its public API is grouped 
 
 `levilamina::sys` mirrors `abi.h` cell for cell (the `pier-sys-rs` package); its slots, constants and structs are on the [C++ pages](../cpp/index.md).
 
+**[Event reference](../events.md)** · Look up subscription IDs, SNBT fields, cancellation and edits. Includes Go, Zig, C++ and Rust examples.
+
 | Page | Functions and methods | Types | Constants |
 |---|---|---|---|
 | [crate root](root.md) | 0 | 0 | 0 |

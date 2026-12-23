@@ -6,7 +6,7 @@ import os
 import re
 
 from .model import BINDING_NAME, BINDING_ORDER, DOCS, LANGS, Page, Renderer, rel
-from . import cpp, golang, rust, zig
+from . import cpp, events, golang, rust, zig
 from .zh import Catalog
 
 NAV_BEGIN = "# BEGIN gen-api-docs"
@@ -207,7 +207,7 @@ class Site:
                      "",
                      "`bindings/bridge/pier-bridge.h`, for LeviLamina native plugins calling Pier services, is not part of this reference; see [bridge](../../guide/bridge.md)."]),
         }[b][0 if zh else 1]
-        out = list(head) + [""]
+        out = list(head) + ["", events.event_link(lang, "../"), ""]
         cols = ("页面", "函数和方法", "类型", "常量") if zh else ("Page", "Functions and methods", "Types", "Constants")
         if b == "cpp":
             cols = ("页面", "槽位和宏", "类型", "常量") if zh else ("Page", "Slots and macros", "Types", "Constants")
@@ -246,6 +246,7 @@ class Site:
                    "", "| Binding | Brought in with | Functions and methods | Types | Constants |", "|---|---|---|---|---|"]
             how = {"rust": "`use levilamina::...`", "go": "`import \"github.com/Redstone-Circuit-Communication/pier/bindings/go/levilamina\"`",
                    "zig": "`@import(\"levilamina\")`", "cpp": "`#include \"sdk/abi.h\"`"}
+        out[2:2] = [events.event_link(lang), ""]
         for b in BINDING_ORDER:
             f, t, c = self.counts(b)
             out.append("| [%s](%s/index.md) | %s | %d | %d | %d |" % (BINDING_NAME[b], b, how[b], f, t, c))
@@ -278,19 +279,25 @@ class Site:
     def files(self):
         """Every generated file: path relative to docs/ -> text."""
         out = {}
+        groups = events.catalog()
         for lang in LANGS:
+            out[f"{lang}/api/events.md"] = events.reference(groups, lang)
             r = Renderer(self, lang)
             out["%s/api/index.md" % lang] = self.overview(lang)
             for b in BINDING_ORDER:
                 out["%s/api/%s/index.md" % (lang, b)] = self.binding_index(b, lang)
                 for p in self.pages[b]:
-                    out[p.path(lang)] = r.page(p)
+                    page = r.page(p)
+                    if p.slug in ("event", "event-names", "events"):
+                        heading, body = page.split("\n", 1)
+                        page = heading + "\n\n" + events.event_link(lang, "../") + "\n" + body
+                    out[p.path(lang)] = page
         return out
 
     def nav(self, lang):
         zh = lang == "zh"
         lines = ["      %s" % NAV_BEGIN,
-                 "      - api/index.md"]
+                 "      - api/index.md", "      - api/events.md"]
         for b in BINDING_ORDER:
             lines.append('      - "%s":' % BINDING_NAME[b])
             lines.append("          - api/%s/index.md" % b)

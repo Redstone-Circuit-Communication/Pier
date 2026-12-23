@@ -4,6 +4,8 @@
 
 `levilamina.Raw` 给每个不带回调的槽位各提供一个带类型的方法，全部列在 [Raw](raw.md) 页。带回调的槽位由 `Subscribe`、`RegisterCommand`、`BusSubscribe` 这类手写函数提供。
 
+**[事件速查表](../events.md)** · 按触发时机查订阅 ID、SNBT 字段、取消与写回规则，含 Go、Zig、C++ 和 Rust 示例。
+
 | 页面 | 函数和方法 | 类型 | 常量 |
 |---|---|---|---|
 | [核心](core.md) | 13 | 9 | 4 |

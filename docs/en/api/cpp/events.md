@@ -1,5 +1,7 @@
 # Events
 
+**[Event reference](../events.md)** · Look up subscription IDs, SNBT fields, cancellation and edits. Includes Go, Zig, C++ and Rust examples.
+
 ??? note "Section notes in abi.h"
 
     **the core slots, present since ABI v1**

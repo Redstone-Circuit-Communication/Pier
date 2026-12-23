@@ -4,6 +4,8 @@ Package `.pier`, exported module `levilamina`. `levilamina.slot("name")` reaches
 
 `props_gen.zig` and `nbt.zig` are public as `levilamina.props` and `levilamina.nbt`; `Player`, `Entity`, `BlockAt`, `Item` and `SelKind` are re-exported at the root under the same names.
 
+**[Event reference](../events.md)** · Look up subscription IDs, SNBT fields, cancellation and edits. Includes Go, Zig, C++ and Rust examples.
+
 | Page | Functions and methods | Types | Constants |
 |---|---|---|---|
 | [Core](core.md) | 20 | 4 | 2 |

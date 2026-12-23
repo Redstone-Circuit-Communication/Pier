@@ -4,6 +4,8 @@
 
 `levilamina::sys` 是 `abi.h` 的逐格镜像（`pier-sys-rs` 包），其中的槽位、常量和结构体见 [C++ 接口](../cpp/index.md)。
 
+**[事件速查表](../events.md)** · 按触发时机查订阅 ID、SNBT 字段、取消与写回规则，含 Go、Zig、C++ 和 Rust 示例。
+
 | 页面 | 函数和方法 | 类型 | 常量 |
 |---|---|---|---|
 | [crate 根](root.md) | 0 | 0 | 0 |

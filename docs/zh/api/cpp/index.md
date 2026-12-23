@@ -6,6 +6,8 @@
 
 `bindings/bridge/pier-bridge.h` 是给 LeviLamina 原生插件调用 Pier 服务用的，不在这一部分，见 [bridge](../../guide/bridge.md)。
 
+**[事件速查表](../events.md)** · 按触发时机查订阅 ID、SNBT 字段、取消与写回规则，含 Go、Zig、C++ 和 Rust 示例。
+
 | 页面 | 槽位和宏 | 类型 | 常量 |
 |---|---|---|---|
 | [核心](core.md) | 14 | 5 | 0 |

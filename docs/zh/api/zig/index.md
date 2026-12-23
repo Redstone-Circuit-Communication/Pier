@@ -4,6 +4,8 @@
 
 `props_gen.zig` 和 `nbt.zig` 分别以 `levilamina.props`、`levilamina.nbt` 公开；其中 `Player`、`Entity`、`BlockAt`、`Item` 和 `SelKind` 在根上也有同名的再导出。
 
+**[事件速查表](../events.md)** · 按触发时机查订阅 ID、SNBT 字段、取消与写回规则，含 Go、Zig、C++ 和 Rust 示例。
+
 | 页面 | 函数和方法 | 类型 | 常量 |
 |---|---|---|---|
 | [核心](core.md) | 20 | 4 | 2 |

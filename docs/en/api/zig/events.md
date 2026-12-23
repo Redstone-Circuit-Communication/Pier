@@ -1,5 +1,7 @@
 # Zig: Events
 
+**[Event reference](../events.md)** · Look up subscription IDs, SNBT fields, cancellation and edits. Includes Go, Zig, C++ and Rust examples.
+
 ## Functions {#functions}
 
 ### `subscribe` {#subscribe}

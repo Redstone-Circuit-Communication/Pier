@@ -4,6 +4,8 @@ Module `github.com/Redstone-Circuit-Communication/pier/bindings/go`, package `le
 
 `levilamina.Raw` has one typed method for every slot without a callback, all listed on the [Raw](raw.md) page. The slots with a callback are reached through hand-written functions such as `Subscribe`, `RegisterCommand` and `BusSubscribe`.
 
+**[Event reference](../events.md)** · Look up subscription IDs, SNBT fields, cancellation and edits. Includes Go, Zig, C++ and Rust examples.
+
 | Page | Functions and methods | Types | Constants |
 |---|---|---|---|
 | [Core](core.md) | 13 | 9 | 4 |

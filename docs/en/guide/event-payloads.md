@@ -1,5 +1,7 @@
 # Event payloads
 
+[Event reference: search by ID, field or reply](../api/events.md)
+
 Every event reaches a mod as one SNBT text, whatever language the mod is written in. This
 page is the reference for what that text carries. The language guides show how to
 subscribe; the fields are the same everywhere.
@@ -13,7 +15,7 @@ names engine objects without describing them.
 
 **Synthetic events** are the ones Pier raises from its own hooks, such as
 `PlayerAttackTargetEvent`. Their payload is written by Pier and documented per event in
-each binding's list of event names.
+the [shared event reference](../api/events.md).
 
 ## What Pier adds to a LeviLamina event
 

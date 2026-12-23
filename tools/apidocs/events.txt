@@ -1,0 +1,164 @@
+# Event leaf | Trigger | 触发时机 | Notable SNBT keys | Additional edits (action:values or keys)
+# Prefix + marks an LL registry entry without a Rust constant. @ expands to x y z dim.
+[session|Session, chat and commands|玩家会话、聊天与命令]
+PlayerConnectEvent|Connection request|玩家发起连接|_player networkIdentifier connectionRequest
+PlayerJoinEvent|Before joining; veto refuses entry|加入前，取消可拒绝进入|_player
+PlayerLoadedEvent|Saved state loaded, before control returns|读档成功，交还控制权前|_player dim mode|loadFlying loadNoClip loadFlySpeed loadVerticalFlySpeed loadTimeScale
+PlayerDisconnectEvent|Player leaving|玩家离开，已无法阻止|_player
+PlayerChatEvent|Before chat delivery|聊天消息发送前|_player message|message
+ExecutingCommandEvent|Before dispatching a player command|执行玩家命令前|_player name command verb cancelled
+ExecutedCommandEvent|After dispatching a player command|执行玩家命令后|_player name command verb cancelled
++ServerCommandRegisterEvent|Server command registration|服务端注册命令|commandRegistry isClientHostedServer
++ConsoleOutputtingEvent|Before console output|控制台输出前|message|message
++ConsoleOutputtedEvent|Console output result|控制台输出结果|message cancelled
+PlayerChangePermEvent|Before changing player permissions|玩家权限变更前|_player permission|permission
+PlayerAddExperienceEvent|Before granting experience|增加经验前|_player experience|experience
+ScoreChangedEvent|Score has changed|计分板分值已改变|objective displayName score kind name entityId _player?
+PlayerChangeGameModeEvent|Before a game mode change|切换游戏模式前|_player @ from to
+PlayerModeChangedEvent|Game mode applied|游戏模式已生效|_player dim mode
+[movement|Movement, input and dimensions|移动、输入与维度]
+PlayerInputEvent|Before handling an input packet|处理玩家输入包前|_player dim
+PlayerStateInputEvent|Before handling a gameplay packet, not loading acknowledgements|处理玩法包前，不含加载确认|_player dim packet
+PlayerJumpEvent|Before a jump|玩家跳跃前|_player fromPosition toPosition
+PlayerSneakingEvent|Starting to sneak|开始潜行|_player
+PlayerSneakedEvent|Ending sneak|结束潜行|_player
+PlayerSprintingEvent|Starting a sprint|开始疾跑|_player
+PlayerSprintedEvent|Ending a sprint|结束疾跑|_player
+PlayerRideEvent|Player mounting a vehicle|玩家乘骑前|_player @ vehicle vehicleId
+ActorRideEvent|Non-player mounting a vehicle|非玩家实体乘骑前|passenger passengerId @ vehicle vehicleId
+PlayerPushEntityEvent|Player pushing an actor|玩家推动实体前|_player @ target
+PlayerSleepEvent|Before entering a bed|玩家上床前|_player @
+PlayerStopSleepEvent|Leaving a bed|玩家离床时|_player @ forceful updateLevelList
+PlayerPortalCheckEvent|Before checking portal eligibility|检查玩家能否通过传送门前|_player dim
+PlayerChangeDimensionEvent|Before transfer; redirect here|跨维度请求，可在此重定向|_player from from_x from_y from_z to to_x to_y to_z use_portal default_landing respawn|to to_x to_y to_z
+PlayerDimensionTransferEvent|Final admission after redirects; only adjust a default portal landing|重定向后最终准入，仅可调整默认传送门落点|_player from from_x from_y from_z to to_x to_y to_z use_portal default_landing respawn|to_x to_y to_z
+PlayerDimensionTransferAcceptedEvent|Transfer queued or accepted, not necessarily complete|请求已受理，不代表已到达|_player from from_x from_y from_z to to_x to_y to_z use_portal default_landing respawn
+PlayerChangedDimensionEvent|Player arrived in target dimension|玩家已到达目标维度|_player from to
+ActorChangeDimensionEvent|Non-player crossing dimensions|非玩家实体跨维度前|actor actorId @ from to
+[combat|Combat, death and projectiles|战斗、死亡与投射物]
+PlayerSwingEvent|Arm swing animation|玩家挥手动画|_player
+PlayerAttackEvent|Before attacking|玩家攻击前|_player target cause
+PlayerAttackTargetEvent|Attack with target identity; check targetKnown|攻击目标判定，先检查 targetKnown|_player @ target targetId? targetIsPlayer targetKnown cause
+ActorHurtEvent|Before applying damage|实体受到伤害前|self _player? source _source damage|damage
+PlayerHurtResultEvent|Damage processed, even if health did not change|伤害已处理，不保证扣血|_player dim damage
+PlayerTotemCheckEvent|Override the totem check after handling the stack|图腾检查，自行处理物品后选择结果|_player dim|action:consumed skip
+PlayerConsumeTotemEvent|Before totem consumption|消耗图腾前|_player @
+PlayerKeepInventoryEvent|Settle one death without changing the gamerule|单次死亡结算，不修改世界规则|_player dim|action:keep
+PlayerDieEvent|Player died; block damage instead|玩家已死亡，要阻止请拦截伤害|_player source _source
+MobDieEvent|Mob died|生物已死亡|self _self source _source
+PlayerRespawnEvent|Player respawn|玩家重生|_player
+PlayerSpawnProjectileEvent|Before a player launches a projectile|玩家发射投射物前|_player @ projectile
+ProjectileCreatedEvent|Projectile created|投射物已创建|@ projectile projectileId spawner? spawnerId? _player?
+ProjectileHitEntityEvent|Projectile hit an actor|投射物命中实体|@ projectile projectileId target targetId targetIsPlayer
+ProjectileHitBlockEvent|Projectile hit a block|投射物命中方块|@ projectile projectileId block
+PlayerTakeEntityEvent|Player taking an arrow or other actor|玩家拾取箭等实体前|_player @ entity entityId isItemActor item
+PlayerPullFishingHookEvent|Reeling in a fishing hook|玩家收竿前|_player @ pulled pulledId pulledIsPlayer item
+[items|Items and inventory|物品与背包]
+PlayerUseItemEvent|Before using an item|玩家使用物品前|_player item
+PlayerItemUseStartEvent|Before server consumption|服务端消耗物品前|_player dim item slot method consume stack?
+PlayerItemUseFinishEvent|After use; replacement requires a stack compound|使用结束，替换时需提供物品复合标签|_player dim item slot method consume remaining empty|action:refill_from_slot replace_stack
+PlayerUseItemCompleteEvent|Completed use, e.g. food or a potion|进食、饮药等动作完成|_player dim item count
+PlayerChangeSlotEvent|Selected hotbar slot changed|已切换快捷栏槽位|_player dim from to item
+PlayerOpenInventoryEvent|Before opening personal inventory|打开个人背包前|_player @
+PlayerRequestItemActionEvent|Before each stack request action|逐条处理物品堆请求前|_player @ action actionName amount srcContainer srcSlot dstContainer dstSlot
+PlayerInventoryChangeEvent|Inventory slot already updated|背包格内容已改变|_player @ slot oldItem oldCount newItem newCount forceBalanced
+PlayerSetArmorEvent|Before changing an armor slot|盔甲槽变更前|_player @ slot item count
+PlayerPickUpItemEvent|Before a player picks up an item|玩家拾取物品前|_player item orgCount favoredSlot|orgCount favoredSlot
+ActorPickupItemEvent|Actor or player picking up a dropped item|实体或玩家拾取掉落物前|actor actorId @ item itemId _player?
+PlayerDropItemEvent|Before dropping by hand or through inventory|手动或从背包丢弃物品前|_player @ item randomly viaInventoryUi
+PlayerDroppedStackEvent|Successful drop with full item data|丢弃成功，含完整物品数据|_player dim stack randomly
+SpawnItemActorEvent|Before creating a dropped item entity|生成物品实体前|@ item count throwTime sourceIsPlayer source
+PlayerPickBlockEvent|Server receives a pick-block request|服务端处理选取方块请求前|_player @ with_data
+[interaction|Interactions and containers|交互与容器]
+PlayerInteractBlockEvent|Player right-clicks a block|玩家右键方块|_player item blockPos face clickPos block
+PlayerUseItemOnEvent|Use an item on a block|对方块使用物品|_player @ face isFirstEvent item
+BlockInteractedEvent|Door, lever or other block interaction|门、拉杆等方块响应交互前|_player @ face block
+PlayerInteractEntityEvent|Trade, feed or otherwise interact|与实体交易、喂食等交互前|_player @ target targetId? targetKnown targetIsPlayer item
+ArmorStandSwapItemEvent|Swap armor stand equipment|交换盔甲架装备前|_player @ slot standId
+PlayerAttackItemFrameEvent|Remove an item from a frame|攻击物品展示框取物前|_player @
+PlayerOperatedItemFrameEvent|Rotate an item in a frame|旋转展示框内的物品前|_player @
+PlayerEditSignEvent|Edit an existing sign|编辑已有告示牌前|_player @
+PlayerOpenContainerEvent|Before opening a container block|玩家打开容器方块前|_player @ containerType container block
+PlayerOpenContainerScreenEvent|Before a container UI opens, including actor-owned inventories|打开容器界面前，含实体容器|_player @ owner ownerX? ownerY? ownerZ? ownerId? ownerType?
+PlayerCloseContainerEvent|Container is closing|关闭容器时|_player @ block
+ContainerChangeEvent|Container slot updated|容器格内容已改变|@ slot oldItem oldCount newItem newCount
+ChestPairEvent|Before joining two chests|两个箱子合并前|@ otherX otherY otherZ
+ChestOpenCheckEvent|Override the chest lid test|覆盖箱盖可开启性判定|@ allowed _player?|action:allow deny
+PlayerUseBucketPlaceEvent|Bucket releases liquid|桶放出液体前|@ face item block byPlayer _player?
+PlayerUseBucketTakeEvent|Bucket collects liquid or powder snow|桶收取液体或细雪前|@ face item block byPlayer _player?
+PlayerUseRespawnAnchorEvent|Use a respawn anchor|使用重生锚前|_player @ charge
+NpcCommandEvent|NPC about to run a command|NPC 执行命令前|@ npc npcId actionIndex scene command _player?
+[blocks|Mining, placement and block changes|挖掘、放置与方块变化]
+PlayerAttackBlockEvent|First hit, before the game mode handles mining|开始挖掘请求，早于破坏开始通知|_player @ face block
+PlayerStartDestroyBlockEvent|Mining started; observe only|记录玩家开始挖掘，不可取消|_player @ face
+PlayerMineProgressEvent|Continue mining; bind only at zero progress|继续挖掘，仅在进度为零时绑定|_player @ face progress|action:bind_target
+PlayerDestroyBlockEvent|Player breaking a block|玩家破坏方块前|_player pos
+ActorDestroyBlockEvent|Mob about to remove a block|生物移除方块前|@ actor actorId block
+BlockDestroyEvent|Cell removal from any source; no actor attribution|任意来源移除方块，不提供归因|@ block dropResources
+PlayerTryPlaceBlockEvent|Placement attempt with actual block variant|尝试放置，含实际方块变体|_player @ face block
+PlayerPlacingBlockEvent|Before a player places a block|玩家放置方块前|_player pos face placedBlock
+PlayerPlacedBlockEvent|Block already placed|玩家已放置方块|_player pos face placedBlock
+PlacementCheckEvent|Override the placement test|覆盖放置判定|@ block face actor|action:allow deny ignore_entities test_as_stone
+BlockChangedEvent|World block changed|世界中的方块已改变|dim pos layer previousBlock newBlock
+BlockLootEvent|Choose block drops|生成方块掉落物前|@ block cause|action:self_item none
+MovingBlockDropsEvent|Unwrap a moving block before drops|移动方块产生掉落前还原内容|@ block|action:unwrap
+BlockFallEvent|Unsupported block about to fall|失去支撑的方块开始下落前|@ block creative
+FallingBlockTeleportEvent|Falling block about to teleport|下落方块传送前|actor @ cause|action:keep_falling
+DragonEggTeleportEvent|Dragon egg moving from this cell|龙蛋从该位置瞬移前|@
+LiquidFlowEvent|Liquid entering a destination cell|液体流入目标格前|@ fromX fromY fromZ direction liquid
+FarmlandDecayEvent|Farmland turning back into dirt|耕地被踩回泥土前|@ fallDistance byPlayer actor _player?
+FireSpreadEvent|Fire spreading to a block|火焰蔓延前|dim pos
+SculkBlockGrowthEvent|Sculk charge spent on growth|消耗幽匿电荷生长前|@
+[machines|Redstone and automation|红石与自动化]
+RedstoneUpdateEvent|Circuit update or observer pulse|电路更新或侦测器脉冲前|@ strength isFirstTime
+PlayerStepOnPressurePlateEvent|Player triggers a plate or tripwire|玩家触发压力板或绊线前|_player @ kind
+ActorStepOnPressurePlateEvent|Non-player triggers a plate or tripwire|非玩家实体触发压力板或绊线前|actor actorId @ kind
+PistonPushEvent|Piston extending or retracting|活塞推拉方块前|@ facing attached
+PistonPartBreakEvent|Piston breaking a paired block|活塞破坏成对方块时|@ block second|action:drop_secondary
+PistonCollisionEvent|Moving block pushing actors|移动方块推动实体前|@ block slime|action:preserve_axes
+HopperSearchItemEvent|Before a hopper pulls an item|漏斗吸入物品前|@ minecart fromEntity item count slot face
+HopperPushOutEvent|Before a hopper pushes an item|漏斗推出物品前|@ minecart fromEntity item count slot face
+HopperSlotWriteEvent|Before the destination slot write|漏斗写入目标槽位前|@ face slot count item custom_name display_name|action:consume
+HopperTransferEvent|Transfer completed|漏斗传输已完成|x y z slot item count old_item old_count
+DispenseItemEvent|Before an item is dispensed|发射器发射物品前|@ item count slot face
+MachineItemCostEvent|Dispenser or dropper consumes a stack|发射器或投掷器扣除物品前|@ slot count item|action:keep
+CommandBlockExecuteEvent|Command block or minecart executing|命令方块或命令矿车执行前|@ command minecart
+[world|Entities, explosions and world simulation|实体、爆炸与世界模拟]
+SpawningMobEvent|Before spawning a mob|生成生物前|dim pos identifier _identifier spawner? naturalSpawn surface fromSpawner|naturalSpawn surface fromSpawner
+SpawnedMobEvent|Mob spawned|生物已生成|dim pos identifier _identifier mob? naturalSpawn surface fromSpawner
+ActorTransformEvent|Actor replaced by another|实体已转换为另一实体|@ from fromId to toId
+ActorGetEffectEvent|Effect applied or renewed|添加或刷新状态效果前|@ actor actorId _player? effect effectId amplifier duration updated
+ActorRemoveEffectEvent|Effect removal notification|移除状态效果通知|@ actor actorId _player? effect effectId amplifier duration
+ExplosionEvent|Before the entire explosion, including damage|整次爆炸前，包含伤害|@ radius maxResistance fire breaksBlocks underwater sourceIsPlayer sourceId source
+ExplosionBlocksEvent|Block destruction phase only; inspect truncated|爆炸破坏方块阶段，检查 truncated|@ radius sourceIsPlayer sourceId source count truncated blocks|keep
+WitherDestroyEvent|Wither destroying blocks|凋灵破坏方块前|@ range attackType witherId
+RespawnAnchorExplodeEvent|Before a respawn anchor explodes|重生锚爆炸前|@ charge
+DragonRespawnEvent|Ender dragon respawn, not initial spawn|末影龙重生前，不含首次生成|dim
+PortalCreateEvent|Frame becoming a Nether portal|框架形成下界传送门前|@
+PortalSpawnPigZombieEvent|Portal spawning a zombified piglin|传送门生成僵尸猪灵前|@ axis
+PortalSpawnRollEvent|Portal spawn roll succeeded|传送门刷怪判定成功|@ axis|action:manual
+PortalTickFinishedEvent|End of portal tick after manual selection|选择 manual 后的传送门刻结束|@ axis
+WeatherChangeEvent|Weather change notification|天气变化通知|rainLevel rainTime lightningLevel lightningTime
+VillageAddedEvent|Village registered|村庄已登记|uuid dim restored
+VillageTickEvent|Before a village update|村庄更新前|uuid dim tick
+[runtime|Server lifecycle and ticks|服务器生命周期与刻]
+ServerStartedEvent|Server started|服务器已启动|server
+ServerStoppingEvent|Server shutting down|服务器正在停止|server
+ServerLevelTickEvent|Before the server sub-tick|服务端子刻执行前|level
+ServerLevelTickEndEvent|After a completed simulation tick|世界模拟刻完成后|tick
++ServiceRegisterEvent|LL service registered, not a Pier service|LL 服务注册，非 Pier 服务|eventId
++ServiceUnregisterEvent|LL service removed|LL 服务注销|eventId
+[client|Client only: input, UI and worlds|仅客户端：输入、界面与世界]
+KeyInputEvent|Before key handling; 0 up, 1 down|处理按键前，0 松开、1 按下|keyCode action|keyCode action
++MouseInputEvent|Before mouse handling|处理鼠标输入前|actionButtonId buttonData x y dx dy|actionButtonId buttonData x y dx dy
++BeforeUIRenderEvent|Before rendering the UI|界面渲染前|screenView uiRenderContext
++AfterUIRenderEvent|UI frame rendered|界面已渲染|screenView uiRenderContext
++ClientCommandRegisterEvent|Client command registration|客户端注册命令|commandRegistry
++ClientStartJoinLevelEvent|Client begins joining a world|客户端开始进入世界|self isJoiningLocalServer serverName worldName
++ClientCancelJoinLevelEvent|Joining was cancelled|进入世界已取消|self
++ClientJoinLevelEvent|Client joined a world|客户端已进入世界|self player
++ClientExitLevelEvent|Client left a world|客户端离开世界|self
++ClientLevelTickEvent|Client world tick|客户端世界刻|level
+[bases|Base types, not standalone subscriptions|基类，不作为独立订阅点]
+PlayerLeftClickEvent|Use PlayerAttackEvent, PlayerDestroyBlockEvent or PlayerSwingEvent|改用攻击、破坏或挥手事件|—
+PlayerRightClickEvent|Use PlayerInteractBlockEvent, PlayerUseItemEvent or PlayerPlacingBlockEvent|改用方块交互、物品使用或放置前事件|—

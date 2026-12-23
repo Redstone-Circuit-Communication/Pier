@@ -1,5 +1,7 @@
 # 事件
 
+**[事件速查表](../events.md)** · 按触发时机查订阅 ID、SNBT 字段、取消与写回规则，含 Go、Zig、C++ 和 Rust 示例。
+
 ??? note "abi.h 里的分节说明"
 
     **核心槽位，从 ABI v1 起就有（`the core slots, present since ABI v1`）**

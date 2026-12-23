@@ -1,5 +1,7 @@
 # 事件
 
+[事件速查表：按 ID、字段或写回方式查找](../api/events.md)
+
 ```rust
 use levilamina::prelude::*;
 use levilamina::plugin::event;

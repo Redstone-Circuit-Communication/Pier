@@ -1,5 +1,7 @@
 # 📣 Events API
 
+[Event reference: search by ID, field or reply](../api/events.md)
+
 Whatever happens on the server, a player chatting, a block breaking, a mob dying, Pier tells you about as an "event". Subscribe to one, and your function runs when it happens.
 
 ### Subscribing

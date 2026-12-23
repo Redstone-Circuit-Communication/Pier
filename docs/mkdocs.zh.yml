@@ -87,6 +87,9 @@ markdown_extensions:
   - pymdownx.tasklist:
       custom_checkbox: true
 
+extra_javascript:
+  - assets/events.js
+
 extra_css:
   - assets/stylesheets/pier.css
 
@@ -138,6 +141,7 @@ nav:
   - 接口:
       # BEGIN gen-api-docs
       - api/index.md
+      - api/events.md
       - "Rust":
           - api/rust/index.md
           - "crate 根": api/rust/root.md

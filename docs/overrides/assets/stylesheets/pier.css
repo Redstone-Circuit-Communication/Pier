@@ -92,3 +92,40 @@
 .md-typeset h4 + p > code:only-child {
   font-size: 0.85em;
 }
+
+/* Event IDs are long, especially on client hosts. Keep all four columns in view. */
+.pier-event-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .45rem;
+  padding: .55rem;
+  border-radius: .35rem;
+  background: var(--md-code-bg-color);
+  font-size: .72rem;
+}
+.pier-event-filters input, .pier-event-filters select {
+  padding: .4rem;
+  border: 1px solid var(--md-default-fg-color--lighter);
+  border-radius: .2rem;
+  color: var(--md-default-fg-color);
+  background: var(--md-default-bg-color);
+  font: inherit;
+}
+.pier-event-filters input { flex: 1 1 10rem; min-width: 0; }
+.pier-events button { color: var(--md-typeset-a-color); cursor: pointer; padding: .2em .4em; }
+.pier-events :is(input, select, button):focus-visible { outline: 2px solid var(--md-accent-fg-color); }
+.pier-events [hidden] { display: none !important; }
+.pier-events [data-reply], .pier-events h2 { scroll-margin-top: 6rem; }
+.pier-events tr:has(:target) { background: var(--md-accent-fg-color--transparent); }
+.md-typeset .pier-events table:not([class]) { display: table; table-layout: fixed; width: 100%; }
+.md-typeset .pier-events table:not([class]) :is(th, td) { min-width: 0; padding: .55rem .4rem; overflow-wrap: anywhere; }
+.md-typeset .pier-events th:first-child { width: 34%; }
+.md-typeset .pier-events th:nth-child(2) { width: 23%; }
+.md-typeset .pier-events th:nth-child(3) { width: 17%; }
+.md-typeset .pier-events td:first-child > code { font-weight: 600; }
+.md-typeset .pier-events td a code { background: transparent; font-size: .81em; }
+.md-typeset .pier-events td code { white-space: normal; word-break: normal; overflow-wrap: anywhere; }
+@media screen and (max-width: 38em) {
+  .md-typeset .pier-events table:not([class]) { min-width: 32rem; }
+}

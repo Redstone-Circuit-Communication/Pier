@@ -6,6 +6,8 @@ Before a slot is called, two things are checked: that `struct_size` reaches the 
 
 `bindings/bridge/pier-bridge.h`, for LeviLamina native plugins calling Pier services, is not part of this reference; see [bridge](../../guide/bridge.md).
 
+**[Event reference](../events.md)** · Look up subscription IDs, SNBT fields, cancellation and edits. Includes Go, Zig, C++ and Rust examples.
+
 | Page | Slots and macros | Types | Constants |
 |---|---|---|---|
 | [Core](core.md) | 14 | 5 | 0 |

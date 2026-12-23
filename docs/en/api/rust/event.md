@@ -1,5 +1,7 @@
 # levilamina::plugin::event
 
+**[Event reference](../events.md)** · Look up subscription IDs, SNBT fields, cancellation and edits. Includes Go, Zig, C++ and Rust examples.
+
 Events: subscribing, reading a payload, editing it, cancelling.
 
 **A missing key and a value of 0 must stay apart**

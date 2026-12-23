@@ -1,5 +1,7 @@
 # Events
 
+[Event reference: search by ID, field or reply](../api/events.md)
+
 ```rust
 use levilamina::prelude::*;
 use levilamina::plugin::event;
