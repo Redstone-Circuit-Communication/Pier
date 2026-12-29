@@ -348,8 +348,14 @@ constexpr std::string_view kEnUS[] = {
     "symbol\",",
     "  \"dim.generator.hook\": \"'{}': required native decoration hook is "
     "unavailable\",",
-    "  \"dim.generator.refused\": \"'{}': chunk ({}, {}) was not generated: "
-    "missing provider, rejected output or invalid block entity\",",
+    "  \"dim.generator.refused\": \"'{}': chunk ({}, {}) was left empty: "
+    "missing provider or rejected output\",",
+    "  \"dim.generator.dropped\": \"'{}': chunk ({}, {}): the data the mod "
+    "gave {} block(s) did not load; they keep the game's own\",",
+    "  \"dim.generator.no_actor\": \"'{}': {} at ({}, {}, {}) was left out: "
+    "the game makes no block entity for it and the mod gave none\",",
+    "  \"dim.generator.no_actor_palette\": \"'{}': the game makes no block "
+    "entity for {}; where the mod gives none, that block is left out\",",
     "  \"dim.supplied_generator.2\": \"chunk ({}, {}) failed the Generating to "
     "Generated transition; it will not be sent\",",
     "  \"dim.bridge.1\": \"'{}' resolved to id {} from the config mirror "

@@ -482,11 +482,13 @@ fn expand_command(input: DeriveInput) -> syn::Result<proc_macro2::TokenStream> {
     let ident = &input.ident;
     let mut output = match &input.data {
         Data::Struct(data) => match &data.fields {
+            Fields::Unit => expand_command_bare(ident),
+            Fields::Named(fields) if fields.named.is_empty() => expand_command_bare(ident),
             Fields::Named(fields) => expand_command_struct(ident, fields, &options)?,
             _ => {
                 return Err(syn::Error::new_spanned(
                     ident,
-                    "Command structs must use named fields",
+                    "Command structs must use named fields, or none at all",
                 ))
             }
         },
@@ -569,6 +571,29 @@ fn expand_command(input: DeriveInput) -> syn::Result<proc_macro2::TokenStream> {
         ));
     }
     Ok(output)
+}
+
+/// A command that takes nothing: `struct Home;`. Its one overload is the bare command.
+fn expand_command_bare(ident: &Ident) -> proc_macro2::TokenStream {
+    let support = quote!(::levilamina::plugin::command::__macro_support);
+    quote! {
+        impl #support::CommandNode for #ident {
+            type Args = Self;
+            fn __append(prefix: &mut ::std::vec::Vec<#support::CommandParameter>, _path: &mut ::std::vec::Vec<&'static str>, overloads: &mut ::std::vec::Vec<::std::vec::Vec<#support::CommandParameter>>) -> ::levilamina::Result<()> {
+                overloads.push(prefix.clone());
+                Ok(())
+            }
+            fn __decode(_invocation: &mut ::levilamina::plugin::command::Invocation<'_>, _path: &mut ::std::vec::Vec<&'static str>) -> ::levilamina::Result<Self::Args> {
+                Ok(Self {})
+            }
+            fn __register_enums(_client: bool, _seen: &mut ::std::collections::HashMap<&'static str, #support::RegisteredCommandEnum>) -> ::levilamina::Result<()> {
+                Ok(())
+            }
+            fn __register_soft_enums(_client: bool, _seen: &mut ::std::collections::HashMap<&'static str, #support::RegisteredCommandEnum>) -> ::levilamina::Result<()> {
+                Ok(())
+            }
+        }
+    }
 }
 
 fn expand_command_struct(

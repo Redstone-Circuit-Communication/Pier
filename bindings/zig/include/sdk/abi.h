@@ -178,7 +178,7 @@ typedef struct PierChunkRequest
 
 /**
  * Fills one chunk. Non-zero means filled; zero means the mod could not, and the host
- * discards all output without marking the chunk generated.
+ * discards all output: a supplied chunk is left empty, an overlay keeps the native one.
  *
  * THREADING, and this one is the opposite of the rest of this file: the host calls this
  * on its CHUNK WORKER THREADS, several at once, for different chunks of the same

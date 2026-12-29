@@ -14,6 +14,7 @@
  */
 #pragma once
 
+#include <atomic>
 #include <cstdint>
 #include <memory>
 #include <optional>
@@ -78,7 +79,9 @@ void removeOverlayHooks();
 bool applyNativeOverlay(ChunkViewSource &view);
 
 class SuppliedGenerator final : public FlatWorldGenerator {
-  std::atomic<bool> mReported{false};
+  std::atomic<int> mRefused{0};
+  /** What a chunk that could not be filled is made of. */
+  Block const *mAir = nullptr;
   bool mHasStructures;
   std::int32_t mMinY = 0;
   std::int32_t mHeight = 0;
@@ -95,6 +98,11 @@ class SuppliedGenerator final : public FlatWorldGenerator {
     std::optional<BlockVolume> volume;
   };
   ThreadBuffer &acquireBuffer();
+  /** Fills a chunk with what the mod returns. False when there is nothing to
+   *  use, and then the chunk is as it was. */
+  bool fill(LevelChunk &lc, ThreadBuffer &buf);
+  /** Air and the default biome. */
+  void fillEmpty(LevelChunk &lc, ThreadBuffer &buf);
 
 public:
   SuppliedGenerator(Dimension &dimension, uint seed, Json::Value const &options,

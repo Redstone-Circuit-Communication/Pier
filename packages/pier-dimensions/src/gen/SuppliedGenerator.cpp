@@ -61,6 +61,9 @@ namespace {
 using ::pier::hostLogger;
 constexpr int kW = 16;
 constexpr int kColumns = kW * kW;
+// How many chunks of a dimension are named in the log. A generator that fails
+// fails for every chunk.
+constexpr int kRefusalsSaid = 20;
 
 Block const *lookupBlock(std::string const &id) {
   if (id.starts_with('{')) {
@@ -178,6 +181,21 @@ bool stageDefaultActor(BlockType const &type, BlockPos const &pos,
   out.push_back(std::move(actor));
   return true;
 }
+// Once for each kind of block in each dimension: a land may have one in every
+// chunk.
+void reportNoActor(std::string const &dim, Block const &block,
+                   BlockPos const &pos) {
+  static std::mutex mutex;
+  static std::unordered_set<std::string> said;
+  std::string const name{block.getTypeName()};
+  {
+    std::lock_guard lock{mutex};
+    if (!said.insert(dim + ' ' + name).second)
+      return;
+  }
+  hostLogger().error("[dim] {}", pier::trf("dim.generator.no_actor", dim, name,
+                                           pos.x, pos.y, pos.z));
+}
 void placeActors(LevelChunk &chunk, short minY, Actors &actors) {
   for (auto &actor : actors) {
     auto const pos = actor->mPosition.get();
@@ -186,30 +204,46 @@ void placeActors(LevelChunk &chunk, short minY, Actors &actors) {
     chunk._placeBlockEntity(std::move(actor));
   }
 }
+/** Turns the staged SNBT into actors. An overlay has the native chunk to fall
+ *  back on and gives up all its edits for one bad tag. A generated chunk has
+ *  nothing, so with `dropBad` the tag goes and the block keeps its vanilla
+ *  data. */
 template <class BlockAt>
 bool prepareActors(LevelChunk &chunk, EntityWrites &writes, BlockAt blockAt,
-                   Actors &out) {
+                   Actors &out, bool dropBad, std::size_t &dropped) {
   auto cp = chunk.mPosition.get();
   if (cp.x < INT32_MIN / 16 || cp.x > INT32_MAX / 16 || cp.z < INT32_MIN / 16 ||
       cp.z > INT32_MAX / 16)
     return false;
   DefaultDataLoadHelper helper{};
-  for (auto &[i, tag] : writes.tags) {
+  for (auto it = writes.tags.begin(); it != writes.tags.end();) {
+    auto const i = it->first;
+    auto &tag = it->second;
     auto column = i / writes.height;
     BlockPos pos{cp.x * 16 + static_cast<int>(column / 16),
                  writes.minY + static_cast<int>(i % writes.height),
                  cp.z * 16 + static_cast<int>(column % 16)};
     auto const &type = blockAt(i).getBlockType();
-    if (type.mBlockEntityType == BlockActorType::Undefined)
+    bool placed = false;
+    if (type.mBlockEntityType != BlockActorType::Undefined) {
+      tag.putInt("x", pos.x);
+      tag.putInt("y", pos.y);
+      tag.putInt("z", pos.z);
+      auto actor = BlockActor::loadStatic(type, pos, chunk.mLevel, tag, helper);
+      if (actor && actor->getType() == type.mBlockEntityType &&
+          actor->mPosition.get() == pos) {
+        out.push_back(std::move(actor));
+        placed = true;
+      }
+    }
+    if (placed) {
+      ++it;
+      continue;
+    }
+    if (!dropBad)
       return false;
-    tag.putInt("x", pos.x);
-    tag.putInt("y", pos.y);
-    tag.putInt("z", pos.z);
-    auto actor = BlockActor::loadStatic(type, pos, chunk.mLevel, tag, helper);
-    if (!actor || actor->getType() != type.mBlockEntityType ||
-        actor->mPosition.get() != pos)
-      return false;
-    out.push_back(std::move(actor));
+    ++dropped;
+    it = writes.tags.erase(it);
   }
   return true;
 }
@@ -337,6 +371,16 @@ resolveSuppliedTerrain(std::string const &dimName,
       problems.push_back("block '" + name + "' is not in the registry");
       continue;
     }
+    // Said now and by name, on the thread that asked. Generation would come
+    // upon it on a worker, in whatever chunk somebody walks into.
+    if (auto const &type = b->getBlockType();
+        type.mBlockEntityType != BlockActorType::Undefined) {
+      Actors trial;
+      if (!stageDefaultActor(type, BlockPos{0, 0, 0}, trial))
+        hostLogger().warn(
+            "[dim] {}",
+            pier::trf("dim.generator.no_actor_palette", dimName, name));
+    }
     out->materialIds.try_emplace(b,
                                  static_cast<uint16_t>(out->materials.size()));
     out->materials.push_back(b);
@@ -378,6 +422,7 @@ SuppliedGenerator::SuppliedGenerator(Dimension &dimension, uint seed,
   mBiome = dimension.mLevel.getBiomeRegistry().lookupByName(defaultBiome);
   if (mBiome)
     mBiomeSource = std::make_unique<FixedBiomeSource>(*mBiome);
+  mAir = lookupBlock("minecraft:air");
   installNativeStructures(*mStructureFeatureRegistry, seed, structures);
 }
 
@@ -434,14 +479,45 @@ SuppliedGenerator::ThreadBuffer &SuppliedGenerator::acquireBuffer() {
 }
 
 void SuppliedGenerator::loadChunk(LevelChunk &lc, bool) {
+  auto &buf = acquireBuffer();
+  auto const &chunkPos = lc.mPosition.get();
+  // Whatever became of it, the chunk has to leave Generating here. The engine's
+  // next stage takes that for granted and ends the process when it finds one
+  // that has not.
+  if (!fill(lc, buf)) {
+    if (mRefused.fetch_add(1) < kRefusalsSaid)
+      hostLogger().error(
+          "[dim] {}",
+          pier::trf("dim.generator.refused", mDimName, chunkPos.x, chunkPos.z));
+    fillEmpty(lc, buf);
+  }
+  lc.recomputeHeightMap(false);
+  if (mHasStructures)
+    prepareNativeStructures(*this, lc);
+  if (!lc.tryChangeState(ChunkState::Generating, ChunkState::Generated)) {
+    hostLogger().error("[supplied] {}", pier::trf("dim.supplied_generator.2",
+                                                  chunkPos.x, chunkPos.z));
+  }
+}
+void SuppliedGenerator::fillEmpty(LevelChunk &lc, ThreadBuffer &buf) {
+  if (!mAir)
+    return;
+  std::fill(buf.blocks.begin(), buf.blocks.end(), mAir);
+  lc.setBlockVolume(*buf.volume, 0);
+  if (!mBiome)
+    return;
+  for (unsigned char x = 0; x < kW; ++x)
+    for (unsigned char z = 0; z < kW; ++z)
+      lc._setBiome(*mBiome, {x, ChunkLocalHeight{0}, z}, true);
+}
+bool SuppliedGenerator::fill(LevelChunk &lc, ThreadBuffer &buf) {
   // Chunk workers do not inherit Bedrock's thread-local item registry. Loading
   // a container's Items without it terminates the process rather than returning
   // an error.
   auto items = lc.mLevel.getItemRegistry().mWeakRegistry.lock();
   if (!items)
-    return;
+    return false;
   ItemRegistryManager::ScopedItemRegistry itemScope{items};
-  auto &buf = acquireBuffer();
   auto const &chunkPos = lc.mPosition.get();
   std::fill(buf.materials.begin(), buf.materials.end(),
             static_cast<std::uint16_t>(0));
@@ -467,6 +543,7 @@ void SuppliedGenerator::loadChunk(LevelChunk &lc, bool) {
   req.read_original = &EntityWrites::read;
   auto terrain = invoke(mDimName, req);
   Actors actors;
+  std::size_t dropped = 0;
   if (!terrain ||
       std::ranges::any_of(
           buf.materials,
@@ -485,13 +562,12 @@ void SuppliedGenerator::loadChunk(LevelChunk &lc, bool) {
           [&](std::size_t i) -> Block const & {
             return *terrain->materials[buf.materials[i]];
           },
-          actors)) {
-    if (!mReported.exchange(true))
-      hostLogger().error(
-          "[dim] {}",
-          pier::trf("dim.generator.refused", mDimName, chunkPos.x, chunkPos.z));
-    return;
-  }
+          actors, true, dropped))
+    return false;
+  if (dropped != 0 && mRefused.fetch_add(1) < kRefusalsSaid)
+    hostLogger().error("[dim] {}",
+                       pier::trf("dim.generator.dropped", mDimName, chunkPos.x,
+                                 chunkPos.z, dropped));
   for (std::size_t i = 0; i < buf.blocks.size(); ++i) {
     auto block = terrain->materials[buf.materials[i]];
     buf.blocks[i] = block;
@@ -502,8 +578,12 @@ void SuppliedGenerator::loadChunk(LevelChunk &lc, bool) {
       BlockPos world{chunkPos.x * 16 + col / 16,
                      mMinY + static_cast<int>(i % mHeight),
                      chunkPos.z * 16 + col % 16};
-      if (!stageDefaultActor(type, world, actors))
-        return;
+      // A block that cannot be given its data costs that block and not the
+      // chunk.
+      if (!stageDefaultActor(type, world, actors)) {
+        reportNoActor(mDimName, *block, world);
+        buf.blocks[i] = terrain->materials.front();
+      }
     }
   }
   lc.setBlockVolume(*buf.volume, 0);
@@ -523,13 +603,7 @@ void SuppliedGenerator::loadChunk(LevelChunk &lc, bool) {
     }
   }
   placeActors(lc, static_cast<short>(mMinY), actors);
-  lc.recomputeHeightMap(false);
-  if (mHasStructures)
-    prepareNativeStructures(*this, lc);
-  if (!lc.tryChangeState(ChunkState::Generating, ChunkState::Generated)) {
-    hostLogger().error("[supplied] {}", pier::trf("dim.supplied_generator.2",
-                                                  chunkPos.x, chunkPos.z));
-  }
+  return true;
 }
 bool applyNativeOverlay(ChunkViewSource &view) {
   if (!view.mLevel || !view.mDimension)
@@ -622,6 +696,7 @@ bool applyNativeOverlay(ChunkViewSource &view) {
       !valid(after.biomes, before.biomes, p->biomes.size()))
     return false;
   Actors actors;
+  std::size_t dropped = 0;
   if (!prepareActors(
           *chunk, writes,
           [&](std::size_t i) -> Block const & {
@@ -629,7 +704,7 @@ bool applyNativeOverlay(ChunkViewSource &view) {
                        ? chunk->getBlock(local(i))
                        : *p->materials[after.blocks[i]];
           },
-          actors))
+          actors, false, dropped))
     return false;
   // Create defaults before applying any edits. Rotating a chest must preserve
   // its inventory; only replace a compatible actor when the mod staged SNBT.

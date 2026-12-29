@@ -8,6 +8,23 @@ BDS 1.26.20. The ABI has its own version, currently v3.
 
 ## [Unreleased]
 
+### Fixed
+
+- **A generated chunk no longer ends the server when it cannot be filled.** A block the game makes no
+  block entity for, a refused callback and a missing item registry each left the chunk in
+  `Generating`, and the engine's next stage ends the process on finding one there. Such a block is
+  now left out and named in the log, and a chunk nothing could be made of is committed empty.
+- SNBT given with `put_block_entity` that does not load costs that block its data and not the
+  whole chunk. An overlay still gives up its edits and keeps the native chunk.
+- `player_clear_spawn_point` cleared the point by setting one at the lowest possible position,
+  and the engine went to load the chunks there.
+
+### Added
+
+- Registering a generated dimension names the blocks in its palette that the game makes no block
+  entity for.
+- Rust: `#[derive(Command)]` on a struct without fields is a command that takes nothing.
+
 ## [26.60.2]
 
 Targets BDS 1.26.60. The server builds against LeviLamina 26.60.12 and the client against

@@ -138,6 +138,16 @@ mod tests {
         Help,
     }
 
+    #[derive(Command)]
+    struct Bare;
+    #[derive(Command)]
+    struct Hollow {}
+    #[derive(Command)]
+    enum WithBare {
+        Now(Bare),
+        Later(Target),
+    }
+
     fn schema<S: CommandNode>() -> Vec<Vec<CommandParameter>> {
         let mut overloads = Vec::new();
         S::__append(&mut Vec::new(), &mut Vec::new(), &mut overloads).unwrap();
@@ -187,6 +197,21 @@ mod tests {
         assert!(inspect[0].enum_name.is_none());
         assert_eq!(inspect[1].kind, Some(ParamType::BlockPos));
         assert!(inspect[1].optional);
+    }
+
+    #[test]
+    fn a_struct_without_fields_is_the_bare_command() {
+        for overloads in [schema::<Bare>(), schema::<Hollow>()] {
+            assert_eq!(overloads.len(), 1);
+            assert!(overloads[0].is_empty());
+        }
+        assert!(decode::<Bare>("{args:{}}").is_ok() && decode::<Hollow>("{args:{}}").is_ok());
+        // Behind a word it is that word and nothing more.
+        assert_eq!(schema::<WithBare>().len(), 2);
+        assert!(matches!(
+            decode::<WithBare>(r#"{args:{action:"now"}}"#),
+            Ok(WithBare::Now(Bare))
+        ));
     }
 
     #[test]

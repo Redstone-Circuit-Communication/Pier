@@ -386,7 +386,7 @@ typedef struct PierChunkRequest
 typedef int32_t (*PierGenerateChunkFn)(void* user, const PierChunkRequest* request);
 ```
 
-并发生成一个区块。返回非零表示完成；返回 0 时丢弃插件输出。相同维度、区块坐标与种子必须给出相同结果。只允许用当前请求的借用操作，不得访问其他宿主槽位，也不得让异常越过 ABI。
+并发生成一个区块。返回非零表示完成；返回 0 时丢弃插件输出：由插件供给地形的区块留空，叠加在原版地形上的区块保持原样。相同维度、区块坐标与种子必须给出相同结果。只允许用当前请求的借用操作，不得访问其他宿主槽位，也不得让异常越过 ABI。
 
 ### `PierPaletteSink` {#PierPaletteSink}
 

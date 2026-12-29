@@ -127,7 +127,8 @@ bool api_player_clear_spawn_point(PierPlayerSel sel) {
   if (!p)
     return false;
   {
-    p->setRespawnPosition(BlockPos::MIN(), DimensionType{0});
+    // The fields alone. `setRespawnPosition` takes the place for a real one and
+    // has the engine load the chunks around it, at the far corner of the world.
     auto &spawn = p->mPlayerRespawnPoint.get();
     spawn.mSpawnBlockPos.get() = BlockPos::MIN();
     spawn.mPlayerPosition.get() = BlockPos::MIN();

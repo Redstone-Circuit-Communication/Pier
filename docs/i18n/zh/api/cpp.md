@@ -6162,11 +6162,11 @@ id 不是这个宿主注册的维度时返回 false。
 
 宿主在注册时把索引一次性解析成方块和生物群系。地形从不以方块名的形式跨过这条边界，原因就在这里：一个区块要查 9.8 万次，每个区块都这样查一遍，生成器就成了卡顿的来源。
 
-## 3cf65e2799
+## aec4c1b906
 
 >
 > Fills one chunk. Non-zero means filled; zero means the mod could not, and the host
-> discards all output without marking the chunk generated.
+> discards all output: a supplied chunk is left empty, an overlay keeps the native one.
 >
 > THREADING, and this one is the opposite of the rest of this file: the host calls this
 > on its CHUNK WORKER THREADS, several at once, for different chunks of the same
@@ -6183,7 +6183,7 @@ id 不是这个宿主注册的维度时返回 false。
 > A generator that reads only what registration handed it satisfies all four. One that
 > consults live world state satisfies none of them.
 
-并发生成一个区块。返回非零表示完成；返回 0 时丢弃插件输出。相同维度、区块坐标与种子必须给出相同结果。只允许用当前请求的借用操作，不得访问其他宿主槽位，也不得让异常越过 ABI。
+并发生成一个区块。返回非零表示完成；返回 0 时丢弃插件输出：由插件供给地形的区块留空，叠加在原版地形上的区块保持原样。相同维度、区块坐标与种子必须给出相同结果。只允许用当前请求的借用操作，不得访问其他宿主槽位，也不得让异常越过 ABI。
 
 ## 70cdc4c4f2
 
