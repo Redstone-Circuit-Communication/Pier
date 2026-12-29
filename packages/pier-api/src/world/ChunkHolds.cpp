@@ -5,7 +5,11 @@
  * tickingAreaManager makes as well. /tickingarea makes persistent ones: they
  * are saved with the world, so one whose server stops before it is removed
  * stays for good.
+ *
+ * The client runtime does not export the scoped area methods. On that target
+ * the host supplies the unsupported stubs for both slots.
  */
+#ifndef PIER_BUILD_CLIENT
 #include <cstdint>
 #include <map>
 #include <string>
@@ -120,3 +124,4 @@ void fill(PierApi &api) {
 [[maybe_unused]] spi::TeardownReg cleanup{{35, "chunk-holds", &teardown}};
 } // namespace
 } // namespace pier::api_impl
+#endif // !PIER_BUILD_CLIENT

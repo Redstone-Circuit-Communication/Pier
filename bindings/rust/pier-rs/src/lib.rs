@@ -56,8 +56,8 @@ pub use plugin::{command, event, gui};
 pub use runtime::context::ModContext;
 pub use runtime::host::{GamingStatus, Host, LoadedMod, ModDir};
 pub use runtime::server::Server;
+pub use runtime::{__init_runtime, __lifecycle, __load, LeviMod, ModSlot};
 pub use runtime::{Error, LogLevel, Logger, Result, TaskId};
-pub use runtime::{LeviMod, ModSlot, __init_runtime, __lifecycle, __load};
 
 /// The internal entry point macro expansion uses. It is not a stable API and mod code must not
 /// touch it directly.
