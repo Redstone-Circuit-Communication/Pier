@@ -7,6 +7,7 @@ name the BDS the release was built for and the third counts releases against it.
 
 | Pier    | BDS     | LeviLamina | Notes       |
 |---------|---------|------------|-------------|
+| 26.60.3 | 1.26.60 | 26.60.12 (server), 26.60.7 (client) | ABI v3 |
 | 26.60.2 | 1.26.60 | 26.60.12 (server), 26.60.7 (client) | ABI v3 |
 | 26.60.1 | 1.26.60 | 26.60.7 | ABI v2 |
 | 26.51.4 | 1.26.51 | 26.51.7    |             |

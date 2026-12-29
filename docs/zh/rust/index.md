@@ -20,7 +20,7 @@ crate 名贴着你实际在写的东西——LeviLamina 的模组代码。
 crate-type = ["cdylib"]
 
 [dependencies]
-pier-rs = { git = "https://github.com/Redstone-Circuit-Communication/pier", tag = "v26.60.2" }
+pier-rs = { git = "https://github.com/Redstone-Circuit-Communication/pier", tag = "v26.60.3" }
 ```
 
 ## 最小的模组

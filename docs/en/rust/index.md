@@ -23,7 +23,7 @@ code.
 crate-type = ["cdylib"]
 
 [dependencies]
-pier-rs = { git = "https://github.com/Redstone-Circuit-Communication/pier", tag = "v26.60.2" }
+pier-rs = { git = "https://github.com/Redstone-Circuit-Communication/pier", tag = "v26.60.3" }
 ```
 
 ## The smallest mod

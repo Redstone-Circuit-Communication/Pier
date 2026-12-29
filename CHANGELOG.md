@@ -6,7 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Pie
 versioned as `<BDS major>.<BDS minor>.<release>`, so `26.20.1` is the first release for
 BDS 1.26.20. The ABI has its own version, currently v3.
 
-## [Unreleased]
+## [26.60.3]
+
+This release targets BDS 1.26.60 and LeviLamina 26.60.12 (server) or 26.60.7 (client).
+The ABI stays at v3. `pier-sys-rs` is 26.60.3; `pier-rs` and `pier-rs-macros` are 3.1.0.
 
 ### Fixed
 
