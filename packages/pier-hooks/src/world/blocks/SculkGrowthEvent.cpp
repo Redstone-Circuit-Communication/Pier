@@ -55,7 +55,7 @@ HookEventDef gDef{"SculkBlockGrowthEvent",
                   [] { return SculkChargeHook::hook() == 0; }};
 HookEventDef &sculkDef() { return gDef; }
 
-HookEventRegistrar gReg{gDef};
+[[maybe_unused]] HookEventRegistrar gReg{gDef};
 } // namespace
 } // namespace pier::hooks
 

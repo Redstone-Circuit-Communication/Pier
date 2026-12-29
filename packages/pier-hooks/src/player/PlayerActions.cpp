@@ -119,11 +119,12 @@ LL_TYPE_INSTANCE_HOOK(ItemUseHook, ll::memory::HookPriority::Normal,
     }
   });
   if (replacement)
-    item = *replacement;
+    // The stack in the hand is what changes, and it keeps its own network id.
+    item = static_cast<ItemStackBase const &>(*replacement);
   else if (fromSlot && mInventory && mInventory->mInventory) {
     auto const &stack = mInventory->mInventory->getItem(slot);
     if (!stack.isNull() && &item != &stack)
-      item = stack;
+      item = static_cast<ItemStackBase const &>(stack);
   }
 }
 LL_TYPE_INSTANCE_HOOK(TotemHook, ll::memory::HookPriority::Normal, Player,
@@ -234,7 +235,8 @@ HookEventDef droppedStack{"PlayerDroppedStackEvent",
                           installHookSet<DroppedStackHook>};
 HookEventDef hurtEvent{"PlayerHurtResultEvent",
                        [] { return HurtResultHook::hook() == 0; }};
-HookEventRegistrar rInput{input}, rPortal{portal}, rMine{mine}, rPick{pick},
+[[maybe_unused]] HookEventRegistrar
+    rInput{input}, rPortal{portal}, rMine{mine}, rPick{pick},
     rBegin{useStart}, rEnd{useFinish}, rTotem{totem}, rLoaded{loaded},
     rDropped{droppedStack}, rHurt{hurtEvent};
 } // namespace

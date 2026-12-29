@@ -60,6 +60,8 @@ std::optional<std::string> normalized(std::string_view pattern) {
 std::int32_t api_native_resolve_symbol(PierModHandle mod, PierStr symbol,
                                        void **out) {
   PIER_API_GUARD_BEGIN
+  if (!out)
+    return PIER_NATIVE_REFUSED;
   *out = nullptr;
   if (auto const g = gate(mod); g != PIER_NATIVE_OK)
     return g;
@@ -77,6 +79,8 @@ std::int32_t api_native_resolve_symbol(PierModHandle mod, PierStr symbol,
 std::int32_t api_native_resolve_signature(PierModHandle mod, PierStr pattern,
                                           void **out) {
   PIER_API_GUARD_BEGIN
+  if (!out)
+    return PIER_NATIVE_REFUSED;
   *out = nullptr;
   if (auto const g = gate(mod); g != PIER_NATIVE_OK)
     return g;
@@ -95,10 +99,12 @@ std::int32_t api_native_resolve_signature(PierModHandle mod, PierStr pattern,
 std::int32_t api_native_module_export(PierModHandle mod, PierStr moduleName,
                                       PierStr name, void **out) {
   PIER_API_GUARD_BEGIN
+  if (!out)
+    return PIER_NATIVE_REFUSED;
   *out = nullptr;
   if (auto const g = gate(mod); g != PIER_NATIVE_OK)
     return g;
-  if (!out || name.len == 0)
+  if (name.len == 0)
     return PIER_NATIVE_REFUSED;
   // GetModuleHandle and not LoadLibrary: a lookup must not map a dll into the
   // server as a side effect.
@@ -123,6 +129,6 @@ void fill(PierApi &api) {
   api.native_module_export = &api_native_module_export;
 }
 
-spi::SlotPackReg regSlots{{"native-symbols", &fill}};
+[[maybe_unused]] spi::SlotPackReg regSlots{{"native-symbols", &fill}};
 } // namespace
 } // namespace pier::native

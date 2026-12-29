@@ -79,7 +79,7 @@ LL_TYPE_STATIC_HOOK(VanillaDimensionsConvertPointHook, HookPriority::Normal,
     return origin(oldPos, toPos, oldDim, toDim, data);
   toPos = oldPos;
   return true;
-};
+}
 
 /*
  * fromSerializedInt takes exactly one hook.
@@ -118,7 +118,7 @@ LL_TYPE_STATIC_HOOK(VanillaDimensionsFromSerializedIntHook,
     return DimensionType{value};
   }
   return VanillaDimensions::Undefined();
-};
+}
 
 /**
  * When the dimension a player last left from is not registered this time,
@@ -141,7 +141,10 @@ LL_TYPE_INSTANCE_HOOK(LevelStorageLoadServerPlayerDataHook,
 
   if (!result->contains("DimensionId"))
     return result;
-  if (!result->contains("Pos"))
+  // Nothing here may throw into the engine, so a position of another shape is
+  // left for the engine to judge.
+  if (!result->contains("Pos", Tag::Type::List) ||
+      result->at("Pos").get<ListTag>().size() < 2)
     return result;
 
   int savedDim = 0;
@@ -443,13 +446,9 @@ LL_TYPE_INSTANCE_HOOK(LevelRequestPlayerChangeDimensionHook,
   if (to >= native::firstCustomDimensionId && !dimensionNameOf(to).empty() &&
       !clientKnowsDimension(player.getOrCreateUniqueID().rawID, to)) {
     player.sendMessage(
-        "\u00a7eThis world was created after you joined, so your game does not "
-        "know it "
-        "yet. Leave the server and come back, then try again."
-        "\n\u00a7e\u8fd9\u4e2a\u4e16\u754c\u662f\u4f60\u8fdb\u670d\u4e4b\u540e"
-        "\u521b\u5efa\u7684\uff0c\u4f60\u7684\u5ba2\u6237\u7aef\u8fd8\u4e0d"
-        "\u77e5\u9053\u5b83\u3002\u8bf7\u9000\u51fa\u670d\u52a1\u5668\u91cd"
-        "\u65b0\u8fdb\u5165\u540e\u518d\u8bd5\u3002");
+        "\u00a7eRejoin the server to enter this world."
+        "\n\u00a7e\u91cd\u8fdb\u670d\u52a1\u5668\u540e\u624d\u80fd\u8fdb"
+        "\u5165\u8fd9\u4e2a\u4e16\u754c");
     hostLogger().info("[dim] {}",
                       pier::trf("dim.custom_dimension_manager.3",
                                 player.getRealName(), dimensionNameOf(to), to));

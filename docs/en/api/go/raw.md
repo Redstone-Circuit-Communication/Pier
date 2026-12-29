@@ -78,6 +78,21 @@ Number of tasks this mod still has pending. Intended for a mod to assert it has 
 - Return type: `(uint32, error)`
 - Slots: [`schedule_pending_count`](../cpp/core.md#schedule_pending_count)
 
+### `Raw.TableLayout` {#Raw.TableLayout}
+
+```go
+func (RawAPI) TableLayout(tableSize uint32) (uint32, error)
+```
+
+TableLayout calls the `table_layout` slot.
+
+The fingerprint of this host's PierApi cut to its first `table_size` bytes, computed as `PIER_ABI_TABLE_LAYOUT` is; 0 when that is not where the released table or a slot added to it ends. A mod that was built against added slots asks for its own sizeof(PierApi) at load, after `struct_size` and before it calls one of them, and refuses the host unless the answer is its `PIER_ABI_TABLE_LAYOUT`. Thread-safe.
+
+- Parameters:
+    - tableSize : `uint32`
+- Return type: `(uint32, error)`
+- Slots: [`table_layout`](../cpp/core.md#table_layout)
+
 ## Events {#raw-events}
 
 ### `Raw.UnsubscribeEvent` {#Raw.UnsubscribeEvent}
@@ -798,6 +813,8 @@ func (RawAPI) GameRuleSet(name string, value string) (bool, error)
 
 GameRuleSet calls the `game_rule_set` slot.
 
+Sets a game rule, named in any case, for the server and its clients. `value` is true or false, a number, or a word the rule has for one of its numbers, as playerWaypoints has off and everyone. False for an unknown rule and for a value the rule does not take.
+
 - Parameters:
     - name : `string`
     - value : `string`
@@ -1414,6 +1431,40 @@ Installs or replaces a data-only native natural-spawn candidate profile for one 
     - profileSnbt : `string`
 - Return type: `(bool, error)`
 - Slots: [`spawn_set_native_profile`](../cpp/world.md#spawn_set_native_profile)
+
+### `Raw.ChunkHold` {#Raw.ChunkHold}
+
+```go
+func (RawAPI) ChunkHold(dim int32, minX int32, minZ int32, maxX int32, maxZ int32) (uint64, error)
+```
+
+ChunkHold calls the `chunk_hold` slot.
+
+Keeps the chunks that cover the block columns min to max of a dimension loaded and ticking, whether or not a player is near, until `chunk_release` or until the mod unloads. Nothing of it is saved with the world, so a server that stops in between leaves nothing behind, which an area of /tickingarea does. The chunks load over the next ticks and `level_chunks_loaded` says when they are there. Returns the hold, or 0 for a dimension that is not there, corners the wrong way round, or a side longer than 255 chunks. Server thread only.
+
+- Parameters:
+    - dim : `int32`
+    - minX : `int32`
+    - minZ : `int32`
+    - maxX : `int32`
+    - maxZ : `int32`
+- Return type: `(uint64, error)`
+- Slots: [`chunk_hold`](../cpp/world.md#chunk_hold)
+
+### `Raw.ChunkRelease` {#Raw.ChunkRelease}
+
+```go
+func (RawAPI) ChunkRelease(hold uint64) (bool, error)
+```
+
+ChunkRelease calls the `chunk_release` slot.
+
+Ends a hold; the chunks unload as they would have without it. False for one that is not the calling mod's or has ended. Server thread only.
+
+- Parameters:
+    - hold : `uint64`
+- Return type: `(bool, error)`
+- Slots: [`chunk_release`](../cpp/world.md#chunk_release)
 
 ## Bulk world editing {#raw-edit}
 
@@ -2569,6 +2620,23 @@ Shows block `block` (an id such as "minecraft:barrier") at x y z of the player's
     - block : `string`
 - Return type: `(bool, error)`
 - Slots: [`player_show_block`](../cpp/player.md#player_show_block)
+
+### `Raw.PlayerSetInputLock` {#Raw.PlayerSetInputLock}
+
+```go
+func (RawAPI) PlayerSetInputLock(sel PlayerSel, input int32, locked bool) (bool, error)
+```
+
+PlayerSetInputLock calls the `player_set_input_lock` slot.
+
+Locks or frees one group of the player's own inputs, a PIER\_INPUT\_\* value, as /inputpermission does. The server keeps the lock and tells the client. An input that two locked groups share stays locked until both are free. `PIER_PPROP_INPUT_LOCKS` reads what is locked. False for a player offline or an unknown group. Server thread only.
+
+- Parameters:
+    - sel : `PlayerSel`
+    - input : `int32`
+    - locked : `bool`
+- Return type: `(bool, error)`
+- Slots: [`player_set_input_lock`](../cpp/player.md#player_set_input_lock)
 
 ## Actors {#raw-entity}
 
@@ -5629,6 +5697,22 @@ As `service_call`, but resolves name and checks the provider's manifest name and
     - request : `string`
 - Return type: `([]string, int32, error)`
 - Slots: [`service_call_bound`](../cpp/crossmod.md#service_call_bound)
+
+### `Raw.ScriptEventSend` {#Raw.ScriptEventSend}
+
+```go
+func (RawAPI) ScriptEventSend(id string, message string) (int32, error)
+```
+
+ScriptEventSend calls the `script_event_send` slot.
+
+Raises the script event `id` with the text `message` as the server: the scripts of every behavior pack hear it in system.afterEvents.scriptEventReceive, with the source type Server. `id` carries a namespace, as in "mypack:hello". `message` arrives as it was given; /scriptevent, which raises the same event, expands selectors in it and is refused while cheats are off. Returns how many of the engine's listeners for script events were given it, and -1 without a server level or for an id without a namespace. The script engine is one such listener for all scripts together, so the number does not say that any script subscribed: a mod that has to know has its pack answer. Server thread only.
+
+- Parameters:
+    - id : `string`
+    - message : `string`
+- Return type: `(int32, error)`
+- Slots: [`script_event_send`](../cpp/crossmod.md#script_event_send)
 
 ## Registries {#raw-registry}
 

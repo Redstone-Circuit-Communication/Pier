@@ -31,8 +31,9 @@ C 或 C++ 使用 `PIER_MAIN_EXPORT` 导出入口。
 
 ### 四、加载时校验宿主
 
-先把 `out->layout` 设为 `PIER_ABI_LAYOUT`，再检查宿主。先确认 `api->struct_size >= sizeof(PierApi)`，
-再核对 `abi_version` 和 `layout` 是否分别完全一致，以及两端的 `PIER_FLAG_CLIENT` 位是否相同。
+先把 `out->layout` 设为 `PIER_ABI_TABLE_LAYOUT`，再检查宿主。先确认 `api->struct_size >= sizeof(PierApi)`，
+再核对 `abi_version` 等于 `PIER_ABI_VERSION`、`layout` 等于 `PIER_ABI_LAYOUT`，以及两端的 `PIER_FLAG_CLIENT` 位相同。
+最后，`api->table_layout(sizeof(PierApi))` 返回的不是 `PIER_ABI_TABLE_LAYOUT` 就拒绝这个宿主。
 如果函数表不完整，在加载时就要拒绝，不能先调用宿主。
 
 ## 三条不可商量的规矩

@@ -114,28 +114,26 @@ if errorlevel 1 (
 
 if "%UPDATE_REPO%"=="1" (
     echo [Pier] Updating xmake package repositories...
-    xmake repo -u
-    if errorlevel 1 goto xmake_failed
+    xmake repo -u || goto xmake_failed
 )
 
 if "%GENERATE_PROJECT%"=="1" (
     echo [Pier] Generating compile_commands.json...
-    xmake project -k compile_commands
-    if errorlevel 1 goto xmake_failed
+    xmake project -k compile_commands || goto xmake_failed
 )
 
+rem A failing xmake exits with -1. An errorlevel test for 1 or more misses that, so each call
+rem branches on failure by itself.
 echo [Pier] Configuring xmake...
-xmake f -p windows -a x64 -m release --vs=2022 --toolchain=clang-cl --target_type=%TARGET_TYPE% -y
-if errorlevel 1 goto xmake_failed
+xmake f -p windows -a x64 -m release --vs=2022 --toolchain=clang-cl --target_type=%TARGET_TYPE% -y || goto xmake_failed
 
 if "%REBUILD%"=="1" (
     echo [Pier] Rebuilding all targets...
-    xmake -r -y
+    xmake -r -y || goto xmake_failed
 ) else (
     echo [Pier] Building incrementally...
-    xmake -y
+    xmake -y || goto xmake_failed
 )
-if errorlevel 1 goto xmake_failed
 
 echo.
 echo [Pier] Build succeeded.
@@ -145,7 +143,9 @@ goto done
 :xmake_failed
 set "RESULT=%ERRORLEVEL%"
 echo.
-echo [error] xmake failed with exit code %RESULT%.
+echo [error] BUILD FAILED. xmake exit code %RESULT%. Any DLL already there is from an earlier build.
+rem Never negative from here, for whoever calls this script.
+if %RESULT% lss 1 set "RESULT=1"
 goto done
 
 :failed

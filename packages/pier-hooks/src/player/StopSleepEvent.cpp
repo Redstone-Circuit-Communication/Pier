@@ -50,7 +50,7 @@ HookEventDef gDef{"PlayerStopSleepEvent",
                   [] { return PlayerStopSleepHook::hook() == 0; }};
 HookEventDef &stopSleepDef() { return gDef; }
 
-HookEventRegistrar gReg{gDef};
+[[maybe_unused]] HookEventRegistrar gReg{gDef};
 } // namespace
 } // namespace pier::hooks
 

@@ -52,6 +52,10 @@
 
     **调用方 mod 自己的目录。线程安全。（`The calling mod's own directories. Thread-safe.`）**
 
+    **ABI v3 发布之后追加的槽位（`Added since ABI v3 was released.`）**
+
+    宿主的函数表如果在其中某个槽位之前就结束了，会拒绝照着它编译的 mod。
+
 ## 槽位 {#slots}
 
 ### `get_player_position` {#get_player_position}
@@ -220,8 +224,8 @@ false 和「值为零」是两种结果，调用方不能把它们合成一种�
 - 所在分节：§B 玩家管理（`§B player management`）
 - 表内序号：第 28 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Go：[`Player.GameType`](../go/player.md#Player.GameType)、[`Player.Level`](../go/player.md#Player.Level)、[`Player.Experience`](../go/player.md#Player.Experience)、[`Player.Hunger`](../go/player.md#Player.Hunger)、[`Player.Saturation`](../go/player.md#Player.Saturation)、[`Player.Exhaustion`](../go/player.md#Player.Exhaustion) 等，共 43 个
-    - Zig：[`Player.gameType`](../zig/player.md#Player.gameType)、[`Player.level`](../zig/player.md#Player.level)、[`Player.experience`](../zig/player.md#Player.experience)、[`Player.hunger`](../zig/player.md#Player.hunger)、[`Player.saturation`](../zig/player.md#Player.saturation)、[`Player.exhaustion`](../zig/player.md#Player.exhaustion) 等，共 42 个
+    - Go：[`Player.GameType`](../go/player.md#Player.GameType)、[`Player.Level`](../go/player.md#Player.Level)、[`Player.Experience`](../go/player.md#Player.Experience)、[`Player.Hunger`](../go/player.md#Player.Hunger)、[`Player.Saturation`](../go/player.md#Player.Saturation)、[`Player.Exhaustion`](../go/player.md#Player.Exhaustion) 等，共 44 个
+    - Zig：[`Player.gameType`](../zig/player.md#Player.gameType)、[`Player.level`](../zig/player.md#Player.level)、[`Player.experience`](../zig/player.md#Player.experience)、[`Player.hunger`](../zig/player.md#Player.hunger)、[`Player.saturation`](../zig/player.md#Player.saturation)、[`Player.exhaustion`](../zig/player.md#Player.exhaustion) 等，共 43 个
 
 ### `player_get_str` {#player_get_str}
 
@@ -1309,6 +1313,25 @@ bool (*player_show_block)(PierPlayerSel sel, int32_t x, int32_t y, int32_t z, Pi
 - 各绑定里的调用方：
     - Go：[`Raw.PlayerShowBlock`](../go/raw.md#Raw.PlayerShowBlock)
 
+### `player_set_input_lock` {#player_set_input_lock}
+
+```c
+bool (*player_set_input_lock)(PierPlayerSel sel, int32_t input, bool locked);
+```
+
+锁住或放开玩家自己的一组输入（PIER_INPUT_* 的值），效果与 /inputpermission 相同。锁由服务器保管，并告知客户端。两组输入都包含的动作，要等两组都放开才会放开。用 PIER_PPROP_INPUT_LOCKS 读取哪些被锁住。玩家不在线或者分组未知时返回 false。只能在服务器线程调用。
+
+- 调用形式：`api->player_set_input_lock(sel, input, locked)`
+- 参数：
+    - sel : `PierPlayerSel`
+    - input : `int32_t`
+    - locked : `bool`
+- 返回值类型：`bool`
+- 所在分节：ABI v3 发布之后追加的槽位（`Added since ABI v3 was released.`）
+- 表内序号：第 400 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Raw.PlayerSetInputLock`](../go/raw.md#Raw.PlayerSetInputLock)
+
 ## `PierPlayerNumProp` {#PierPlayerNumProp}
 
 `player_get_num` / `player_set_num` 的键。(G) 表示只能读，(S) 表示可以写。
@@ -1357,6 +1380,7 @@ bool (*player_show_block)(PierPlayerSel sel, int32_t x, int32_t y, int32_t z, Pi
 | <span id="PIER_PPROP_ITEM_USE_DURATION"></span>`PIER_PPROP_ITEM_USE_DURATION` | `39` | (G) `Player::getItemUseDuration`，单位为刻 |
 | <span id="PIER_PPROP_XP_EARNED_AT_LEVEL"></span>`PIER_PPROP_XP_EARNED_AT_LEVEL` | `40` | (G) `Player::getXpEarnedAtCurrentLevel` |
 | <span id="PIER_PPROP_CAN_FLY"></span>`PIER_PPROP_CAN_FLY` | `41` | (G) `Actor::canFly` |
+| <span id="PIER_PPROP_INPUT_LOCKS"></span>`PIER_PPROP_INPUT_LOCKS` | `42` | （只读）服务器锁住的 PIER_INPUT_* 分组，第 n 位对应分组 n；用 player_set_input_lock 写入 |
 
 ## `PierPlayerStrProp` {#PierPlayerStrProp}
 
@@ -1378,3 +1402,21 @@ bool (*player_show_block)(PierPlayerSel sel, int32_t x, int32_t y, int32_t z, Pi
 | <span id="PIER_PSTR_SELECTED_ITEM"></span>`PIER_PSTR_SELECTED_ITEM` | `11` | `Player::getSelectedItem`，物品 SNBT |
 | <span id="PIER_PSTR_DEVICE_MODEL"></span>`PIER_PSTR_DEVICE_MODEL` | `12` | `ConnectionRequest::getDeviceModel`；没有连接请求的玩家读取失败 |
 | <span id="PIER_PSTR_PERSONAL_SPAWN"></span>`PIER_PSTR_PERSONAL_SPAWN` | `13` | 玩家自己的原始重生点，没有时为空；不是世界的后备出生点。 |
+
+## `PIER_INPUT_*` {#PIER_INPUT_CAMERA-group}
+
+player_set_input_lock：玩家自己的哪一组输入，按引擎的分组。
+
+| 名称 | 值 | 说明 |
+|---|---|---|
+| <span id="PIER_INPUT_CAMERA"></span>`PIER_INPUT_CAMERA` | `1` |  |
+| <span id="PIER_INPUT_MOVEMENT"></span>`PIER_INPUT_MOVEMENT` | `2` | 4 到 8 合在一起 |
+| <span id="PIER_INPUT_LATERAL_MOVEMENT"></span>`PIER_INPUT_LATERAL_MOVEMENT` | `4` |  |
+| <span id="PIER_INPUT_SNEAK"></span>`PIER_INPUT_SNEAK` | `5` | 也包括飞行时下降 |
+| <span id="PIER_INPUT_JUMP"></span>`PIER_INPUT_JUMP` | `6` | 也包括飞行时上升 |
+| <span id="PIER_INPUT_MOUNT"></span>`PIER_INPUT_MOUNT` | `7` |  |
+| <span id="PIER_INPUT_DISMOUNT"></span>`PIER_INPUT_DISMOUNT` | `8` |  |
+| <span id="PIER_INPUT_MOVE_FORWARD"></span>`PIER_INPUT_MOVE_FORWARD` | `9` |  |
+| <span id="PIER_INPUT_MOVE_BACKWARD"></span>`PIER_INPUT_MOVE_BACKWARD` | `10` |  |
+| <span id="PIER_INPUT_MOVE_LEFT"></span>`PIER_INPUT_MOVE_LEFT` | `11` |  |
+| <span id="PIER_INPUT_MOVE_RIGHT"></span>`PIER_INPUT_MOVE_RIGHT` | `12` |  |

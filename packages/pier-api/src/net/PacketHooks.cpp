@@ -285,8 +285,8 @@ void fill(PierApi &api) {
   api.packet_conn_hook_unregister = &api_packet_conn_hook_unregister;
 }
 
-spi::SlotPackReg regSlots{{"packet-hooks", &fill}};
-spi::TeardownReg regDown{{90, "packet-hooks", &teardown}};
+[[maybe_unused]] spi::SlotPackReg regSlots{{"packet-hooks", &fill}};
+[[maybe_unused]] spi::TeardownReg regDown{{90, "packet-hooks", &teardown}};
 } // namespace
 } // namespace pier::api_impl
 

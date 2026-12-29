@@ -99,7 +99,7 @@ HookEventDef gDef{"NpcCommandEvent",
                   [] { return NpcCommandHook::hook() == 0; }};
 HookEventDef &npcCommandDef() { return gDef; }
 
-HookEventRegistrar gReg{gDef};
+[[maybe_unused]] HookEventRegistrar gReg{gDef};
 } // namespace
 } // namespace pier::hooks
 

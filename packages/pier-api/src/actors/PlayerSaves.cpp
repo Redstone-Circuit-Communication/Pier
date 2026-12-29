@@ -255,6 +255,6 @@ void fill(PierApi &api) {
   api.player_checkpoint = &api_player_checkpoint;
 }
 
-spi::SlotPackReg reg{{"player-saves", &fill}};
+[[maybe_unused]] spi::SlotPackReg reg{{"player-saves", &fill}};
 } // namespace
 } // namespace pier::api_impl

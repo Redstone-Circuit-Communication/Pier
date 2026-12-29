@@ -9,6 +9,7 @@
 
 use crate::rt::ffi::s;
 use crate::rt::runtime::rt;
+use crate::rt::trace;
 
 /// Mirrors `ll::io::LogLevel`. The values are part of the ABI.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -39,6 +40,7 @@ impl Logger {
 
     /// Sends `msg` to the host logger at `level`.
     pub fn log(&self, level: LogLevel, msg: &str) {
+        trace::line(|| format!("{level:?}: {msg}"));
         let rt = rt();
         unsafe { (rt.api.log)(rt.handle(), level as i32, s(msg)) }
     }

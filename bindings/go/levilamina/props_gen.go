@@ -128,6 +128,9 @@ const PPropXpEarnedAtLevel int32 = 40
 // PPropCanFly is PIER_PPROP_CAN_FLY: (G) Actor::canFly
 const PPropCanFly int32 = 41
 
+// PPropInputLocks is PIER_PPROP_INPUT_LOCKS: (G) the PIER_INPUT_* categories the server has locked, bit n for category n; write via player_set_input_lock
+const PPropInputLocks int32 = 42
+
 // PStrRealName is PIER_PSTR_REAL_NAME: Player::getRealName
 const PStrRealName int32 = 0
 
@@ -1500,6 +1503,18 @@ func (p Player) CanFly() (bool, error) {
 		return false, noAnswer("PIER_PPROP_CAN_FLY")
 	}
 	return v != 0, nil
+}
+
+// InputLocks reads PIER_PPROP_INPUT_LOCKS: (G) the PIER_INPUT_* categories the server has locked, bit n for category n; write via player_set_input_lock
+func (p Player) InputLocks() (float64, error) {
+	v, ok, err := Raw.PlayerGetNum(p.Sel, PPropInputLocks)
+	if err != nil {
+		return 0, err
+	}
+	if !ok {
+		return 0, noAnswer("PIER_PPROP_INPUT_LOCKS")
+	}
+	return v, nil
 }
 
 // RealName reads PIER_PSTR_REAL_NAME: Player::getRealName

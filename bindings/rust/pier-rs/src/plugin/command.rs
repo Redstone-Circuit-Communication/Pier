@@ -24,6 +24,7 @@ use crate::rt::error::{Error, Result};
 use crate::rt::ffi::{r, s};
 use crate::rt::logger::Logger;
 use crate::rt::runtime::rt;
+use crate::rt::trace;
 use crate::sys;
 
 #[cfg(feature = "macros")]
@@ -190,8 +191,15 @@ impl Invocation<'_> {
         self.raw
     }
 
+    fn record(&self, how: &str, msg: &str) {
+        if !msg.is_empty() {
+            trace::line(|| format!("  {how}: {msg}"));
+        }
+    }
+
     /// Returns one success output.
     pub fn success(&self, msg: &str) {
+        self.record("answered", msg);
         unsafe { (self.out_success)(self.ctx, s(msg)) };
     }
 
@@ -199,6 +207,7 @@ impl Invocation<'_> {
     /// differently, and a failed command must not use the success channel, which would make a
     /// command block decide wrongly.
     pub fn error(&self, msg: &str) {
+        self.record("refused", msg);
         unsafe { (self.out_error)(self.ctx, s(msg)) };
     }
 
@@ -299,6 +308,18 @@ impl Invocation<'_> {
 
 type Handler = Mutex<Box<dyn FnMut(&mut Invocation<'_>) + Send + 'static>>;
 
+/// `handler`, with a line for each call where callbacks are recorded.
+fn recorded(
+    name: &str,
+    mut handler: impl FnMut(&mut Invocation<'_>) + Send + 'static,
+) -> impl FnMut(&mut Invocation<'_>) + Send + 'static {
+    let name = name.to_owned();
+    move |inv: &mut Invocation<'_>| {
+        trace::line(|| format!("/{name} {} from {}", inv.raw, inv.origin_raw));
+        trace::span(trace::Kind::Command, &name, || handler(inv));
+    }
+}
+
 /// Registers a command that takes the whole raw line.
 ///
 /// [`Invocation::raw`] in the callback is everything after `/name`, parsed by you.
@@ -333,7 +354,7 @@ fn register_in(
     } else {
         crate::slot!(register_command)
     };
-    let handler: Handler = Mutex::new(Box::new(handler));
+    let handler: Handler = Mutex::new(Box::new(recorded(name, handler)));
     let ok = callback::bind_command(client, name, handler, |user| unsafe {
         f(
             rt().handle(),
@@ -495,7 +516,7 @@ impl CommandBuilder {
             )));
         }
         let spec = NbtValue::obj([("overloads", NbtValue::list(self.overloads))]).to_snbt();
-        let handler: Handler = Mutex::new(Box::new(handler));
+        let handler: Handler = Mutex::new(Box::new(recorded(&self.name, handler)));
         let ok = callback::bind_command(self.client, &self.name, handler, |user| unsafe {
             f(
                 rt().handle(),

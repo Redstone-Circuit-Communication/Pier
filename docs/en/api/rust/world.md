@@ -173,7 +173,10 @@ Reads one game rule. An unrecognized rule name is an `Err` and not some default 
 pub fn set_game_rule(&self, name: &str, value: &str) -> Result<()>
 ```
 
-Sets a game rule by its engine name and textual value. The value must match that rule's type.
+Sets a game rule, named in any case, for the server and its clients.
+
+The value is `true` or `false`, a number, or a word the rule has for one of its numbers,
+as `playerWaypoints` has `off` and `everyone`; which one is up to the rule.
 
 - Parameters:
     - name : `&str`
@@ -514,6 +517,10 @@ Returns the remaining sky-flash time for the given dimension.
 
 ### `World::fill_blocks` {#World.fill_blocks}
 
+!!! warning "Deprecated since 3.1.0"
+
+    use fill_region: it takes the region whole and returns the cells it wrote
+
 ```rust
 pub fn fill_blocks(
         &self,
@@ -524,11 +531,11 @@ pub fn fill_blocks(
     ) -> Result<usize>
 ```
 
-Fills a region with `/fill`, cut automatically into slices within the volume cap.
+Fills a region with one block, in slices of at most [`MAX_FILL_VOLUME`](world.md#MAX_FILL_VOLUME) cells, and
+returns how many slices there were.
 
-It returns how many commands ran. A failure partway stops there and returns `Err`
-rather than continuing, since continuing gives a half-filled region and the return
-value does not say how far it got.
+`block` is a bare name or SNBT, as for [`World::fill_region`](world.md#World.fill_region). A failure partway stops
+there and returns `Err` rather than continuing.
 
 - Parameters:
     - dim : `i32`
@@ -538,6 +545,10 @@ value does not say how far it got.
 - Return type: `Result<usize>`
 
 ### `World::add_ticking_area` {#World.add_ticking_area}
+
+!!! warning "Deprecated since 3.1.0"
+
+    it runs /tickingarea; use hold_chunks, which ends with the mod and is not saved
 
 ```rust
 pub fn add_ticking_area(
@@ -564,6 +575,10 @@ not removed automatically when a mod unloads and needs
 
 ### `World::remove_ticking_area` {#World.remove_ticking_area}
 
+!!! warning "Deprecated since 3.1.0"
+
+    it runs /tickingarea; use hold_chunks, which ends with the mod and is not saved
+
 ```rust
 pub fn remove_ticking_area(&self, dim: i32, name: &str) -> Result<()>
 ```
@@ -578,6 +593,10 @@ Names must be non-empty ASCII letters, digits, or underscores.
 - Return type: `Result<()>`
 
 ### `World::list_ticking_areas` {#World.list_ticking_areas}
+
+!!! warning "Deprecated since 3.1.0"
+
+    it runs /tickingarea; use hold_chunks, which ends with the mod and is not saved
 
 ```rust
 pub fn list_ticking_areas(&self, dim: i32) -> Result<Vec<String>>
@@ -728,8 +747,8 @@ pub fn spawn_mob(&self, dim: i32, type_name: &str, x: f64, y: f64, z: f64) -> Re
 
 Spawns a mob of type `type_name` at the given world coordinates in `dim`.
 
-Returns the new entity handle, or an error if the type is unknown or the dimension is
-unavailable.
+Returns the new entity handle, or an error that says what stood in the way: the
+dimension, the chunk, a type no active behavior pack defines, or the spawner itself.
 
 - Parameters:
     - dim : `i32`
@@ -827,6 +846,26 @@ Actors without navigation return an error.
     - y : `i32`
     - z : `i32`
 - Return type: `Result<NbtValue>`
+
+### `World::hold_chunks` {#World.hold_chunks}
+
+```rust
+pub fn hold_chunks(&self, dim: i32, from: (i32, i32), to: (i32, i32)) -> Result<ChunkHold>
+```
+
+Keeps the chunks that cover the block columns `from` to `to`, both as `(x, z)` and
+inclusive, loaded and ticking whether or not a player is near.
+
+They load over the next ticks; [`World::chunks_loaded`](world.md#World.chunks_loaded) says when they are there.
+
+**Errors**
+For a dimension that is not there and for a side longer than 255 chunks.
+
+- Parameters:
+    - dim : `i32`
+    - from : `(i32, i32)`
+    - to : `(i32, i32)`
+- Return type: `Result<ChunkHold>`
 
 ### `World::block_entities_in` {#World.block_entities_in}
 
@@ -1412,6 +1451,21 @@ One completed generator call. Several passes may refer to the same chunk.
 
 - Implements: `Debug`, `Clone`, `Deserialize`
 
+## `ChunkHold` {#ChunkHold}
+
+```rust
+pub struct ChunkHold {
+    // private fields
+}
+```
+
+Chunks that stay loaded and ticking while this value lives.
+
+Dropping it lets them unload as they would have without it, and so does unloading the mod.
+Nothing is saved with the world. Server thread only, dropping it included.
+
+- Implements: `Debug`, `Drop`
+
 ## `TickQueue` {#TickQueue}
 
 ```rust
@@ -1698,4 +1752,4 @@ Conditions evaluated at a specific spawn floor.
 
 | Name | Value | Description |
 |---|---|---|
-| <span id="MAX_FILL_VOLUME"></span>`MAX_FILL_VOLUME` | `32_768` | The volume cap of one `/fill` command. The engine's own cap is 32768 cells and exceeding it fails the whole command: not a few cells short, but not one cell filled. |
+| <span id="MAX_FILL_VOLUME"></span>`MAX_FILL_VOLUME` | `32_768` | The volume cap of one `/fill` command, which [`split_box`](world.md#fn.split_box) cuts by. Exceeding it fails the whole command: not a few cells short, but not one cell filled. [`World::fill_region`](world.md#World.fill_region) takes up to 2^24 cells at once. |

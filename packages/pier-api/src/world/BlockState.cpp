@@ -136,6 +136,6 @@ void fill(PierApi &api) {
   api.block_get_collision_shape = &api_block_get_collision_shape;
 }
 
-spi::SlotPackReg reg{{"block-state", &fill}};
+[[maybe_unused]] spi::SlotPackReg reg{{"block-state", &fill}};
 } // namespace
 } // namespace pier::api_impl

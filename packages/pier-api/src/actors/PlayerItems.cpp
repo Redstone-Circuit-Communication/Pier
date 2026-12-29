@@ -93,7 +93,7 @@ bool api_player_set_item(PierPlayerSel sel, int32_t slot, PierStr item_snbt) {
   auto &inv = p->getInventory();
   if (slot >= inv.getContainerSize())
     return false;
-  inv.setItem(slot, std::move(*opt));
+  inv.setItem(slot, *opt);
   return true;
   PIER_API_GUARD_END
 }
@@ -196,6 +196,6 @@ void fill(PierApi &api) {
   api.player_get_network_status = &api_player_get_network_status;
 }
 
-spi::SlotPackReg reg{{"player-items", &fill}};
+[[maybe_unused]] spi::SlotPackReg reg{{"player-items", &fill}};
 } // namespace
 } // namespace pier::api_impl

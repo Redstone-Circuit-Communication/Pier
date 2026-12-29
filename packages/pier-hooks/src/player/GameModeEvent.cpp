@@ -76,9 +76,9 @@ HookEventDef gDef{"PlayerChangeGameModeEvent",
                   installHookSet<PlayerChangeGameModeHook>};
 HookEventDef changed{"PlayerModeChangedEvent",
                      installHookSet<PlayerChangeGameModeHook>};
-HookEventRegistrar regChanged{changed};
+[[maybe_unused]] HookEventRegistrar regChanged{changed};
 HookEventDef &gameModeDef() { return gDef; }
 
-HookEventRegistrar gReg{gDef};
+[[maybe_unused]] HookEventRegistrar gReg{gDef};
 } // namespace
 } // namespace pier::hooks

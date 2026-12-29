@@ -300,6 +300,6 @@ void bootstrap() {
       [](std::string_view name) { onEnabled(name); });
 }
 
-spi::BootstrapReg regBoot{{200, "adopt", &bootstrap}};
+[[maybe_unused]] spi::BootstrapReg regBoot{{200, "adopt", &bootstrap}};
 } // namespace
 } // namespace pier::adopt

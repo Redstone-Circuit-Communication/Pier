@@ -66,7 +66,7 @@ HookEventDef gDef{"PlayerAttackBlockEvent",
                   [] { return PlayerAttackBlockHook::hook() == 0; }};
 HookEventDef &attackBlockDef() { return gDef; }
 
-HookEventRegistrar gReg{gDef};
+[[maybe_unused]] HookEventRegistrar gReg{gDef};
 } // namespace
 } // namespace pier::hooks
 

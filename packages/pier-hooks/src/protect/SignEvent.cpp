@@ -57,7 +57,7 @@ HookEventDef gDef{"PlayerEditSignEvent",
                   [] { return PlayerEditSignHook::hook() == 0; }};
 HookEventDef &editSignDef() { return gDef; }
 
-HookEventRegistrar gReg{gDef};
+[[maybe_unused]] HookEventRegistrar gReg{gDef};
 } // namespace
 } // namespace pier::hooks
 

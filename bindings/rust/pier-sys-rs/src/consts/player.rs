@@ -98,6 +98,25 @@ pub const PIER_PPROP_IS_SIMULATED: i32 = 38;
 pub const PIER_PPROP_ITEM_USE_DURATION: i32 = 39;
 pub const PIER_PPROP_XP_EARNED_AT_LEVEL: i32 = 40;
 pub const PIER_PPROP_CAN_FLY: i32 = 41;
+/// (G) the `PIER_INPUT_*` categories the server has locked, bit n for category n; write via
+/// `player_set_input_lock`.
+pub const PIER_PPROP_INPUT_LOCKS: i32 = 42;
+
+// The categories of player_set_input_lock.
+pub const PIER_INPUT_CAMERA: i32 = 1;
+/// 4 to 8 together.
+pub const PIER_INPUT_MOVEMENT: i32 = 2;
+pub const PIER_INPUT_LATERAL_MOVEMENT: i32 = 4;
+/// Flying down as well.
+pub const PIER_INPUT_SNEAK: i32 = 5;
+/// Flying up as well.
+pub const PIER_INPUT_JUMP: i32 = 6;
+pub const PIER_INPUT_MOUNT: i32 = 7;
+pub const PIER_INPUT_DISMOUNT: i32 = 8;
+pub const PIER_INPUT_MOVE_FORWARD: i32 = 9;
+pub const PIER_INPUT_MOVE_BACKWARD: i32 = 10;
+pub const PIER_INPUT_MOVE_LEFT: i32 = 11;
+pub const PIER_INPUT_MOVE_RIGHT: i32 = 12;
 
 // ── PierPlayerStrProp ──────────────────────────────────────────
 

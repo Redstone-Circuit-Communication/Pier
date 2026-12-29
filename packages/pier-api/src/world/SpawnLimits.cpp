@@ -175,12 +175,12 @@ bool api_spawn_set_global_cap(PierModHandle mod, int32_t cap) {
   return true;
   PIER_API_GUARD_END
 }
-spi::TeardownReg cleanup{{35, "spawning", &releaseCap}};
+[[maybe_unused]] spi::TeardownReg cleanup{{35, "spawning", &releaseCap}};
 void fill(PierApi &api) {
   api.spawn_set_global_cap = &api_spawn_set_global_cap;
   api.spawn_set_density_caps = &api_spawn_set_density_caps;
   api.spawn_override_caps = &api_spawn_override_caps;
 }
-spi::SlotPackReg slots{{"spawn-limits", &fill}};
+[[maybe_unused]] spi::SlotPackReg slots{{"spawn-limits", &fill}};
 } // namespace
 } // namespace pier::api_impl

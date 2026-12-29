@@ -73,7 +73,7 @@ HookEventDef gDef{"BlockInteractedEvent",
                   [] { return BlockUseHook::hook() == 0; }};
 HookEventDef &blockInteractedDef() { return gDef; }
 
-HookEventRegistrar gReg{gDef};
+[[maybe_unused]] HookEventRegistrar gReg{gDef};
 } // namespace
 } // namespace pier::hooks
 

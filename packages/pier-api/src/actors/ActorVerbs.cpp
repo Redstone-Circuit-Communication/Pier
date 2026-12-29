@@ -754,6 +754,6 @@ void fill(PierApi &api) {
   api.actor_set_rotation = &api_actor_set_rotation;
 }
 
-spi::SlotPackReg reg{{"actor-verbs", &fill}};
+[[maybe_unused]] spi::SlotPackReg reg{{"actor-verbs", &fill}};
 } // namespace
 } // namespace pier::api_impl

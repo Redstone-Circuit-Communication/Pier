@@ -143,6 +143,6 @@ void fill(PierApi &api) {
   api.mod_dir = &api_mod_dir;
 }
 
-spi::SlotPackReg reg{{"sys-info", &fill}};
+[[maybe_unused]] spi::SlotPackReg reg{{"sys-info", &fill}};
 } // namespace
 } // namespace pier::api_impl

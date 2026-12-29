@@ -96,10 +96,11 @@ PIER_MAIN_EXPORT bool pier_main_v3(PierApi const* api, PierModHandle self,
     out->struct_size = sizeof(PierModVTable);
     out->abi_version = PIER_ABI_VERSION;
     out->mod_flags = kModFlags;
-    out->layout = PIER_ABI_LAYOUT;
+    out->layout = PIER_ABI_TABLE_LAYOUT;
     if (api->struct_size < sizeof(PierApi) || api->abi_version != PIER_ABI_VERSION ||
         api->layout != PIER_ABI_LAYOUT || ((api->host_flags ^ out->mod_flags) & PIER_FLAG_CLIENT) != 0 ||
-        !api->log || !api->register_command) return false;
+        !api->log || !api->register_command ||
+        api->table_layout(sizeof(PierApi)) != PIER_ABI_TABLE_LAYOUT) return false;
     gApi = api;
     gSelf = self;
 

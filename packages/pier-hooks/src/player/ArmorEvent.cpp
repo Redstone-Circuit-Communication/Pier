@@ -71,7 +71,7 @@ HookEventDef gDef{"PlayerSetArmorEvent",
                   [] { return ActorSetArmorHook::hook() == 0; }};
 HookEventDef &armorDef() { return gDef; }
 
-HookEventRegistrar gReg{gDef};
+[[maybe_unused]] HookEventRegistrar gReg{gDef};
 } // namespace
 } // namespace pier::hooks
 

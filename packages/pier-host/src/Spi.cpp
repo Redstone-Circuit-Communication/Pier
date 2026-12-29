@@ -2,7 +2,6 @@
 #include "pier/host/spi.h"
 
 #include <cstring>
-
 #include <cstddef>
 
 #include <algorithm>

@@ -13,3 +13,4 @@ pub(crate) mod handle;
 pub(crate) mod logger;
 pub(crate) mod registration;
 pub(crate) mod runtime;
+pub mod trace;

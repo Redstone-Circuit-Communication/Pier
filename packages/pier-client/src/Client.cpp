@@ -623,8 +623,8 @@ void fill(PierApi &api) {
   api.client_option_set = &api_client_option_set;
 }
 
-spi::SlotPackReg regSlots{{"client", &fill}};
-spi::TeardownReg regDown{{110, "client", &teardown}};
+[[maybe_unused]] spi::SlotPackReg regSlots{{"client", &fill}};
+[[maybe_unused]] spi::TeardownReg regDown{{110, "client", &teardown}};
 } // namespace
 /** The instance seen through its interface, so each call below is a vtable
  * call. nullptr before the client has built one. */

@@ -101,6 +101,9 @@ pub fn exportMod(comptime M: type, comptime name: []const u8) void {
             if (table.struct_size < @sizeOf(c.PierApi) or table.abi_version != c.PIER_ABI_VERSION or
                 table.layout != c.PIER_ABI_LAYOUT or table.log == null or
                 (table.host_flags & c.PIER_FLAG_CLIENT) != (mod_flags & c.PIER_FLAG_CLIENT)) return false;
+            // As long is not yet the same: another build can have added other slots to this version.
+            const layout_at = table.table_layout orelse return false;
+            if (layout_at(@sizeOf(c.PierApi)) != c.PIER_ABI_TABLE_LAYOUT) return false;
             host_api = table;
             mod_handle = own_handle;
             mod_name = name;
@@ -109,7 +112,7 @@ pub fn exportMod(comptime M: type, comptime name: []const u8) void {
                 .struct_size = @sizeOf(c.PierModVTable),
                 .abi_version = c.PIER_ABI_VERSION,
                 .mod_flags = mod_flags,
-                .layout = c.PIER_ABI_LAYOUT,
+                .layout = c.PIER_ABI_TABLE_LAYOUT,
                 .instance = null,
                 .on_enable = &onEnable,
                 .on_disable = &onDisable,

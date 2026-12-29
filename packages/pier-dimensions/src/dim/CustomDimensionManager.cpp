@@ -273,8 +273,7 @@ CustomDimensionManager::retireDimension(std::string const &dimName) {
   }
   // The remembered instance goes with it, or every later resolution of this id
   // would keep handing out a dimension nothing is meant to enter any more.
-  if (id >= 0)
-    native::forgetInstance(id);
+  native::forgetInstance(id);
   forgetDimension(dimName);
 
   // Retiring is a success and §5.3 keeps info off the success path, but this

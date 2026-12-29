@@ -89,7 +89,7 @@ HookEventDef gDef{"CommandBlockExecuteEvent",
                   [] { return CommandBlockExecuteHook::hook() == 0; }};
 HookEventDef &commandBlockDef() { return gDef; }
 
-HookEventRegistrar gReg{gDef};
+[[maybe_unused]] HookEventRegistrar gReg{gDef};
 } // namespace
 } // namespace pier::hooks
 

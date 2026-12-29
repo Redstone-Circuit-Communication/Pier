@@ -24,6 +24,7 @@ use crate::rt::ffi::{r, s};
 use crate::rt::handle::Handle;
 use crate::rt::logger::Logger;
 use crate::rt::runtime::rt;
+use crate::rt::trace;
 use crate::sys;
 use std::collections::BTreeMap;
 use std::ffi::c_void;
@@ -711,8 +712,10 @@ unsafe extern "C" fn trampoline(
     // caught here and logged, and the edit is not written back, since what a half-panicked
     // decision would write back means nothing.
     let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        f(&mut ev);
-        ev.flush();
+        trace::span(trace::Kind::Event, id, || {
+            f(&mut ev);
+            ev.flush();
+        });
     }));
     if result.is_err() {
         Logger::get().error(&format!(

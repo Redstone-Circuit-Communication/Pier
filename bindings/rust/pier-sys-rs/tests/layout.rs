@@ -416,11 +416,16 @@ fn every_slot_sits_where_c_puts_it() {
     assert_eq!(offset_of!(PierApi, md_dimension_suspended), 3176);
     assert_eq!(offset_of!(PierApi, mod_dir), 3184);
     assert_eq!(offset_of!(PierApi, player_show_block), 3192);
+    assert_eq!(offset_of!(PierApi, table_layout), 3200);
+    assert_eq!(offset_of!(PierApi, script_event_send), 3208);
+    assert_eq!(offset_of!(PierApi, player_set_input_lock), 3216);
+    assert_eq!(offset_of!(PierApi, chunk_hold), 3224);
+    assert_eq!(offset_of!(PierApi, chunk_release), 3232);
 }
 
 #[test]
 fn every_struct_has_the_size_and_fields_c_gives_it() {
-    assert_eq!(size_of::<PierApi>(), 3200);
+    assert_eq!(size_of::<PierApi>(), 3240);
     assert_eq!(size_of::<PierStr>(), 16);
     assert_eq!(size_of::<PierChunkRequest>(), 88);
     assert_eq!(size_of::<PierPlayerPos>(), 32);
@@ -445,6 +450,7 @@ fn every_struct_has_the_size_and_fields_c_gives_it() {
     assert_eq!(size_of::<PierRandomTickAccess>(), 32);
     assert_eq!(size_of::<PierPublishedChunk>(), 48);
     assert_eq!(size_of::<PierWaypointGroup>(), 16);
+    assert_eq!(size_of::<PierLocatorBar>(), 16);
     assert_eq!(size_of::<PierWaypointTexture>(), 20);
     assert_eq!(size_of::<PierWaypointView>(), 32);
     assert_eq!(size_of::<PierWaypointStyle>(), 24);
@@ -546,6 +552,8 @@ fn every_struct_has_the_size_and_fields_c_gives_it() {
     assert_eq!(offset_of!(PierPublishedChunk, biome_override), 42);
     assert_eq!(offset_of!(PierWaypointGroup, viewer), 0);
     assert_eq!(offset_of!(PierWaypointGroup, missing_player), 9);
+    assert_eq!(offset_of!(PierLocatorBar, viewer), 0);
+    assert_eq!(offset_of!(PierLocatorBar, dimension), 8);
     assert_eq!(offset_of!(PierWaypointTexture, upper), 4);
     assert_eq!(offset_of!(PierWaypointTexture, bounded), 8);
     assert_eq!(offset_of!(PierWaypointTexture, height), 16);

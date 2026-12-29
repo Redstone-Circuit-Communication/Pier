@@ -130,6 +130,6 @@ void fill(PierApi &api) {
   api.tick_warp = &api_tick_warp;
 }
 
-spi::SlotPackReg reg{{"tick-control", &fill}};
+[[maybe_unused]] spi::SlotPackReg reg{{"tick-control", &fill}};
 } // namespace
 } // namespace pier::hooks

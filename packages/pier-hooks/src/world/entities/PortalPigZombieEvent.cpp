@@ -16,8 +16,8 @@ namespace {
 extern HookEventDef pigZombie, spawnRoll, tickFinished;
 struct PortalTick {
   BlockPos pos;
-  int dim;
-  int axis;
+  int dim = 0;
+  int axis = 0;
   bool manual = false;
 };
 thread_local PortalTick *current = nullptr;
@@ -65,6 +65,7 @@ bool install() { return installHookSet<PortalTickHook, PigZombieSpawnHook>(); }
 HookEventDef pigZombie{"PortalSpawnPigZombieEvent", install};
 HookEventDef spawnRoll{"PortalSpawnRollEvent", install};
 HookEventDef tickFinished{"PortalTickFinishedEvent", install};
-HookEventRegistrar regPig{pigZombie}, regRoll{spawnRoll}, regTick{tickFinished};
+[[maybe_unused]] HookEventRegistrar
+    regPig{pigZombie}, regRoll{spawnRoll}, regTick{tickFinished};
 } // namespace
 } // namespace pier::hooks

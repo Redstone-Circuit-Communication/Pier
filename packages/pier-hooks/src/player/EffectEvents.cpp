@@ -122,8 +122,8 @@ HookEventDef gRemoveDef{"ActorRemoveEffectEvent",
                         [] { return ActorEffectRemovedHook::hook() == 0; }};
 HookEventDef &removeEffectDef() { return gRemoveDef; }
 
-HookEventRegistrar gGetReg{gGetDef};
-HookEventRegistrar gRemoveReg{gRemoveDef};
+[[maybe_unused]] HookEventRegistrar gGetReg{gGetDef};
+[[maybe_unused]] HookEventRegistrar gRemoveReg{gRemoveDef};
 } // namespace
 } // namespace pier::hooks
 

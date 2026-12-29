@@ -40,8 +40,12 @@ have and the reverse. Match the row, do not interpolate between them.
 ## Matching the ABI
 
 A matching BDS version does not imply a matching ABI. The [handshake](abi.md) checks the
-exact ABI version and layout fingerprint. Even a development build labeled v3 may need a
-rebuild if its table differs. For Rust, `ctx.host_abi()` returns the version and table size.
+exact ABI version, and that the table the mod was built against is the beginning of the
+host's. A mod therefore runs on the Pier it was built for and on every later one of the same
+ABI version, without a rebuild. On an earlier one it is refused if the table was shorter then:
+update Pier, or build the mod with the SDK of the Pier it has to run on. A development build
+whose table grew by other slots is refused too, even when it is labeled v3. For Rust,
+`ctx.host_abi()` returns the version and table size.
 
 ## Optional external dependencies
 

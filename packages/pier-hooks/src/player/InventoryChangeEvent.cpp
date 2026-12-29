@@ -67,7 +67,7 @@ HookEventDef gDef{"PlayerInventoryChangeEvent",
                   [] { return PlayerInventoryChangedHook::hook() == 0; }};
 HookEventDef &inventoryChangeDef() { return gDef; }
 
-HookEventRegistrar gReg{gDef};
+[[maybe_unused]] HookEventRegistrar gReg{gDef};
 } // namespace
 } // namespace pier::hooks
 

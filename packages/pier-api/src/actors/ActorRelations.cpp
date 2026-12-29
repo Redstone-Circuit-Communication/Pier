@@ -92,6 +92,8 @@ bool api_actor_get_owner(PierActorId id, PierActorId *out) {
 
 bool api_actor_get_target(PierActorId id, PierActorId *out) {
   PIER_API_GUARD_BEGIN
+  if (!out)
+    return false;
   Actor *a = bridge::resolveActor(id, bridge::serverLevelReady());
   if (!a)
     return false;
@@ -186,6 +188,8 @@ bool api_actor_set_status_flag(PierActorId id, int32_t flag_index, bool value) {
 
 bool api_actor_distance_to(PierActorId id, PierActorId other, double *out) {
   PIER_API_GUARD_BEGIN
+  if (!out)
+    return false;
   Actor *a = bridge::resolveActor(id, bridge::serverLevelReady());
   Actor *b = bridge::resolveActor(other, bridge::serverLevelReady());
   if (!a || !b)
@@ -216,6 +220,8 @@ bool api_actor_get_aabb(PierActorId id, void *ctx, PierStrSink sink) {
 bool api_actor_clone(PierActorId id, int32_t dim, double x, double y, double z,
                      PierActorId *out) {
   PIER_API_GUARD_BEGIN
+  if (!out)
+    return false;
   Actor *a = bridge::resolveActor(id, bridge::serverLevelReady());
   if (!a)
     return false;
@@ -251,6 +257,6 @@ void fill(PierApi &api) {
   api.actor_clone = &api_actor_clone;
 }
 
-spi::SlotPackReg reg{{"actor-relations", &fill}};
+[[maybe_unused]] spi::SlotPackReg reg{{"actor-relations", &fill}};
 } // namespace
 } // namespace pier::api_impl

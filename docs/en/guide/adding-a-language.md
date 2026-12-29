@@ -33,10 +33,12 @@ Use `PIER_MAIN_EXPORT` in C or C++ to export the entry point.
 
 ### 4. Validate the host at load
 
-Set `out->layout` to `PIER_ABI_LAYOUT` before checking the host. First check that
-`api->struct_size >= sizeof(PierApi)`, then compare `abi_version` and `layout` for exact
-matches and verify that `PIER_FLAG_CLIENT` agrees on both sides. Reject an incomplete
-function table at load, before calling into the host.
+Set `out->layout` to `PIER_ABI_TABLE_LAYOUT` before checking the host. First check that
+`api->struct_size >= sizeof(PierApi)`, then compare `abi_version` with `PIER_ABI_VERSION` and
+`layout` with `PIER_ABI_LAYOUT` for exact matches and verify that `PIER_FLAG_CLIENT` agrees on
+both sides. Last, refuse the host unless `api->table_layout(sizeof(PierApi))` answers
+`PIER_ABI_TABLE_LAYOUT`. Reject an incomplete function table at load, before calling into the
+host.
 
 ## Three rules that are not optional
 

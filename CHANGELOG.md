@@ -10,17 +10,77 @@ BDS 1.26.20. The ABI has its own version, currently v3.
 
 ### Fixed
 
+- **`pier-sys-rs` carries Pier's version again.** It went out as 3.0.0 with 26.60.2, along with
+  `pier-rs`. That is lower than 26.51.4, so `cargo add pier-sys-rs` still answered with the bindings
+  of ABI v2. `pier-rs` 2.x asks for any later 26.x and does not build against ABI v3: a `pier-rs`
+  2.3.1 that names `pier-sys-rs` 26.51.4 exactly has to be published before the next sys crate.
 - **A generated chunk no longer ends the server when it cannot be filled.** A block the game makes no
   block entity for, a refused callback and a missing item registry each left the chunk in
   `Generating`, and the engine's next stage ends the process on finding one there. Such a block is
-  now left out and named in the log, and a chunk nothing could be made of is committed empty.
+  now left out and named in the log, and a chunk nothing could be made of is empty for that session.
+  It is not written to the save, so it is made again the next time it is loaded.
 - SNBT given with `put_block_entity` that does not load costs that block its data and not the
   whole chunk. An overlay still gives up its edits and keeps the native chunk.
 - `player_clear_spawn_point` cleared the point by setting one at the lowest possible position,
   and the engine went to load the chunks there.
+- 18 slots wrote through an out pointer without looking at it. NULL is refused now. So are the two
+  callbacks of the locator that took one from a mod.
+- A number a client answers a form with is held against the options before it becomes an index.
+- A 64-bit integer that does not fit a cell coordinate in `keep` is refused rather than cut short.
+- Withdrawing a lane and entering one are sequentially consistent, so neither side can miss the
+  other's write.
+- A saved player position that is no list of numbers no longer throws into the engine.
+- A dimension without an id says so instead of failing silently.
+- `scripts/build.bat` said `Build succeeded` when xmake had failed, because a failing xmake exits
+  with -1 and the test looked for 1 or more.
+- Rust `World::spawn_mob` named an unknown type and a missing dimension for every failure. It says
+  which it was, or that the chunk is not loaded, or that the spawner refused a mob it knows.
+
+### Changed
+
+- **Adding a slot no longer shuts out the mods built before it.** Within an ABI version the table
+  grows at its end, which is what abi.h said beside the slots that were added that way, while the
+  host compared one fingerprint of the whole table and refused a mod whose table was a slot
+  shorter. A mod compared the same value from its side. `PIER_ABI_LAYOUT` now covers the table as
+  the version was released, so it stays what every mod built with 26.60.2 carries. The slots added
+  since have a fingerprint of their own, `PIER_ABI_TABLE_LAYOUT`: a mod states it, and the host
+  takes the mod when its own table had that fingerprint where the mod's ends. A mod built against
+  a longer table, or one that grew by other slots, is refused at load as before, with the reason.
+- **Pier no longer runs vanilla commands to do its own work.** A command is assembled, parsed and
+  logged, and goes through every command hook on the server, so what Pier did turned up among what
+  people had typed. `game_rule_set` writes the rule itself and tells the subscribers and the clients;
+  it also takes the words a rule has for its values, such as `off` for `playerWaypoints`. Rust
+  `World::fill_blocks` goes through the native fill. `execute_command` and `player_execute_command`
+  still run what they are given.
+- The `abi-additive` check accepts a slot added after the last and nothing else, and `--bless` can
+  no longer record a released slot that was removed, moved or changed.
+- `pier-rs` names its `pier-sys-rs` exactly. A range let a dependency update lengthen the table a
+  mod is built against, and with it raise the Pier the mod needs.
+- The line a player gets for a world made after they joined is one sentence.
+- Objects that register themselves say that they do.
+
+### Deprecated
+
+- Rust: `World::fill_blocks`, for `fill_region`, and `World::add_ticking_area`,
+  `remove_ticking_area` and `list_ticking_areas`, for `hold_chunks`. The engine exports nothing
+  that makes a persistent ticking area, so these three keep running `/tickingarea` until they go
+  with the next ABI version.
 
 ### Added
 
+- `table_layout`: the fingerprint of the host's table cut at a length. A mod asks it once, at load,
+  before it calls a slot that was added since ABI v3 was released. The bindings do.
+- `script_event_send` (Rust `script::send`) raises a script event as the server, for the scripts of
+  every behavior pack. A mod had to run `/scriptevent` for it, which expands selectors in the text
+  it is given and is refused while cheats are off.
+- `player_set_input_lock` and `PIER_PPROP_INPUT_LOCKS` (Rust `Player::set_input_lock` and
+  `is_input_locked`) lock a group of a player's own inputs, which took `/inputpermission`.
+- `chunk_hold` and `chunk_release` (Rust `World::hold_chunks`) keep chunks loaded while a mod works
+  in them. They are not saved with the world and end with the mod, so nothing is left behind when a
+  server stops in between.
+- The engine point `PIER_ENGINE_LOCATOR_BAR` (Rust `engine::show_locator_bar`) says for each player
+  whether the others are on their locator bar. The rule `playerWaypoints` says it for everyone at
+  once, so a mod that hid the marks in one arena hid them on the whole server.
 - Registering a generated dimension names the blocks in its palette that the game makes no block
   entity for.
 - Rust: `#[derive(Command)]` on a struct without fields is a command that takes nothing.

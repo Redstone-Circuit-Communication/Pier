@@ -69,26 +69,28 @@ using pier::hostLogger;
  * the nether and the end are built on first use, so a boot with nobody in them
  * lists the overworld alone and that is healthy. The overworld is the one that
  * must always be there, and `found` reports on it alone. */
-std::string dimensionCensus(bool *overworldPresent, Dimension const *lookFor,
-                            bool *found) {
-  if (overworldPresent)
-    *overworldPresent = false;
-  if (found)
-    *found = false;
-  auto level = ll::service::getLevel();
-  if (!level)
-    return "(Level is not open)";
-
-  std::string out;
+struct Census {
+  std::string text;
   bool overworld = false;
+  bool found = false;
+};
+Census dimensionCensus(Dimension const &lookFor) {
+  Census census;
+  auto level = ll::service::getLevel();
+  if (!level) {
+    census.text = "(Level is not open)";
+    return census;
+  }
+
+  std::string &out = census.text;
   try {
     level->forEachDimension([&](Dimension &d) -> bool {
       int const type = static_cast<int>(d.mId.get());
       int const reg = static_cast<int>(d.mRegistryId.get().mValue);
       if (type == 0)
-        overworld = true;
-      if (found && lookFor == &d)
-        *found = true;
+        census.overworld = true;
+      if (&lookFor == &d)
+        census.found = true;
       if (!out.empty())
         out += ", ";
       out += d.mName.get() + " type=" + std::to_string(type) +
@@ -96,11 +98,11 @@ std::string dimensionCensus(bool *overworldPresent, Dimension const *lookFor,
       return true;
     });
   } catch (...) {
-    return "(walking the level's dimensions threw)";
+    return {"(walking the level's dimensions threw)"};
   }
-  if (overworldPresent)
-    *overworldPresent = overworld;
-  return out.empty() ? std::string{"(none)"} : out;
+  if (out.empty())
+    out = "(none)";
+  return census;
 }
 
 struct DimensionOwners {
@@ -317,17 +319,16 @@ Dimension *buildAndRegister(std::string const &rawName, int id) {
     // registry by hand when it declines: registerDimension does more than
     // store a pointer, and a Dimension placed beside it is one the engine
     // never finished wiring.
-    bool overworldPresent = false;
-    bool stored = false;
-    auto const census = dimensionCensus(&overworldPresent, ptr, &stored);
+    auto const census = dimensionCensus(*ptr);
     auto locked = ref.lock();
 
-    if (!overworldPresent) {
+    if (!census.overworld) {
       hostLogger().error(
-          "[dim] {}", pier::trf("dim.native_dimensions.25", name, id, census));
+          "[dim] {}", pier::trf("dim.native_dimensions.25", name, id,
+                                 census.text));
     }
 
-    if (locked.get() || stored) {
+    if (locked.get() || census.found) {
       if (!locked.get()) {
         hostLogger().warn("[dim] {}",
                           pier::trf("dim.native_dimensions.26", name, id));
@@ -337,22 +338,24 @@ Dimension *buildAndRegister(std::string const &rawName, int id) {
       rememberInstance(id, keep);
       hostLogger().debug(
           "[dim] {}", pier::trf("dim.registered", name, id, builtRegistryId));
-      hostLogger().debug("[dim] the level now holds: {}", census);
+      hostLogger().debug("[dim] the level now holds: {}", census.text);
       return ptr;
     }
 
-    Dimension *live = nullptr;
-    if (registeredInstance(mgr, id, &live) == Registered::Present && live) {
+    Dimension *present = nullptr;
+    if (registeredInstance(mgr, id, &present) == Registered::Present &&
+        present) {
       hostLogger().warn("[dim] {}",
                         pier::trf("dim.native_dimensions.27", name, id));
-      return live;
+      return present;
     }
 
     // Held rather than dropped: see quarantine. The dimension is unusable
     // either way, but a refused registration must not also end the process.
     quarantine(std::move(keep));
     hostLogger().error("[dim] {}",
-                       pier::trf("dim.native_dimensions.28", name, id, census));
+                       pier::trf("dim.native_dimensions.28", name, id,
+                                 census.text));
     return nullptr;
   } catch (std::exception const &e) {
     hostLogger().error("[dim] {}",
@@ -519,20 +522,18 @@ Dimension *getOrCreateByName(std::string const &rawName) {
   // DimensionRegistry::registerDimension takes the id explicitly. Pier's own
   // name-to-id ledger is what makes that id available, which is what makes
   // NameIdStore unnecessary here rather than worked around.
-  if (!id)
+  if (!id) {
+    hostLogger().error("[dim] {}", pier::trf("dim.native_dimensions.33", name));
     return nullptr;
+  }
   if (auto *d = buildAndRegister(rawName, *id))
     return d;
 
   // Both are out, so say which wall was hit. The two causes need different
   // answers and folding them into one line is what made this undiagnosable
   // the first time round.
-  if (id) {
-    hostLogger().error("[dim] {}",
-                       pier::trf("dim.native_dimensions.32", name, *id));
-  } else {
-    hostLogger().error("[dim] {}", pier::trf("dim.native_dimensions.33", name));
-  }
+  hostLogger().error("[dim] {}",
+                     pier::trf("dim.native_dimensions.32", name, *id));
   return nullptr;
 }
 } // namespace native

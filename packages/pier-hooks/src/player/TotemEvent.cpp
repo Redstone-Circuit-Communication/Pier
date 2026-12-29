@@ -47,7 +47,7 @@ HookEventDef gDef{"PlayerConsumeTotemEvent",
                   [] { return PlayerConsumeTotemHook::hook() == 0; }};
 HookEventDef &totemDef() { return gDef; }
 
-HookEventRegistrar gReg{gDef};
+[[maybe_unused]] HookEventRegistrar gReg{gDef};
 } // namespace
 } // namespace pier::hooks
 

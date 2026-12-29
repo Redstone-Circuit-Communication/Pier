@@ -44,7 +44,7 @@ SLOT_RULES = [
     (r"chunk_\w+|block_entities_in_box|circuit_component|village_details|portal_records|decoration_\w+|spawn_density|spawn_conditions|spawn_set_\w+|spawn_cluster|spawn_natural_mob|spawn_override_caps|draw_geometry|remove_geometry", "world"),
     (r"simulation_\w+|set_block_tick_limit|last_server_tick_ns", "server"),
     (r"replace_block_preserving_entity", "edit"),
-    (r"log|gaming_status|schedule\w*", "core"),
+    (r"log|gaming_status|schedule\w*|table_layout", "core"),
     (r"subscribe_event|unsubscribe_event|list_events\w*", "events"),
     (r"execute_command|register_command\w*|update_command_soft_enum", "commands"),
     (r"get_current_tick|get_tick_delta_time|get_player_count|get_sim_paused|get_tps|get_mspt"
@@ -67,7 +67,7 @@ SLOT_RULES = [
     (r"native_\w+", "native"),
     (r"world_\w+", "world"),
     (r"md_\w+", "dimensions"),
-    (r"bus_\w+|service_\w+|lane_\w+", "crossmod"),
+    (r"bus_\w+|service_\w+|lane_\w+|script_event_send", "crossmod"),
     (r"registry_\w+", "registry"),
 ]
 
@@ -90,10 +90,11 @@ DEFINE_RULES = [
     (r"PIER_NATIVE_\w+", "native"),
     (r"PIER_RETIRE_\w+", "dimensions"),
     (r"PIER_DIR_\w+", "server"),
+    (r"PIER_INPUT_\w+", "player"),
 ]
 
 TYPE_RULES = [
-    (r"Pier(Engine\w+|ChunkPos|ChunkChoice|ChunkSelection|VisibilityQuery|CircuitLink|PlayerIteration|TickLocation|RandomTickAccess|PublishedChunk|Waypoint\w+|SentLocation|LocatorPair|FrameBoundary|PacketRecipient)", "server"),
+    (r"Pier(Engine\w+|ChunkPos|ChunkChoice|ChunkSelection|VisibilityQuery|CircuitLink|PlayerIteration|TickLocation|RandomTickAccess|PublishedChunk|Waypoint\w+|SentLocation|LocatorPair|LocatorBar|FrameBoundary|PacketRecipient)", "server"),
     (r"PierApi|PierModVTable|PierMainFn|PierModHandle|PierReleaseFn|PierTaskCb", "core"),
     (r"PierEventCb|PierListenerHandle", "events"),
     (r"PierCommandCb|PierCmdOutputSink", "commands"),

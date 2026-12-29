@@ -116,6 +116,6 @@ int32_t api_level_set_biome(int32_t dim, int32_t minX, int32_t minZ,
 
 void fill(PierApi &api) { api.level_set_biome = &api_level_set_biome; }
 
-spi::SlotPackReg reg{{"extras", &fill}};
+[[maybe_unused]] spi::SlotPackReg reg{{"extras", &fill}};
 } // namespace
 } // namespace pier::api_impl

@@ -140,7 +140,9 @@ impl<C: LaneContract> Lane<C> {
         // SAFETY: the host owns this liveness flag and never frees it, so reading it after the
         // provider disappears is still valid, which is its entire reason for existing.
         let cell = unsafe { &*(self.alive as *const AtomicU32) };
-        cell.load(Ordering::Acquire) != 0
+        // The host clears it and then reads `busy`; `with` raises `busy` and then reads this.
+        // Neither may miss the other, which takes one order for all four.
+        cell.load(Ordering::SeqCst) != 0
     }
 
     /// Returns the provider fingerprint verified when this lease was acquired.
@@ -171,7 +173,7 @@ impl<C: LaneContract> Lane<C> {
             Some(unsafe { &*(self.busy as *const AtomicU32) })
         };
         if let Some(b) = busy {
-            b.fetch_add(1, Ordering::AcqRel);
+            b.fetch_add(1, Ordering::SeqCst);
         }
         if !self.is_alive() {
             if let Some(b) = busy {

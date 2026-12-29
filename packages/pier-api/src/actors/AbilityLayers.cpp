@@ -57,7 +57,7 @@ void install() {
 
 // Any stage works: the detour needs only the symbol. It is attached before any
 // mod loads, so no mod can send abilities ahead of it.
-spi::BootstrapReg boot{{45, "ability-layers", &install}};
+[[maybe_unused]] spi::BootstrapReg boot{{45, "ability-layers", &install}};
 
 } // namespace
 } // namespace pier::api_impl

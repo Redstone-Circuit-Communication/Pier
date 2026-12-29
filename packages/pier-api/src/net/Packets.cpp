@@ -226,7 +226,7 @@ void fill(PierApi &api) {
   api.player_show_block = &api_player_show_block;
 }
 
-spi::SlotPackReg reg{{"packets", &fill}};
+[[maybe_unused]] spi::SlotPackReg reg{{"packets", &fill}};
 } // namespace
 } // namespace pier::api_impl
 

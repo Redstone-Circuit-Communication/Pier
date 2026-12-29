@@ -404,7 +404,7 @@ The host resolves the indices to blocks and biomes once, at registration. That i
 typedef int32_t (*PierGenerateChunkFn)(void* user, const PierChunkRequest* request);
 ```
 
-Fills one chunk. Non-zero means filled; zero means the mod could not, and the host discards all output: a supplied chunk is left empty, an overlay keeps the native one.
+Fills one chunk. Non-zero means filled; zero means the mod could not, and the host discards all output: a supplied chunk is empty for now and is not saved, so that it is asked for again when it is next loaded; an overlay keeps the native one.
 
 THREADING, and this one is the opposite of the rest of this file: the host calls this on its CHUNK WORKER THREADS, several at once, for different chunks of the same dimension. The host serializes nothing.
 

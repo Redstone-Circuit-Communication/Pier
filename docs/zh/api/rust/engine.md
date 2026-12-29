@@ -88,6 +88,22 @@ pub fn filter_waypoint_groups(
     - f : `impl Fn(WaypointGroup) -> bool + Send + Sync + 'static,`
 - 返回值类型：`Result<EngineHook>`
 
+### `game::engine::show_locator_bar` {#fn.show_locator_bar}
+
+```rust
+pub fn show_locator_bar(
+    f: impl Fn(LocatorBar) -> bool + Send + Sync + 'static,
+) -> Result<EngineHook>
+```
+
+逐个玩家决定其他玩家是否出现在他的定位栏上。
+
+规则 `playerWaypoints` 对整个服务器只有一个值。这里返回 `false`，就把其他玩家从这一个玩家的定位栏上去掉；返回 `true` 就放上去。脚本添加的路标不受影响。
+
+- 参数：
+    - f : `impl Fn(LocatorBar) -> bool + Send + Sync + 'static,`
+- 返回值类型：`Result<EngineHook>`
+
 ### `game::engine::style_waypoints` {#fn.style_waypoints}
 
 ```rust
@@ -666,6 +682,23 @@ pub struct WaypointGroup {
 ```
 
 原版定位栏对玩家路标组的一次检查。
+
+- 实现的 trait：`Clone`、`Copy`、`Debug`
+
+## `LocatorBar` {#LocatorBar}
+
+```rust
+pub struct LocatorBar {
+    /// Player whose bar it is.
+    pub viewer: i64,
+    /// Dimension that player is in.
+    pub dimension: i32,
+    /// Whether the rule `playerWaypoints` puts the other players on it.
+    pub shown: bool,
+}
+```
+
+一个玩家的定位栏，在引擎把其他玩家放上去之前。
 
 - 实现的 trait：`Clone`、`Copy`、`Debug`
 

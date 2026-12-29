@@ -113,9 +113,10 @@ HEADER = '''//! `PierApi`: the function table the host hands to a mod, cell for 
 //! compiler laid out, and run-checks fails when this file and abi.h come apart.
 //!
 //! Every slot is a plain function pointer and is called without a test: the host fills each slot
-//! no capability package filled with a generated stub of the same signature, and the table of
-//! one ABI version never changes (contract §2.1 and §2.2). The one check is at load, where the
-//! handshake refuses a host of another ABI version, a shorter table or a NULL slot.
+//! no capability package filled with a generated stub of the same signature, and within an ABI
+//! version a slot stays where it is (contract §2.1 and §2.2). The one check is at load, where
+//! the handshake refuses a host of another ABI version, one whose table does not begin with
+//! this one, or a NULL slot.
 
 #![allow(clippy::type_complexity)]
 

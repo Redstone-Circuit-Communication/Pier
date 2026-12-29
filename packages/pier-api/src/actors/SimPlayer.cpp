@@ -235,7 +235,7 @@ void fill(PierApi &api) {
   api.sim_do = &api_sim_do;
 }
 
-spi::SlotPackReg reg{{"sim-player", &fill}};
+[[maybe_unused]] spi::SlotPackReg reg{{"sim-player", &fill}};
 } // namespace
 } // namespace pier::api_impl
 

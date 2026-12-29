@@ -60,7 +60,7 @@ HookEventDef gDef{"PlayerAttackItemFrameEvent", [] {
                   }};
 HookEventDef &itemFrameDef() { return gDef; }
 
-HookEventRegistrar gReg{gDef};
+[[maybe_unused]] HookEventRegistrar gReg{gDef};
 } // namespace
 } // namespace pier::hooks
 

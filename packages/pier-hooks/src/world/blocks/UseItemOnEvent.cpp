@@ -72,6 +72,6 @@ HookEventDef gDef{"PlayerUseItemOnEvent",
                   [] { return PlayerUseItemOnHook::hook() == 0; }};
 HookEventDef &useItemOnDef() { return gDef; }
 
-HookEventRegistrar gReg{gDef};
+[[maybe_unused]] HookEventRegistrar gReg{gDef};
 } // namespace
 } // namespace pier::hooks

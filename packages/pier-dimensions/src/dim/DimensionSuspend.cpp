@@ -142,5 +142,6 @@ std::int32_t dimensionSuspended(std::int32_t dim) {
   return gHolders.contains(dim) ? 1 : 0;
 }
 
-spi::TeardownReg suspendTeardown{{36, "dimension-suspend", &releaseHolder}};
+[[maybe_unused]] spi::TeardownReg
+    suspendTeardown{{36, "dimension-suspend", &releaseHolder}};
 } // namespace pier::dimensions

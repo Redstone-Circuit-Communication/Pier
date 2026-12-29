@@ -172,8 +172,9 @@ LL_TYPE_INSTANCE_HOOK(IslandPlacement, ll::memory::HookPriority::Normal,
   if (current) {
     auto copy = rng.mRandom->mObject;
     auto &radii = placement("end_island", pos)["layer_radii"] = Json::array();
-    for (float r = 4.0f + copy.nextInt(3); r > 0.5f;
-         r -= 0.5f + copy.nextInt(2))
+    // The game's own steps, a random half more or less each time.
+    for (float r = 4.0f + static_cast<float>(copy.nextInt(3)); r > 0.5f;
+         r -= 0.5f + static_cast<float>(copy.nextInt(2)))
       radii.push_back(r);
   }
   return origin(region, pos, rng);
@@ -287,7 +288,7 @@ void fill(PierApi &api) {
   api.decoration_watch_all = &api_decoration_watch_all;
   api.decoration_take = &api_decoration_take;
 }
-spi::SlotPackReg slots{{"decoration", &fill}};
-spi::TeardownReg cleanup{{35, "decoration", &teardown}};
+[[maybe_unused]] spi::SlotPackReg slots{{"decoration", &fill}};
+[[maybe_unused]] spi::TeardownReg cleanup{{35, "decoration", &teardown}};
 } // namespace
 } // namespace pier::hooks

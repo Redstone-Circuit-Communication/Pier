@@ -102,7 +102,7 @@ HookEventDef &rideDef() { return gDef; }
 HookEventDef gActorDef{"ActorRideEvent", [] { return installRideHook(); }};
 HookEventDef &actorRideDef() { return gActorDef; }
 
-HookEventRegistrar gReg{gDef};
-HookEventRegistrar gActorReg{gActorDef};
+[[maybe_unused]] HookEventRegistrar gReg{gDef};
+[[maybe_unused]] HookEventRegistrar gActorReg{gActorDef};
 } // namespace
 } // namespace pier::hooks

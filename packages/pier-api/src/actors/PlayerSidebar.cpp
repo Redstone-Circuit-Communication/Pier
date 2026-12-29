@@ -402,6 +402,6 @@ void fill(PierApi &api) {
   api.player_sidebar_clear = &api_player_sidebar_clear;
 }
 
-spi::SlotPackReg reg{{"player-sidebar", &fill}};
+[[maybe_unused]] spi::SlotPackReg reg{{"player-sidebar", &fill}};
 } // namespace
 } // namespace pier::api_impl

@@ -71,7 +71,7 @@ HookEventDef gDef{"ContainerChangeEvent",
                   [] { return ContainerChangeHook::hook() == 0; }};
 HookEventDef &changeDef() { return gDef; }
 
-HookEventRegistrar gReg{gDef};
+[[maybe_unused]] HookEventRegistrar gReg{gDef};
 } // namespace
 } // namespace pier::hooks
 

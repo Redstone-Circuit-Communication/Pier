@@ -89,6 +89,8 @@ void observe(Level &level) {
   auto log = std::make_shared<Loads>();
   auto &connector =
       level.getLevelChunkEventManager()->getOnChunkLoadedConnector();
+  // Not make_unique: that moves what `connect` returns, and here it is built in
+  // place.
   state.events.reset(new Bedrock::PubSub::Subscription(connector.connect(
       [log](ChunkSource &, LevelChunk &chunk, int) {
         std::lock_guard lock(log->mutex);

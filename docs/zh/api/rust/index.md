@@ -11,13 +11,13 @@
 | [crate 根](root.md) | 0 | 0 | 0 |
 | [共享数据](data.md) | 0 | 0 | 0 |
 | [游戏世界](game.md) | 0 | 0 | 0 |
-| [game::engine · 引擎介入点](engine.md) | 41 | 24 | 0 |
+| [game::engine · 引擎介入点](engine.md) | 42 | 25 | 0 |
 | [模组集成](integrations.md) | 0 | 0 | 0 |
 | [插件功能](plugin.md) | 0 | 0 | 0 |
 | [生命周期与宿主](runtime.md) | 23 | 7 | 0 |
-| [game::player · 玩家](player.md) | 149 | 5 | 0 |
+| [game::player · 玩家](player.md) | 151 | 5 | 0 |
 | [game::entity · 实体](entity.md) | 118 | 4 | 0 |
-| [game::world · 世界](world.md) | 73 | 29 | 1 |
+| [game::world · 世界](world.md) | 74 | 30 | 1 |
 | [game::block · 方块](block.md) | 72 | 2 | 0 |
 | [game::item · 物品](item.md) | 76 | 2 | 0 |
 | [game::container · 容器](container.md) | 14 | 2 | 0 |
@@ -32,6 +32,7 @@
 | [integrations::bus · 事件总线](bus.md) | 7 | 2 | 0 |
 | [integrations::service · 服务](service.md) | 14 | 4 | 0 |
 | [integrations::lane · 快速通道](lane.md) | 18 | 9 | 0 |
+| [integrations::script · 脚本事件](script.md) | 1 | 0 | 0 |
 | [integrations::kvdb · 键值数据库](kvdb.md) | 11 | 1 | 0 |
 | [integrations::money · 经济](money.md) | 19 | 2 | 0 |
 | [integrations::geometry · 绘图](geometry.md) | 2 | 4 | 0 |
@@ -42,4 +43,4 @@
 | [plugin::client · 客户端](client.md) | 125 | 3 | 0 |
 | [integrations::native · 原生逃生口](native.md) | 11 | 2 | 5 |
 | [game::registry · 注册表](registry.md) | 8 | 4 | 7 |
-| [data::types · 通用类型](types.md) | 25 | 17 | 0 |
+| [data::types · 通用类型](types.md) | 26 | 18 | 0 |

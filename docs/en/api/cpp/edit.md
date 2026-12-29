@@ -4,7 +4,7 @@
 
     **Bulk world editing, appended and struct\_size-gated.**
 
-    Native write paths that bypass the console-command route used by `set_block` (`execute in <dim> run setblock…`). With these, block states come from structured NBT instead of command-string splicing, block entities can be written back, and entities can be respawned from saved NBT — all via existing engine entry points.
+    What `set_block` does for one block and its default state, for block states and block entities as NBT, for whole regions, and for entities respawned from saved NBT.
 
     `update_flags` is a bitmask: 1 = notify neighbours, 2 = sync client, 3 = both (equivalent to /setblock), 0 = neither (fastest for bulk fills, but the caller must resync afterwards). Server thread only.
 

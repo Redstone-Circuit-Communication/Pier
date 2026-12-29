@@ -169,6 +169,7 @@ nav:
           - "integrations::bus": api/rust/bus.md
           - "integrations::service": api/rust/service.md
           - "integrations::lane": api/rust/lane.md
+          - "integrations::script": api/rust/script.md
           - "integrations::kvdb": api/rust/kvdb.md
           - "integrations::money": api/rust/money.md
           - "integrations::geometry": api/rust/geometry.md

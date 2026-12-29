@@ -294,8 +294,8 @@ void fill(PierApi &api) {
   api.service_call_bound = &api_service_call_bound;
 }
 
-spi::SlotPackReg regSlots{{"services", &fill}};
-spi::TeardownReg regDown{{30, "services", &teardown}};
+[[maybe_unused]] spi::SlotPackReg regSlots{{"services", &fill}};
+[[maybe_unused]] spi::TeardownReg regDown{{30, "services", &teardown}};
 } // namespace
 
 // Lifted out of the anonymous namespace so `pier::bridge` below can reach them.

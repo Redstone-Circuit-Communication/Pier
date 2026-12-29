@@ -132,6 +132,6 @@ void fill(PierApi &api) {
   api.player_execute_command = &api_player_execute_command;
 }
 
-spi::SlotPackReg reg{{"command-execute", &fill}};
+[[maybe_unused]] spi::SlotPackReg reg{{"command-execute", &fill}};
 } // namespace
 } // namespace pier::api_impl

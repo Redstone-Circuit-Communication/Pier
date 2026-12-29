@@ -20,7 +20,7 @@ extern HookEventDef itemCost;
 struct Activation {
   BlockSource &region;
   BlockPos pos;
-  Container *source;
+  Container *source = nullptr;
   bool transferred = false;
   int fertilizerSlot = -1;
   int deferredSlot = -1;
@@ -35,11 +35,11 @@ template <class F> void activate(BlockSource &region, BlockPos pos, F run) {
   ll::ScopedValue scope(active, &activation);
   run();
 }
-bool keepCost(Container *source, int slot, int count) {
-  if (!active || source != active->source || active->transferred ||
-      !itemCost.live() || slot < 0 || slot >= source->getContainerSize())
+bool keepCost(Container &source, int slot, int count) {
+  if (!active || &source != active->source || active->transferred ||
+      !itemCost.live() || slot < 0 || slot >= source.getContainerSize())
     return false;
-  auto const &stack = source->getItem(slot);
+  auto const &stack = source.getItem(slot);
   if (stack.isNull())
     return false;
   auto const &pos = active->pos;
@@ -63,7 +63,7 @@ LL_TYPE_INSTANCE_HOOK(DropperActivation, ll::memory::HookPriority::Normal,
 }
 LL_TYPE_INSTANCE_HOOK(RemoveCost, ll::memory::HookPriority::Normal, Container,
                       &Container::$removeItem, void, int slot, int count) {
-  if (keepCost(this, slot, count)) {
+  if (keepCost(*this, slot, count)) {
     active->deferredSlot = slot;
     active->deferredCount = count;
     return;
@@ -104,7 +104,7 @@ LL_TYPE_INSTANCE_HOOK(FertilizerWrite, ll::memory::HookPriority::Normal,
                       DispenserBlockActor, &DispenserBlockActor::$setItem, void,
                       int slot, ItemStack const &stack) {
   if (active && active->fertilizerSlot == slot &&
-      keepCost(static_cast<Container *>(thisFor<Container>()), slot, 1))
+      keepCost(*static_cast<Container *>(thisFor<Container>()), slot, 1))
     return;
   origin(slot, stack);
 }
@@ -113,6 +113,6 @@ HookEventDef itemCost{
     installHookSet<DispenserActivation, DropperActivation, RemoveCost,
                    TransferToContainer, ReturnContainerItem, Fertilize,
                    FertilizerWrite>};
-HookEventRegistrar registration{itemCost};
+[[maybe_unused]] HookEventRegistrar registration{itemCost};
 } // namespace
 } // namespace pier::hooks

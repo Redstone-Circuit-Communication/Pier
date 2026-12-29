@@ -67,6 +67,7 @@ HookEventDef collision{"PistonCollisionEvent",
                        installHookSet<MovingCollisionHook>};
 HookEventDef fallingTeleport{"FallingBlockTeleportEvent",
                              installHookSet<FallingTeleportHook>};
-HookEventRegistrar regCollision{collision}, regTeleport{fallingTeleport};
+[[maybe_unused]] HookEventRegistrar
+    regCollision{collision}, regTeleport{fallingTeleport};
 } // namespace
 } // namespace pier::hooks

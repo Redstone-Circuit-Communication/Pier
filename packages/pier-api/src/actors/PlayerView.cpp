@@ -127,7 +127,7 @@ void fill(PierApi &api) {
   api.player_create_replica = &api_player_create_replica;
   api.player_remove_replica = &api_player_remove_replica;
 }
-spi::SlotPackReg slots{{"player-view", &fill}};
-spi::TeardownReg cleanup{{35, "player-view", &teardown}};
+[[maybe_unused]] spi::SlotPackReg slots{{"player-view", &fill}};
+[[maybe_unused]] spi::TeardownReg cleanup{{35, "player-view", &teardown}};
 } // namespace
 } // namespace pier::api_impl

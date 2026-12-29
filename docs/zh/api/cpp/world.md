@@ -47,6 +47,10 @@
     返回 false 表示世界或区块不可用，或参数无效。
     区块查询从不加载区块。快照与之后的世界变化无关。
 
+    **ABI v3 发布之后追加的槽位（`Added since ABI v3 was released.`）**
+
+    宿主的函数表如果在其中某个槽位之前就结束了，会拒绝照着它编译的 mod。
+
 ## 槽位 {#slots}
 
 ### `spawn_particle` {#spawn_particle}
@@ -349,7 +353,7 @@ bool (*game_rule_set)(PierStr name, PierStr value);
 
     服务器和世界级别的设置。
 
-等同于 `/gamerule`
+设置一条游戏规则，对服务器和所有客户端生效，规则名不分大小写。`value` 可以是 true 或 false、一个数字，或者规则给某个数字起的名字，例如 playerWaypoints 有 off 和 everyone。规则不存在，或者规则不接受这个值时返回 false。
 
 - 调用形式：`api->game_rule_set(name, value)`
 - 参数：
@@ -1211,6 +1215,46 @@ bool (*spawn_set_native_profile)(PierModHandle mod, int32_t dim, PierStr profile
 - 表内序号：第 391 个槽位（从 0 数起）
 - 各绑定里的调用方：
     - Go：[`Raw.SpawnSetNativeProfile`](../go/raw.md#Raw.SpawnSetNativeProfile)
+
+### `chunk_hold` {#chunk_hold}
+
+```c
+uint64_t (*chunk_hold)(PierModHandle mod, int32_t dim, int32_t min_x, int32_t min_z, int32_t max_x, int32_t max_z);
+```
+
+让覆盖 min 到 max 这些方块列的区块保持加载并计算，不管附近有没有玩家，直到调用 chunk_release 或者模组卸载。这件事不会随世界存档，所以服务器中途停止也不会留下什么，而 `/tickingarea` 的常加载区域会留下。区块在之后几刻内陆续加载，用 level_chunks_loaded 查询是否已经加载完。返回这次保持的编号；维度不存在、两个角的顺序颠倒，或者某一边超过 255 个区块时返回 0。只能在服务器线程调用。
+
+- 调用形式：`api->chunk_hold(mod, dim, min_x, min_z, max_x, max_z)`
+- 参数：
+    - mod : `PierModHandle`
+    - dim : `int32_t`
+    - min_x : `int32_t`
+    - min_z : `int32_t`
+    - max_x : `int32_t`
+    - max_z : `int32_t`
+- 返回值类型：`uint64_t`
+- 所在分节：ABI v3 发布之后追加的槽位（`Added since ABI v3 was released.`）
+- 表内序号：第 401 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Raw.ChunkHold`](../go/raw.md#Raw.ChunkHold)
+
+### `chunk_release` {#chunk_release}
+
+```c
+bool (*chunk_release)(PierModHandle mod, uint64_t hold);
+```
+
+结束一次保持，区块按没有它时那样卸载。编号不属于调用方，或者已经结束时返回 false。只能在服务器线程调用。
+
+- 调用形式：`api->chunk_release(mod, hold)`
+- 参数：
+    - mod : `PierModHandle`
+    - hold : `uint64_t`
+- 返回值类型：`bool`
+- 所在分节：ABI v3 发布之后追加的槽位（`Added since ABI v3 was released.`）
+- 表内序号：第 402 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Raw.ChunkRelease`](../go/raw.md#Raw.ChunkRelease)
 
 ## `PierWorldNumProp` {#PierWorldNumProp}
 

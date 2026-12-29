@@ -75,7 +75,7 @@ HookEventDef gDef{"LiquidFlowEvent", [] {
                   }};
 HookEventDef &liquidFlowDef() { return gDef; }
 
-HookEventRegistrar gReg{gDef};
+[[maybe_unused]] HookEventRegistrar gReg{gDef};
 } // namespace
 } // namespace pier::hooks
 

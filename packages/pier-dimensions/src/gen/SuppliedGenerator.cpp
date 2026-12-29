@@ -187,7 +187,7 @@ void reportNoActor(std::string const &dim, Block const &block,
                    BlockPos const &pos) {
   static std::mutex mutex;
   static std::unordered_set<std::string> said;
-  std::string const name{block.getTypeName()};
+  std::string const &name = block.getTypeName();
   {
     std::lock_guard lock{mutex};
     if (!said.insert(dim + ' ' + name).second)
@@ -283,7 +283,8 @@ void teardownTerrain(HostedMod *owner) {
     return true;
   });
 }
-spi::TeardownReg teardown{{30, "dimension-generators", teardownTerrain}};
+[[maybe_unused]] spi::TeardownReg
+    teardown{{30, "dimension-generators", teardownTerrain}};
 } // namespace
 
 bool terrainOwnedByAnother(std::string const &name, HostedMod const *owner) {
@@ -500,6 +501,13 @@ void SuppliedGenerator::loadChunk(LevelChunk &lc, bool) {
   }
 }
 void SuppliedGenerator::fillEmpty(LevelChunk &lc, ThreadBuffer &buf) {
+  // For this session only. The cause may be gone the next time, the mod that
+  // fills this land being on its way out at a shutdown for one, and a hole that
+  // was saved would stay. Unsaved, the chunk is made again when it is next
+  // loaded.
+  lc.mReadOnly = true;
+  lc.mSaveIfNeverSaved = false;
+  lc.mSaveNonActorDataIfDirty = false;
   if (!mAir)
     return;
   std::fill(buf.blocks.begin(), buf.blocks.end(), mAir);
@@ -589,12 +597,12 @@ bool SuppliedGenerator::fill(LevelChunk &lc, ThreadBuffer &buf) {
   lc.setBlockVolume(*buf.volume, 0);
   for (unsigned char x = 0; x < kW; ++x) {
     for (unsigned char z = 0; z < kW; ++z) {
-      auto const column = static_cast<std::size_t>(x * kW + z);
+      auto const column = static_cast<std::size_t>(x) * kW + z;
       lc._setBiome(*terrain->biomes[buf.biomes[column]],
                    {x, ChunkLocalHeight{0}, z}, true);
-      for (short y = 0; y < mHeight; ++y) {
+      for (std::int32_t y = 0; y < mHeight; ++y) {
         auto i = column * mHeight + y;
-        ChunkBlockPos pos{x, ChunkLocalHeight{y}, z};
+        ChunkBlockPos pos{x, ChunkLocalHeight{static_cast<short>(y)}, z};
         if (auto extra = buf.extra[i])
           lc.setExtraBlock(pos, *terrain->materials[extra], nullptr);
         if (auto biome = buf.biomes3d[i]; biome != UINT16_MAX)
@@ -643,7 +651,7 @@ bool applyNativeOverlay(ChunkViewSource &view) {
     std::vector<uint16_t> blocks, extra, biomes;
   };
   thread_local Cells before, after;
-  auto count = static_cast<std::size_t>(256 * h);
+  auto count = std::size_t{256} * static_cast<std::size_t>(h);
   before.blocks.resize(count);
   before.extra.resize(count);
   before.biomes.resize(count);
@@ -664,7 +672,7 @@ bool applyNativeOverlay(ChunkViewSource &view) {
     before.biomes[i] = paletteId(p->biomeIds, chunk->getBiome(pos));
   }
   after = before;
-  std::array<uint16_t, 256> columns;
+  std::array<uint16_t, 256> columns{};
   columns.fill(UINT16_MAX);
   EntityWrites writes{range.mMin, h, {}, chunk.get(), &source};
   PierChunkRequest req{id,

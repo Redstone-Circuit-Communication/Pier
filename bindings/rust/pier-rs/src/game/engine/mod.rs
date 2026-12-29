@@ -11,9 +11,9 @@ pub use chunks::{
     ChunkSelection, PublishedChunk, RandomTickAccess,
 };
 pub use players::{
-    filter_waypoint_groups, on_locator, select_packet_recipients, style_waypoints,
-    use_player_snapshots, LocatorEvent, LocatorPair, PacketRecipient, PlayerIteration,
-    SentLocation, TextureBand, WaypointGroup, WaypointStyle, WaypointView,
+    filter_waypoint_groups, on_locator, select_packet_recipients, show_locator_bar,
+    style_waypoints, use_player_snapshots, LocatorBar, LocatorEvent, LocatorPair, PacketRecipient,
+    PlayerIteration, SentLocation, TextureBand, WaypointGroup, WaypointStyle, WaypointView,
 };
 pub use settings::{
     chunk_cache_limits, map_trackers, override_chunk_cache_limits, override_worker_backlog,

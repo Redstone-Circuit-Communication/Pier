@@ -31,7 +31,8 @@ pub struct PierModVTable {
     pub abi_version: u32,
     /// The bitwise or of the `PIER_FLAG_*` values. Bit 0 means this is a client mod.
     pub mod_flags: u32,
-    /// The `PIER_ABI_LAYOUT` the mod was compiled against; the host refuses another.
+    /// The `PIER_ABI_TABLE_LAYOUT` the mod was compiled against; the host refuses one that its
+    /// own table never had.
     pub layout: u32,
     /// The mod's own state pointer. The host passes it back to the three callbacks
     /// unchanged and does not interpret it.

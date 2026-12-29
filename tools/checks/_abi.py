@@ -187,11 +187,49 @@ def cells(src, name):
     return out
 
 
-def layout_hash(src):
-    """FNV-1a over the cells of PierApi and PierModVTable: what PIER_ABI_LAYOUT has to be. Two
-    builds whose tables differ in one slot, its place or its signature get different values."""
-    text = "\n".join(cells(src, "PierApi") + ["--"] + cells(src, "PierModVTable"))
+def layout_hash(src, api_cells=None, mod_cells=None):
+    """FNV-1a over the cells of PierApi and PierModVTable, over the first `api_cells` and
+    `mod_cells` of them when given: the fingerprint of the tables as they were when they ended
+    there. Two builds whose tables differ in one slot, its place or its signature get different
+    values."""
+    text = "\n".join(cells(src, "PierApi")[:api_cells] + ["--"]
+                     + cells(src, "PierModVTable")[:mod_cells])
     h = 0x811C9DC5
     for byte in text.encode("utf-8"):
         h = ((h ^ byte) * 0x01000193) & 0xFFFFFFFF
     return h
+
+
+def snapshot_path(version, root=ROOT):
+    return os.path.join(root, "tools", "abi-v%s.slots" % version)
+
+
+class Snapshot:
+    """`tools/abi-v<version>.slots`: the cells of PierApi in order, and how many cells of each
+    table the version was first released with."""
+
+    def __init__(self, api_cells, mod_cells, table):
+        self.api_cells, self.mod_cells, self.table = api_cells, mod_cells, table
+
+
+def read_snapshot(path):
+    """The snapshot, or None when there is no such file."""
+    if not os.path.exists(path):
+        return None
+    released, table = None, []
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            line = line.rstrip("\n")
+            m = re.match(r"^!released (\d+) (\d+)$", line)
+            if m:
+                released = int(m.group(1)), int(m.group(2))
+            elif line.strip() and not line.startswith("#"):
+                table.append(line)
+    if released is None or released[0] > len(table):
+        raise SystemExit("%s does not say how many cells the version was released with" % path)
+    return Snapshot(released[0], released[1], table)
+
+
+def snapshot(src, root=ROOT):
+    """The snapshot of the version abi.h declares."""
+    return read_snapshot(snapshot_path(defines(src).get("PIER_ABI_VERSION", "?").rstrip("u"), root))

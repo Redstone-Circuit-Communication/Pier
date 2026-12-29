@@ -50,7 +50,7 @@ HookEventDef gDef{"DragonEggTeleportEvent",
                   [] { return DragonEggTeleportHook::hook() == 0; }};
 HookEventDef &teleportDef() { return gDef; }
 
-HookEventRegistrar gReg{gDef};
+[[maybe_unused]] HookEventRegistrar gReg{gDef};
 } // namespace
 } // namespace pier::hooks
 

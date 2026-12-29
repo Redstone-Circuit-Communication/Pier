@@ -559,6 +559,49 @@ pub fn bits(self) -> i32
 
 - 返回值类型：`i32`
 
+## `InputGroup` {#InputGroup}
+
+```rust
+pub enum InputGroup {
+        /// Turning the camera.
+        Camera = 1,
+        /// Every movement: lateral movement, sneaking, jumping, mounting and dismounting.
+        Movement = 2,
+        /// Walking in any direction, and the joystick.
+        LateralMovement = 4,
+        /// Sneaking, and flying down.
+        Sneak = 5,
+        /// Jumping, and flying up.
+        Jump = 6,
+        /// Getting onto an entity.
+        Mount = 7,
+        /// Getting off an entity.
+        Dismount = 8,
+        /// Walking forward.
+        MoveForward = 9,
+        /// Walking backward.
+        MoveBackward = 10,
+        /// Walking left.
+        MoveLeft = 11,
+        /// Walking right.
+        MoveRight = 12,
+}
+```
+
+玩家自己的一组输入，服务器可以锁住它，见 [`crate::game::player::Player::set_input_lock`](player.md#Player.set_input_lock)。对应引擎的 `ClientInputLockCategory`。
+
+- 实现的 trait：`Debug`、`Clone`、`Copy`、`PartialEq`、`Eq`、`Hash`
+
+### `InputGroup::as_i32` {#InputGroup.as_i32}
+
+```rust
+pub fn as_i32(self) -> i32
+```
+
+返回宿主 ABI 使用的数值。
+
+- 返回值类型：`i32`
+
 ## `AbilityValue` {#AbilityValue}
 
 ```rust

@@ -30,7 +30,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
-from _abi import ROOT, Result, read_abi, strip_comments  # noqa: E402
+from _abi import Result, read_abi, strip_comments  # noqa: E402
 
 # Spellings whose width depends on the platform. Word boundaries keep `int` inside
 # `int32_t` from matching.

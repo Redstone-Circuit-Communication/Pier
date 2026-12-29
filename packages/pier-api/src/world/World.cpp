@@ -327,6 +327,8 @@ bool api_block_get_state(int32_t dim, int32_t x, int32_t y, int32_t z,
 bool api_block_get_num(int32_t dim, int32_t x, int32_t y, int32_t z,
                        int32_t prop, double *out) {
   PIER_API_GUARD_BEGIN
+  if (!out)
+    return false;
   BlockSource *bs = nullptr;
   auto const *block = blockAt(dim, x, y, z, &bs);
   if (!block)
@@ -672,6 +674,6 @@ void fill(PierApi &api) {
   api.explode = &api_explode;
 }
 
-spi::SlotPackReg reg{{"world", &fill}};
+[[maybe_unused]] spi::SlotPackReg reg{{"world", &fill}};
 } // namespace
 } // namespace pier::api_impl

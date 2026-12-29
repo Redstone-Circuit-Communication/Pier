@@ -949,6 +949,17 @@ func (p Player) CanFly() (bool, error)
 - 返回值类型：`(bool, error)`
 - 对应槽位：[`player_get_num`](../cpp/player.md#player_get_num)
 
+### `Player.InputLocks` {#Player.InputLocks}
+
+```go
+func (p Player) InputLocks() (float64, error)
+```
+
+读取 `PIER_PPROP_INPUT_LOCKS`：（只读）服务器锁住的 PIER_INPUT_* 分组，第 n 位对应分组 n；用 player_set_input_lock 写入
+
+- 返回值类型：`(float64, error)`
+- 对应槽位：[`player_get_num`](../cpp/player.md#player_get_num)
+
 ### `Player.RealName` {#Player.RealName}
 
 ```go
@@ -1707,6 +1718,7 @@ type PlayerPos struct {
 | <span id="PPropItemUseDuration"></span>`PPropItemUseDuration` | `39` | 即 `PIER_PPROP_ITEM_USE_DURATION`：(G) `Player::getItemUseDuration`，单位为刻 |
 | <span id="PPropXpEarnedAtLevel"></span>`PPropXpEarnedAtLevel` | `40` | 即 `PIER_PPROP_XP_EARNED_AT_LEVEL`：(G) `Player::getXpEarnedAtCurrentLevel` |
 | <span id="PPropCanFly"></span>`PPropCanFly` | `41` | 即 `PIER_PPROP_CAN_FLY`：(G) `Actor::canFly` |
+| <span id="PPropInputLocks"></span>`PPropInputLocks` | `42` | 即 `PIER_PPROP_INPUT_LOCKS`：（只读）服务器锁住的 PIER_INPUT_* 分组，第 n 位对应分组 n；用 player_set_input_lock 写入 |
 
 ## `PStr*` {#PStr}
 

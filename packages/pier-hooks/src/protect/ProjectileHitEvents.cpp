@@ -113,8 +113,8 @@ HookEventDef gBlockDef{"ProjectileHitBlockEvent",
                        [] { return installProjectileHitHook(); }};
 HookEventDef &hitBlockDef() { return gBlockDef; }
 
-HookEventRegistrar gEntityReg{gEntityDef};
-HookEventRegistrar gBlockReg{gBlockDef};
+[[maybe_unused]] HookEventRegistrar gEntityReg{gEntityDef};
+[[maybe_unused]] HookEventRegistrar gBlockReg{gBlockDef};
 } // namespace
 } // namespace pier::hooks
 

@@ -5,9 +5,9 @@
 //! 2. declare the `PierApi` mirror, declaring every field unconditionally, with no
 //!    target branch anywhere;
 //! 3. export `pier_main_v3` and fill the vtable with `struct_size`, `abi_version`,
-//!    `mod_flags` and the three lifecycle callbacks;
-//! 4. before calling a non-core slot, check that `struct_size` covers it and that the
-//!    slot is not NULL.
+//!    `mod_flags`, `layout` and the three lifecycle callbacks;
+//! 4. at load, refuse a host of another ABI version and one whose table does not begin with
+//!    this one, and call the slots without a test after that.
 //!    Another language follows those four steps rather than copying this crate: the
 //!    contract is that header.
 //!
@@ -31,8 +31,12 @@ pub use vtable::{PierMainFn, PierModVTable};
 
 /// The ABI version this crate is compiled against. Goes into `PierModVTable::abi_version`.
 pub const PIER_ABI_VERSION: u32 = 3;
-/// The fingerprint of the two tables; see `PIER_ABI_LAYOUT` in abi.h.
+/// The fingerprint of the two tables as this ABI version was released, the value of every host
+/// of the version; see `PIER_ABI_LAYOUT` in abi.h.
 pub const PIER_ABI_LAYOUT: u32 = 0x6EDEE61B;
+/// The fingerprint of the table this crate mirrors, the slots added since included. Goes into
+/// `PierModVTable::layout`.
+pub const PIER_ABI_TABLE_LAYOUT: u32 = 0xAA6401FC;
 
 /// The entry symbol name a mod must export.
 pub const PIER_MAIN_SYMBOL: &str = "pier_main_v3";

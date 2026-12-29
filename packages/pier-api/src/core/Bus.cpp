@@ -179,8 +179,6 @@ uint64_t api_bus_subscribe(PierModHandle modHandle, PierStr topicRaw,
   if (!cb || !modHandle)
     return 0;
   auto *raw = asMod(modHandle);
-  if (!raw)
-    return 0;
 
   std::string topic = toString(topicRaw);
   if (topic.empty() || topic.size() > kMaxTopic)
@@ -280,7 +278,7 @@ void fill(PierApi &api) {
   api.bus_subscriber_count = &api_bus_subscriber_count;
 }
 
-spi::SlotPackReg regSlots{{"bus", &fill}};
-spi::TeardownReg regDown{{20, "bus", &teardown}};
+[[maybe_unused]] spi::SlotPackReg regSlots{{"bus", &fill}};
+[[maybe_unused]] spi::TeardownReg regDown{{20, "bus", &teardown}};
 } // namespace
 } // namespace pier::api_impl

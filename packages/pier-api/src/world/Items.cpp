@@ -34,6 +34,8 @@ namespace pier::api_impl {
 namespace {
 bool api_item_get_num(PierStr itemSnbt, int32_t prop, double *out) {
   PIER_API_GUARD_BEGIN
+  if (!out)
+    return false;
   auto item = bridge::itemFromSnbt(sv(itemSnbt));
   if (!item)
     return false;
@@ -598,6 +600,8 @@ bool api_item_set_can_place_on(PierStr itemSnbt, PierStr blocksSnbt, void *ctx,
 bool api_item_mining_speed(PierStr tool, PierStr context, int32_t dim,
                            int32_t x, int32_t y, int32_t z, float *speed) {
   PIER_API_GUARD_BEGIN
+  if (!speed)
+    return false;
   auto *region = bridge::blockSourceOf(dim, bridge::serverLevelReady());
   BlockPos pos{x, y, z};
   if (!region || !snapshot::loadedChunk(*region, ChunkPos(pos)))
@@ -633,6 +637,6 @@ void fill(PierApi &api) {
 #endif
 }
 
-spi::SlotPackReg reg{{"items", &fill}};
+[[maybe_unused]] spi::SlotPackReg reg{{"items", &fill}};
 } // namespace
 } // namespace pier::api_impl

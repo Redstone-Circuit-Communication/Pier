@@ -177,7 +177,8 @@ void bootstrap() {
 // Stage 10. The bridge must be installed before any dimension registration at
 // stage 20 or later, because the self-check on the registration path asks the
 // bridge back for the id the engine actually built.
-spi::BootstrapReg regBoot{{10, "dimension-bridge", &bootstrap}};
+[[maybe_unused]] spi::BootstrapReg
+    regBoot{{10, "dimension-bridge", &bootstrap}};
 } // namespace
 
 /** Name resolution for the other TUs of this package, used by the self-check on

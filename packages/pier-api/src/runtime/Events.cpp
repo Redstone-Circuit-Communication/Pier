@@ -210,9 +210,9 @@ PierListenerHandle api_subscribe_event(PierModHandle modHandle, PierStr eventId,
         std::string snbt = bridge::enrichEventData(data, event);
 
         struct WriteCtx {
-          CompoundTag *data;
-          HostedMod *mod;
-          std::string const *eventId;
+          CompoundTag *data = nullptr;
+          HostedMod *mod = nullptr;
+          std::string const *eventId = nullptr;
           bool changed = false;
         } wctx{&data, owner.get(), &idName};
 
@@ -388,7 +388,7 @@ void fill(PierApi &api) {
   api.list_events_checked = &api_list_events_checked;
 }
 
-spi::SlotPackReg regSlots{{"events", &fill}};
-spi::TeardownReg regDown{{80, "events", &teardown}};
+[[maybe_unused]] spi::SlotPackReg regSlots{{"events", &fill}};
+[[maybe_unused]] spi::TeardownReg regDown{{80, "events", &teardown}};
 } // namespace
 } // namespace pier::api_impl

@@ -166,7 +166,7 @@ HookEventDef pistonPart{"PistonPartBreakEvent", [] {
                                  installHookSet<SpawnResourcesHook>() &&
                                  installHookSet<PistonMoveHook>();
                         }};
-HookEventRegistrar regDestroy{destroyEvent}, regLoot{loot},
+[[maybe_unused]] HookEventRegistrar regDestroy{destroyEvent}, regLoot{loot},
     regMoving{movingDrops}, regPart{pistonPart};
 } // namespace
 } // namespace pier::hooks

@@ -144,10 +144,11 @@ ABI 上没有哪个调用会返回一个要对方去释放的指针：那样需�
 
 ### 新功能怎么加进函数表
 
-一个 ABI 版本对应一张函数表。对表的任何改动，包括新增槽位，都要在这个版本发布之前推进 `PIER_ABI_VERSION`；
-模组只能在版本完全相同的宿主上装载，版本不同的模组在装载时被拒绝，日志里写着原因，而不是去调用一张它不是照着编译的表。
-同一个版本之内，各绑定调用槽位时不做检查。已发布版本的函数表记在 `tools/abi-v<版本>.slots` 里，
-改动它的推送会在 `abi-frozen` 检查这一步失败。
+同一个 ABI 版本之内，函数表只会变长，而且只在末尾变长。新增槽位不用动 `PIER_ABI_VERSION`；
+删除、移动已发布的槽位，或者改它的签名，才要推进版本号。所以模组不用重新编译，就能在同一版本之后的每个 Pier 上装载。
+版本不同的模组，或者照着比宿主更长的表编译的模组，在装载时被拒绝，日志里写着原因，而不是去调用一张它不是照着编译的表。
+装载之后，各绑定调用槽位时不做检查。每个版本的函数表记在 `tools/abi-v<版本>.slots` 里，
+除了在末尾追加，任何改动都会在 `abi-additive` 检查这一步失败。
 
 ### 仓库里的检查脚本
 
@@ -194,10 +195,11 @@ levilamina::register_mod!(MyMod);
 每个槽位都写明参数含义、失败时返回什么、对线程有什么要求。
 
 1. 镜像 `PierApi`，**无条件声明每一个字段**，不带任何目标分支。
-2. 导出 `pier_main_v3`，往 vtable 里填 `struct_size`、`abi_version`、`mod_flags`
-   和三个生命周期回调。
-3. 加载时拒绝 `abi_version` 或 `layout`（两张表的指纹 `PIER_ABI_LAYOUT`）不同、`struct_size` 比镜像短、
-   或者表里有 NULL 槽位的宿主。检查之前先把 `layout` 填进 vtable，宿主才能说清拒绝的原因。此后调用任何槽位都不用再检查；
+2. 导出 `pier_main_v3`，往 vtable 里填 `struct_size`、`abi_version`、`mod_flags`、
+   `layout`（`PIER_ABI_TABLE_LAYOUT`）和三个生命周期回调。
+3. 加载时拒绝这几种宿主：`abi_version` 或 `layout`（`PIER_ABI_LAYOUT`）不同、`struct_size` 比镜像短、
+   表里有 NULL 槽位，或者用镜像的大小去问 `table_layout`，答案不是 `PIER_ABI_TABLE_LAYOUT`。
+   检查之前先把 `layout` 填进 vtable，宿主才能说清拒绝的原因。此后调用任何槽位都不用再检查；
    某项能力在不在，问它自己的查询槽位。
 
 `bindings/rust/pier-sys-rs` 是参考实现。

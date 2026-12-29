@@ -152,6 +152,8 @@ bool api_edit_set_block_entity(int32_t dim, int32_t x, int32_t y, int32_t z,
 bool api_edit_spawn_entity_nbt(int32_t dim, PierStr snbt, bool usePos, double x,
                                double y, double z, PierActorId *out) {
   PIER_API_GUARD_BEGIN
+  if (!out)
+    return false;
   auto *bs = bridge::blockSourceOf(dim, bridge::serverLevelReady());
   if (!bs)
     return false;
@@ -258,9 +260,8 @@ bool traceRay(PierActorId id, float distance, bool actors, bool blocks,
   PIER_API_GUARD_BEGIN
   Actor *a = bridge::resolveActor(id, bridge::serverLevelReady());
   // LL doubles the integer distance plus one for the maximum number of clip
-  // steps.
-  constexpr float distanceLimit =
-      static_cast<float>(std::numeric_limits<int>::max() / 2);
+  // steps, and that has to fit an int: half its range, 2 to the 30th.
+  constexpr float distanceLimit = 1073741824.0f;
   if (!a || !(distance >= 0 && distance < distanceLimit))
     return false;
   auto acceptNonLiquid = [](BlockSource const &, Block const &block, bool) {
@@ -389,6 +390,6 @@ void fill(PierApi &api) {
   api.set_extra_block = &api_set_extra_block;
 }
 
-spi::SlotPackReg reg{{"edit", &fill}};
+[[maybe_unused]] spi::SlotPackReg reg{{"edit", &fill}};
 } // namespace
 } // namespace pier::api_impl

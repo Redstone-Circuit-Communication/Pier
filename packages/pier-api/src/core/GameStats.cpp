@@ -111,6 +111,6 @@ void fill(PierApi &api) {
   api.get_sim_paused = &api_get_sim_paused;
 }
 
-spi::SlotPackReg reg{{"game-stats", &fill}};
+[[maybe_unused]] spi::SlotPackReg reg{{"game-stats", &fill}};
 } // namespace
 } // namespace pier::api_impl

@@ -368,9 +368,16 @@ one direction only: adding the `ledger-covers-tree` check caught 31 of them at o
 | `packages/pier-dimensions/src/base/Utils.cpp` | ✔ done, moved from the old `src/rt/Utils.cpp`, see the row above |
 | `packages/pier-dimensions/src/rt/Bridge.cpp` | ✔ done, added: the only implementation of spi::DimensionBridge, including the id consistency safety gate |
 | `packages/pier-dimensions/src/rt/Slots.cpp` | ✔ done, added: it fills the eleven md_* slots |
-| `packages/pier-host/include/pier/host/api_table.h` | ✔ done, added: the owner of the PierApi table |
+| `packages/pier-host/include/pier/host/api_table.h` | ✔ done, added: the owner of the PierApi table, and which earlier tables it still serves |
 | `packages/pier-host/include/pier/host/spi.h` | ✔ done, added: the six registration faces, replacing the hardcoded forwarding of the old ApiTable (contract §1 rule 2) |
-| `packages/pier-host/src/ApiTable.cpp` | ✔ done, added: it fills the four header scalars only, and each capability package fills its own domain slots |
+| `packages/pier-host/src/ApiTable.cpp` | ✔ done, added: the table itself and the tables of its ABI version it begins with; each capability package fills its own domain slots |
+| `packages/pier-api/src/runtime/GameRules.cpp` | ✔ added: the game rules, cut out of Server.cpp and written without /gamerule |
+| `packages/pier-api/src/net/ScriptEvents.cpp` | ✔ added: it raises a script event as the server, without /scriptevent |
+| `packages/pier-api/src/actors/InputLocks.cpp` | ✔ added: the player's input locks, without /inputpermission |
+| `packages/pier-api/src/world/ChunkHolds.cpp` | ✔ added: chunks a mod keeps loaded, through the engine's transient ticking areas |
+| `bindings/rust/pier-rs/src/integrations/script.rs` | ✔ added: script events, the Rust side |
+| `bindings/rust/pier-rs/src/game/world/holds.rs` | ✔ added: chunk holds, the Rust side |
+| `packages/pier-host/src/TableCuts.gen.h` | ✔ added: the fingerprint of the table at each place where it ended, written by tools/gen-abi-stubs.py |
 | `packages/pier-host/src/Spi.cpp` | ✔ done, added: the SPI registry itself |
 | `packages/pier-host/include/pier/host/watchdog.h` | ✔ added: the per-thread record of which mod holds a thread, read by the watchdog |
 | `packages/pier-host/src/Watchdog.cpp` | ✔ added: the watchdog that names a mod holding a thread and ends a process it has hung |

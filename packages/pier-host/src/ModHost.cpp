@@ -178,15 +178,16 @@ ll::Expected<> ModHost::load(Manifest manifest) {
     std::memcpy(&stated, scratch, sizeof(PierModVTable));
     if (stated.struct_size >= kVTableMin &&
         (stated.abi_version != PIER_ABI_VERSION ||
-         stated.layout != PIER_ABI_LAYOUT)) {
+         !slotsBeyond(stated.layout))) {
       return abandon("'" + mod->getName() +
                      "' refused this host: it was built against ABI v" +
                      std::to_string(stated.abi_version) + " layout 0x" +
                      ll::string_utils::intToHexStr(stated.layout) +
                      ", this host is v" + std::to_string(PIER_ABI_VERSION) +
                      " layout 0x" +
-                     ll::string_utils::intToHexStr(PIER_ABI_LAYOUT) +
-                     "; rebuild it against this Pier's SDK");
+                     ll::string_utils::intToHexStr(PIER_ABI_TABLE_LAYOUT) +
+                     "; update Pier if the mod needs a newer one, or rebuild "
+                     "the mod against this Pier's SDK");
     }
     return abandon("'" + mod->getName() +
                    "': " PIER_MAIN_SYMBOL " returned false");
@@ -214,8 +215,9 @@ ll::Expected<> ModHost::load(Manifest manifest) {
         " this host lends to pier_main_v3; its SDK sets struct_size wrongly");
   }
 
-  // One ABI version, one table (contract section 2.2): a mod of another version
-  // was built against another table, whichever is newer.
+  // A mod of another version was built against a table where slots this host
+  // has were removed, moved or changed, or the other way round (contract
+  // section 2.2), whichever of the two is newer.
   if (vt.abi_version != PIER_ABI_VERSION) {
     return abandon("'" + mod->getName() + "' was built against Pier ABI v" +
                    std::to_string(vt.abi_version) + ", this host is v" +
@@ -237,17 +239,19 @@ ll::Expected<> ModHost::load(Manifest manifest) {
                    (modIsClient ? "server" : "client") +
                    " build; rebuild the mod for the matching target");
   }
-  // The tables the mod was built against: the same version can carry another
-  // table while it is unreleased, and a mod built against it would call the
-  // wrong slot. The fingerprint tells them apart, and the mod is told to
-  // rebuild.
-  if (vt.layout != PIER_ABI_LAYOUT) {
+  // Within a version the table only grows, so a mod built against an earlier
+  // one finds each slot it knows where it was. A fingerprint this host never
+  // had is a longer table, or one that grew by other slots, and the mod would
+  // call the wrong slot.
+  auto const beyond = slotsBeyond(vt.layout);
+  if (!beyond) {
     return abandon("'" + mod->getName() +
                    "' was built against another table of ABI v" +
                    std::to_string(PIER_ABI_VERSION) + " (layout 0x" +
                    ll::string_utils::intToHexStr(vt.layout) + ", this host 0x" +
-                   ll::string_utils::intToHexStr(PIER_ABI_LAYOUT) +
-                   "); rebuild it against this Pier's SDK");
+                   ll::string_utils::intToHexStr(PIER_ABI_TABLE_LAYOUT) +
+                   "); update Pier if the mod needs a newer one, or rebuild "
+                   "the mod against this Pier's SDK");
   }
   // Unknown bits must be zero, which is the entire meaning of "reserved". Being
   // lax now would make those bits unusable later, because older mods would
@@ -259,12 +263,11 @@ ll::Expected<> ModHost::load(Manifest manifest) {
         ll::string_utils::intToHexStr(vt.mod_flags) +
         "); its SDK is faulty, or it was built against a future ABI");
   }
-  if (vt.abi_version != PIER_ABI_VERSION) {
-    // Accepted, with the skew recorded so that a version mismatch report from
-    // the field can be checked at a glance. The mod runs on a strict superset
-    // of the table it was built against.
-    hostLogger().info("[host] {}", pier::trf("host.mod_host.1", mod->getName(),
-                                             vt.abi_version, PIER_ABI_VERSION));
+  if (*beyond != 0) {
+    // Accepted, with the difference recorded so that a report from the field
+    // can be checked at a glance.
+    hostLogger().debug("[host] {}", pier::trf("host.mod_host.1", mod->getName(),
+                                              PIER_ABI_VERSION, *beyond));
   }
 
   // Wire the Mod lifecycle callbacks onto the mod's vtable. The default

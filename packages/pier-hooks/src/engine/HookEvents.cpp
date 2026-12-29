@@ -197,9 +197,11 @@ template <class P> bool intOf(P const &tag, int &out) {
   case Tag::Type::Int:
     out = static_cast<int>(static_cast<IntTag const &>(*tag).data);
     return true;
-  case Tag::Type::Int64:
-    out = static_cast<int>(static_cast<Int64Tag const &>(*tag).data);
-    return true;
+  case Tag::Type::Int64: {
+    auto const wide = static_cast<Int64Tag const &>(*tag).data;
+    out = static_cast<int>(wide);
+    return out == wide;
+  }
   default:
     return false;
   }
@@ -511,8 +513,8 @@ PierListenerHandle providerSubscribe(HostedMod *mod, std::string_view wanted,
   // is turning off a protection, and a mod handed a handle that never fires
   // would report itself as active for the rest of the session.
   if (eventDisabled(def->name)) {
-    auto const who = mod ? std::string{mod->getName()} : std::string{"?"};
-    hostLogger().warn("[hooks] {}", trf("hooks.disabled", def->name, who));
+    hostLogger().warn("[hooks] {}",
+                      trf("hooks.disabled", def->name, mod->getName()));
     return nullptr;
   }
   std::lock_guard lock(subscriptionMutex);
@@ -572,7 +574,7 @@ void providerList(void *ctx, PierStrSink sink) {
   }
 }
 
-spi::EventProviderReg reg{spi::EventProvider{
+[[maybe_unused]] spi::EventProviderReg reg{spi::EventProvider{
     /*name*/ "hooks",
     // Purely synthetic; a same-suffix registry id is shadowing and must warn.
     /*covers_registry*/ false,

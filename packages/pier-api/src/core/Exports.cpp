@@ -31,9 +31,9 @@ namespace {
  * buffer tells the caller exactly how long to make the next one. Returning only
  * "too small" would make every caller grow a buffer by guessing. */
 struct Sink {
-  char *buf;
-  uint32_t cap;
-  uint32_t needed;
+  char *buf = nullptr;
+  uint32_t cap = 0;
+  uint32_t needed = 0;
   bool invalid = false;
 };
 
@@ -62,8 +62,8 @@ void writeBack(void *ctx, PierStr s) {
 using BridgeSink = void (*)(void *ctx, char const *data, std::size_t len);
 
 struct Forward {
-  void *ctx;
-  BridgeSink sink;
+  void *ctx = nullptr;
+  BridgeSink sink = nullptr;
   bool invalid = false;
 };
 

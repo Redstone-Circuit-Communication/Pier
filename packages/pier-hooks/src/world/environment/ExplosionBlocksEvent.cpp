@@ -180,7 +180,7 @@ HookEventDef gDef{"ExplosionBlocksEvent", [] {
                   }};
 HookEventDef &blocksDef() { return gDef; }
 
-HookEventRegistrar gReg{gDef};
+[[maybe_unused]] HookEventRegistrar gReg{gDef};
 } // namespace
 } // namespace pier::hooks
 

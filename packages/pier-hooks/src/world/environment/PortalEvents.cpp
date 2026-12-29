@@ -48,6 +48,6 @@ HookEventDef gDef{"PortalCreateEvent",
                   [] { return PortalCreateHook::hook() == 0; }};
 HookEventDef &portalCreateDef() { return gDef; }
 
-HookEventRegistrar gReg{gDef};
+[[maybe_unused]] HookEventRegistrar gReg{gDef};
 } // namespace
 } // namespace pier::hooks

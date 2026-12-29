@@ -82,6 +82,6 @@ HookEventDef gKeep{
                             KeepInventoryRespawn, ClearKeepOnDisconnect>();
     }};
 HookEventDef &keepDef() { return gKeep; }
-HookEventRegistrar gReg{gKeep};
+[[maybe_unused]] HookEventRegistrar gReg{gKeep};
 } // namespace
 } // namespace pier::hooks

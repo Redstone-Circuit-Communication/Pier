@@ -168,6 +168,7 @@ nav:
           - "integrations::bus · 事件总线": api/rust/bus.md
           - "integrations::service · 服务": api/rust/service.md
           - "integrations::lane · 快速通道": api/rust/lane.md
+          - "integrations::script · 脚本事件": api/rust/script.md
           - "integrations::kvdb · 键值数据库": api/rust/kvdb.md
           - "integrations::money · 经济": api/rust/money.md
           - "integrations::geometry · 绘图": api/rust/geometry.md

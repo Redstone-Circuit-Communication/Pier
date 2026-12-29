@@ -122,6 +122,8 @@ void api_list_players(void *ctx, PierStrSink snbtSink) {
 
 bool api_player_resolve(PierPlayerSel sel, PierActorId *out) {
   PIER_API_GUARD_BEGIN
+  if (!out)
+    return false;
   Player *p = bridge::resolvePlayer(sel);
   if (!p)
     return false;
@@ -321,6 +323,8 @@ bool writeAttribute(Player &p, Attribute const &attr, float value) {
 
 bool api_player_get_num(PierPlayerSel sel, int32_t prop, double *out) {
   PIER_API_GUARD_BEGIN
+  if (!out)
+    return false;
   Player *p = bridge::resolvePlayer(sel);
   if (!p)
     return false;
@@ -475,6 +479,9 @@ bool api_player_get_num(PierPlayerSel sel, int32_t prop, double *out) {
     return true;
   case PIER_PPROP_IS_INITIALIZED:
     *out = clientInitialized(*p) ? 1.0 : 0.0;
+    return true;
+  case PIER_PPROP_INPUT_LOCKS:
+    *out = static_cast<double>(inputLocks(*p));
     return true;
   default:
     return false;
@@ -652,7 +659,7 @@ void fill(PierApi &api) {
   api.player_set_num = &api_player_set_num;
 }
 
-spi::SlotPackReg reg{{"players", &fill}};
+[[maybe_unused]] spi::SlotPackReg reg{{"players", &fill}};
 } // namespace
 /**
  * Whether the client of this player has finished joining. A simulated player

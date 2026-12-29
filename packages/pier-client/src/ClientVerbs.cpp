@@ -315,7 +315,7 @@ void fill(PierApi &api) {
   api.client_set_clipboard = &api_client_set_clipboard;
 }
 
-spi::SlotPackReg reg{{"client-verbs", &fill}};
+[[maybe_unused]] spi::SlotPackReg reg{{"client-verbs", &fill}};
 } // namespace
 } // namespace pier::api_impl
 

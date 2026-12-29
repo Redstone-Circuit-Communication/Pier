@@ -42,6 +42,6 @@ LL_TYPE_INSTANCE_HOOK(TryPlaceHook, ll::memory::HookPriority::High,
 }
 HookEventDef tryPlace{"PlayerTryPlaceBlockEvent",
                       [] { return TryPlaceHook::hook() == 0; }};
-HookEventRegistrar regTryPlace{tryPlace};
+[[maybe_unused]] HookEventRegistrar regTryPlace{tryPlace};
 } // namespace
 } // namespace pier::hooks

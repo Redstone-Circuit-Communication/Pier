@@ -437,7 +437,7 @@ void teardown(HostedMod *owner) {
     tickLimit = -1;
   }
 }
-spi::TeardownReg cleanup{{35, "block-tick-limit", &teardown}};
+[[maybe_unused]] spi::TeardownReg cleanup{{35, "block-tick-limit", &teardown}};
 
 bool api_profile_take(void *ctx, PierStrSink sink) {
   PIER_API_GUARD_BEGIN
@@ -459,6 +459,6 @@ void fill(PierApi &api) {
   api.profile_take = &api_profile_take;
 }
 
-spi::SlotPackReg reg{{"profiler", &fill}};
+[[maybe_unused]] spi::SlotPackReg reg{{"profiler", &fill}};
 } // namespace
 } // namespace pier::hooks

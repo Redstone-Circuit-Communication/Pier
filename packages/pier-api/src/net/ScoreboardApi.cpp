@@ -51,15 +51,13 @@ ScoreboardId const &idFor(Scoreboard &board, std::string const &name) {
 
 bool modifyScore(Scoreboard &board, std::string const &objName,
                  std::string const &who, int value, PlayerScoreSetFunction fn,
-                 int *newValue) {
+                 int &newValue) {
   auto *obj = board.getObjective(objName);
   if (!obj)
     return false;
   auto const &id = idFor(board, who);
   ScoreboardOperationResult result{};
-  int v = board.modifyPlayerScore(result, id, *obj, value, fn);
-  if (newValue)
-    *newValue = v;
+  newValue = board.modifyPlayerScore(result, id, *obj, value, fn);
   return result == ScoreboardOperationResult::Success;
 }
 
@@ -169,7 +167,7 @@ bool api_scoreboard_set_score(PierStr objective, PierStr name, int64_t value,
   {
     int nv = 0;
     if (!modifyScore(board, sa, sb, static_cast<int>(value),
-                     PlayerScoreSetFunction::Set, &nv))
+                     PlayerScoreSetFunction::Set, nv))
       return false;
     out(ctx, ps(snbtNum(nv)));
     return true;
@@ -193,7 +191,7 @@ bool api_scoreboard_add_score(PierStr objective, PierStr name, int64_t value,
   {
     int nv = 0;
     if (!modifyScore(board, sa, sb, static_cast<int>(value),
-                     PlayerScoreSetFunction::Add, &nv))
+                     PlayerScoreSetFunction::Add, nv))
       return false;
     out(ctx, ps(snbtNum(nv)));
     return true;
@@ -217,7 +215,7 @@ bool api_scoreboard_reduce_score(PierStr objective, PierStr name, int64_t value,
   {
     int nv = 0;
     if (!modifyScore(board, sa, sb, static_cast<int>(value),
-                     PlayerScoreSetFunction::Subtract, &nv))
+                     PlayerScoreSetFunction::Subtract, nv))
       return false;
     out(ctx, ps(snbtNum(nv)));
     return true;
@@ -299,7 +297,7 @@ void fill(PierApi &api) {
   api.scoreboard_clear_display = &api_scoreboard_clear_display;
 }
 
-spi::SlotPackReg reg{{"scoreboard", &fill}};
+[[maybe_unused]] spi::SlotPackReg reg{{"scoreboard", &fill}};
 } // namespace
 } // namespace pier::api_impl
 

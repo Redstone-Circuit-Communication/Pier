@@ -123,7 +123,7 @@ LL_TYPE_INSTANCE_HOOK(TickStatsOuterHook, ll::memory::HookPriority::Highest,
 
 HookEventDef serverLevelTickEnd{
     "ServerLevelTickEndEvent", installHookSet<TickStatsOuterHook, TickStatsInnerHook>};
-HookEventRegistrar tickEndRegistration{serverLevelTickEnd};
+[[maybe_unused]] HookEventRegistrar tickEndRegistration{serverLevelTickEnd};
 
 void startTickStats() {
   if (!serverLevelTickEnd.install())
@@ -162,11 +162,11 @@ void fill(PierApi &api) {
   api.get_mspt = &api_get_mspt;
 }
 
-spi::SlotPackReg reg{{"tick-stats", &fill}};
+[[maybe_unused]] spi::SlotPackReg reg{{"tick-stats", &fill}};
 // Stage 40: after the dimensions package has read its config and before the
 // money trampoline at 100. The hook only needs the Level symbol, which is
 // resolved at hook() time, so any stage works; a low one means history starts
 // early.
-spi::BootstrapReg boot{{40, "tick-stats", &startTickStats}};
+[[maybe_unused]] spi::BootstrapReg boot{{40, "tick-stats", &startTickStats}};
 } // namespace
 } // namespace pier::hooks

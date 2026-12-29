@@ -5,7 +5,7 @@ the overview, the navigation of both mkdocs files, and writing or comparing the 
 import os
 import re
 
-from .model import BINDING_NAME, BINDING_ORDER, DOCS, LANGS, Page, Renderer, rel
+from .model import BINDING_NAME, BINDING_ORDER, DOCS, LANGS, Renderer, rel
 from . import cpp, events, golang, rust, zig
 from .zh import Catalog
 
@@ -36,6 +36,7 @@ RUST_NAV = {
     "bus": ("integrations::bus", "integrations::bus · 事件总线"),
     "service": ("integrations::service", "integrations::service · 服务"),
     "lane": ("integrations::lane", "integrations::lane · 快速通道"),
+    "script": ("integrations::script", "integrations::script · 脚本事件"),
     "kvdb": ("integrations::kvdb", "integrations::kvdb · 键值数据库"),
     "money": ("integrations::money", "integrations::money · 经济"),
     "geometry": ("integrations::geometry", "integrations::geometry · 绘图"),
@@ -197,13 +198,13 @@ class Site:
             "cpp": (["# C++ 接口", "",
                      "用 Pier SDK 编译的 C++ 模组直接包含 `sdk/abi.h`，在 `pier_main_v3` 里拿到函数表 `PierApi`，之后每次调用都写成 `api->槽位名(...)`。表里的 %d 个槽位" % nslots + "按主题分在下面各页，每个槽位注明了它在 abi.h 里所在的分节和在表里的序号，还列出了 Rust、Go、Zig 里调用它的接口。",
                      "",
-                     "调用一个槽位前要做两项检查：`struct_size` 够不够得着这个槽位，槽位是不是 NULL。写法和完整的例子见 [C++ 绑定](../../cpp/index.md)。",
+                     "装载时检查一次宿主的表是不是以模组编译时用的那张开头，之后直接调用槽位。写法和完整的例子见 [C++ 绑定](../../cpp/index.md)。",
                      "",
                      "`bindings/bridge/pier-bridge.h` 是给 LeviLamina 原生插件调用 Pier 服务用的，不在这一部分，见 [bridge](../../guide/bridge.md)。"],
                     ["# C++ API", "",
                      "A C++ mod compiled with the Pier SDK includes `sdk/abi.h` directly, receives the function table `PierApi` in `pier_main_v3`, and calls `api->slot_name(...)` from then on. The %d slots" % nslots + " of the table are spread over the pages below by subject. Each slot names its section in abi.h and its position in the table, and lists the interfaces of Rust, Go and Zig that call it.",
                      "",
-                     "Before a slot is called, two things are checked: that `struct_size` reaches the slot, and that the slot is not NULL. The [C++ binding](../../cpp/index.md) page shows how, with a complete mod.",
+                     "A mod checks once, at load, that the host's table begins with the one it was built against, and calls the slots without a test after that. The [C++ binding](../../cpp/index.md) page shows how, with a complete mod.",
                      "",
                      "`bindings/bridge/pier-bridge.h`, for LeviLamina native plugins calling Pier services, is not part of this reference; see [bridge](../../guide/bridge.md)."]),
         }[b][0 if zh else 1]
@@ -295,7 +296,6 @@ class Site:
         return out
 
     def nav(self, lang):
-        zh = lang == "zh"
         lines = ["      %s" % NAV_BEGIN,
                  "      - api/index.md", "      - api/events.md"]
         for b in BINDING_ORDER:

@@ -1,8 +1,8 @@
 # C++ API
 
-A C++ mod compiled with the Pier SDK includes `sdk/abi.h` directly, receives the function table `PierApi` in `pier_main_v3`, and calls `api->slot_name(...)` from then on. The 398 slots of the table are spread over the pages below by subject. Each slot names its section in abi.h and its position in the table, and lists the interfaces of Rust, Go and Zig that call it.
+A C++ mod compiled with the Pier SDK includes `sdk/abi.h` directly, receives the function table `PierApi` in `pier_main_v3`, and calls `api->slot_name(...)` from then on. The 403 slots of the table are spread over the pages below by subject. Each slot names its section in abi.h and its position in the table, and lists the interfaces of Rust, Go and Zig that call it.
 
-Before a slot is called, two things are checked: that `struct_size` reaches the slot, and that the slot is not NULL. The [C++ binding](../../cpp/index.md) page shows how, with a complete mod.
+A mod checks once, at load, that the host's table begins with the one it was built against, and calls the slots without a test after that. The [C++ binding](../../cpp/index.md) page shows how, with a complete mod.
 
 `bindings/bridge/pier-bridge.h`, for LeviLamina native plugins calling Pier services, is not part of this reference; see [bridge](../../guide/bridge.md).
 
@@ -10,13 +10,13 @@ Before a slot is called, two things are checked: that `struct_size` reaches the 
 
 | Page | Slots and macros | Types | Constants |
 |---|---|---|---|
-| [Core](core.md) | 14 | 5 | 0 |
+| [Core](core.md) | 14 | 5 | 2 |
 | [Events](events.md) | 4 | 2 | 0 |
 | [Commands](commands.md) | 6 | 2 | 0 |
-| [Server, ticks and system information](server.md) | 35 | 21 | 32 |
-| [World](world.md) | 53 | 0 | 7 |
+| [Server, ticks and system information](server.md) | 35 | 22 | 33 |
+| [World](world.md) | 55 | 0 | 7 |
 | [Bulk world editing](edit.md) | 8 | 0 | 0 |
-| [Players](player.md) | 65 | 0 | 56 |
+| [Players](player.md) | 66 | 0 | 68 |
 | [Actors](entity.md) | 59 | 0 | 65 |
 | [Blocks](block.md) | 9 | 0 | 47 |
 | [Items and containers](item.md) | 28 | 0 | 52 |
@@ -29,7 +29,7 @@ Before a slot is called, two things are checked: that `struct_size` reaches the 
 | [Client](client.md) | 38 | 4 | 77 |
 | [Native escape hatch](native.md) | 11 | 0 | 14 |
 | [Custom dimensions](dimensions.md) | 13 | 5 | 20 |
-| [Cross-mod](crossmod.md) | 17 | 5 | 8 |
+| [Cross-mod](crossmod.md) | 18 | 5 | 8 |
 | [Registries](registry.md) | 1 | 0 | 4 |
 | [Shared types](types.md) | 0 | 10 | 0 |
 
@@ -52,16 +52,18 @@ language-specific type in the contract forces every other language to guess
 that type's layout. CI compiles this file once as C11 and once as C++20.
 
 Rules for changing this file. These are the only versioning rules anywhere.
-  1. While PIER_ABI_VERSION stays the same, PierApi does not change: no slot is
-     added, removed, reordered or given another signature. Any change to it
-     advances PIER_ABI_VERSION, and the sys crate of a binding changes with it.
+  1. While PIER_ABI_VERSION stays the same, PierApi only grows, and only at its
+     end. Adding a slot there does not advance the version. Removing a released
+     slot, moving it or giving it another signature does.
   2. The binding mirrors and their layout tests are generated from this file,
      and so is the table of stubs the host fills empty slots with
      (tools/gen-abi-stubs.py); CI fails when any of them is stale.
 
-A mod loads only on a host of its own ABI version, checked once at load: the
-versions are equal, the table is at least as long as the mod's, and no slot is
-NULL. After that no call tests a slot.
+A mod loads on every host of its own ABI version whose table begins with the one
+the mod was built against. That is checked once, at load, together with no slot
+being NULL, and after it no call tests a slot. So a mod keeps loading, unchanged,
+on every later Pier of its version, and one that was built against a longer table
+than the host's is refused.
 
 The layout is identical across all build targets. PierApi carries no
 conditional compilation: slots for client-only and dimension capabilities are

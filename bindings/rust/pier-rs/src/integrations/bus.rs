@@ -22,6 +22,7 @@ use crate::rt::error::{Error, Result};
 use crate::rt::ffi::{r, s};
 use crate::rt::logger::Logger;
 use crate::rt::runtime::rt;
+use crate::rt::trace;
 use crate::sys;
 
 /// One subscription. Dropping it unsubscribes.
@@ -150,7 +151,8 @@ unsafe extern "C" fn trampoline(
     };
     let t = r(topic);
     let p = r(payload);
-    match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| f(t, p))) {
+    let run = || trace::span(trace::Kind::Topic, t, || f(t, p));
+    match std::panic::catch_unwind(std::panic::AssertUnwindSafe(run)) {
         Ok(v) => v,
         Err(_) => {
             // A veto is the stronger action and should not be triggered by a bug. Treated as no

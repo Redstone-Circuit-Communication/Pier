@@ -157,8 +157,8 @@ HookEventDef gPushOutDef{"HopperPushOutEvent",
                          [] { return installHopperItemHooks(); }};
 HookEventDef &pushOutDef() { return gPushOutDef; }
 
-HookEventRegistrar gSearchReg{gSearchDef};
-HookEventRegistrar gPushOutReg{gPushOutDef};
+[[maybe_unused]] HookEventRegistrar gSearchReg{gSearchDef};
+[[maybe_unused]] HookEventRegistrar gPushOutReg{gPushOutDef};
 } // namespace
 } // namespace pier::hooks
 

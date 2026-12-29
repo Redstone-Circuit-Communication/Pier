@@ -216,6 +216,14 @@ fn fakePacketRegister(_: c.PierModHandle, _: i32, cb: c.PierPacketCb, _: ?*anyop
     return @ptrFromInt(0x20);
 }
 
+fn fakeTableLayout(size: u32) callconv(.c) u32 {
+    return if (size == @sizeOf(c.PierApi)) c.PIER_ABI_TABLE_LAYOUT else 0;
+}
+
+fn otherTableLayout(_: u32) callconv(.c) u32 {
+    return c.PIER_ABI_TABLE_LAYOUT ^ 1;
+}
+
 fn install() !void {
     if (installed) return;
     api = std.mem.zeroes(c.PierApi);
@@ -226,6 +234,7 @@ fn install() !void {
     // build. Client-mode tests otherwise fail at the handshake before exercising APIs.
     api.host_flags = if (build_options.client) c.PIER_FLAG_CLIENT else 0;
     api.log = &fakeLog;
+    api.table_layout = &fakeTableLayout;
     api.player_checkpoint_ready = &fakeCheckpointReady;
     api.player_set_selected_slot = &fakeSelectSlot;
     api.client_play_ui_sound = &fakeUiSound;
@@ -256,7 +265,7 @@ fn install() !void {
     api.player_get_cooldown = &fakeCooldown;
     api.packet_hook_register = &fakePacketRegister;
     if (!pier_main_v3(&api, @ptrFromInt(0x1000), &vtable)) return error.HostRefusedTheTable;
-    try std.testing.expectEqual(@as(u32, c.PIER_ABI_LAYOUT), vtable.layout);
+    try std.testing.expectEqual(@as(u32, c.PIER_ABI_TABLE_LAYOUT), vtable.layout);
     installed = true;
 }
 
@@ -272,6 +281,9 @@ test "an incompatible host cannot replace the installed table" {
     try std.testing.expect(!pier_main_v3(&bad, null, &vtable));
     bad = api;
     bad.abi_version += 1;
+    try std.testing.expect(!pier_main_v3(&bad, null, &vtable));
+    bad = api;
+    bad.table_layout = &otherTableLayout;
     try std.testing.expect(!pier_main_v3(&bad, null, &vtable));
     try std.testing.expectEqual(@as(usize, 0x1000), @intFromPtr(lev.handle()));
 }

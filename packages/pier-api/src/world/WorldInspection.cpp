@@ -272,6 +272,6 @@ void fill(PierApi &api) {
   api.village_details = &api_village_details;
   api.portal_records = &api_portal_records;
 }
-spi::SlotPackReg registration{{"world-inspection", &fill}};
+[[maybe_unused]] spi::SlotPackReg registration{{"world-inspection", &fill}};
 } // namespace
 } // namespace pier::api_impl

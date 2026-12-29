@@ -98,7 +98,7 @@ HookEventDef gDef{"PistonPushEvent", [] {
                   }};
 HookEventDef &pistonDef() { return gDef; }
 
-HookEventRegistrar gReg{gDef};
+[[maybe_unused]] HookEventRegistrar gReg{gDef};
 } // namespace
 } // namespace pier::hooks
 

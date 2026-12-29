@@ -44,6 +44,10 @@
 
     World snapshots. Server thread. A successful call sinks one UTF-8 JSON value. False indicates an unavailable world or chunk, or invalid arguments. Chunk queries never load a chunk. The snapshot is independent of later world changes.
 
+    **Added since ABI v3 was released.**
+
+    A host whose table ends before one of these refuses a mod that was built against it.
+
 ## Slots {#slots}
 
 ### `spawn_particle` {#spawn_particle}
@@ -349,7 +353,7 @@ bool (*game_rule_set)(PierStr name, PierStr value);
 
     Server / world-level settings.
 
-/gamerule
+Sets a game rule, named in any case, for the server and its clients. `value` is true or false, a number, or a word the rule has for one of its numbers, as playerWaypoints has off and everyone. False for an unknown rule and for a value the rule does not take.
 
 - Call: `api->game_rule_set(name, value)`
 - Parameters:
@@ -1214,6 +1218,46 @@ Installs or replaces a data-only native natural-spawn candidate profile for one 
 - Position in the table: slot 391, counting from 0
 - Callers in each binding:
     - Go: [`Raw.SpawnSetNativeProfile`](../go/raw.md#Raw.SpawnSetNativeProfile)
+
+### `chunk_hold` {#chunk_hold}
+
+```c
+uint64_t (*chunk_hold)(PierModHandle mod, int32_t dim, int32_t min_x, int32_t min_z, int32_t max_x, int32_t max_z);
+```
+
+Keeps the chunks that cover the block columns min to max of a dimension loaded and ticking, whether or not a player is near, until `chunk_release` or until the mod unloads. Nothing of it is saved with the world, so a server that stops in between leaves nothing behind, which an area of /tickingarea does. The chunks load over the next ticks and `level_chunks_loaded` says when they are there. Returns the hold, or 0 for a dimension that is not there, corners the wrong way round, or a side longer than 255 chunks. Server thread only.
+
+- Call: `api->chunk_hold(mod, dim, min_x, min_z, max_x, max_z)`
+- Parameters:
+    - mod : `PierModHandle`
+    - dim : `int32_t`
+    - min_x : `int32_t`
+    - min_z : `int32_t`
+    - max_x : `int32_t`
+    - max_z : `int32_t`
+- Return type: `uint64_t`
+- Section of abi.h: Added since ABI v3 was released.
+- Position in the table: slot 401, counting from 0
+- Callers in each binding:
+    - Go: [`Raw.ChunkHold`](../go/raw.md#Raw.ChunkHold)
+
+### `chunk_release` {#chunk_release}
+
+```c
+bool (*chunk_release)(PierModHandle mod, uint64_t hold);
+```
+
+Ends a hold; the chunks unload as they would have without it. False for one that is not the calling mod's or has ended. Server thread only.
+
+- Call: `api->chunk_release(mod, hold)`
+- Parameters:
+    - mod : `PierModHandle`
+    - hold : `uint64_t`
+- Return type: `bool`
+- Section of abi.h: Added since ABI v3 was released.
+- Position in the table: slot 402, counting from 0
+- Callers in each binding:
+    - Go: [`Raw.ChunkRelease`](../go/raw.md#Raw.ChunkRelease)
 
 ## `PierWorldNumProp` {#PierWorldNumProp}
 

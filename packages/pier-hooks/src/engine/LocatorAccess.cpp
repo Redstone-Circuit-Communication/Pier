@@ -24,6 +24,16 @@ LL_TYPE_INSTANCE_HOOK(WaypointManager, HookPriority::Normal,
                       VanillaWaypointManager, &VanillaWaypointManager::update,
                       void, Player &viewer, ServerLocatorBar &bar,
                       bool enabled) {
+  // The engine passes what the rule says, the same for everyone. It takes the
+  // other players off a bar when this turns false and puts them back when it
+  // turns true, so it can be answered for each viewer.
+  if (auto const gate = listener(PIER_ENGINE_LOCATOR_BAR)) {
+    PierLocatorBar const asked{viewer.getOrCreateUniqueID().rawID,
+                               viewer.getDimensionId()};
+    bool shown = enabled;
+    if (notify(gate, &asked, &shown))
+      enabled = shown;
+  }
   auto binding = listener(PIER_ENGINE_WAYPOINT_GROUP);
   if (!binding)
     return origin(viewer, bar, enabled);
@@ -100,7 +110,7 @@ struct Pair {
   Action &action;
   UserEntityIdentifierComponent const &user;
   Player const &viewer, &observed;
-  Data const *data;
+  Data const *data = nullptr;
   bool ran{};
 };
 std::optional<Vec3> previous(PierSentLocation const &value) {
@@ -109,13 +119,13 @@ std::optional<Vec3> previous(PierSentLocation const &value) {
 }
 bool shouldSend(void *ctx, PierSentLocation const *value) {
   auto &p = *static_cast<Pair *>(ctx);
-  return !p.data || p.sender._shouldSendPositionPacket(
+  return !p.data || !value || p.sender._shouldSendPositionPacket(
                         p.viewer.getPosition(), p.viewer.getDimensionId(),
                         false, previous(*value), *p.data);
 }
 bool run(void *ctx, PierSentLocation const *value, PierSentLocation *out) {
   auto &p = *static_cast<Pair *>(ctx);
-  if (p.ran || !value)
+  if (p.ran || !value || !out)
     return false;
   auto key = std::pair{p.viewer.getOrCreateUniqueID(),
                        p.observed.getOrCreateUniqueID()};
@@ -171,6 +181,8 @@ void observeRemoval(Level &level, uint64_t id, uint64_t senderId) {
     bool skip = false;
     notify(binding, &end, &skip);
   };
+  // Not make_unique: that moves what `connect` returns, and here it is built in
+  // place.
   auto sub = std::unique_ptr<
       Bedrock::PubSub::Subscription>(new Bedrock::PubSub::Subscription(
       level.getGameplayUserManager()->getGameplayUserRemovedConnector().connect(
@@ -254,6 +266,7 @@ void releaseLocator(uint64_t id) {
 bool installLocator(int32_t point) {
   switch (point) {
   case PIER_ENGINE_WAYPOINT_GROUP:
+  case PIER_ENGINE_LOCATOR_BAR:
     return installHookSet<WaypointManager>();
   case PIER_ENGINE_WAYPOINT_STYLE:
     return installHookSet<Waypoint>();

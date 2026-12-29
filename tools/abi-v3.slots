@@ -1,5 +1,7 @@
-# The PierApi table of ABI v3, what the abi-frozen check compares against.
-# Rewrite it with --bless only for a version that advanced or is not released yet.
+# The PierApi table of ABI v3, what the abi-additive check compares against.
+# Slots are added at the end with --bless; what is above them never changes.
+# !released: how many cells of PierApi and of PierModVTable the version began with.
+!released 402 8
 struct_size: uint32_t struct_size
 abi_version: uint32_t abi_version
 host_flags: uint32_t host_flags
@@ -402,3 +404,8 @@ md_set_dimension_suspended: bool (*md_set_dimension_suspended)(PierModHandle mod
 md_dimension_suspended: int32_t (*md_dimension_suspended)(int32_t dim)
 mod_dir: bool (*mod_dir)(PierModHandle mod, int32_t which, void* ctx, PierStrSink sink)
 player_show_block: bool (*player_show_block)(PierPlayerSel sel, int32_t x, int32_t y, int32_t z, PierStr block)
+table_layout: uint32_t (*table_layout)(uint32_t table_size)
+script_event_send: int32_t (*script_event_send)(PierStr id, PierStr message)
+player_set_input_lock: bool (*player_set_input_lock)(PierPlayerSel sel, int32_t input, bool locked)
+chunk_hold: uint64_t (*chunk_hold)(PierModHandle mod, int32_t dim, int32_t min_x, int32_t min_z, int32_t max_x, int32_t max_z)
+chunk_release: bool (*chunk_release)(PierModHandle mod, uint64_t hold)

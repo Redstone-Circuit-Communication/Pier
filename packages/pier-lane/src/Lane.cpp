@@ -98,18 +98,17 @@ bool providerAlive(Lane const &lane) {
 }
 
 /**
- * Retires one lane. Clears the liveness flag, waits for the calls already
- * inside the provider to come out, releases every outstanding lease on the
- * provider's behalf, then removes the table entries.
+ * Retires one lane: clears the liveness flag, waits for the calls already
+ * inside the provider, releases the outstanding leases on its behalf and
+ * removes the table entries.
  *
- * gMutex must not be held across this call. `release` jumps into the
- * provider's dylib, which may well call back into `lane_*`. Holding a lock
- * across a dylib boundary deadlocks on the first re-entry.
+ * gMutex is not held across this call. `release` jumps into the provider's
+ * dylib, which may call back into `lane_*`, and that would deadlock.
  *
- * The consumer raises busy then reads the flag; this clears the flag then
- * reads busy, and the opposite orders are what make the handshake hold. The
- * wait covers a consumer already inside when the flag went down, and it is
- * bounded because a wedged one must not hang a shutdown.
+ * The consumer raises busy, then reads the flag; this clears the flag, then
+ * reads busy. All four are sequentially consistent, or each side may miss what
+ * the other wrote and both go on. The wait is bounded, because a wedged
+ * consumer must not hang a shutdown.
  */
 void retireLane(uint64_t laneId) {
   PierLaneRefFn release = nullptr;
@@ -129,7 +128,7 @@ void retireLane(uint64_t laneId) {
     // has not yet reached its call site sees the lane as gone rather
     // than as a table about to become invalid.
     if (lane.alive)
-      lane.alive->flag.store(0, std::memory_order_release);
+      lane.alive->flag.store(0, std::memory_order_seq_cst);
     cell = lane.alive;
 
     release = lane.desc.release;
@@ -158,7 +157,7 @@ void retireLane(uint64_t laneId) {
   if (cell) {
     using namespace std::chrono;
     auto const deadline = steady_clock::now() + seconds(5);
-    while (cell->busy.load(std::memory_order_acquire) != 0) {
+    while (cell->busy.load(std::memory_order_seq_cst) != 0) {
       if (steady_clock::now() >= deadline) {
         hostLogger().error(
             "[lane] {}", pier::trf("lane.lane.1", name,
@@ -190,8 +189,6 @@ uint64_t api_lane_publish(PierModHandle modHandle, PierStr nameRaw,
   if (!modHandle || !desc)
     return 0;
   auto *raw = asMod(modHandle);
-  if (!raw)
-    return 0;
 
   if (desc->struct_size < sizeof(PierLaneDesc)) {
     hostLogger().error("[lane] {}",
@@ -301,8 +298,6 @@ int32_t api_lane_acquire(PierModHandle modHandle, PierStr nameRaw,
   if (!modHandle)
     return PIER_LANE_REFUSED;
   auto *consumer = asMod(modHandle);
-  if (!consumer)
-    return PIER_LANE_REFUSED;
 
   std::string name = toString(nameRaw);
   if (name.empty() || name.size() > kMaxName)
@@ -540,8 +535,8 @@ void fill(PierApi &api) {
   api.lane_list = &api_lane_list;
 }
 
-spi::SlotPackReg regSlots{{"lane", &fill}};
-spi::UnloadVetoReg regVeto{{"lane", &vetoWhy}};
-spi::TeardownReg regDown{{40, "lane", &teardown}};
+[[maybe_unused]] spi::SlotPackReg regSlots{{"lane", &fill}};
+[[maybe_unused]] spi::UnloadVetoReg regVeto{{"lane", &vetoWhy}};
+[[maybe_unused]] spi::TeardownReg regDown{{40, "lane", &teardown}};
 } // namespace
 } // namespace pier::lane

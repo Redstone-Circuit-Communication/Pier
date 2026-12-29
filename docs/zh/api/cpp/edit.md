@@ -4,9 +4,9 @@
 
     **批量编辑世界，追加的槽位，受 `struct_size` 约束（`Bulk world editing, appended and struct_size-gated.`）**
 
-    原生的写入路径，绕开 `set_block` 所用的控制台命令那条路（`execute in <dim> run setblock…`）。有了这些槽位，方块状态来自结构化的 NBT，不用拼接命令字符串；方块实体可以写回；实体可以从保存的 NBT 重新生成。全部通过引擎现有的入口完成。
+    set_block 用默认状态写一个方块；这里补上用 NBT 写方块状态和方块实体、写整片区域，以及按保存的 NBT 重新生成实体。
 
-    `update_flags` 是一个位掩码：1 = 通知相邻方块，2 = 同步给客户端，3 = 两者都要（等同于 `/setblock`），0 = 都不要（批量填充最快，但调用方之后必须自己重新同步）。只能在服务器线程调用。
+    update_flags 是位掩码：1 = 通知相邻方块，2 = 同步给客户端，3 = 两者都做（相当于 /setblock），0 = 都不做（批量填充最快，但调用方之后必须自己重新同步）。只能在服务器线程调用。
 
     **追加：批量读写方块（`Appended: bulk block reads and writes`）**
 

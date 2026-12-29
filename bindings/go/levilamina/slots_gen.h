@@ -3987,4 +3987,54 @@ static inline bool piergo_call_player_show_block(const PierApi* api, PierPlayerS
     return api->player_show_block(a0, a1, a2, a3, a4);
 }
 
+static inline bool piergo_has_table_layout(const PierApi* api)
+{
+    return api != NULL && api->struct_size >= offsetof(PierApi, table_layout) + sizeof(api->table_layout)
+        && api->table_layout != NULL;
+}
+static inline uint32_t piergo_call_table_layout(const PierApi* api, uint32_t a0)
+{
+    return api->table_layout(a0);
+}
+
+static inline bool piergo_has_script_event_send(const PierApi* api)
+{
+    return api != NULL && api->struct_size >= offsetof(PierApi, script_event_send) + sizeof(api->script_event_send)
+        && api->script_event_send != NULL;
+}
+static inline int32_t piergo_call_script_event_send(const PierApi* api, PierStr a0, PierStr a1)
+{
+    return api->script_event_send(a0, a1);
+}
+
+static inline bool piergo_has_player_set_input_lock(const PierApi* api)
+{
+    return api != NULL && api->struct_size >= offsetof(PierApi, player_set_input_lock) + sizeof(api->player_set_input_lock)
+        && api->player_set_input_lock != NULL;
+}
+static inline bool piergo_call_player_set_input_lock(const PierApi* api, PierPlayerSel a0, int32_t a1, bool a2)
+{
+    return api->player_set_input_lock(a0, a1, a2);
+}
+
+static inline bool piergo_has_chunk_hold(const PierApi* api)
+{
+    return api != NULL && api->struct_size >= offsetof(PierApi, chunk_hold) + sizeof(api->chunk_hold)
+        && api->chunk_hold != NULL;
+}
+static inline uint64_t piergo_call_chunk_hold(const PierApi* api, PierModHandle a0, int32_t a1, int32_t a2, int32_t a3, int32_t a4, int32_t a5)
+{
+    return api->chunk_hold(a0, a1, a2, a3, a4, a5);
+}
+
+static inline bool piergo_has_chunk_release(const PierApi* api)
+{
+    return api != NULL && api->struct_size >= offsetof(PierApi, chunk_release) + sizeof(api->chunk_release)
+        && api->chunk_release != NULL;
+}
+static inline bool piergo_call_chunk_release(const PierApi* api, PierModHandle a0, uint64_t a1)
+{
+    return api->chunk_release(a0, a1);
+}
+
 #endif /* PIERGO_SLOTS_GEN_H */

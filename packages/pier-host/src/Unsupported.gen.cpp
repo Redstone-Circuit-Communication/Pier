@@ -409,6 +409,11 @@ bool stub_md_set_dimension_suspended(PierModHandle, int32_t, bool) { return {}; 
 int32_t stub_md_dimension_suspended(int32_t) { return -1; }
 bool stub_mod_dir(PierModHandle, int32_t, void*, PierStrSink) { return {}; }
 bool stub_player_show_block(PierPlayerSel, int32_t, int32_t, int32_t, PierStr) { return {}; }
+uint32_t stub_table_layout(uint32_t) { return {}; }
+int32_t stub_script_event_send(PierStr, PierStr) { return -1; }
+bool stub_player_set_input_lock(PierPlayerSel, int32_t, bool) { return {}; }
+uint64_t stub_chunk_hold(PierModHandle, int32_t, int32_t, int32_t, int32_t, int32_t) { return {}; }
+bool stub_chunk_release(PierModHandle, uint64_t) { return {}; }
 
 } // namespace
 
@@ -1209,6 +1214,16 @@ void fillUnsupported(PierApi &api) {
     api.mod_dir = &stub_mod_dir;
   if (!api.player_show_block)
     api.player_show_block = &stub_player_show_block;
+  if (!api.table_layout)
+    api.table_layout = &stub_table_layout;
+  if (!api.script_event_send)
+    api.script_event_send = &stub_script_event_send;
+  if (!api.player_set_input_lock)
+    api.player_set_input_lock = &stub_player_set_input_lock;
+  if (!api.chunk_hold)
+    api.chunk_hold = &stub_chunk_hold;
+  if (!api.chunk_release)
+    api.chunk_release = &stub_chunk_release;
 }
 
 } // namespace pier::spi

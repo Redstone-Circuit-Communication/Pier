@@ -1961,6 +1961,10 @@ func (RawAPI) GameRuleGet(name string) ([]string, bool, error) {
 }
 
 // GameRuleSet calls the game_rule_set slot.
+//
+// Sets a game rule, named in any case, for the server and its clients. `value` is true or
+// false, a number, or a word the rule has for one of its numbers, as playerWaypoints has
+// off and everyone. False for an unknown rule and for a value the rule does not take.
 func (RawAPI) GameRuleSet(name string, value string) (bool, error) {
 	if api == nil || !bool(C.piergo_has_game_rule_set(api)) {
 		return false, notProvided("game_rule_set")
@@ -4406,5 +4410,82 @@ func (RawAPI) PlayerShowBlock(sel PlayerSel, x int32, y int32, z int32, block st
 		return false, notProvided("player_show_block")
 	}
 	r := C.piergo_call_player_show_block(api, sel.c(), C.int32_t(x), C.int32_t(y), C.int32_t(z), str(block))
+	return bool(r), nil
+}
+
+// TableLayout calls the table_layout slot.
+//
+// The fingerprint of this host's PierApi cut to its first `table_size` bytes, computed as
+// PIER_ABI_TABLE_LAYOUT is; 0 when that is not where the released table or a slot added
+// to it ends. A mod that was built against added slots asks for its own sizeof(PierApi)
+// at load, after struct_size and before it calls one of them, and refuses the host unless
+// the answer is its PIER_ABI_TABLE_LAYOUT. Thread-safe.
+func (RawAPI) TableLayout(tableSize uint32) (uint32, error) {
+	if api == nil || !bool(C.piergo_has_table_layout(api)) {
+		return 0, notProvided("table_layout")
+	}
+	r := C.piergo_call_table_layout(api, C.uint32_t(tableSize))
+	return uint32(r), nil
+}
+
+// ScriptEventSend calls the script_event_send slot.
+//
+// Raises the script event `id` with the text `message` as the server: the scripts of
+// every behavior pack hear it in system.afterEvents.scriptEventReceive, with the source
+// type Server. `id` carries a namespace, as in "mypack:hello". `message` arrives as it
+// was given; /scriptevent, which raises the same event, expands selectors in it and is
+// refused while cheats are off.
+// Returns how many of the engine's listeners for script events were given it, and -1
+// without a server level or for an id without a namespace. The script engine is one such
+// listener for all scripts together, so the number does not say that any script
+// subscribed: a mod that has to know has its pack answer. Server thread only.
+func (RawAPI) ScriptEventSend(id string, message string) (int32, error) {
+	if api == nil || !bool(C.piergo_has_script_event_send(api)) {
+		return 0, notProvided("script_event_send")
+	}
+	r := C.piergo_call_script_event_send(api, str(id), str(message))
+	return int32(r), nil
+}
+
+// PlayerSetInputLock calls the player_set_input_lock slot.
+//
+// Locks or frees one group of the player's own inputs, a PIER_INPUT_* value, as
+// /inputpermission does. The server keeps the lock and tells the client. An input that
+// two locked groups share stays locked until both are free. PIER_PPROP_INPUT_LOCKS reads
+// what is locked. False for a player offline or an unknown group. Server thread only.
+func (RawAPI) PlayerSetInputLock(sel PlayerSel, input int32, locked bool) (bool, error) {
+	if api == nil || !bool(C.piergo_has_player_set_input_lock(api)) {
+		return false, notProvided("player_set_input_lock")
+	}
+	r := C.piergo_call_player_set_input_lock(api, sel.c(), C.int32_t(input), C.bool(locked))
+	return bool(r), nil
+}
+
+// ChunkHold calls the chunk_hold slot.
+//
+// Keeps the chunks that cover the block columns min to max of a dimension loaded and
+// ticking, whether or not a player is near, until chunk_release or until the mod
+// unloads. Nothing of it is saved with the world, so a server that stops in between
+// leaves nothing behind, which an area of /tickingarea does. The chunks load over the
+// next ticks and level_chunks_loaded says when they are there. Returns the hold, or 0 for
+// a dimension that is not there, corners the wrong way round, or a side longer than 255
+// chunks. Server thread only.
+func (RawAPI) ChunkHold(dim int32, minX int32, minZ int32, maxX int32, maxZ int32) (uint64, error) {
+	if api == nil || !bool(C.piergo_has_chunk_hold(api)) {
+		return 0, notProvided("chunk_hold")
+	}
+	r := C.piergo_call_chunk_hold(api, self, C.int32_t(dim), C.int32_t(minX), C.int32_t(minZ), C.int32_t(maxX), C.int32_t(maxZ))
+	return uint64(r), nil
+}
+
+// ChunkRelease calls the chunk_release slot.
+//
+// Ends a hold; the chunks unload as they would have without it. False for one that is not
+// the calling mod's or has ended. Server thread only.
+func (RawAPI) ChunkRelease(hold uint64) (bool, error) {
+	if api == nil || !bool(C.piergo_has_chunk_release(api)) {
+		return false, notProvided("chunk_release")
+	}
+	r := C.piergo_call_chunk_release(api, self, C.uint64_t(hold))
 	return bool(r), nil
 }

@@ -28,9 +28,12 @@ typedef struct PierApi {
 
 ## 加载时检查
 
-先把 `out->layout` 设为 `PIER_ABI_LAYOUT`，再检查宿主。先确认 `api->struct_size >= sizeof(PierApi)`，
-再核对 `abi_version` 和 `layout` 是否分别完全一致，以及两端的 `PIER_FLAG_CLIENT` 位是否相同。
-如果函数表不完整，在加载时就要拒绝，不能先调用宿主。
+先把 `out->layout` 设为 `PIER_ABI_TABLE_LAYOUT`，再检查宿主。先确认 `api->struct_size >= sizeof(PierApi)`，
+再核对 `abi_version` 等于 `PIER_ABI_VERSION`、`layout` 等于 `PIER_ABI_LAYOUT`，以及两端的 `PIER_FLAG_CLIENT` 位相同。
+最后，`api->table_layout(sizeof(PierApi))` 必须返回 `PIER_ABI_TABLE_LAYOUT`：宿主的表可以比你的长，
+这一步确认它的开头就是你的那张表。如果函数表不完整，在加载时就要拒绝，不能先调用宿主。
+
+宿主从自己这边做同样的检查。照着同一版本较早的表编译的模组可以装载；照着更长的表或别的表编译的，会被拒绝。
 
 ## 所有权
 
@@ -62,8 +65,12 @@ Rust SDK 用 `NbtValue` 替你解析。别的语言的绑定，要么自己写�
 
 ## 演进
 
-每个已发布的 ABI 版本对应一张固定的表。增加、删除、重排槽位或修改签名都需要升级 ABI 版本。
-CI 会校验 `tools/abi-v3.slots`、`tools/abi-v3.values` 和布局指纹。升级至 v3 的步骤见[兼容性说明](compatibility.md)。
+同一个 ABI 版本之内，函数表只在末尾变长。在末尾新增槽位不需要新版本，之前编译的模组照常装载。
+删除、重排已发布的槽位或修改签名，才需要升级 ABI 版本。
+CI 会校验 `tools/abi-v3.slots`、`tools/abi-v3.values` 和两个指纹。升级至 v3 的步骤见[兼容性说明](compatibility.md)。
+
+新增槽位时，在 `abi.h` 里最后一个槽位之后声明它，再运行 `tools/checks/abi_additive.py --bless`
+和 `tools/run-checks.py` 提示的生成脚本。
 
 ## 在真实宿主上看一眼
 

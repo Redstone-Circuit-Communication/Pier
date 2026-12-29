@@ -138,8 +138,8 @@ HookEventDef gTakeDef{"PlayerUseBucketTakeEvent",
                       [] { return BucketUseOnHook::hook() == 0; }};
 HookEventDef &takeDef() { return gTakeDef; }
 
-HookEventRegistrar gPlaceReg{gPlaceDef};
-HookEventRegistrar gTakeReg{gTakeDef};
+[[maybe_unused]] HookEventRegistrar gPlaceReg{gPlaceDef};
+[[maybe_unused]] HookEventRegistrar gTakeReg{gTakeDef};
 } // namespace
 } // namespace pier::hooks
 

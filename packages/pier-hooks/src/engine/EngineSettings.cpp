@@ -30,7 +30,7 @@ CacheSites const &sites() {
   return result;
 }
 Limits readLimits(CacheSites const &s) {
-  Limits value;
+  Limits value{};
   std::memcpy(&value.blending, s.blend, sizeof(uint32_t));
   std::memcpy(&value.existence, s.exists, sizeof(uint32_t));
   return value;
@@ -141,7 +141,7 @@ void fill(PierApi &api) {
   api.worker_backlog = &api_worker_backlog;
   api.worker_backlog_override = &api_worker_backlog_override;
 }
-spi::SlotPackReg slots{{"engine-settings", &fill}};
-spi::TeardownReg cleanup{{35, "engine-settings", &teardown}};
+[[maybe_unused]] spi::SlotPackReg slots{{"engine-settings", &fill}};
+[[maybe_unused]] spi::TeardownReg cleanup{{35, "engine-settings", &teardown}};
 } // namespace
 } // namespace pier::hooks::engine

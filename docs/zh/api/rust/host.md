@@ -445,9 +445,9 @@ pub fn local_time(&self) -> Result<crate::data::types::LocalTime>
 pub fn world(&self) -> crate::World
 ```
 
-世界门面。
+世界接口的入口。
 
-这个访问函数和 `Host` 之间不构成循环：`world` 确实需要用 `Host::execute_command` 拼出 `/fill`，但两边的入口都只是零大小门面的 `get()`，不共享任何状态。分层检查明确声明了这条边。
+这个访问器不会与 `Host` 形成循环依赖：`world` 里已弃用的常加载区域确实要用到 `Host::execute_command`，但两边的入口都只是零大小外观的 `get()`，不共享任何状态。分层检查里明确声明了这条边。
 
 - 返回值类型：`crate::World`
 

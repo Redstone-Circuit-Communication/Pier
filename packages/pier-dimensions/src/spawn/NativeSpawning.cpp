@@ -394,6 +394,7 @@ void unregisterNativeSpawnHooks() {
   }
 }
 
-spi::TeardownReg nativeSpawnTeardown{{35, "native-spawning", &clearNativeSpawnProfiles}};
+[[maybe_unused]] spi::TeardownReg
+    nativeSpawnTeardown{{35, "native-spawning", &clearNativeSpawnProfiles}};
 
 } // namespace pier::dimensions

@@ -46,6 +46,6 @@ void api_log(PierModHandle mod, int32_t level, PierStr msg) {
 
 void fill(PierApi &api) { api.log = &api_log; }
 
-spi::SlotPackReg reg{{"log", &fill}};
+[[maybe_unused]] spi::SlotPackReg reg{{"log", &fill}};
 } // namespace
 } // namespace pier::api_impl

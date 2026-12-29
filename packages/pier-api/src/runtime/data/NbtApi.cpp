@@ -132,6 +132,6 @@ void fill(PierApi &api) {
   api.nbt_binary_to_snbt = &api_nbt_binary_to_snbt;
 }
 
-spi::SlotPackReg reg{{"nbt", &fill}};
+[[maybe_unused]] spi::SlotPackReg reg{{"nbt", &fill}};
 } // namespace
 } // namespace pier::api_impl

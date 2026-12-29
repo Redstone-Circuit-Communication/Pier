@@ -134,7 +134,7 @@ int installSpawnerProjectileHookImpl() {
 HookEventDef gDef{"ProjectileCreatedEvent",
                   [] { return installSpawnerProjectileHookImpl() == 0; }};
 HookEventDef &projectileCreatedDef() { return gDef; }
-HookEventRegistrar gReg{gDef};
+[[maybe_unused]] HookEventRegistrar gReg{gDef};
 } // namespace
 
 int installSpawnerProjectileHook() {

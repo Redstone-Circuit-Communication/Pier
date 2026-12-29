@@ -6,7 +6,6 @@
 #include <unordered_map>
 #include <unordered_set>
 
-#include "ll/api/command/CommandRegistrar.h"
 #include "ll/api/service/Bedrock.h"
 #include "ll/api/service/TargetedBedrock.h"
 #include "ll/api/utils/ErrorUtils.h"
@@ -20,8 +19,6 @@
 #include <thread>
 #endif
 #include "mc/server/commands/CommandOutput.h"
-#include "mc/server/commands/CommandPermissionLevel.h"
-#include "mc/server/commands/ServerCommandOrigin.h"
 #include "mc/world/Container.h"
 #include "mc/world/actor/Actor.h"
 #include "mc/world/actor/player/Inventory.h"
@@ -62,7 +59,8 @@ bool firstComplaintFor(int32_t dimId) {
 Level *serverLevelReady() {
 #ifdef PIER_BUILD_CLIENT
   auto server = ll::service::getServerInstance();
-  if (!server || server->mServerInstanceThread->get_id() != std::this_thread::get_id())
+  if (!server ||
+      server->mServerInstanceThread->get_id() != std::this_thread::get_id())
     return nullptr;
 #endif
   return ll::service::getLevel().as_ptr();
@@ -313,18 +311,6 @@ char const *dimensionName(int dim) {
   default:
     return "overworld";
   }
-}
-
-bool runConsoleCommand(std::string const &cmd) {
-  auto *level = serverLevelReady();
-  if (!level)
-    return false;
-  ServerCommandOrigin origin{"Server", static_cast<ServerLevel &>(*level),
-                             CommandPermissionLevel::Owner, 0};
-  auto output =
-      ll::command::CommandRegistrar::getServerInstance().executeCommand(cmd,
-                                                                        origin);
-  return output.mSuccessCount > 0;
 }
 
 std::string playerSummarySnbt(Player &p) {

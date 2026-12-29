@@ -113,7 +113,7 @@ uint64_t registerTicket(HostedMod *mod, PierFormResultCb cb, void *user,
  * disabled, in which case it is muted. Runs on the server thread, which
  * ll::form guarantees.
  */
-void completeTicket(std::weak_ptr<HostedMod> weakMod, uint64_t ticket,
+void completeTicket(std::weak_ptr<HostedMod> const &weakMod, uint64_t ticket,
                     std::string const &resultSnbt) {
   if (formTrace())
     hostLogger().info("[form] {}",
@@ -236,9 +236,9 @@ std::string variantText(ll::form::CustomFormElementResult const &v) {
 //  SimpleForm
 
 bool sendSimple(Player &p, CompoundTag const &spec,
-                std::weak_ptr<HostedMod> weakMod, uint64_t ticket) {
-  auto form = std::make_shared<ll::form::SimpleForm>(strField(spec, "title"),
-                                                     strField(spec, "content"));
+                std::weak_ptr<HostedMod> const &weakMod, uint64_t ticket) {
+  ll::form::SimpleForm form{strField(spec, "title"),
+                            strField(spec, "content")};
   int buttons = 0;
   if (spec.contains("elements") && spec.at("elements").is_array()) {
     for (auto const &ePtr : spec.at("elements").get<ListTag>()) {
@@ -249,18 +249,18 @@ bool sendSimple(Player &p, CompoundTag const &spec,
       if (kind == "button") {
         std::string image = strField(e, "image");
         if (image.empty()) {
-          form->appendButton(strField(e, "text"));
+          form.appendButton(strField(e, "text"));
         } else {
-          form->appendButton(strField(e, "text"), image,
+          form.appendButton(strField(e, "text"), image,
                              strField(e, "image_type", "path"));
         }
         ++buttons;
       } else if (kind == "header") {
-        form->appendHeader(strField(e, "text"));
+        form.appendHeader(strField(e, "text"));
       } else if (kind == "label") {
-        form->appendLabel(strField(e, "text"));
+        form.appendLabel(strField(e, "text"));
       } else if (kind == "divider") {
-        form->appendDivider();
+        form.appendDivider();
       }
     }
   }
@@ -274,7 +274,7 @@ bool sendSimple(Player &p, CompoundTag const &spec,
   if (formTrace()) {
     hostLogger().info("[form] {}", pier::trf("api.forms.3", ticket, buttons));
   }
-  form->sendTo(p, [form, weakMod, ticket,
+  form.sendTo(p, [weakMod, ticket,
                    buttons](Player &who, int button,
                             ll::form::FormCancelReason reason) {
     if (button < 0) {
@@ -293,6 +293,16 @@ bool sendSimple(Player &p, CompoundTag const &spec,
     }
   });
   return true;
+}
+
+/** The option a number names, or nothing when it names none. A client answers
+ * with whatever it likes, and casting a double that no integer holds is
+ * undefined. */
+std::optional<size_t> optionIndex(double value, size_t count) {
+  double const nearest = std::round(value);
+  if (!(nearest >= 0.0) || nearest >= static_cast<double>(count))
+    return std::nullopt;
+  return static_cast<size_t>(nearest);
 }
 
 //  CustomForm
@@ -339,14 +349,14 @@ void normalizeSlider(double &mn, double &mx, double &step, double &def,
 }
 
 bool sendCustom(Player &p, CompoundTag const &spec,
-                std::weak_ptr<HostedMod> weakMod, uint64_t ticket) {
-  auto form = std::make_shared<ll::form::CustomForm>(strField(spec, "title"));
+                std::weak_ptr<HostedMod> const &weakMod, uint64_t ticket) {
+  ll::form::CustomForm form{strField(spec, "title")};
   auto choices = std::make_shared<ChoiceTable>();
   auto sliders = std::make_shared<SliderTable>();
   std::unordered_set<std::string> seenNames;
 
   if (spec.contains("submit"))
-    form->setSubmitButton(strField(spec, "submit"));
+    form.setSubmitButton(strField(spec, "submit"));
   if (spec.contains("elements") && spec.at("elements").is_array()) {
     for (auto const &ePtr : spec.at("elements").get<ListTag>()) {
       if (!ePtr || ePtr->getId() != Tag::Type::Compound)
@@ -370,16 +380,16 @@ bool sendCustom(Player &p, CompoundTag const &spec,
       }
 
       if (kind == "header") {
-        form->appendHeader(strField(e, "text"));
+        form.appendHeader(strField(e, "text"));
       } else if (kind == "label") {
-        form->appendLabel(strField(e, "text"));
+        form.appendLabel(strField(e, "text"));
       } else if (kind == "divider") {
-        form->appendDivider();
+        form.appendDivider();
       } else if (kind == "input") {
-        form->appendInput(name, strField(e, "text"), strField(e, "placeholder"),
+        form.appendInput(name, strField(e, "text"), strField(e, "placeholder"),
                           strField(e, "default"), strField(e, "tooltip"));
       } else if (kind == "toggle") {
-        form->appendToggle(name, strField(e, "text"),
+        form.appendToggle(name, strField(e, "text"),
                            numField(e, "default", 0.0) != 0.0,
                            strField(e, "tooltip"));
       } else if (kind == "dropdown" || kind == "step_slider") {
@@ -399,24 +409,23 @@ bool sendCustom(Player &p, CompoundTag const &spec,
           continue;
         }
 
-        double rawDef = numField(e, "default", 0.0);
+        double const rawDef = numField(e, "default", 0.0);
         size_t defIdx = 0;
-        if (rawDef > 0.0)
-          defIdx = static_cast<size_t>(rawDef + 0.5);
-        if (defIdx >= options.size()) {
+        if (auto const at = optionIndex(rawDef, options.size())) {
+          defIdx = *at;
+        } else if (rawDef > 0.0) {
           hostLogger().warn("[form] {}", pier::trf("api.forms.9", kind, name,
-                                                   defIdx, options.size()));
-          defIdx = 0;
+                                                   rawDef, options.size()));
         }
 
         if (!name.empty())
           (*choices)[name] = options;
 
         if (kind == "dropdown") {
-          form->appendDropdown(name, strField(e, "text"), options, defIdx,
+          form.appendDropdown(name, strField(e, "text"), options, defIdx,
                                strField(e, "tooltip"));
         } else {
-          form->appendStepSlider(name, strField(e, "text"), options, defIdx,
+          form.appendStepSlider(name, strField(e, "text"), options, defIdx,
                                  strField(e, "tooltip"));
         }
       } else if (kind == "slider") {
@@ -427,7 +436,7 @@ bool sendCustom(Player &p, CompoundTag const &spec,
         normalizeSlider(mn, mx, step, def, name);
         if (!name.empty())
           (*sliders)[name] = SliderSpec{mn, mx, step};
-        form->appendSlider(name, strField(e, "text"), mn, mx, step, def,
+        form.appendSlider(name, strField(e, "text"), mn, mx, step, def,
                            strField(e, "tooltip"));
       }
     }
@@ -445,7 +454,7 @@ bool sendCustom(Player &p, CompoundTag const &spec,
                                 names.empty() ? std::string{"none"} : names));
   }
 
-  form->sendTo(p, [form, choices, sliders, weakMod, ticket](
+  form.sendTo(p, [choices, sliders, weakMod, ticket](
                       Player &who, ll::form::CustomFormResult const &result,
                       ll::form::FormCancelReason reason) {
     if (!result) {
@@ -474,9 +483,13 @@ bool sendCustom(Player &p, CompoundTag const &spec,
         if (std::holds_alternative<uint64_t>(value)) {
           idx = static_cast<size_t>(std::get<uint64_t>(value));
         } else if (std::holds_alternative<double>(value)) {
-          double d = std::get<double>(value);
-          if (d >= 0.0)
-            idx = static_cast<size_t>(d + 0.5);
+          double const picked = std::get<double>(value);
+          idx = optionIndex(picked, options.size());
+          if (!idx) {
+            hostLogger().warn(
+                "[form] {}",
+                pier::trf("api.forms.13", key, picked, options.size()));
+          }
         } else if (std::holds_alternative<std::string>(value)) {
           text = std::get<std::string>(value);
           idx = findOption(options, text);
@@ -537,13 +550,13 @@ bool sendCustom(Player &p, CompoundTag const &spec,
 //  ModalForm
 
 bool sendModal(Player &p, CompoundTag const &spec,
-               std::weak_ptr<HostedMod> weakMod, uint64_t ticket) {
-  auto form = std::make_shared<ll::form::ModalForm>(
-      strField(spec, "title"), strField(spec, "content"),
-      strField(spec, "upper", "OK"), strField(spec, "lower", "Cancel"));
-  return form->sendTo(
-      p, [form, weakMod, ticket](Player &, ll::form::ModalFormResult result,
-                                 ll::form::FormCancelReason reason) {
+               std::weak_ptr<HostedMod> const &weakMod, uint64_t ticket) {
+  ll::form::ModalForm form{strField(spec, "title"), strField(spec, "content"),
+                           strField(spec, "upper", "OK"),
+                           strField(spec, "lower", "Cancel")};
+  return form.sendTo(
+      p, [weakMod, ticket](Player &, ll::form::ModalFormResult result,
+                           ll::form::FormCancelReason reason) {
         if (!result) {
           completeTicket(weakMod, ticket, cancelledSnbt(reason));
           return;
@@ -627,8 +640,8 @@ void teardown(HostedMod *mod) {
 
 void fill(PierApi &api) { api.form_send = &api_form_send; }
 
-spi::SlotPackReg regSlots{{"forms", &fill}};
-spi::TeardownReg regDown{{60, "forms", &teardown}};
+[[maybe_unused]] spi::SlotPackReg regSlots{{"forms", &fill}};
+[[maybe_unused]] spi::TeardownReg regDown{{60, "forms", &teardown}};
 } // namespace
 } // namespace pier::api_impl
 

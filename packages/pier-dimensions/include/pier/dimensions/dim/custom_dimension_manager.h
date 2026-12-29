@@ -1,4 +1,5 @@
 #pragma once
+#include "sdk/abi.h"
 
 /** custom_dimension_manager.h: the registration hub for custom dimensions.
  * The only place in this package that allocates a dimension id. Three sources
@@ -101,7 +102,7 @@ public:
   /** What retiring a name did: a PIER_RETIRE_* status, and the id it had when
    * OK. */
   struct Retired {
-    int32_t status;
+    int32_t status = PIER_RETIRE_UNAVAILABLE;
     int id = -1;
   };
   Retired retireDimension(std::string const &dimName);

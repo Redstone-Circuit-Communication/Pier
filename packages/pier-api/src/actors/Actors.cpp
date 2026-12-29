@@ -89,6 +89,8 @@ bool api_actor_snapshot(PierActorId id, void *ctx, PierStrSink snbtSink) {
 
 bool api_actor_get_num(PierActorId id, int32_t prop, double *out) {
   PIER_API_GUARD_BEGIN
+  if (!out)
+    return false;
   Actor *actor = bridge::resolveActor(id);
   if (!actor)
     return false;
@@ -392,7 +394,7 @@ void fill(PierApi &api) {
   api.spawn_mob = &api_spawn_mob;
 }
 
-spi::SlotPackReg reg{{"actors", &fill}};
+[[maybe_unused]] spi::SlotPackReg reg{{"actors", &fill}};
 } // namespace
 DataItem *metadataItem(Actor const &actor, ActorDataIDs field) {
   auto const &items = actor.mEntityData->mData.get()->mData->mItemsArray.get();

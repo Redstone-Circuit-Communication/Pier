@@ -262,6 +262,6 @@ void fill(PierApi &api) {
   api.spawn_density = &api_spawn_density;
   api.spawn_conditions = &api_spawn_conditions;
 }
-spi::SlotPackReg reg{{"spawning", &fill}};
+[[maybe_unused]] spi::SlotPackReg reg{{"spawning", &fill}};
 } // namespace
 } // namespace pier::api_impl

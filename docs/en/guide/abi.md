@@ -31,10 +31,15 @@ a feature is available. Check `md_is_available()`, `native_enabled()` or the cli
 
 ## Load-time checks
 
-Set `out->layout` to `PIER_ABI_LAYOUT` before checking the host. First check that
-`api->struct_size >= sizeof(PierApi)`, then compare `abi_version` and `layout` for exact
-matches and verify that `PIER_FLAG_CLIENT` agrees on both sides. Reject an incomplete
-function table at load, before calling into the host.
+Set `out->layout` to `PIER_ABI_TABLE_LAYOUT` before checking the host. First check that
+`api->struct_size >= sizeof(PierApi)`, then compare `abi_version` with `PIER_ABI_VERSION` and
+`layout` with `PIER_ABI_LAYOUT` for exact matches and verify that `PIER_FLAG_CLIENT` agrees on
+both sides. Last, `api->table_layout(sizeof(PierApi))` has to answer `PIER_ABI_TABLE_LAYOUT`:
+the host's table can be longer than yours, and this says that it begins with yours. Reject an
+incomplete function table at load, before calling into the host.
+
+The host checks the same from its side. A mod built against an earlier table of the version
+is accepted; one built against a longer or a different table is refused.
 
 ## Ownership
 
@@ -70,9 +75,14 @@ on the server thread at all.
 
 ## Evolution
 
-A released ABI version fixes the entire table. Adding, removing, reordering or changing a
-slot requires a new ABI version. CI checks `tools/abi-v3.slots`, `tools/abi-v3.values` and
-the layout fingerprint. See [Compatibility](compatibility.md) for the v3 upgrade steps.
+Within an ABI version the table only grows, at its end. Adding a slot there needs no new
+version, and a mod built before it keeps loading unchanged. Removing, reordering or changing a
+released slot requires a new ABI version. CI checks `tools/abi-v3.slots`,
+`tools/abi-v3.values` and both fingerprints. See [Compatibility](compatibility.md) for the v3
+upgrade steps.
+
+To add a slot, declare it after the last one in `abi.h`, then run
+`tools/checks/abi_additive.py --bless` and the generators that `tools/run-checks.py` names.
 
 ## Seeing it on a real host
 

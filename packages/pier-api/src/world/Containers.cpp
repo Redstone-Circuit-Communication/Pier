@@ -22,6 +22,8 @@ namespace pier::api_impl {
 namespace {
 bool api_container_size(PierContainerRef ref, int32_t *out) {
   PIER_API_GUARD_BEGIN
+  if (!out)
+    return false;
   Container *c = bridge::resolveContainer(ref);
   if (!c)
     return false;
@@ -68,8 +70,7 @@ bool api_container_set_item(PierContainerRef ref, int32_t slot,
   auto opt = bridge::itemFromSnbt(sv(itemSnbt));
   if (!opt)
     return false;
-  ItemStack item = std::move(*opt);
-  c->setItem(slot, item);
+  c->setItem(slot, *opt);
   return true;
   PIER_API_GUARD_END
 }
@@ -82,10 +83,9 @@ bool api_container_add_item(PierContainerRef ref, PierStr itemSnbt) {
   auto opt = bridge::itemFromSnbt(sv(itemSnbt));
   if (!opt)
     return false;
-  ItemStack item = std::move(*opt);
-  if (item.isNull())
+  if (opt->isNull())
     return false;
-  return c->addItem(item);
+  return c->addItem(*opt);
   PIER_API_GUARD_END
 }
 
@@ -150,6 +150,6 @@ void fill(PierApi &api) {
   api.container_get_items = &api_container_get_items;
 }
 
-spi::SlotPackReg reg{{"containers", &fill}};
+[[maybe_unused]] spi::SlotPackReg reg{{"containers", &fill}};
 } // namespace
 } // namespace pier::api_impl

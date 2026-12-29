@@ -5,9 +5,10 @@
 //! compiler laid out, and run-checks fails when this file and abi.h come apart.
 //!
 //! Every slot is a plain function pointer and is called without a test: the host fills each slot
-//! no capability package filled with a generated stub of the same signature, and the table of
-//! one ABI version never changes (contract §2.1 and §2.2). The one check is at load, where the
-//! handshake refuses a host of another ABI version, a shorter table or a NULL slot.
+//! no capability package filled with a generated stub of the same signature, and within an ABI
+//! version a slot stays where it is (contract §2.1 and §2.2). The one check is at load, where
+//! the handshake refuses a host of another ABI version, one whose table does not begin with
+//! this one, or a NULL slot.
 
 #![allow(clippy::type_complexity)]
 
@@ -593,4 +594,9 @@ pub struct PierApi {
     pub md_dimension_suspended: unsafe extern "C" fn(i32) -> i32,
     pub mod_dir: unsafe extern "C" fn(PierModHandle, i32, *mut c_void, PierStrSink) -> bool,
     pub player_show_block: unsafe extern "C" fn(PierPlayerSel, i32, i32, i32, PierStr) -> bool,
+    pub table_layout: unsafe extern "C" fn(u32) -> u32,
+    pub script_event_send: unsafe extern "C" fn(PierStr, PierStr) -> i32,
+    pub player_set_input_lock: unsafe extern "C" fn(PierPlayerSel, i32, bool) -> bool,
+    pub chunk_hold: unsafe extern "C" fn(PierModHandle, i32, i32, i32, i32, i32) -> u64,
+    pub chunk_release: unsafe extern "C" fn(PierModHandle, u64) -> bool,
 }

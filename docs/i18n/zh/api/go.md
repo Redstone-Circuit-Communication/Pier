@@ -2559,3 +2559,70 @@ LaneInfo 是一条已发布快速通道的登记记录。
 > no particular order. `kind` is a PIER_REGISTRY_* value.
 
 通过 `sink` 列出引擎的某一个注册表，每一项一个 JSON 对象，顺序不定。`kind` 是某个 `PIER_REGISTRY_*` 值。
+
+## 99d457e94b
+
+> The fingerprint of this host's PierApi cut to its first `table_size` bytes, computed as
+> PIER_ABI_TABLE_LAYOUT is; 0 when that is not where the released table or a slot added
+> to it ends. A mod that was built against added slots asks for its own sizeof(PierApi)
+> at load, after struct_size and before it calls one of them, and refuses the host unless
+> the answer is its PIER_ABI_TABLE_LAYOUT. Thread-safe.
+
+把这个宿主的 PierApi 截到前 `table_size` 个字节，按 `PIER_ABI_TABLE_LAYOUT` 的算法得到的指纹；如果那个位置既不是发布时的表尾，也不是后来追加的某个槽位的末尾，返回 0。照着追加过的槽位编译的 mod，在加载时先检查 `struct_size`，再用自己的 `sizeof(PierApi)` 来问，答案不是自己的 `PIER_ABI_TABLE_LAYOUT` 就拒绝这个宿主，然后才能调用追加的槽位。线程安全。
+
+## 6d86997c1e
+
+> (G) the PIER_INPUT_* categories the server has locked, bit n for category n; write via player_set_input_lock
+
+（只读）服务器锁住的 PIER_INPUT_* 分组，第 n 位对应分组 n；用 player_set_input_lock 写入
+
+## 49b8b73104
+
+> Keeps the chunks that cover the block columns min to max of a dimension loaded and
+> ticking, whether or not a player is near, until chunk_release or until the mod
+> unloads. Nothing of it is saved with the world, so a server that stops in between
+> leaves nothing behind, which an area of /tickingarea does. The chunks load over the
+> next ticks and level_chunks_loaded says when they are there. Returns the hold, or 0 for
+> a dimension that is not there, corners the wrong way round, or a side longer than 255
+> chunks. Server thread only.
+
+让覆盖 min 到 max 这些方块列的区块保持加载并计算，不管附近有没有玩家，直到调用 chunk_release 或者模组卸载。这件事不会随世界存档，所以服务器中途停止也不会留下什么，而 `/tickingarea` 的常加载区域会留下。区块在之后几刻内陆续加载，用 level_chunks_loaded 查询是否已经加载完。返回这次保持的编号；维度不存在、两个角的顺序颠倒，或者某一边超过 255 个区块时返回 0。只能在服务器线程调用。
+
+## de82ef330c
+
+> Ends a hold; the chunks unload as they would have without it. False for one that is not
+> the calling mod's or has ended. Server thread only.
+
+结束一次保持，区块按没有它时那样卸载。编号不属于调用方，或者已经结束时返回 false。只能在服务器线程调用。
+
+## e7d5ca5bb4
+
+> Locks or frees one group of the player's own inputs, a PIER_INPUT_* value, as
+> /inputpermission does. The server keeps the lock and tells the client. An input that
+> two locked groups share stays locked until both are free. PIER_PPROP_INPUT_LOCKS reads
+> what is locked. False for a player offline or an unknown group. Server thread only.
+
+锁住或放开玩家自己的一组输入（PIER_INPUT_* 的值），效果与 /inputpermission 相同。锁由服务器保管，并告知客户端。两组输入都包含的动作，要等两组都放开才会放开。用 PIER_PPROP_INPUT_LOCKS 读取哪些被锁住。玩家不在线或者分组未知时返回 false。只能在服务器线程调用。
+
+## ab2e1780a0
+
+> Raises the script event `id` with the text `message` as the server: the scripts of
+> every behavior pack hear it in system.afterEvents.scriptEventReceive, with the source
+> type Server. `id` carries a namespace, as in "mypack:hello". `message` arrives as it
+> was given; /scriptevent, which raises the same event, expands selectors in it and is
+> refused while cheats are off.
+> Returns how many of the engine's listeners for script events were given it, and -1
+> without a server level or for an id without a namespace. The script engine is one such
+> listener for all scripts together, so the number does not say that any script
+> subscribed: a mod that has to know has its pack answer. Server thread only.
+
+以服务器的身份触发脚本事件 `id`，附带文字 `message`：所有行为包的脚本都能在 system.afterEvents.scriptEventReceive 里听到，来源类型是 Server。`id` 要带命名空间，例如 "mypack:hello"。`message` 原样送达；/scriptevent 触发的是同一个事件，但会展开文字里的选择器，而且没有开启作弊时会被拒绝。
+返回引擎里有多少个脚本事件监听者收到了它；没有服务端存档，或者 id 没有命名空间时是 -1。脚本引擎整个只算一个监听者，所有脚本共用，所以这个数不代表有脚本订阅了：需要确认的 mod，让自己的行为包回一句。只能在服务器线程调用。
+
+## b9a41fdd84
+
+> Sets a game rule, named in any case, for the server and its clients. `value` is true or
+> false, a number, or a word the rule has for one of its numbers, as playerWaypoints has
+> off and everyone. False for an unknown rule and for a value the rule does not take.
+
+设置一条游戏规则，对服务器和所有客户端生效，规则名不分大小写。`value` 可以是 true 或 false、一个数字，或者规则给某个数字起的名字，例如 playerWaypoints 有 off 和 everyone。规则不存在，或者规则不接受这个值时返回 false。

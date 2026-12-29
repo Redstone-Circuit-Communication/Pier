@@ -150,6 +150,6 @@ void fill(PierApi &api) {
   api.structures_near = &api_structures_near;
 }
 
-spi::SlotPackReg reg{{"world-info", &fill}};
+[[maybe_unused]] spi::SlotPackReg reg{{"world-info", &fill}};
 } // namespace
 } // namespace pier::api_impl

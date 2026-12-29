@@ -106,6 +106,6 @@ HookEventDef gDef{"PlayerPushEntityEvent",
                   [] { return PlayerPushEntityHook::hook() == 0; }};
 HookEventDef &pushDef() { return gDef; }
 
-HookEventRegistrar gReg{gDef};
+[[maybe_unused]] HookEventRegistrar gReg{gDef};
 } // namespace
 } // namespace pier::hooks

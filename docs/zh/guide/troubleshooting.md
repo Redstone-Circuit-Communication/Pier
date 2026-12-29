@@ -11,7 +11,7 @@ Pier 的每一次拒绝都会把原因写进日志，所以第一步永远是看
 | `'x': pier_main_v3 returned false` | 模组自己拒绝启动，原因在它自己的日志里 | 看紧挨着的上面几行 |
 | `'x': an exception left pier_main_v3` | 模组让异常从入口点抛了出来 | 修模组：任何栈展开都不能进入宿主 |
 | `'x' was built against Pier ABI vN, this host is vM` | ABI 版本不同 | 使用宿主对应的 SDK 重新编译 |
-| `built against another table of ABI vN` | 布局指纹不同 | 使用与宿主同一发布版的 SDK 重新编译 |
+| `built against another table of ABI vN` | 模组要用的槽位这个 Pier 没有：它是用更新的 SDK 编译的，或者那份 SDK 的表追加了别的槽位 | 升级 Pier，或者使用与宿主同一发布版的 SDK 重新编译 |
 | 一行提到客户端或服务端目标 | 客户端构建装到了服务端，或者反过来 | 装对应这一端的构建 |
 | `'x' filled in a vtable of N bytes` | 模组用的 SDK 没填 `struct_size` | 更新模组构建时用的 SDK |
 | 模组出现在 `mods.disabled` 里 | 服主把它关掉了 | 从 `config.json` 的 `mods.disabled` 里删掉 |

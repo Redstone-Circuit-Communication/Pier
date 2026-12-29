@@ -79,6 +79,33 @@ pub fn filter_waypoint_groups(
         });
     })
 }
+/// One player's locator bar, before the engine puts the other players on it.
+#[derive(Clone, Copy, Debug)]
+pub struct LocatorBar {
+    /// Player whose bar it is.
+    pub viewer: i64,
+    /// Dimension that player is in.
+    pub dimension: i32,
+    /// Whether the rule `playerWaypoints` puts the other players on it.
+    pub shown: bool,
+}
+/// Answers for each player whether the others are on their locator bar.
+///
+/// The rule `playerWaypoints` is one for the whole server. Returning `false` here takes the
+/// other players off this one bar, and `true` puts them on it. Waypoints a script added stay.
+pub fn show_locator_bar(
+    f: impl Fn(LocatorBar) -> bool + Send + Sync + 'static,
+) -> Result<EngineHook> {
+    listen(sys::PIER_ENGINE_LOCATOR_BAR, move |p, o| unsafe {
+        let q = &*p.cast::<sys::PierLocatorBar>();
+        let shown = &mut *o.cast::<bool>();
+        *shown = f(LocatorBar {
+            viewer: q.viewer,
+            dimension: q.dimension,
+            shown: *shown,
+        });
+    })
+}
 /// A waypoint texture band; the upper distance is exclusive.
 #[derive(Clone, Copy, Debug)]
 pub struct TextureBand {

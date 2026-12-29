@@ -36,7 +36,7 @@ constexpr ll::event::EventIdView kIlaBefore{
 ll::event::ListenerPtr ilaListener;
 bool installRedstone();
 HookEventDef gDef{"RedstoneUpdateEvent", &installRedstone};
-HookEventRegistrar gReg{gDef};
+[[maybe_unused]] HookEventRegistrar gReg{gDef};
 
 bool cancelled(BlockSource &region, BlockPos const &pos, int strength,
                bool first) {

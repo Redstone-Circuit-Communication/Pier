@@ -109,7 +109,7 @@ void fill(PierApi &api) {
   api.native_hook_remove = &api_native_hook_remove;
 }
 
-spi::SlotPackReg regSlots{{"native-detours", &fill}};
-spi::TeardownReg regDown{{5, "native-detours", &teardown}};
+[[maybe_unused]] spi::SlotPackReg regSlots{{"native-detours", &fill}};
+[[maybe_unused]] spi::TeardownReg regDown{{5, "native-detours", &teardown}};
 } // namespace
 } // namespace pier::native

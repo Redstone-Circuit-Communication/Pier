@@ -590,6 +590,17 @@ pub fn canFly(self: Player) core.Error!bool
 - Return type: `core.Error!bool`
 - Slots: [`player_get_num`](../cpp/player.md#player_get_num)
 
+### `Player.inputLocks` {#Player.inputLocks}
+
+```zig
+pub fn inputLocks(self: Player) core.Error!f64
+```
+
+`PIER_PPROP_INPUT_LOCKS`: (G) the PIER\_INPUT\_\* categories the server has locked, bit n for category n; write via `player_set_input_lock`
+
+- Return type: `core.Error!f64`
+- Slots: [`player_get_num`](../cpp/player.md#player_get_num)
+
 ### `Player.realName` {#Player.realName}
 
 ```zig

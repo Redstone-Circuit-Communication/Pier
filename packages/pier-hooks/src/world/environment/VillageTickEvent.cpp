@@ -108,6 +108,7 @@ HookEventDef villageTick{"VillageTickEvent", installHookSet<VillageTickHook>};
 HookEventDef villageAdded{
     "VillageAddedEvent",
     installHookSet<VillageDimensionInit, VillageConstruct, VillageAssignPoi>};
-HookEventRegistrar registration{villageTick}, addedRegistration{villageAdded};
+[[maybe_unused]] HookEventRegistrar
+    registration{villageTick}, addedRegistration{villageAdded};
 } // namespace
 } // namespace pier::hooks

@@ -131,12 +131,14 @@ the return type of such a function has room for the third case.
 
 ### How the contract grows
 
-One ABI version has one function table. Any change to the table, adding a slot included,
-advances `PIER_ABI_VERSION` before the version is released; a mod loads only on a host of
-exactly its own version, and a mod of another version is refused at load with the reason in
-the log, rather than calling into a table it was not built against. Within a version each
-binding calls its slots without testing them. The table of a released version is fixed in
-`tools/abi-v<version>.slots`, and a push that changes it fails the `abi-frozen` check.
+Within an ABI version the function table only grows, and only at its end. A slot can be added
+without touching `PIER_ABI_VERSION`; removing a released one, moving it or changing its
+signature advances the version. A mod therefore keeps loading, without a rebuild, on every
+later Pier of its version. A mod of another version, or one built against a longer table than
+the host has, is refused at load with the reason in the log, rather than calling into a table
+it was not built against. After that each binding calls its slots without testing them. The
+table of a version is recorded in `tools/abi-v<version>.slots`, and a push that changes
+anything in it but adds to its end fails the `abi-additive` check.
 
 ### The checks in the repository
 
@@ -188,12 +190,13 @@ doubles as the reference documentation: every slot states what its parameters me
 it returns on failure, and what it requires of threads.
 
 1. Mirror `PierApi`, declaring every field unconditionally, with no target branch.
-2. Export `pier_main_v3` and fill the vtable with `struct_size`, `abi_version`, `mod_flags`
-   and the three lifecycle callbacks.
-3. At load, refuse a host whose `abi_version` or `layout` (the `PIER_ABI_LAYOUT` fingerprint
-   of the tables) differs, whose `struct_size` is shorter than the mirror, or whose table holds
-   a NULL slot. Fill `layout` in the vtable before checking, so the host can say why. After that, call any slot without a check;
-   a capability is asked through its own query slot.
+2. Export `pier_main_v3` and fill the vtable with `struct_size`, `abi_version`, `mod_flags`,
+   `layout` (`PIER_ABI_TABLE_LAYOUT`) and the three lifecycle callbacks.
+3. At load, refuse a host whose `abi_version` or `layout` (`PIER_ABI_LAYOUT`) differs, whose
+   `struct_size` is shorter than the mirror, whose table holds a NULL slot, or whose
+   `table_layout` does not answer `PIER_ABI_TABLE_LAYOUT` for the size of the mirror. Fill
+   `layout` in the vtable before checking, so the host can say why. After that, call any slot
+   without a check; a capability is asked through its own query slot.
 
 `bindings/rust/pier-sys-rs` is the reference implementation.
 [Adding a language](docs/guide/adding-a-language.md) has the

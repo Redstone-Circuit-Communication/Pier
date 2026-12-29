@@ -342,6 +342,33 @@ pub fn execute_command(&self, cmd: &str) -> Result<String>
     - cmd : `&str`
 - 返回值类型：`Result<String>`
 
+### `Player::set_input_lock` {#Player.set_input_lock}
+
+```rust
+pub fn set_input_lock(&self, input: InputGroup, locked: bool) -> Result<()>
+```
+
+锁住或放开玩家自己的一组输入，效果与 `/inputpermission` 相同。
+
+锁由服务器保管，并告知客户端。两组输入都包含的动作，例如 `InputGroup::Jump` 和 `InputGroup::Movement` 都包含跳跃，要等两组都放开才会放开。
+
+- 参数：
+    - input : `InputGroup`
+    - locked : `bool`
+- 返回值类型：`Result<()>`
+
+### `Player::is_input_locked` {#Player.is_input_locked}
+
+```rust
+pub fn is_input_locked(&self, input: InputGroup) -> Result<bool>
+```
+
+这个玩家的这组输入是否被锁住。
+
+- 参数：
+    - input : `InputGroup`
+- 返回值类型：`Result<bool>`
+
 ### `Player::set_gamemode` {#Player.set_gamemode}
 
 ```rust

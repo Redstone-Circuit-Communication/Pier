@@ -96,6 +96,6 @@ LL_TYPE_INSTANCE_HOOK(PlayerStateActionHook, ll::memory::HookPriority::Normal,
 HookEventDef gDef{"PlayerStateInputEvent",
                   installHookSet<PlayerStateInputHook, PlayerStateActionHook>};
 HookEventDef &inputDef() { return gDef; }
-HookEventRegistrar reg{gDef};
+[[maybe_unused]] HookEventRegistrar reg{gDef};
 } // namespace
 } // namespace pier::hooks

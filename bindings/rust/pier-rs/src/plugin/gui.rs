@@ -22,6 +22,7 @@ use crate::rt::error::{Error, Result};
 use crate::rt::ffi::{r, s};
 use crate::rt::logger::Logger;
 use crate::rt::runtime::rt;
+use crate::rt::trace;
 use crate::sys;
 
 /// The value one control of a custom form returns.
@@ -445,6 +446,23 @@ fn choice(kind: &str, name: &str, text: &str, options: &[&str], default: usize) 
 
 type Callback = dyn FnOnce(FormResponse) + Send + 'static;
 
+/// Writes that a form is shown, and gives back `cb` with a line for its answer.
+fn recorded(
+    player: &Player,
+    form_snbt: &str,
+    cb: impl FnOnce(FormResponse) + Send + 'static,
+) -> impl FnOnce(FormResponse) + Send + 'static {
+    let form = NbtValue::parse(form_snbt).ok();
+    let title = form.as_ref().and_then(|v| v.opt_str("title"));
+    let title = title.unwrap_or("untitled").to_owned();
+    let reader = player.to_string();
+    trace::line(|| format!("form '{title}' for {reader}"));
+    move |answer| {
+        trace::line(|| format!("form '{title}' answered by {reader}: {answer:?}"));
+        trace::span(trace::Kind::Form, &title, || cb(answer));
+    }
+}
+
 /// The send path all three form kinds share.
 fn send(
     player: &Player,
@@ -453,7 +471,11 @@ fn send(
     cb: impl FnOnce(FormResponse) + Send + 'static,
 ) -> Result<()> {
     let f = crate::slot!(form_send);
-    let boxed: Box<Box<Callback>> = Box::new(Box::new(cb));
+    let boxed: Box<Box<Callback>> = if trace::on() {
+        Box::new(Box::new(recorded(player, form_snbt, cb)))
+    } else {
+        Box::new(Box::new(cb))
+    };
     let user = Box::into_raw(boxed);
     let ok = unsafe {
         f(

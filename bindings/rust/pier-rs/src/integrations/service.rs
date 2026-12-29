@@ -21,6 +21,7 @@ use crate::rt::error::{Error, Result};
 use crate::rt::ffi::{call_out_str, r, s};
 use crate::rt::logger::Logger;
 use crate::rt::runtime::rt;
+use crate::rt::trace;
 use crate::sys;
 
 /// Why a call failed.
@@ -411,7 +412,8 @@ unsafe extern "C" fn trampoline(
     let n = r(name);
     let q = r(request);
 
-    let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| f(n, q)));
+    let run = || trace::span(trace::Kind::Service, n, || f(n, q));
+    let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(run));
     match outcome {
         Ok(Ok(body)) => {
             reply(ctx, s(&body));
@@ -420,6 +422,7 @@ unsafe extern "C" fn trampoline(
         Ok(Err(msg)) => {
             // A refusal by business logic writes the reason back and the caller sees
             // CallError::Provider.
+            trace::line(|| format!("service {n} refused: {msg}"));
             reply(ctx, s(&msg));
             false
         }

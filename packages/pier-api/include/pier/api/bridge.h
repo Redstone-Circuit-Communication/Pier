@@ -79,10 +79,6 @@ namespace pier::bridge {
  *  Resolution uses dimensionSelector. */
 [[nodiscard]] char const *dimensionName(int dim);
 
-/** Runs one console command as the server, at Owner permission. Always false in
- *  the client build. */
-bool runConsoleCommand(std::string const &cmd);
-
 /** Player identity and position on one line: {name,xuid,uuid,dim,x,y,z}. */
 [[nodiscard]] std::string playerSummarySnbt(Player &p);
 

@@ -79,6 +79,21 @@ func (RawAPI) SchedulePendingCount() (uint32, error)
 - 返回值类型：`(uint32, error)`
 - 对应槽位：[`schedule_pending_count`](../cpp/core.md#schedule_pending_count)
 
+### `Raw.TableLayout` {#Raw.TableLayout}
+
+```go
+func (RawAPI) TableLayout(tableSize uint32) (uint32, error)
+```
+
+调用 `table_layout` 槽位。
+
+把这个宿主的 PierApi 截到前 `table_size` 个字节，按 `PIER_ABI_TABLE_LAYOUT` 的算法得到的指纹；如果那个位置既不是发布时的表尾，也不是后来追加的某个槽位的末尾，返回 0。照着追加过的槽位编译的 mod，在加载时先检查 `struct_size`，再用自己的 `sizeof(PierApi)` 来问，答案不是自己的 `PIER_ABI_TABLE_LAYOUT` 就拒绝这个宿主，然后才能调用追加的槽位。线程安全。
+
+- 参数：
+    - tableSize : `uint32`
+- 返回值类型：`(uint32, error)`
+- 对应槽位：[`table_layout`](../cpp/core.md#table_layout)
+
 ## 事件 {#raw-events}
 
 ### `Raw.UnsubscribeEvent` {#Raw.UnsubscribeEvent}
@@ -809,6 +824,8 @@ func (RawAPI) GameRuleSet(name string, value string) (bool, error)
 
 调用 `game_rule_set` 槽位。
 
+设置一条游戏规则，对服务器和所有客户端生效，规则名不分大小写。`value` 可以是 true 或 false、一个数字，或者规则给某个数字起的名字，例如 playerWaypoints 有 off 和 everyone。规则不存在，或者规则不接受这个值时返回 false。
+
 - 参数：
     - name : `string`
     - value : `string`
@@ -1426,6 +1443,40 @@ func (RawAPI) SpawnSetNativeProfile(dim int32, profileSnbt string) (bool, error)
     - profileSnbt : `string`
 - 返回值类型：`(bool, error)`
 - 对应槽位：[`spawn_set_native_profile`](../cpp/world.md#spawn_set_native_profile)
+
+### `Raw.ChunkHold` {#Raw.ChunkHold}
+
+```go
+func (RawAPI) ChunkHold(dim int32, minX int32, minZ int32, maxX int32, maxZ int32) (uint64, error)
+```
+
+调用 `chunk_hold` 槽位。
+
+让覆盖 min 到 max 这些方块列的区块保持加载并计算，不管附近有没有玩家，直到调用 chunk_release 或者模组卸载。这件事不会随世界存档，所以服务器中途停止也不会留下什么，而 `/tickingarea` 的常加载区域会留下。区块在之后几刻内陆续加载，用 level_chunks_loaded 查询是否已经加载完。返回这次保持的编号；维度不存在、两个角的顺序颠倒，或者某一边超过 255 个区块时返回 0。只能在服务器线程调用。
+
+- 参数：
+    - dim : `int32`
+    - minX : `int32`
+    - minZ : `int32`
+    - maxX : `int32`
+    - maxZ : `int32`
+- 返回值类型：`(uint64, error)`
+- 对应槽位：[`chunk_hold`](../cpp/world.md#chunk_hold)
+
+### `Raw.ChunkRelease` {#Raw.ChunkRelease}
+
+```go
+func (RawAPI) ChunkRelease(hold uint64) (bool, error)
+```
+
+调用 `chunk_release` 槽位。
+
+结束一次保持，区块按没有它时那样卸载。编号不属于调用方，或者已经结束时返回 false。只能在服务器线程调用。
+
+- 参数：
+    - hold : `uint64`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`chunk_release`](../cpp/world.md#chunk_release)
 
 ## 批量编辑世界 {#raw-edit}
 
@@ -2594,6 +2645,23 @@ func (RawAPI) PlayerShowBlock(sel PlayerSel, x int32, y int32, z int32, block st
     - block : `string`
 - 返回值类型：`(bool, error)`
 - 对应槽位：[`player_show_block`](../cpp/player.md#player_show_block)
+
+### `Raw.PlayerSetInputLock` {#Raw.PlayerSetInputLock}
+
+```go
+func (RawAPI) PlayerSetInputLock(sel PlayerSel, input int32, locked bool) (bool, error)
+```
+
+调用 `player_set_input_lock` 槽位。
+
+锁住或放开玩家自己的一组输入（PIER_INPUT_* 的值），效果与 /inputpermission 相同。锁由服务器保管，并告知客户端。两组输入都包含的动作，要等两组都放开才会放开。用 PIER_PPROP_INPUT_LOCKS 读取哪些被锁住。玩家不在线或者分组未知时返回 false。只能在服务器线程调用。
+
+- 参数：
+    - sel : `PlayerSel`
+    - input : `int32`
+    - locked : `bool`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`player_set_input_lock`](../cpp/player.md#player_set_input_lock)
 
 ## 实体 {#raw-entity}
 
@@ -5675,6 +5743,23 @@ func (RawAPI) ServiceCallBound(name string, owner string, registration uint64, r
     - request : `string`
 - 返回值类型：`([]string, int32, error)`
 - 对应槽位：[`service_call_bound`](../cpp/crossmod.md#service_call_bound)
+
+### `Raw.ScriptEventSend` {#Raw.ScriptEventSend}
+
+```go
+func (RawAPI) ScriptEventSend(id string, message string) (int32, error)
+```
+
+调用 `script_event_send` 槽位。
+
+以服务器的身份触发脚本事件 `id`，附带文字 `message`：所有行为包的脚本都能在 system.afterEvents.scriptEventReceive 里听到，来源类型是 Server。`id` 要带命名空间，例如 "mypack:hello"。`message` 原样送达；/scriptevent 触发的是同一个事件，但会展开文字里的选择器，而且没有开启作弊时会被拒绝。
+返回引擎里有多少个脚本事件监听者收到了它；没有服务端存档，或者 id 没有命名空间时是 -1。脚本引擎整个只算一个监听者，所有脚本共用，所以这个数不代表有脚本订阅了：需要确认的 mod，让自己的行为包回一句。只能在服务器线程调用。
+
+- 参数：
+    - id : `string`
+    - message : `string`
+- 返回值类型：`(int32, error)`
+- 对应槽位：[`script_event_send`](../cpp/crossmod.md#script_event_send)
 
 ## 注册表 {#raw-registry}
 

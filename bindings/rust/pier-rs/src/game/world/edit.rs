@@ -206,8 +206,8 @@ impl World {
 
     /// Spawns a mob of type `type_name` at the given world coordinates in `dim`.
     ///
-    /// Returns the new entity handle, or an error if the type is unknown or the dimension is
-    /// unavailable.
+    /// Returns the new entity handle, or an error that says what stood in the way: the
+    /// dimension, the chunk, a type no active behavior pack defines, or the spawner itself.
     pub fn spawn_mob(&self, dim: i32, type_name: &str, x: f64, y: f64, z: f64) -> Result<Entity> {
         let f = crate::slot!(spawn_mob);
         let mut out: sys::PierActorId = 0;
@@ -215,8 +215,14 @@ impl World {
         if ok {
             Ok(Entity::from_id(out))
         } else {
+            let known = crate::game::registry::entities()
+                .ok()
+                .map(|all| all.iter().any(|e| same_type(&e.name, type_name)));
+            let cell = (x.floor() as i32, z.floor() as i32);
+            let loaded = self.chunks_loaded(dim, cell.0, cell.1, cell.0, cell.1);
             Err(Error(format!(
-                "{type_name} could not be spawned: the type name is unrecognized, or dimension {dim} is unavailable"
+                "{type_name} could not be spawned at {x} {y} {z} in dimension {dim}: {}",
+                why_not_spawned(known, loaded.ok())
             )))
         }
     }
@@ -404,5 +410,52 @@ unsafe extern "C" fn scan_entity_sink(
     };
     if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| (c.on_entity)(info))).is_err() {
         c.panicked = true;
+    }
+}
+
+/// Whether the registry's `name` is the type a caller asked for, which may leave out
+/// `minecraft:` and may name a spawn event after it, as in `mypack:guard<angry>`.
+fn same_type(name: &str, asked: &str) -> bool {
+    let asked = asked.split('<').next().unwrap_or(asked);
+    name == asked || (!asked.contains(':') && name.strip_prefix("minecraft:") == Some(asked))
+}
+
+/// What kept a mob from being spawned, from whether the game knows its type and whether the
+/// chunk is loaded. `None` for what could not be read.
+fn why_not_spawned(known: Option<bool>, loaded: Option<bool>) -> &'static str {
+    match (known, loaded) {
+        (_, None) => "the dimension is not available",
+        (Some(false), _) => {
+            "the game has no entity of that name. If it is one of a behavior pack, the pack is not active in this world, or its file for the entity did not load"
+        }
+        (_, Some(false)) => "its chunk is not loaded",
+        (_, Some(true)) => {
+            "the game knows it and the chunk is loaded, but the spawner refused it. It may not be a mob, or a mod cancelled SpawningMobEvent"
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_type_is_found_with_and_without_its_namespace_and_event() {
+        assert!(same_type("minecraft:zombie", "zombie"));
+        assert!(same_type("minecraft:zombie", "minecraft:zombie"));
+        assert!(same_type("mypack:guard", "mypack:guard<angry>"));
+        assert!(!same_type("mypack:zombie", "zombie"));
+        assert!(!same_type("mypack:guard", "guard"));
+    }
+
+    #[test]
+    fn a_refused_spawn_names_the_first_thing_to_look_at() {
+        let says = |known, loaded, part: &str| why_not_spawned(known, loaded).contains(part);
+        assert!(says(Some(false), Some(true), "no entity of that name"));
+        assert!(says(Some(false), Some(false), "no entity of that name"));
+        assert!(says(Some(true), Some(false), "not loaded"));
+        assert!(says(Some(true), Some(true), "SpawningMobEvent"));
+        assert!(says(Some(true), None, "dimension"));
+        assert!(says(None, Some(true), "refused"));
     }
 }

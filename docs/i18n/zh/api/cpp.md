@@ -1,4 +1,4 @@
-## d5ef92f696
+## 20d5e43595
 
 > Pier ABI — sdk/abi.h (ABI v3)
 >
@@ -14,16 +14,18 @@
 > that type's layout. CI compiles this file once as C11 and once as C++20.
 >
 > Rules for changing this file. These are the only versioning rules anywhere.
->   1. While PIER_ABI_VERSION stays the same, PierApi does not change: no slot is
->      added, removed, reordered or given another signature. Any change to it
->      advances PIER_ABI_VERSION, and the sys crate of a binding changes with it.
+>   1. While PIER_ABI_VERSION stays the same, PierApi only grows, and only at its
+>      end. Adding a slot there does not advance the version. Removing a released
+>      slot, moving it or giving it another signature does.
 >   2. The binding mirrors and their layout tests are generated from this file,
 >      and so is the table of stubs the host fills empty slots with
 >      (tools/gen-abi-stubs.py); CI fails when any of them is stale.
 >
-> A mod loads only on a host of its own ABI version, checked once at load: the
-> versions are equal, the table is at least as long as the mod's, and no slot is
-> NULL. After that no call tests a slot.
+> A mod loads on every host of its own ABI version whose table begins with the one
+> the mod was built against. That is checked once, at load, together with no slot
+> being NULL, and after it no call tests a slot. So a mod keeps loading, unchanged,
+> on every later Pier of its version, and one that was built against a longer table
+> than the host's is refused.
 >
 > The layout is identical across all build targets. PierApi carries no
 > conditional compilation: slots for client-only and dimension capabilities are
@@ -65,13 +67,14 @@ enum class、不用嵌套类型。C++ 的便捷包装（PierStr 与 string_view 
 分别按 C11 和 C++20 各编译一次。
 
 修改本文件的规则。整个项目只有这里定义版本规则。
-  1. PIER_ABI_VERSION 不变时，PierApi 不变：不新增、不删除、不重排槽位，也不改任何签名。
-     对它的任何改动都要推进 PIER_ABI_VERSION，各绑定的 sys crate 随之改动。
+  1. PIER_ABI_VERSION 不变时，PierApi 只会变长，而且只在末尾变长。在末尾新增槽位不推进版本；
+     删除、移动已发布的槽位，或者改它的签名，才推进版本。
   2. 各绑定的镜像及其布局测试由本文件生成，宿主用来填补空槽位的桩函数表也是
      （tools/gen-abi-stubs.py）；任何一个过期，CI 都会失败。
 
-mod 只能在与自己 ABI 版本相同的宿主上加载，加载时检查一次：版本相等、函数表至少和 mod 的一样长、
-没有为 NULL 的槽位。此后任何调用都不再检查槽位。
+只要宿主的 ABI 版本相同，而且它的函数表以 mod 编译时用的那张表开头，mod 就能加载。这一点和“没有为 NULL
+的槽位”一起，在加载时检查一次，此后任何调用都不再检查槽位。所以 mod 不用改动，就能在同一版本之后的每个 Pier
+上加载；照着比宿主更长的表编译的 mod 会被拒绝。
 
 所有构建目标的布局都相同。PierApi 不含条件编译：仅客户端的槽位和维度能力的槽位始终存在；
 所属能力包没有编进这个宿主的槽位，指向一个生成的桩函数，它按声明的失败值作答（零、false 或 NULL；
@@ -92,6 +95,27 @@ mod 只能在与自己 ABI 版本相同的宿主上加载，加载时检查一�
     schedule_after 是线程安全的。所有回调（事件、命令、定时任务）都在服务器线程触发。
   - 引擎对象或引擎函数的地址都不跨越这个边界。native_* 组是唯一的例外，默认关闭，
     由运维者开启；它的小节说明调用方此时要为什么负责。
+
+## bece0fb0a1
+
+> Added since ABI v3 was released.
+
+ABI v3 发布之后追加的槽位
+
+## db2e4995ab
+
+> A host whose table ends before one of these refuses a mod that was built
+> against it.
+
+宿主的函数表如果在其中某个槽位之前就结束了，会拒绝照着它编译的 mod。
+
+## eb02d9bfad
+
+> sizeof(PierApi), filled in by the host from the table it compiled. A mod
+>  compares it at load with the length it was built against and refuses a
+>  shorter table: the slots past its end are not there.
+
+`sizeof(PierApi)`，由宿主按它编译时的表填入。mod 在加载时拿它和自己编译时的长度比较，表更短就拒绝：表尾之后的槽位并不存在。
 
 ## 92aa109203
 
@@ -307,14 +331,6 @@ mod 只能在与自己 ABI 版本相同的宿主上加载，加载时检查一�
 世界快照。服务器线程。成功的调用向 sink 写入一个 UTF-8 JSON 值。
 返回 false 表示世界或区块不可用，或参数无效。
 区块查询从不加载区块。快照与之后的世界变化无关。
-
-## 47a9d09bbc
-
-> sizeof(PierApi), filled in by the host from the table it compiled. This is
->  the whole basis of forward compatibility: the SDK compares against it at
->  every non-core slot's call site.
-
-`sizeof(PierApi)`，由宿主按它编译时的表填入。向前兼容完全建立在它上面：SDK 在每个非核心槽位的调用处都拿它来比较。
 
 ## d11a3d6699
 
@@ -880,7 +896,7 @@ mod 只能在与自己 ABI 版本相同的宿主上加载，加载时检查一�
 
 在服务端采样 1 到 12000 个游戏刻。采样器繁忙或窗口长度无效时返回 false。omit_first_chunk_spawn 为 true 时，每个采样区块每刻跳过第一次刷怪调用，并从此处计时到下一次队列处理。窗口结束或调用方卸载后恢复正常刷怪。报告中的 queue_peaks 按队首方块所在维度和区块给出 dim、x、z 和峰值 entries。在服务端线程调用 profile_take 读取结果。
 
-## a289470de6
+## 4235aa6075
 
 > Claims one engine interception point until unlisten or unload. Zero means unavailable
 > or busy. Each point has one owner. Unhandled calls use the engine. Point, input and
@@ -891,11 +907,13 @@ mod 只能在与自己 ABI 版本相同的宿主上加载，加载时检查一�
 > validated snapshot), 7 chunk choice (PierChunkChoice, PierChunkSelection), 8 random
 > tick (PierRandomTickAccess, no decision), 9 publication (PierPublishedChunk, bool
 > park), 10 waypoint group (PierWaypointGroup, bool run), 11 waypoint style
-> (PierWaypointView, PierWaypointStyle), 12 locator (PierLocatorPair, bool skip), and 13
-> frame (PierFrameBoundary, no decision). Native engine threads may invoke callbacks
-> concurrently. Use only the borrowed operations off the server thread.
+> (PierWaypointView, PierWaypointStyle), 12 locator (PierLocatorPair, bool skip), 13
+> frame (PierFrameBoundary, no decision), and 14 locator bar (PierLocatorBar, bool shown:
+> whether the other players are on this player's bar, which holds what the rule
+> playerWaypoints says until the callback changes it). Native engine threads may invoke
+> callbacks concurrently. Use only the borrowed operations off the server thread.
 
-独占注册一个引擎介入点，直到释放或模组卸载。零表示忙碌或不可用，未处理的调用使用原版行为。点位 1 为推挤（输入 PierEnginePush，返回是否放行），2 为可见度（PierVisibilityQuery，浮点覆盖值），3 为电路（PierCircuitLink，是否保留），4 为广播收件人（PierPacketRecipient，是否纳入），5 为网络更新（uint64_t 策略标识，是否延迟），6 为玩家迭代（PierPlayerIteration，是否采用快照），7 为区块选择（PierChunkChoice，输出 PierChunkSelection），8 为随机刻（PierRandomTickAccess，无输出），9 为区块发布（PierPublishedChunk，是否暂存），10 为路标组（PierWaypointGroup，是否运行），11 为路标样式（PierWaypointView，输出 PierWaypointStyle），12 为定位配对（PierLocatorPair，是否跳过），13 为帧边界（PierFrameBoundary，无输出）。多个引擎线程可能同时调用。服务端线程之外只使用回调借用的操作。
+独占注册一个引擎介入点，直到释放或模组卸载。零表示忙碌或不可用，未处理的调用使用原版行为。点位 1 为推挤（输入 PierEnginePush，返回是否放行），2 为可见度（PierVisibilityQuery，浮点覆盖值），3 为电路（PierCircuitLink，是否保留），4 为广播收件人（PierPacketRecipient，是否纳入），5 为网络更新（uint64_t 策略标识，是否延迟），6 为玩家迭代（PierPlayerIteration，是否采用快照），7 为区块选择（PierChunkChoice，输出 PierChunkSelection），8 为随机刻（PierRandomTickAccess，无输出），9 为区块发布（PierPublishedChunk，是否暂存），10 为路标组（PierWaypointGroup，是否运行），11 为路标样式（PierWaypointView，输出 PierWaypointStyle），12 为定位配对（PierLocatorPair，是否跳过），13 为帧边界（PierFrameBoundary，无输出），14 为定位栏（PierLocatorBar，输出其他玩家是否出现在这个玩家的定位栏上，回调改动之前是规则 playerWaypoints 的值）。多个引擎线程可能同时调用。服务端线程之外只使用回调借用的操作。
 
 ## a29dac0e3f
 
@@ -1431,11 +1449,19 @@ mod 写入并保存的内容
 
 输出回调收到 SNBT `{type:"bool"|"int"|"float", value:…}`；规则不存在时返回 false。
 
-## 381a72dfba
+## b812b09e4b
 
-> /gamerule
+> What set_block does for one block and its default state, for block
+> states and block entities as NBT, for whole regions, and for entities
+> respawned from saved NBT.
+>
+> update_flags is a bitmask: 1 = notify neighbours, 2 = sync client,
+> 3 = both (equivalent to /setblock), 0 = neither (fastest for bulk
+> fills, but the caller must resync afterwards). Server thread only.
 
-等同于 `/gamerule`
+set_block 用默认状态写一个方块；这里补上用 NBT 写方块状态和方块实体、写整片区域，以及按保存的 NBT 重新生成实体。
+
+update_flags 是位掩码：1 = 通知相邻方块，2 = 同步给客户端，3 = 两者都做（相当于 /setblock），0 = 都不做（批量填充最快，但调用方之后必须自己重新同步）。只能在服务器线程调用。
 
 ## 8265d4506c
 
@@ -1810,22 +1836,6 @@ world_get_num 的键，读自一个维度的 Weather 对象。只能追加。
 > Bulk world editing, appended and struct_size-gated.
 
 批量编辑世界，追加的槽位，受 `struct_size` 约束
-
-## b9e041eb1c
-
-> Native write paths that bypass the console-command route used by
-> set_block (`execute in <dim> run setblock…`). With these, block
-> states come from structured NBT instead of command-string splicing,
-> block entities can be written back, and entities can be respawned from
-> saved NBT — all via existing engine entry points.
->
-> update_flags is a bitmask: 1 = notify neighbours, 2 = sync client,
-> 3 = both (equivalent to /setblock), 0 = neither (fastest for bulk
-> fills, but the caller must resync afterwards). Server thread only.
-
-原生的写入路径，绕开 `set_block` 所用的控制台命令那条路（`execute in <dim> run setblock…`）。有了这些槽位，方块状态来自结构化的 NBT，不用拼接命令字符串；方块实体可以写回；实体可以从保存的 NBT 重新生成。全部通过引擎现有的入口完成。
-
-`update_flags` 是一个位掩码：1 = 通知相邻方块，2 = 同步给客户端，3 = 两者都要（等同于 `/setblock`），0 = 都不要（批量填充最快，但调用方之后必须自己重新同步）。只能在服务器线程调用。
 
 ## 94efcc06ef
 
@@ -6162,11 +6172,12 @@ id 不是这个宿主注册的维度时返回 false。
 
 宿主在注册时把索引一次性解析成方块和生物群系。地形从不以方块名的形式跨过这条边界，原因就在这里：一个区块要查 9.8 万次，每个区块都这样查一遍，生成器就成了卡顿的来源。
 
-## aec4c1b906
+## 9442f333e9
 
 >
 > Fills one chunk. Non-zero means filled; zero means the mod could not, and the host
-> discards all output: a supplied chunk is left empty, an overlay keeps the native one.
+> discards all output: a supplied chunk is empty for now and is not saved, so that it is
+> asked for again when it is next loaded; an overlay keeps the native one.
 >
 > THREADING, and this one is the opposite of the rest of this file: the host calls this
 > on its CHUNK WORKER THREADS, several at once, for different chunks of the same
@@ -6183,7 +6194,7 @@ id 不是这个宿主注册的维度时返回 false。
 > A generator that reads only what registration handed it satisfies all four. One that
 > consults live world state satisfies none of them.
 
-并发生成一个区块。返回非零表示完成；返回 0 时丢弃插件输出：由插件供给地形的区块留空，叠加在原版地形上的区块保持原样。相同维度、区块坐标与种子必须给出相同结果。只允许用当前请求的借用操作，不得访问其他宿主槽位，也不得让异常越过 ABI。
+并发生成一个区块。返回非零表示完成；返回 0 时丢弃插件输出：由插件供给地形的区块这次留空、不存盘，下次加载时重新生成；叠加在原版地形上的区块保持原样。相同维度、区块坐标与种子必须给出相同结果。只允许用当前请求的借用操作，不得访问其他宿主槽位，也不得让异常越过 ABI。
 
 ## 70cdc4c4f2
 
@@ -6916,3 +6927,26 @@ UTF-8 字符串视图。它是一个显式的 {指针, 长度} 结构体，没�
 
 实体回调（`list_actors`）。
 
+## 59caafcb06
+
+> player_set_input_lock: which of the player's own inputs, as the engine groups them.
+
+player_set_input_lock：玩家自己的哪一组输入，按引擎的分组。
+
+## 8a4b1b9207
+
+> 4 to 8 together
+
+4 到 8 合在一起
+
+## a593f59c2b
+
+> flying down as well
+
+也包括飞行时下降
+
+## 032fc3cb4c
+
+> flying up as well
+
+也包括飞行时上升

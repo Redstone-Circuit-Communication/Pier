@@ -16,6 +16,10 @@
 
     World snapshots. Server thread. A successful call sinks one UTF-8 JSON value. False indicates an unavailable world or chunk, or invalid arguments. Chunk queries never load a chunk. The snapshot is independent of later world changes.
 
+    **Added since ABI v3 was released.**
+
+    A host whose table ends before one of these refuses a mod that was built against it.
+
 ## PierApi: the table header {#PierApi-header}
 
 ### `PierApi.struct_size` {#PierApi.struct_size}
@@ -24,7 +28,7 @@
 uint32_t struct_size;
 ```
 
-sizeof(PierApi), filled in by the host from the table it compiled. This is the whole basis of forward compatibility: the SDK compares against it at every non-core slot's call site.
+sizeof(PierApi), filled in by the host from the table it compiled. A mod compares it at load with the length it was built against and refuses a shorter table: the slots past its end are not there.
 
 ### `PierApi.abi_version` {#PierApi.abi_version}
 
@@ -218,6 +222,23 @@ Queues a mod-owned task on the current dedicated or integrated server thread. Ca
 - Section of abi.h: Host information. Thread-safe.
 - Position in the table: slot 371, counting from 0
 
+### `table_layout` {#table_layout}
+
+```c
+uint32_t (*table_layout)(uint32_t table_size);
+```
+
+The fingerprint of this host's PierApi cut to its first `table_size` bytes, computed as `PIER_ABI_TABLE_LAYOUT` is; 0 when that is not where the released table or a slot added to it ends. A mod that was built against added slots asks for its own sizeof(PierApi) at load, after `struct_size` and before it calls one of them, and refuses the host unless the answer is its `PIER_ABI_TABLE_LAYOUT`. Thread-safe.
+
+- Call: `api->table_layout(table_size)`
+- Parameters:
+    - table_size : `uint32_t`
+- Return type: `uint32_t`
+- Section of abi.h: Added since ABI v3 was released.
+- Position in the table: slot 398, counting from 0
+- Callers in each binding:
+    - Go: [`Raw.TableLayout`](../go/raw.md#Raw.TableLayout)
+
 ## Macros {#macros}
 
 ### `PIER_ABI_VERSION` {#PIER_ABI_VERSION}
@@ -227,12 +248,6 @@ Queues a mod-owned task on the current dedicated or integrated server thread. Ca
 ```
 
 See "Rules for changing this file" in the file header. A mod loads only on a host of exactly this version.
-
-### `PIER_ABI_LAYOUT` {#PIER_ABI_LAYOUT}
-
-```c
-#define PIER_ABI_LAYOUT 0x6EDEE61Bu
-```
 
 ### `PIER_MAIN_SYMBOL` {#PIER_MAIN_SYMBOL}
 
@@ -313,8 +328,9 @@ typedef struct PierModVTable
     uint32_t abi_version;
     /** Bitwise OR of PIER_FLAG_*. Bit 0 means built for a client target. */
     uint32_t mod_flags;
-    /** PIER_ABI_LAYOUT the mod was compiled against. The host refuses a mod whose value is
-     *  not its own. */
+    /** PIER_ABI_TABLE_LAYOUT the mod was compiled against. The host refuses a mod whose
+     *  value is not the fingerprint of the host's own table where the mod's ends. A mod
+     *  built before slots were added has PIER_ABI_LAYOUT here, which is one. */
     uint32_t layout;
     void* instance;
     bool (*on_enable)(void* instance);
@@ -343,3 +359,10 @@ bool pier_main_v3(const PierApi* api, PierModHandle self,
 Called once on the server thread while the mod is being loaded. Return false to abort loading.
 
 Neither this nor any callback a mod hands the host may unwind back into it: an exception, a panic or any other unwinding has to be stopped at the mod's own boundary. A callback that holds the thread past the host's watchdog limit is named in the log, and past the hang limit the host ends the process.
+
+## `PIER_ABI_*` {#PIER_ABI_LAYOUT-group}
+
+| Name | Value | Description |
+|---|---|---|
+| <span id="PIER_ABI_LAYOUT"></span>`PIER_ABI_LAYOUT` | `0x6EDEE61Bu` |  |
+| <span id="PIER_ABI_TABLE_LAYOUT"></span>`PIER_ABI_TABLE_LAYOUT` | `0xAA6401FCu` |  |

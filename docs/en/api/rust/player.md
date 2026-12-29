@@ -364,6 +364,35 @@ or the command fails. Command failures include the output returned by the engine
     - cmd : `&str`
 - Return type: `Result<String>`
 
+### `Player::set_input_lock` {#Player.set_input_lock}
+
+```rust
+pub fn set_input_lock(&self, input: InputGroup, locked: bool) -> Result<()>
+```
+
+Locks or frees one group of the player's own inputs, as `/inputpermission` does.
+
+The server keeps the lock and tells the client. An input that two locked groups share,
+such as jumping in `InputGroup::Jump` and `InputGroup::Movement`, stays locked until
+both are free.
+
+- Parameters:
+    - input : `InputGroup`
+    - locked : `bool`
+- Return type: `Result<()>`
+
+### `Player::is_input_locked` {#Player.is_input_locked}
+
+```rust
+pub fn is_input_locked(&self, input: InputGroup) -> Result<bool>
+```
+
+Whether this group of inputs is locked for the player.
+
+- Parameters:
+    - input : `InputGroup`
+- Return type: `Result<bool>`
+
 ### `Player::set_gamemode` {#Player.set_gamemode}
 
 ```rust

@@ -93,10 +93,11 @@ ALLOWED = {
     "sim": {"rt", "nbt", "sel", "player"},
     "block": {"rt", "nbt", "types", "item", "container"},
     # host sits below world and not above it: a convenience accessor such as
-    # `Host::world()` would create a cycle, while world needing `execute_command` to
-    # assemble a /fill is a real dependency. See the end of runtime/host.rs.
+    # `Host::world()` would create a cycle, while world needing `execute_command` for its
+    # deprecated ticking areas is a real dependency. See the end of runtime/host.rs.
     "host": {"rt", "nbt", "types", "packet", "world", "server"},
-    "world": {"rt", "nbt", "types", "sel", "block", "entity", "host"},
+    # A spawn that failed is explained with what the registry knows of the type.
+    "world": {"rt", "nbt", "types", "sel", "block", "entity", "host", "registry"},
     # The facade for mod authors, aggregating the entry points of every domain. It sits
     # at the top. Living in `rt` made `ctx.host()` let the foundation know something built
     # on top of it, and the response then was to delete that accessor, which was wrong:

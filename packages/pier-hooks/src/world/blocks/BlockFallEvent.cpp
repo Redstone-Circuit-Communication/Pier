@@ -63,7 +63,7 @@ HookEventDef gDef{"BlockFallEvent",
                   [] { return FallingBlockStartHook::hook() == 0; }};
 HookEventDef &fallDef() { return gDef; }
 
-HookEventRegistrar gReg{gDef};
+[[maybe_unused]] HookEventRegistrar gReg{gDef};
 } // namespace
 } // namespace pier::hooks
 

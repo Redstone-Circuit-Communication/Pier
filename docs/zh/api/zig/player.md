@@ -590,6 +590,17 @@ pub fn canFly(self: Player) core.Error!bool
 - 返回值类型：`core.Error!bool`
 - 对应槽位：[`player_get_num`](../cpp/player.md#player_get_num)
 
+### `Player.inputLocks` {#Player.inputLocks}
+
+```zig
+pub fn inputLocks(self: Player) core.Error!f64
+```
+
+`PIER_PPROP_INPUT_LOCKS`：（只读）服务器锁住的 PIER_INPUT_* 分组，第 n 位对应分组 n；用 player_set_input_lock 写入
+
+- 返回值类型：`core.Error!f64`
+- 对应槽位：[`player_get_num`](../cpp/player.md#player_get_num)
+
 ### `Player.realName` {#Player.realName}
 
 ```zig

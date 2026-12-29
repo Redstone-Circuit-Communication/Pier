@@ -949,6 +949,17 @@ CanFly reads `PIER_PPROP_CAN_FLY`: (G) `Actor::canFly`
 - Return type: `(bool, error)`
 - Slots: [`player_get_num`](../cpp/player.md#player_get_num)
 
+### `Player.InputLocks` {#Player.InputLocks}
+
+```go
+func (p Player) InputLocks() (float64, error)
+```
+
+InputLocks reads `PIER_PPROP_INPUT_LOCKS`: (G) the PIER\_INPUT\_\* categories the server has locked, bit n for category n; write via `player_set_input_lock`
+
+- Return type: `(float64, error)`
+- Slots: [`player_get_num`](../cpp/player.md#player_get_num)
+
 ### `Player.RealName` {#Player.RealName}
 
 ```go
@@ -1707,6 +1718,7 @@ PlayerPos is where a player is; Found is false when nobody matched.
 | <span id="PPropItemUseDuration"></span>`PPropItemUseDuration` | `39` | PPropItemUseDuration is `PIER_PPROP_ITEM_USE_DURATION`: (G) `Player::getItemUseDuration`, in ticks |
 | <span id="PPropXpEarnedAtLevel"></span>`PPropXpEarnedAtLevel` | `40` | PPropXpEarnedAtLevel is `PIER_PPROP_XP_EARNED_AT_LEVEL`: (G) `Player::getXpEarnedAtCurrentLevel` |
 | <span id="PPropCanFly"></span>`PPropCanFly` | `41` | PPropCanFly is `PIER_PPROP_CAN_FLY`: (G) `Actor::canFly` |
+| <span id="PPropInputLocks"></span>`PPropInputLocks` | `42` | PPropInputLocks is `PIER_PPROP_INPUT_LOCKS`: (G) the PIER\_INPUT\_\* categories the server has locked, bit n for category n; write via `player_set_input_lock` |
 
 ## `PStr*` {#PStr}
 

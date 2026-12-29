@@ -12,7 +12,7 @@ do about each.
 | `'x': pier_main_v3 returned false` | the mod refused to start; its own log lines say why | read the lines just above |
 | `'x': an exception left pier_main_v3` | the mod let an exception out of its entry point | fix the mod: nothing may unwind into the host |
 | `'x' was built against Pier ABI vN, this host is vM` | ABI versions differ | rebuild with the host SDK |
-| `built against another table of ABI vN` | layout fingerprints differ | rebuild with the SDK from the host release |
+| `built against another table of ABI vN` | the mod needs slots this Pier does not have: it was built with a newer SDK, or with one whose table grew by other slots | update Pier, or rebuild with the SDK from the host release |
 | a line about the client or the server target | a client build on a server, or the reverse | install the build made for this side |
 | `'x' filled in a vtable of N bytes` | the mod's SDK does not set `struct_size` | update the SDK the mod was built with |
 | the mod is named in `mods.disabled` | the operator switched it off | remove it from `mods.disabled` in `config.json` |

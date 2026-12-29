@@ -103,8 +103,8 @@ HookEventDef gUseDef{"PlayerUseRespawnAnchorEvent",
                      [] { return installRespawnAnchorHook(); }};
 HookEventDef &useDef() { return gUseDef; }
 
-HookEventRegistrar gExplodeReg{gExplodeDef};
-HookEventRegistrar gUseReg{gUseDef};
+[[maybe_unused]] HookEventRegistrar gExplodeReg{gExplodeDef};
+[[maybe_unused]] HookEventRegistrar gUseReg{gUseDef};
 } // namespace
 } // namespace pier::hooks
 

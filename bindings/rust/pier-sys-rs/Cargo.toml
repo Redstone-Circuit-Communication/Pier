@@ -1,6 +1,7 @@
 [package]
 name = "pier-sys-rs"
-version = "3.0.0"
+# Pier's own version, not that of pier-rs: the crate is the function table of one Pier.
+version = "26.60.2"
 edition = "2021"
 license = "Apache-2.0"
 description = "Raw FFI declarations for Pier, cell for cell against packages/pier-abi/include/sdk/abi.h (ABI v3)."

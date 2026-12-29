@@ -13,7 +13,8 @@
 
 namespace pier::hooks::engine {
 namespace {
-std::array<std::atomic<Subscription>, PIER_ENGINE_FRAME + 1> bindings;
+constexpr int32_t kLastPoint = PIER_ENGINE_LOCATOR_BAR;
+std::array<std::atomic<Subscription>, kLastPoint + 1> bindings;
 std::atomic<uint32_t> active{};
 std::mutex changes;
 uint64_t lastId{};
@@ -40,7 +41,7 @@ bool install(int32_t point) {
 uint64_t api_engine_listen(PierModHandle mod, int32_t point, PierEngineCb cb,
                            void *user) {
   PIER_API_GUARD_BEGIN
-  if (!mod || !cb || point < 1 || point > PIER_ENGINE_FRAME)
+  if (!mod || !cb || point < 1 || point > kLastPoint)
     return 0;
   std::lock_guard lock(changes);
   if (bindings[point].load() ||
@@ -74,7 +75,7 @@ void release(int point, uint64_t id) {
 bool api_engine_unlisten(PierModHandle mod, uint64_t id) {
   PIER_API_GUARD_BEGIN
   std::lock_guard lock(changes);
-  for (int i = 1; i <= PIER_ENGINE_FRAME; ++i) {
+  for (int i = 1; i <= kLastPoint; ++i) {
     auto binding = bindings[i].load();
     if (binding && binding->owner.get() == mod && binding->id == id) {
       release(i, id);
@@ -86,7 +87,7 @@ bool api_engine_unlisten(PierModHandle mod, uint64_t id) {
 }
 void teardown(HostedMod *owner) {
   std::lock_guard lock(changes);
-  for (int i = 1; i <= PIER_ENGINE_FRAME; ++i) {
+  for (int i = 1; i <= kLastPoint; ++i) {
     auto binding = bindings[i].load();
     if (binding && binding->owner.get() == owner)
       release(i, binding->id);
@@ -96,8 +97,9 @@ void fill(PierApi &api) {
   api.engine_listen = &api_engine_listen;
   api.engine_unlisten = &api_engine_unlisten;
 }
-spi::SlotPackReg slots{{"engine-interception", &fill}};
-spi::TeardownReg cleanup{{35, "engine-interception", &teardown}};
+[[maybe_unused]] spi::SlotPackReg slots{{"engine-interception", &fill}};
+[[maybe_unused]] spi::TeardownReg
+    cleanup{{35, "engine-interception", &teardown}};
 } // namespace
 Subscription listener(int32_t point) {
   if (!(active.load(std::memory_order_acquire) & (1u << point)))

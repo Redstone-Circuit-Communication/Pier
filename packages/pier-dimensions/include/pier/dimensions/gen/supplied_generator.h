@@ -101,7 +101,7 @@ class SuppliedGenerator final : public FlatWorldGenerator {
   /** Fills a chunk with what the mod returns. False when there is nothing to
    *  use, and then the chunk is as it was. */
   bool fill(LevelChunk &lc, ThreadBuffer &buf);
-  /** Air and the default biome. */
+  /** Air and the default biome, never written to the save. */
   void fillEmpty(LevelChunk &lc, ThreadBuffer &buf);
 
 public:

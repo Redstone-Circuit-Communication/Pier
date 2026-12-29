@@ -457,6 +457,14 @@ pub struct PierWaypointGroup {
     pub missing_player: bool,
 }
 
+/// One player's locator bar, before the engine puts the other players on it.
+#[repr(C)]
+#[derive(Clone, Copy, Debug)]
+pub struct PierLocatorBar {
+    pub viewer: PierActorId,
+    pub dimension: i32,
+}
+
 /// One distance band and its native icon size. A missing upper bound leaves the band open.
 #[repr(C)]
 #[derive(Clone, Copy, Debug)]

@@ -362,6 +362,6 @@ void fill(PierApi &api) {
   api.level_update_weather = &api_level_update_weather;
 }
 
-spi::SlotPackReg reg{{"level-data", &fill}};
+[[maybe_unused]] spi::SlotPackReg reg{{"level-data", &fill}};
 } // namespace
 } // namespace pier::api_impl

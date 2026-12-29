@@ -139,6 +139,6 @@ void fill(PierApi &api) {
   api.native_block_source = &api_native_block_source;
 }
 
-spi::SlotPackReg regSlots{{"native-objects", &fill}};
+[[maybe_unused]] spi::SlotPackReg regSlots{{"native-objects", &fill}};
 } // namespace
 } // namespace pier::native

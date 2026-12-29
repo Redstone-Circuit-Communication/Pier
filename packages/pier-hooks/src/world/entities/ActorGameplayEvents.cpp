@@ -193,8 +193,8 @@ HookEventDef gPickupDef{"ActorPickupItemEvent",
                         [] { return ActorAcquireHook::hook() == 0; }};
 HookEventDef &pickupDef() { return gPickupDef; }
 
-HookEventRegistrar gDestroyReg{gDestroyDef};
-HookEventRegistrar gPickupReg{gPickupDef};
+[[maybe_unused]] HookEventRegistrar gDestroyReg{gDestroyDef};
+[[maybe_unused]] HookEventRegistrar gPickupReg{gPickupDef};
 } // namespace
 } // namespace pier::hooks
 

@@ -510,7 +510,7 @@ Starts detailed sampling for 1 to 12000 server ticks. A busy sampler or an inval
 uint64_t (*engine_listen)(PierModHandle mod, int32_t point, PierEngineCb callback, void* user);
 ```
 
-Claims one engine interception point until unlisten or unload. Zero means unavailable or busy. Each point has one owner. Unhandled calls use the engine. Point, input and decision types are 1 push (PierEnginePush, bool allow), 2 visibility (PierVisibilityQuery, float override), 3 circuit (PierCircuitLink, bool keep), 4 recipients (PierPacketRecipient, bool include), 5 networking (`uint64_t` policy identity, bool defer within this batch), 6 player iteration (PierPlayerIteration, bool use validated snapshot), 7 chunk choice (PierChunkChoice, PierChunkSelection), 8 random tick (PierRandomTickAccess, no decision), 9 publication (PierPublishedChunk, bool park), 10 waypoint group (PierWaypointGroup, bool run), 11 waypoint style (PierWaypointView, PierWaypointStyle), 12 locator (PierLocatorPair, bool skip), and 13 frame (PierFrameBoundary, no decision). Native engine threads may invoke callbacks concurrently. Use only the borrowed operations off the server thread.
+Claims one engine interception point until unlisten or unload. Zero means unavailable or busy. Each point has one owner. Unhandled calls use the engine. Point, input and decision types are 1 push (PierEnginePush, bool allow), 2 visibility (PierVisibilityQuery, float override), 3 circuit (PierCircuitLink, bool keep), 4 recipients (PierPacketRecipient, bool include), 5 networking (`uint64_t` policy identity, bool defer within this batch), 6 player iteration (PierPlayerIteration, bool use validated snapshot), 7 chunk choice (PierChunkChoice, PierChunkSelection), 8 random tick (PierRandomTickAccess, no decision), 9 publication (PierPublishedChunk, bool park), 10 waypoint group (PierWaypointGroup, bool run), 11 waypoint style (PierWaypointView, PierWaypointStyle), 12 locator (PierLocatorPair, bool skip), 13 frame (PierFrameBoundary, no decision), and 14 locator bar (PierLocatorBar, bool shown: whether the other players are on this player's bar, which holds what the rule playerWaypoints says until the callback changes it). Native engine threads may invoke callbacks concurrently. Use only the borrowed operations off the server thread.
 
 - Call: `api->engine_listen(mod, point, callback, user)`
 - Parameters:
@@ -846,6 +846,18 @@ typedef struct PierWaypointGroup
 
 The manager's current locator bar and whether a live player still needs a waypoint.
 
+### `PierLocatorBar` {#PierLocatorBar}
+
+```c
+typedef struct PierLocatorBar
+{
+    PierActorId viewer;
+    int32_t dimension;
+} PierLocatorBar;
+```
+
+One player's locator bar, before the engine puts the other players on it.
+
 ### `PierWaypointTexture` {#PierWaypointTexture}
 
 ```c
@@ -991,3 +1003,4 @@ Synchronous engine callback. Input and decision types are selected by `engine_li
 | <span id="PIER_ENGINE_WAYPOINT_STYLE"></span>`PIER_ENGINE_WAYPOINT_STYLE` | `11` |  |
 | <span id="PIER_ENGINE_LOCATOR"></span>`PIER_ENGINE_LOCATOR` | `12` |  |
 | <span id="PIER_ENGINE_FRAME"></span>`PIER_ENGINE_FRAME` | `13` |  |
+| <span id="PIER_ENGINE_LOCATOR_BAR"></span>`PIER_ENGINE_LOCATOR_BAR` | `14` |  |

@@ -11,6 +11,7 @@ use crate::rt::error::{Error, Result};
 use crate::rt::ffi::{call_out_str, cmd_sink, collect_strs, s, try_collect_strs, CmdOut};
 use crate::rt::logger::Logger;
 use crate::rt::runtime::{rt, TaskId};
+use crate::rt::trace;
 use crate::sys;
 
 /// The run stage of the server, mirroring `ll::GamingStatus`.
@@ -129,7 +130,7 @@ impl Host {
         ) -> u64,
         f: impl FnOnce() + Send + 'static,
     ) -> Result<TaskId> {
-        let boxed: Box<Box<dyn FnOnce() + Send>> = Box::new(Box::new(f));
+        let boxed: Box<Box<dyn FnOnce() + Send>> = Box::new(Box::new(named(f)));
         let user = Box::into_raw(boxed);
         let id = unsafe {
             cb(
@@ -166,7 +167,7 @@ impl Host {
     ) -> Result<TaskId> {
         let cb = crate::slot!(schedule_after_for);
         let delay_ms = u64::try_from(delay.as_millis()).unwrap_or(u64::MAX);
-        let boxed: Box<Box<dyn FnOnce() + Send>> = Box::new(Box::new(f));
+        let boxed: Box<Box<dyn FnOnce() + Send>> = Box::new(Box::new(named(f)));
         let user = Box::into_raw(boxed);
         let id = unsafe {
             cb(
@@ -460,9 +461,9 @@ impl Host {
     /// The world facade.
     ///
     /// This accessor forms no cycle with `Host`: `world` really does need
-    /// `Host::execute_command` to assemble a `/fill`, but the entry point on each side is only
-    /// the `get()` of a zero-sized facade and no state is shared. The layering check declares
-    /// this edge explicitly.
+    /// `Host::execute_command` for its deprecated ticking areas, but the entry point on each side
+    /// is only the `get()` of a zero-sized facade and no state is shared. The layering check
+    /// declares this edge explicitly.
     pub fn world(&self) -> crate::World {
         crate::World::get()
     }
@@ -485,6 +486,18 @@ fn parse_local_time(text: &str) -> Result<crate::data::types::LocalTime> {
         second: value.get_i32("second")?,
         ms: value.get_i32("ms")?,
     })
+}
+
+/// `f`, under the name of the function it was made from in the record of callbacks.
+fn named<F: FnOnce() + Send + 'static>(f: F) -> impl FnOnce() + Send + 'static {
+    move || {
+        if trace::on() {
+            let name = trace::innermost(core::any::type_name::<F>());
+            trace::span(trace::Kind::Timer, &name, f);
+        } else {
+            f();
+        }
+    }
 }
 
 // The trampoline crossing extern "C".

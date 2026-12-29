@@ -18,6 +18,10 @@
     返回 false 表示世界或区块不可用，或参数无效。
     区块查询从不加载区块。快照与之后的世界变化无关。
 
+    **ABI v3 发布之后追加的槽位（`Added since ABI v3 was released.`）**
+
+    宿主的函数表如果在其中某个槽位之前就结束了，会拒绝照着它编译的 mod。
+
 ## PierApi：表头字段 {#PierApi-header}
 
 ### `PierApi.struct_size` {#PierApi.struct_size}
@@ -26,7 +30,7 @@
 uint32_t struct_size;
 ```
 
-`sizeof(PierApi)`，由宿主按它编译时的表填入。向前兼容完全建立在它上面：SDK 在每个非核心槽位的调用处都拿它来比较。
+`sizeof(PierApi)`，由宿主按它编译时的表填入。mod 在加载时拿它和自己编译时的长度比较，表更短就拒绝：表尾之后的槽位并不存在。
 
 ### `PierApi.abi_version` {#PierApi.abi_version}
 
@@ -224,6 +228,23 @@ uint64_t (*schedule_on_server_for)(PierModHandle mod, PierTaskCb cb, void* user,
 - 所在分节：宿主信息。线程安全。（`Host information. Thread-safe.`）
 - 表内序号：第 371 个槽位（从 0 数起）
 
+### `table_layout` {#table_layout}
+
+```c
+uint32_t (*table_layout)(uint32_t table_size);
+```
+
+把这个宿主的 PierApi 截到前 `table_size` 个字节，按 `PIER_ABI_TABLE_LAYOUT` 的算法得到的指纹；如果那个位置既不是发布时的表尾，也不是后来追加的某个槽位的末尾，返回 0。照着追加过的槽位编译的 mod，在加载时先检查 `struct_size`，再用自己的 `sizeof(PierApi)` 来问，答案不是自己的 `PIER_ABI_TABLE_LAYOUT` 就拒绝这个宿主，然后才能调用追加的槽位。线程安全。
+
+- 调用形式：`api->table_layout(table_size)`
+- 参数：
+    - table_size : `uint32_t`
+- 返回值类型：`uint32_t`
+- 所在分节：ABI v3 发布之后追加的槽位（`Added since ABI v3 was released.`）
+- 表内序号：第 398 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Raw.TableLayout`](../go/raw.md#Raw.TableLayout)
+
 ## 宏 {#macros}
 
 ### `PIER_ABI_VERSION` {#PIER_ABI_VERSION}
@@ -233,12 +254,6 @@ uint64_t (*schedule_on_server_for)(PierModHandle mod, PierTaskCb cb, void* user,
 ```
 
 见文件头的“修改本文件的规则”。mod 只能在版本完全相同的宿主上加载。
-
-### `PIER_ABI_LAYOUT` {#PIER_ABI_LAYOUT}
-
-```c
-#define PIER_ABI_LAYOUT 0x6EDEE61Bu
-```
 
 ### `PIER_MAIN_SYMBOL` {#PIER_MAIN_SYMBOL}
 
@@ -310,8 +325,9 @@ typedef struct PierModVTable
     uint32_t abi_version;
     /** Bitwise OR of PIER_FLAG_*. Bit 0 means built for a client target. */
     uint32_t mod_flags;
-    /** PIER_ABI_LAYOUT the mod was compiled against. The host refuses a mod whose value is
-     *  not its own. */
+    /** PIER_ABI_TABLE_LAYOUT the mod was compiled against. The host refuses a mod whose
+     *  value is not the fingerprint of the host's own table where the mod's ends. A mod
+     *  built before slots were added has PIER_ABI_LAYOUT here, which is one. */
     uint32_t layout;
     void* instance;
     bool (*on_enable)(void* instance);
@@ -329,3 +345,10 @@ typedef bool (*PierMainFn)(const PierApi* api, PierModHandle self, PierModVTable
 ```
 
 必须导出 `bool pier_main_v3(const PierApi*, PierModHandle, PierModVTable*)`。服务器线程加载时调用一次，返回 false 拒绝加载。入口和回调均不得让异常越过 ABI；耗时过长会触发宿主看门狗。
+
+## `PIER_ABI_*` {#PIER_ABI_LAYOUT-group}
+
+| 名称 | 值 | 说明 |
+|---|---|---|
+| <span id="PIER_ABI_LAYOUT"></span>`PIER_ABI_LAYOUT` | `0x6EDEE61Bu` |  |
+| <span id="PIER_ABI_TABLE_LAYOUT"></span>`PIER_ABI_TABLE_LAYOUT` | `0xAA6401FCu` |  |

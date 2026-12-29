@@ -16,6 +16,8 @@ namespace pier::api_impl {
 namespace {
 bool api_world_get_num(int32_t dim, int32_t prop, double *out) {
   PIER_API_GUARD_BEGIN
+  if (!out)
+    return false;
   auto *source = bridge::blockSourceOf(dim);
   if (!source)
     return false;
@@ -53,6 +55,6 @@ bool api_world_get_num(int32_t dim, int32_t prop, double *out) {
 
 void fill(PierApi &api) { api.world_get_num = &api_world_get_num; }
 
-spi::SlotPackReg regSlots{{"world-props", &fill}};
+[[maybe_unused]] spi::SlotPackReg regSlots{{"world-props", &fill}};
 } // namespace
 } // namespace pier::api_impl

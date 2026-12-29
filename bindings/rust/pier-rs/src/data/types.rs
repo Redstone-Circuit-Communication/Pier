@@ -376,6 +376,41 @@ impl EquipSlot {
     }
 }
 
+/// A group of a player's own inputs, which the server can lock: see
+/// [`crate::game::player::Player::set_input_lock`]. The engine's `ClientInputLockCategory`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum InputGroup {
+    /// Turning the camera.
+    Camera = 1,
+    /// Every movement: lateral movement, sneaking, jumping, mounting and dismounting.
+    Movement = 2,
+    /// Walking in any direction, and the joystick.
+    LateralMovement = 4,
+    /// Sneaking, and flying down.
+    Sneak = 5,
+    /// Jumping, and flying up.
+    Jump = 6,
+    /// Getting onto an entity.
+    Mount = 7,
+    /// Getting off an entity.
+    Dismount = 8,
+    /// Walking forward.
+    MoveForward = 9,
+    /// Walking backward.
+    MoveBackward = 10,
+    /// Walking left.
+    MoveLeft = 11,
+    /// Walking right.
+    MoveRight = 12,
+}
+
+impl InputGroup {
+    /// Returns the numeric value expected by the host ABI.
+    pub fn as_i32(self) -> i32 {
+        self as i32
+    }
+}
+
 /// A player ability bit. The index of `PIER_PACT_SET_ABILITY` and
 /// `PIER_PACT_CAN_USE_ABILITY`.
 ///
@@ -560,6 +595,29 @@ pub struct AttributeValue {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_input_group_is_the_category_the_abi_numbers() {
+        use crate::sys;
+        for (group, number) in [
+            (InputGroup::Camera, sys::PIER_INPUT_CAMERA),
+            (InputGroup::Movement, sys::PIER_INPUT_MOVEMENT),
+            (
+                InputGroup::LateralMovement,
+                sys::PIER_INPUT_LATERAL_MOVEMENT,
+            ),
+            (InputGroup::Sneak, sys::PIER_INPUT_SNEAK),
+            (InputGroup::Jump, sys::PIER_INPUT_JUMP),
+            (InputGroup::Mount, sys::PIER_INPUT_MOUNT),
+            (InputGroup::Dismount, sys::PIER_INPUT_DISMOUNT),
+            (InputGroup::MoveForward, sys::PIER_INPUT_MOVE_FORWARD),
+            (InputGroup::MoveBackward, sys::PIER_INPUT_MOVE_BACKWARD),
+            (InputGroup::MoveLeft, sys::PIER_INPUT_MOVE_LEFT),
+            (InputGroup::MoveRight, sys::PIER_INPUT_MOVE_RIGHT),
+        ] {
+            assert_eq!(group.as_i32(), number, "{group:?}");
+        }
+    }
 
     #[test]
     fn game_mode_numbers_are_the_engines_and_not_the_order() {

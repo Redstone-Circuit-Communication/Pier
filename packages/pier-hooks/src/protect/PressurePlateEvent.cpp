@@ -178,7 +178,7 @@ HookEventDef gActorDef{"ActorStepOnPressurePlateEvent",
                        [] { return installPlateHooks(); }};
 HookEventDef &actorPlateDef() { return gActorDef; }
 
-HookEventRegistrar gReg{gDef};
-HookEventRegistrar gActorReg{gActorDef};
+[[maybe_unused]] HookEventRegistrar gReg{gDef};
+[[maybe_unused]] HookEventRegistrar gActorReg{gActorDef};
 } // namespace
 } // namespace pier::hooks

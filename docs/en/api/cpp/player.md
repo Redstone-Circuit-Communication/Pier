@@ -55,6 +55,10 @@
 
     **The calling mod's own directories. Thread-safe.**
 
+    **Added since ABI v3 was released.**
+
+    A host whose table ends before one of these refuses a mod that was built against it.
+
 ## Slots {#slots}
 
 ### `get_player_position` {#get_player_position}
@@ -223,8 +227,8 @@ False and "the value is zero" are different results and a caller must not collap
 - Section of abi.h: §B player management
 - Position in the table: slot 28, counting from 0
 - Callers in each binding:
-    - Go: [`Player.GameType`](../go/player.md#Player.GameType), [`Player.Level`](../go/player.md#Player.Level), [`Player.Experience`](../go/player.md#Player.Experience), [`Player.Hunger`](../go/player.md#Player.Hunger), [`Player.Saturation`](../go/player.md#Player.Saturation), [`Player.Exhaustion`](../go/player.md#Player.Exhaustion) and more, 43 in all
-    - Zig: [`Player.gameType`](../zig/player.md#Player.gameType), [`Player.level`](../zig/player.md#Player.level), [`Player.experience`](../zig/player.md#Player.experience), [`Player.hunger`](../zig/player.md#Player.hunger), [`Player.saturation`](../zig/player.md#Player.saturation), [`Player.exhaustion`](../zig/player.md#Player.exhaustion) and more, 42 in all
+    - Go: [`Player.GameType`](../go/player.md#Player.GameType), [`Player.Level`](../go/player.md#Player.Level), [`Player.Experience`](../go/player.md#Player.Experience), [`Player.Hunger`](../go/player.md#Player.Hunger), [`Player.Saturation`](../go/player.md#Player.Saturation), [`Player.Exhaustion`](../go/player.md#Player.Exhaustion) and more, 44 in all
+    - Zig: [`Player.gameType`](../zig/player.md#Player.gameType), [`Player.level`](../zig/player.md#Player.level), [`Player.experience`](../zig/player.md#Player.experience), [`Player.hunger`](../zig/player.md#Player.hunger), [`Player.saturation`](../zig/player.md#Player.saturation), [`Player.exhaustion`](../zig/player.md#Player.exhaustion) and more, 43 in all
 
 ### `player_get_str` {#player_get_str}
 
@@ -1319,6 +1323,25 @@ Shows block `block` (an id such as "minecraft:barrier") at x y z of the player's
 - Callers in each binding:
     - Go: [`Raw.PlayerShowBlock`](../go/raw.md#Raw.PlayerShowBlock)
 
+### `player_set_input_lock` {#player_set_input_lock}
+
+```c
+bool (*player_set_input_lock)(PierPlayerSel sel, int32_t input, bool locked);
+```
+
+Locks or frees one group of the player's own inputs, a PIER\_INPUT\_\* value, as /inputpermission does. The server keeps the lock and tells the client. An input that two locked groups share stays locked until both are free. `PIER_PPROP_INPUT_LOCKS` reads what is locked. False for a player offline or an unknown group. Server thread only.
+
+- Call: `api->player_set_input_lock(sel, input, locked)`
+- Parameters:
+    - sel : `PierPlayerSel`
+    - input : `int32_t`
+    - locked : `bool`
+- Return type: `bool`
+- Section of abi.h: Added since ABI v3 was released.
+- Position in the table: slot 400, counting from 0
+- Callers in each binding:
+    - Go: [`Raw.PlayerSetInputLock`](../go/raw.md#Raw.PlayerSetInputLock)
+
 ## `PierPlayerNumProp` {#PierPlayerNumProp}
 
 `player_get_num` / `player_set_num` keys. (G)=get-only, (S)=settable.
@@ -1367,6 +1390,7 @@ Shows block `block` (an id such as "minecraft:barrier") at x y z of the player's
 | <span id="PIER_PPROP_ITEM_USE_DURATION"></span>`PIER_PPROP_ITEM_USE_DURATION` | `39` | (G) `Player::getItemUseDuration`, in ticks |
 | <span id="PIER_PPROP_XP_EARNED_AT_LEVEL"></span>`PIER_PPROP_XP_EARNED_AT_LEVEL` | `40` | (G) `Player::getXpEarnedAtCurrentLevel` |
 | <span id="PIER_PPROP_CAN_FLY"></span>`PIER_PPROP_CAN_FLY` | `41` | (G) `Actor::canFly` |
+| <span id="PIER_PPROP_INPUT_LOCKS"></span>`PIER_PPROP_INPUT_LOCKS` | `42` | (G) the PIER\_INPUT\_\* categories the server has locked, bit n for category n; write via `player_set_input_lock` |
 
 ## `PierPlayerStrProp` {#PierPlayerStrProp}
 
@@ -1388,3 +1412,21 @@ Shows block `block` (an id such as "minecraft:barrier") at x y z of the player's
 | <span id="PIER_PSTR_SELECTED_ITEM"></span>`PIER_PSTR_SELECTED_ITEM` | `11` | `Player::getSelectedItem` as item SNBT |
 | <span id="PIER_PSTR_DEVICE_MODEL"></span>`PIER_PSTR_DEVICE_MODEL` | `12` | `ConnectionRequest::getDeviceModel`; fails for a player with no connection request |
 | <span id="PIER_PSTR_PERSONAL_SPAWN"></span>`PIER_PSTR_PERSONAL_SPAWN` | `13` | raw player spawn point, empty if absent; not the world fallback |
+
+## `PIER_INPUT_*` {#PIER_INPUT_CAMERA-group}
+
+`player_set_input_lock`: which of the player's own inputs, as the engine groups them.
+
+| Name | Value | Description |
+|---|---|---|
+| <span id="PIER_INPUT_CAMERA"></span>`PIER_INPUT_CAMERA` | `1` |  |
+| <span id="PIER_INPUT_MOVEMENT"></span>`PIER_INPUT_MOVEMENT` | `2` | 4 to 8 together |
+| <span id="PIER_INPUT_LATERAL_MOVEMENT"></span>`PIER_INPUT_LATERAL_MOVEMENT` | `4` |  |
+| <span id="PIER_INPUT_SNEAK"></span>`PIER_INPUT_SNEAK` | `5` | flying down as well |
+| <span id="PIER_INPUT_JUMP"></span>`PIER_INPUT_JUMP` | `6` | flying up as well |
+| <span id="PIER_INPUT_MOUNT"></span>`PIER_INPUT_MOUNT` | `7` |  |
+| <span id="PIER_INPUT_DISMOUNT"></span>`PIER_INPUT_DISMOUNT` | `8` |  |
+| <span id="PIER_INPUT_MOVE_FORWARD"></span>`PIER_INPUT_MOVE_FORWARD` | `9` |  |
+| <span id="PIER_INPUT_MOVE_BACKWARD"></span>`PIER_INPUT_MOVE_BACKWARD` | `10` |  |
+| <span id="PIER_INPUT_MOVE_LEFT"></span>`PIER_INPUT_MOVE_LEFT` | `11` |  |
+| <span id="PIER_INPUT_MOVE_RIGHT"></span>`PIER_INPUT_MOVE_RIGHT` | `12` |  |

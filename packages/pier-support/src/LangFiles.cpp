@@ -348,8 +348,8 @@ constexpr std::string_view kEnUS[] = {
     "symbol\",",
     "  \"dim.generator.hook\": \"'{}': required native decoration hook is "
     "unavailable\",",
-    "  \"dim.generator.refused\": \"'{}': chunk ({}, {}) was left empty: "
-    "missing provider or rejected output\",",
+    "  \"dim.generator.refused\": \"'{}': chunk ({}, {}) is empty until it "
+    "is loaded again: missing provider or rejected output\",",
     "  \"dim.generator.dropped\": \"'{}': chunk ({}, {}): the data the mod "
     "gave {} block(s) did not load; they keep the game's own\",",
     "  \"dim.generator.no_actor\": \"'{}': {} at ({}, {}, {}) was left out: "
@@ -515,8 +515,8 @@ constexpr std::string_view kEnUS[] = {
     "Spawner::$spawnItem detour failed to install with code={}\",",
     "  \"hooks.weather_change_event.1\": \"[hooks/WeatherChangeEvent] the "
     "Level::$updateWeather detour failed to install with code={}\",",
-    "  \"host.mod_host.1\": \"loading '{}': built against ABI v{}, host "
-    "provides v{} (additive superset)\",",
+    "  \"host.mod_host.1\": \"loading '{}': built against an earlier table of "
+    "ABI v{}, to which this host has added {} slot(s)\",",
     "  \"lane.lane.1\": \"'{}' still has {} call(s) inside it after 5s; "
     "unloading anyway. A consumer is wedged in a lane call, and the dylib is "
     "about to be unmapped beneath it\",",

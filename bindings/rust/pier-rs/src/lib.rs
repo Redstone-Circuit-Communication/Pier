@@ -23,9 +23,9 @@ mod rt;
 
 pub use data::nbt::{NbtError, NbtFormat, NbtPathPart, NbtResult, NbtValue};
 pub use data::types::{
-    Ability, AbilityValue, BlockUpdate, Bounds, Difficulty, EquipSlot, GameMode, LocalTime,
-    MessageType, PlayerPermission, PositionF64, PositionI32, RayHit, TitleKind, TitleTimes,
-    Weather,
+    Ability, AbilityValue, BlockUpdate, Bounds, Difficulty, EquipSlot, GameMode, InputGroup,
+    LocalTime, MessageType, PlayerPermission, PositionF64, PositionI32, RayHit, TitleKind,
+    TitleTimes, Weather,
 };
 pub use game::block::{Block, BlockInfo};
 pub use game::container::{Container, ContainerKind};
@@ -35,13 +35,13 @@ pub use game::player::{Player, PlayerInfo};
 pub use game::scoreboard::{DisplaySlot, Objective, Scoreboard};
 pub use game::selector::PlayerSel;
 pub use game::simulation::SimPlayer;
-pub use game::world::{BlockCell, Box3D, IndexedScan, PaletteEntry, Scan, World};
+pub use game::world::{BlockCell, Box3D, ChunkHold, IndexedScan, PaletteEntry, Scan, World};
 pub use integrations::kvdb::KvDb;
 // Compatibility re-exports for mods written against Pier v2. The v3 API groups host
 // integrations under their owning modules, while these names remain source-compatible.
 pub use data::nbt;
 pub use integrations::service::CallError;
-pub use integrations::{lane, service};
+pub use integrations::{lane, script, service};
 #[cfg(feature = "macros")]
 pub use plugin::command::{Command, CommandEnum, CommandValue, SoftEnum};
 pub use plugin::command::{CommandOrigin, CommandPermission, Invocation, ParamType, SoftEnumOp};
@@ -56,8 +56,8 @@ pub use plugin::{command, event, gui};
 pub use runtime::context::ModContext;
 pub use runtime::host::{GamingStatus, Host, LoadedMod, ModDir};
 pub use runtime::server::Server;
-pub use runtime::{__init_runtime, __lifecycle, __load, LeviMod, ModSlot};
 pub use runtime::{Error, LogLevel, Logger, Result, TaskId};
+pub use runtime::{LeviMod, ModSlot, __init_runtime, __lifecycle, __load};
 
 /// The internal entry point macro expansion uses. It is not a stable API and mod code must not
 /// touch it directly.

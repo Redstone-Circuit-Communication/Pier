@@ -7,7 +7,7 @@ void piergo_fill_vtable(PierModVTable *out, uint32_t mod_flags) {
   out->struct_size = sizeof(PierModVTable);
   out->abi_version = PIER_ABI_VERSION;
   out->mod_flags = mod_flags;
-  out->layout = PIER_ABI_LAYOUT;
+  out->layout = PIER_ABI_TABLE_LAYOUT;
   out->instance = NULL;
   out->on_enable = piergoOnEnable;
   out->on_disable = piergoOnDisable;

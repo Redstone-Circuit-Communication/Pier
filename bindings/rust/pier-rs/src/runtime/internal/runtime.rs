@@ -1,7 +1,7 @@
 //! The single runtime state in the process: the host's function table and this mod's handle.
 //!
 //! A slot is called without a test. The handshake in `registration.rs` took the table only
-//! when the host is of this crate's ABI version, the table is long enough and no slot is NULL;
+//! when the host is of this crate's ABI version, its table begins with this crate's and no slot is NULL;
 //! a capability the host was built without is a stub that answers the zero value of its return
 //! type, and is asked through its own query slot (contract §2.2).
 
@@ -102,8 +102,8 @@ impl TaskId {
 
 /// The host function behind a slot, called without a test.
 ///
-/// Every slot is filled (contract §2.1) and the table of one ABI version never changes (§2.2);
-/// the handshake checked both once, at load. Usage: `crate::slot!(md_add_dimension)(args)`.
+/// Every slot is filled (contract §2.1) and stays where it is within an ABI version (§2.2); the
+/// handshake checked both once, at load. Usage: `crate::slot!(md_add_dimension)(args)`.
 #[macro_export]
 #[doc(hidden)]
 macro_rules! slot {

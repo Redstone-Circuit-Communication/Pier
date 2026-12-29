@@ -1,8 +1,8 @@
 # levilamina::integrations · 模组集成
 
-用于和其他模组通信及访问可选宿主能力的 API。
+与其他模组通信，以及使用宿主可选能力的接口。
 
-请求/响应契约使用 `service`，单向通知使用 `bus`，同工具链高性能交换使用 `lane`。其余模块提供宿主持有的持久化、经济和原生互操作能力。
+请求与答复式的契约用 `service`，通知用 `bus`，带版本的高吞吐交换用 `lane`。`script` 向行为包的脚本说话。其余子模块提供由宿主支持的持久化、经济和原生互操作。
 
 ## Modules {#modules}
 
@@ -17,5 +17,6 @@ pub mod lane;
 #[cfg(feature = "llmoney")]
 pub mod money;
 pub mod native;
+pub mod script;
 pub mod service;
 ```

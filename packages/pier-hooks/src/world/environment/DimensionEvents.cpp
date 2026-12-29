@@ -142,7 +142,8 @@ HookEventDef &transferDef() { return gTransfer; }
 HookEventDef gAccepted{"PlayerDimensionTransferAcceptedEvent",
                        installHookSet<PlayerTransferAcceptedHook>};
 HookEventDef &acceptedDef() { return gAccepted; }
-HookEventRegistrar gReg{gDef}, gTransferReg{gTransfer}, gAcceptedReg{gAccepted};
+[[maybe_unused]] HookEventRegistrar
+    gReg{gDef}, gTransferReg{gTransfer}, gAcceptedReg{gAccepted};
 
 LL_TYPE_INSTANCE_HOOK(PlayerDimensionChangedHook,
                       ll::memory::HookPriority::Normal, Player,
@@ -161,7 +162,7 @@ LL_TYPE_INSTANCE_HOOK(PlayerDimensionChangedHook,
 HookEventDef gAfter{"PlayerChangedDimensionEvent",
                     [] { return PlayerDimensionChangedHook::hook() == 0; }};
 HookEventDef &changedDimDef() { return gAfter; }
-HookEventRegistrar gAfterReg{gAfter};
+[[maybe_unused]] HookEventRegistrar gAfterReg{gAfter};
 
 } // namespace
 } // namespace pier::hooks

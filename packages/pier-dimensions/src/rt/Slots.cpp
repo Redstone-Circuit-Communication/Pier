@@ -339,6 +339,6 @@ void fill(PierApi &api) {
   api.md_is_available = &api_md_is_available;
 }
 
-spi::SlotPackReg reg{{"dimensions", &fill}};
+[[maybe_unused]] spi::SlotPackReg reg{{"dimensions", &fill}};
 } // namespace
 } // namespace pier::dimensions::rt

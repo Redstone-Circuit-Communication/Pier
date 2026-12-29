@@ -12,6 +12,8 @@ mod commands;
 mod decoration;
 mod edit;
 pub use decoration::{Decoration, DecorationWatch, FeaturePlacement, OreSample};
+mod holds;
+pub use holds::ChunkHold;
 mod inspection;
 mod spawning;
 
@@ -305,7 +307,10 @@ impl World {
         }
     }
 
-    /// Sets a game rule by its engine name and textual value. The value must match that rule's type.
+    /// Sets a game rule, named in any case, for the server and its clients.
+    ///
+    /// The value is `true` or `false`, a number, or a word the rule has for one of its numbers,
+    /// as `playerWaypoints` has `off` and `everyone`; which one is up to the rule.
     pub fn set_game_rule(&self, name: &str, value: &str) -> Result<()> {
         let f = crate::slot!(game_rule_set);
         if unsafe { f(s(name), s(value)) } {

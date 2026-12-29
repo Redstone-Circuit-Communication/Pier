@@ -472,9 +472,9 @@ pub fn world(&self) -> crate::World
 The world facade.
 
 This accessor forms no cycle with `Host`: `world` really does need
-`Host::execute_command` to assemble a `/fill`, but the entry point on each side is only
-the `get()` of a zero-sized facade and no state is shared. The layering check declares
-this edge explicitly.
+`Host::execute_command` for its deprecated ticking areas, but the entry point on each side
+is only the `get()` of a zero-sized facade and no state is shared. The layering check
+declares this edge explicitly.
 
 - Return type: `crate::World`
 

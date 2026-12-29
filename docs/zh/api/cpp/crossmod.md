@@ -43,6 +43,10 @@
     返回 false 表示世界或区块不可用，或参数无效。
     区块查询从不加载区块。快照与之后的世界变化无关。
 
+    **ABI v3 发布之后追加的槽位（`Added since ABI v3 was released.`）**
+
+    宿主的函数表如果在其中某个槽位之前就结束了，会拒绝照着它编译的 mod。
+
 ## 槽位 {#slots}
 
 ### `bus_subscribe` {#bus_subscribe}
@@ -382,6 +386,25 @@ int32_t (*service_call_bound)(PierModHandle mod, PierStr name, PierStr owner, ui
 - 各绑定里的调用方：
     - Go：[`Raw.ServiceCallBound`](../go/raw.md#Raw.ServiceCallBound)
 
+### `script_event_send` {#script_event_send}
+
+```c
+int32_t (*script_event_send)(PierStr id, PierStr message);
+```
+
+以服务器的身份触发脚本事件 `id`，附带文字 `message`：所有行为包的脚本都能在 system.afterEvents.scriptEventReceive 里听到，来源类型是 Server。`id` 要带命名空间，例如 "mypack:hello"。`message` 原样送达；/scriptevent 触发的是同一个事件，但会展开文字里的选择器，而且没有开启作弊时会被拒绝。
+返回引擎里有多少个脚本事件监听者收到了它；没有服务端存档，或者 id 没有命名空间时是 -1。脚本引擎整个只算一个监听者，所有脚本共用，所以这个数不代表有脚本订阅了：需要确认的 mod，让自己的行为包回一句。只能在服务器线程调用。
+
+- 调用形式：`api->script_event_send(id, message)`
+- 参数：
+    - id : `PierStr`
+    - message : `PierStr`
+- 返回值类型：`int32_t`
+- 所在分节：ABI v3 发布之后追加的槽位（`Added since ABI v3 was released.`）
+- 表内序号：第 399 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Raw.ScriptEventSend`](../go/raw.md#Raw.ScriptEventSend)
+
 ## 宏 {#macros}
 
 ### `PIER_LANE_PROTOCOL` {#PIER_LANE_PROTOCOL}
@@ -511,6 +534,10 @@ typedef struct PierLaneRef
      *
      * The loader reads this counter first thing in unload and refuses to unload
      * with a reason when it is non-zero, rather than unloading and crashing.
+     *
+     * Raise it and then read `alive`, both sequentially consistent. The loader
+     * clears `alive` and then reads this one, and with a weaker order each side
+     * may miss what the other wrote.
      *
      * Appended field, guarded by struct_size: an older consumer's struct_size
      * does not reach here, the loader does not write it, and its behavior is

@@ -156,7 +156,10 @@ PIER_MAIN_EXPORT bool pier_main_v3(PierApi const *api, PierModHandle self,
 
   // The mod fills its own four header scalars. struct_size is how the host
   // knows how much of this table it may read, which is the mirror of what `has`
-  // does above.
+  // does above. layout says which table the mod needs. This one asks `has`
+  // before each slot, so it states the table ABI v3 was released with and loads
+  // on every Pier of that version; a mod that calls slots without asking states
+  // PIER_ABI_TABLE_LAYOUT.
   out->struct_size = sizeof(PierModVTable);
   out->abi_version = PIER_ABI_VERSION;
   out->mod_flags = kModFlags;

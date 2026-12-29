@@ -108,8 +108,8 @@ HookEventDef gScreenDef{"PlayerOpenContainerScreenEvent", [] {
                         }};
 HookEventDef &screenDef() { return gScreenDef; }
 
-HookEventRegistrar gInventoryReg{gInventoryDef};
-HookEventRegistrar gScreenReg{gScreenDef};
+[[maybe_unused]] HookEventRegistrar gInventoryReg{gInventoryDef};
+[[maybe_unused]] HookEventRegistrar gScreenReg{gScreenDef};
 } // namespace
 } // namespace pier::hooks
 

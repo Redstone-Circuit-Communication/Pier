@@ -238,7 +238,7 @@ HookEventDef gDef{"PlayerSpawnProjectileEvent",
                   [] { return installPlayerSpawnHooks(); }};
 HookEventDef &projectileDef() { return gDef; }
 
-HookEventRegistrar gReg{gDef};
+[[maybe_unused]] HookEventRegistrar gReg{gDef};
 } // namespace
 
 bool refusePlayerSpawnProjectile(::Player &player,

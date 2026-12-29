@@ -114,7 +114,7 @@ HookEventDef gDef{"ScoreChangedEvent",
                   [] { return ScoreChangedHook::hook() == 0; }};
 HookEventDef &scoreDef() { return gDef; }
 
-HookEventRegistrar gReg{gDef};
+[[maybe_unused]] HookEventRegistrar gReg{gDef};
 } // namespace
 } // namespace pier::hooks
 

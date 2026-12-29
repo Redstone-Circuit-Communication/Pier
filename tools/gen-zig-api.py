@@ -223,7 +223,6 @@ def render():
                 raise SystemExit("%s.%s would be declared twice or could shadow a local" % (recv, name))
             used[recv].add(name)
             doc = doc or n
-            lead = "args, " if args else ""
             lines = ["    /// %s: %s" % (n, doc)]
             if recv is None:
                 lines = ["/// %s: %s" % (n, doc)]

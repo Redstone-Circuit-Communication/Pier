@@ -80,6 +80,6 @@ HookEventDef chest{"ChestOpenCheckEvent", [] {
                      UseOnContext::unhook();
                      return false;
                    }};
-HookEventRegistrar regPlacement{placement}, regChest{chest};
+[[maybe_unused]] HookEventRegistrar regPlacement{placement}, regChest{chest};
 } // namespace
 } // namespace pier::hooks

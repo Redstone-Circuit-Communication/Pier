@@ -57,7 +57,7 @@ HookEventDef gDef{"PlayerOperatedItemFrameEvent",
                   [] { return ItemFrameUseHook::hook() == 0; }};
 HookEventDef &operateItemFrameDef() { return gDef; }
 
-HookEventRegistrar gReg{gDef};
+[[maybe_unused]] HookEventRegistrar gReg{gDef};
 } // namespace
 } // namespace pier::hooks
 

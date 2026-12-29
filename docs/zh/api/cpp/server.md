@@ -527,7 +527,7 @@ bool (*profile_begin_detailed_with)(PierModHandle mod, uint32_t ticks, bool omit
 uint64_t (*engine_listen)(PierModHandle mod, int32_t point, PierEngineCb callback, void* user);
 ```
 
-独占注册一个引擎介入点，直到释放或模组卸载。零表示忙碌或不可用，未处理的调用使用原版行为。点位 1 为推挤（输入 PierEnginePush，返回是否放行），2 为可见度（PierVisibilityQuery，浮点覆盖值），3 为电路（PierCircuitLink，是否保留），4 为广播收件人（PierPacketRecipient，是否纳入），5 为网络更新（uint64_t 策略标识，是否延迟），6 为玩家迭代（PierPlayerIteration，是否采用快照），7 为区块选择（PierChunkChoice，输出 PierChunkSelection），8 为随机刻（PierRandomTickAccess，无输出），9 为区块发布（PierPublishedChunk，是否暂存），10 为路标组（PierWaypointGroup，是否运行），11 为路标样式（PierWaypointView，输出 PierWaypointStyle），12 为定位配对（PierLocatorPair，是否跳过），13 为帧边界（PierFrameBoundary，无输出）。多个引擎线程可能同时调用。服务端线程之外只使用回调借用的操作。
+独占注册一个引擎介入点，直到释放或模组卸载。零表示忙碌或不可用，未处理的调用使用原版行为。点位 1 为推挤（输入 PierEnginePush，返回是否放行），2 为可见度（PierVisibilityQuery，浮点覆盖值），3 为电路（PierCircuitLink，是否保留），4 为广播收件人（PierPacketRecipient，是否纳入），5 为网络更新（uint64_t 策略标识，是否延迟），6 为玩家迭代（PierPlayerIteration，是否采用快照），7 为区块选择（PierChunkChoice，输出 PierChunkSelection），8 为随机刻（PierRandomTickAccess，无输出），9 为区块发布（PierPublishedChunk，是否暂存），10 为路标组（PierWaypointGroup，是否运行），11 为路标样式（PierWaypointView，输出 PierWaypointStyle），12 为定位配对（PierLocatorPair，是否跳过），13 为帧边界（PierFrameBoundary，无输出），14 为定位栏（PierLocatorBar，输出其他玩家是否出现在这个玩家的定位栏上，回调改动之前是规则 playerWaypoints 的值）。多个引擎线程可能同时调用。服务端线程之外只使用回调借用的操作。
 
 - 调用形式：`api->engine_listen(mod, point, callback, user)`
 - 参数：
@@ -865,6 +865,18 @@ typedef struct PierWaypointGroup
 
 管理器当前的定位栏状态，以及是否有存活玩家尚无路标。
 
+### `PierLocatorBar` {#PierLocatorBar}
+
+```c
+typedef struct PierLocatorBar
+{
+    PierActorId viewer;
+    int32_t dimension;
+} PierLocatorBar;
+```
+
+一个玩家的定位栏，在引擎把其他玩家放上去之前。
+
 ### `PierWaypointTexture` {#PierWaypointTexture}
 
 ```c
@@ -1010,3 +1022,4 @@ mod_dir：要哪一个目录。
 | <span id="PIER_ENGINE_WAYPOINT_STYLE"></span>`PIER_ENGINE_WAYPOINT_STYLE` | `11` |  |
 | <span id="PIER_ENGINE_LOCATOR"></span>`PIER_ENGINE_LOCATOR` | `12` |  |
 | <span id="PIER_ENGINE_FRAME"></span>`PIER_ENGINE_FRAME` | `13` |  |
+| <span id="PIER_ENGINE_LOCATOR_BAR"></span>`PIER_ENGINE_LOCATOR_BAR` | `14` |  |

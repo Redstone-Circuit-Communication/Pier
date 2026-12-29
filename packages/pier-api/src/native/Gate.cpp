@@ -21,7 +21,7 @@ bool api_native_enabled() { return config().nativeDetour; }
 
 void fill(PierApi &api) { api.native_enabled = &api_native_enabled; }
 
-spi::SlotPackReg regSlots{{"native", &fill}};
+[[maybe_unused]] spi::SlotPackReg regSlots{{"native", &fill}};
 } // namespace
 
 std::int32_t gate(PierModHandle handle) {

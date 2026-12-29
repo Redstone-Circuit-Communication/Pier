@@ -11,13 +11,13 @@ The `pier-rs` package exports the `levilamina` crate. Its public API is grouped 
 | [crate root](root.md) | 0 | 0 | 0 |
 | [data](data.md) | 0 | 0 | 0 |
 | [game](game.md) | 0 | 0 | 0 |
-| [game::engine](engine.md) | 41 | 24 | 0 |
+| [game::engine](engine.md) | 42 | 25 | 0 |
 | [integrations](integrations.md) | 0 | 0 | 0 |
 | [plugin](plugin.md) | 0 | 0 | 0 |
 | [runtime](runtime.md) | 23 | 7 | 0 |
-| [game::player](player.md) | 149 | 5 | 0 |
+| [game::player](player.md) | 151 | 5 | 0 |
 | [game::entity](entity.md) | 118 | 4 | 0 |
-| [game::world](world.md) | 73 | 29 | 1 |
+| [game::world](world.md) | 74 | 30 | 1 |
 | [game::block](block.md) | 72 | 2 | 0 |
 | [game::item](item.md) | 76 | 2 | 0 |
 | [game::container](container.md) | 14 | 2 | 0 |
@@ -32,6 +32,7 @@ The `pier-rs` package exports the `levilamina` crate. Its public API is grouped 
 | [integrations::bus](bus.md) | 7 | 2 | 0 |
 | [integrations::service](service.md) | 14 | 4 | 0 |
 | [integrations::lane](lane.md) | 18 | 9 | 0 |
+| [integrations::script](script.md) | 1 | 0 | 0 |
 | [integrations::kvdb](kvdb.md) | 11 | 1 | 0 |
 | [integrations::money](money.md) | 19 | 2 | 0 |
 | [integrations::geometry](geometry.md) | 2 | 4 | 0 |
@@ -42,4 +43,4 @@ The `pier-rs` package exports the `levilamina` crate. Its public API is grouped 
 | [plugin::client](client.md) | 125 | 3 | 0 |
 | [integrations::native](native.md) | 11 | 2 | 5 |
 | [game::registry](registry.md) | 8 | 4 | 7 |
-| [data::types](types.md) | 25 | 17 | 0 |
+| [data::types](types.md) | 26 | 18 | 0 |

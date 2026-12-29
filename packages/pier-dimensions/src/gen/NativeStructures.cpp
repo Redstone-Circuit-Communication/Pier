@@ -78,7 +78,8 @@ void validateBlocks(CompoundTag const &data, BlockPos size) {
       body.at("palette").get<CompoundTag>().at("default").get<CompoundTag>();
   auto count = list(palette, "block_palette", Tag::Compound).size();
   auto const &layers = list(body, "block_indices", Tag::List);
-  auto volume = static_cast<size_t>(size.x * size.y * size.z);
+  auto volume = static_cast<size_t>(size.x) * static_cast<size_t>(size.y) *
+                static_cast<size_t>(size.z);
   if (layers.size() != 2)
     throw std::invalid_argument("templates need both Bedrock block layers");
   for (auto const &layer : layers) {

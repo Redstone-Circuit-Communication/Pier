@@ -151,9 +151,11 @@ appears upstream, because that shadowing has to be visible.
 
 ## How the contract grows
 
-A released ABI version fixes the entire table. Adding, removing, reordering or changing a
-slot requires a new ABI version. CI checks `tools/abi-v3.slots`, `tools/abi-v3.values` and
-the layout fingerprint. See [Compatibility](compatibility.md) for the v3 upgrade steps.
+Within an ABI version the table only grows, at its end. Adding a slot there needs no new
+version, and a mod built before it keeps loading unchanged. Removing, reordering or changing a
+released slot requires a new ABI version. CI checks `tools/abi-v3.slots`,
+`tools/abi-v3.values` and both fingerprints. See [Compatibility](compatibility.md) for the v3
+upgrade steps.
 
 ## The checks in the repository
 

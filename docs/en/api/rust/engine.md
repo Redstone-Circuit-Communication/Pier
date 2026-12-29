@@ -91,6 +91,23 @@ Return false to skip an unnecessary native waypoint group update.
     - f : `impl Fn(WaypointGroup) -> bool + Send + Sync + 'static,`
 - Return type: `Result<EngineHook>`
 
+### `game::engine::show_locator_bar` {#fn.show_locator_bar}
+
+```rust
+pub fn show_locator_bar(
+    f: impl Fn(LocatorBar) -> bool + Send + Sync + 'static,
+) -> Result<EngineHook>
+```
+
+Answers for each player whether the others are on their locator bar.
+
+The rule `playerWaypoints` is one for the whole server. Returning `false` here takes the
+other players off this one bar, and `true` puts them on it. Waypoints a script added stay.
+
+- Parameters:
+    - f : `impl Fn(LocatorBar) -> bool + Send + Sync + 'static,`
+- Return type: `Result<EngineHook>`
+
 ### `game::engine::style_waypoints` {#fn.style_waypoints}
 
 ```rust
@@ -671,6 +688,23 @@ pub struct WaypointGroup {
 ```
 
 A check of the vanilla locator bar's player waypoint group.
+
+- Implements: `Clone`, `Copy`, `Debug`
+
+## `LocatorBar` {#LocatorBar}
+
+```rust
+pub struct LocatorBar {
+    /// Player whose bar it is.
+    pub viewer: i64,
+    /// Dimension that player is in.
+    pub dimension: i32,
+    /// Whether the rule `playerWaypoints` puts the other players on it.
+    pub shown: bool,
+}
+```
+
+One player's locator bar, before the engine puts the other players on it.
 
 - Implements: `Clone`, `Copy`, `Debug`
 

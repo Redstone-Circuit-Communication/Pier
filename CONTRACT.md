@@ -136,15 +136,34 @@ itself, reports `0x7E, the specified module could not be found`, and not one lin
 runtime guard runs. Whether the two agree is guarded by the `delayload-matches-claims`
 check.
 
-**2.2 One ABI version, one table.** While `PIER_ABI_VERSION` stays the same, no slot is added,
-removed, reordered or changed. Any change to the table advances the version, and the sys crate
-of a binding (`pier-sys-rs`) changes only then. Pier N therefore runs every `pier-rs` N.x.y.
-Compatibility is equality, checked once when a mod loads: the host is of the mod's ABI version,
-its table is at least as long as the mod's, and no slot is NULL. Nothing is checked per call.
-Everything that keeps the two sides together is checked before a release instead, in CI: the
-Rust mirror is generated from abi.h (`tools/gen-rust-sys.py`), its layout test asserts every
-offset against a C compiler, and the stub table is generated as well; the checks
-`rust-sys-generated`, `abi-stubs-generated` and `sys-mirrors-abi` fail on any drift.
+**2.2 Within an ABI version the table only grows, at its end.** While `PIER_ABI_VERSION` stays
+the same, a released slot is never removed, reordered or given another signature; doing any of
+that advances the version. Adding a slot after the last does not. So a mod keeps loading,
+without a rebuild, on every later Pier of its version: the table it was built against is the
+beginning of the host's, and every slot it knows is where it was.
+
+The two halves of that are told apart by two numbers. The version says whether slots changed;
+`struct_size` says how far the table reaches. Length alone does not say *which* slots were
+added, since two builds can add different ones to the same version, so abi.h carries two
+fingerprints as well. `PIER_ABI_LAYOUT` covers the table as the version was released and never
+changes with it: a mod compares it with the host's. `PIER_ABI_TABLE_LAYOUT` covers the added
+slots too: a mod states it, and the host takes the mod when its own table has that fingerprint
+where the mod's ends. The host's list of those is generated (`pier-host/src/TableCuts.gen.h`).
+A mod that was built against a longer table than the host's is refused at load, with the
+reason: calling a slot past the end reads out of bounds.
+
+All of it is checked once, when a mod loads, together with no slot being NULL. Nothing is
+checked per call. Everything that keeps the two sides together is checked before a release
+instead, in CI: `abi-additive` compares the table with the snapshot of its version and refuses
+anything but an addition, the Rust mirror is generated from abi.h (`tools/gen-rust-sys.py`),
+its layout test asserts every offset against a C compiler, and the stub table is generated as
+well; the checks `rust-sys-generated`, `abi-stubs-generated` and `sys-mirrors-abi` fail on any
+drift.
+
+The sys crate carries Pier's own version, since it is the table of that Pier, and a binding
+names it exactly (`=`). Which Pier a mod needs follows from the table it was built against, and
+a range would let a dependency update lengthen that table and shut the mod out of the Pier it
+ran on yesterday.
 
 **2.3 Both sides of the handshake carry `struct_size`.** From v1 `PierModVTable` carries its
 own `struct_size`, `abi_version` and `mod_flags`, and the host reads only the fields within
@@ -319,8 +338,9 @@ passed" into "this property holds".
 | Check | What it watches | Coverage boundary |
 |---|---|---|
 | `abi-c-parse` | `sdk/abi.h` compiles under both `gcc -std=c11` and `g++ -std=c++20` | complete |
-| `abi-additive` | the frozen slot table and values match `tools/abi-v3.slots` and `tools/abi-v3.values`, and the layout fingerprint is current | complete |
-| `abi-values` | every released `PIER_*` constant and enum member keeps its value, against the baseline `tools/abi-v2.values`; names may be added | complete for the numbers; a meaning that changed while the number stayed is prose and needs a human |
+| `abi-additive` | `PierApi` begins with every cell of `tools/abi-v3.slots`, nothing but added slots follows, and both fingerprints are current; `--bless` records an addition and refuses any other change | complete for the table; whether an added slot was released yet is known to a human |
+| `sys-crate-version` | `pier-sys-rs` has the version of `lip.toml` and `manifest.json`, and `pier-rs` asks for exactly that one | complete for the repository; what crates.io holds is not looked at |
+| `abi-values` | every released `PIER_*` constant and enum member keeps its value, against the baseline `tools/abi-v3.values`; names may be added | complete for the numbers; a meaning that changed while the number stayed is prose and needs a human |
 | `abi-no-lang` | `pier-abi/` comments carry no consumer-language spelling and declarations no C++ type; a user-visible string carries no historical product name | complete |
 | `abi-fixed-width` | the contract carries no type whose width depends on the platform, such as `int`, `long` or `unsigned short` | complete except `size_t`, which the ABI uses on purpose for lengths: the only build target is x64, and replacing it would itself be an ABI change |
 | `pkg-layering` | `add_deps`, the link graph, and `#include`, the compile graph, both follow the graph of section 1; capability packages have no sideways edge | complete |
@@ -378,9 +398,12 @@ the error is, it is whether something else already guards it.**
 2. Declare the `PierApi` mirror, declaring every field unconditionally, with no target branch
    anywhere.
 3. Export `pier_main_v3(const PierApi*, PierModHandle, PierModVTable*) -> bool` and fill the
-   vtable with `struct_size`, `abi_version`, `mod_flags`, `layout` and the lifecycle callbacks.
-4. Validate table size, exact ABI version, `PIER_ABI_LAYOUT`, target and non-null slots at load.
-   Use capability queries rather than pointer checks after the handshake.
+   vtable with `struct_size`, `abi_version`, `mod_flags`, `layout` (`PIER_ABI_TABLE_LAYOUT`) and
+   the lifecycle callbacks.
+4. Validate the exact ABI version, a table at least as long as the mirror, `PIER_ABI_LAYOUT`,
+   target and non-null slots at load, then ask `table_layout(sizeof(PierApi))` and refuse a host
+   that does not answer `PIER_ABI_TABLE_LAYOUT`. Use capability queries rather than pointer
+   checks after the handshake.
 5. Remove nothing from the binding's public surface while the ABI version is unchanged;
    deprecate instead, and remove with the next ABI version (2.5).
 

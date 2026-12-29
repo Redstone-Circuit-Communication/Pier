@@ -60,7 +60,7 @@ HookEventDef gDef{"WitherDestroyEvent",
                   [] { return WitherDestroyHook::hook() == 0; }};
 HookEventDef &witherDef() { return gDef; }
 
-HookEventRegistrar gReg{gDef};
+[[maybe_unused]] HookEventRegistrar gReg{gDef};
 } // namespace
 } // namespace pier::hooks
 

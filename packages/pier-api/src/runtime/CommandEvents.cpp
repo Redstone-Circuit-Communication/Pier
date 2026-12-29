@@ -266,7 +266,7 @@ void list(void *ctx, PierStrSink sink) {
   sink(ctx, ps(kExecuted));
 }
 
-spi::EventProviderReg reg{{
+[[maybe_unused]] spi::EventProviderReg reg{{
     "command-events",
     /*covers_registry=*/true,
     &claims,

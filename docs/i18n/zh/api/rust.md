@@ -440,17 +440,106 @@
 
 服务端更新的标识、阶段及单调时间戳。
 
-## 3c011d51a6
+## e8afb558a3
 
->  APIs for communicating with other mods and optional host capabilities.
+> APIs for communicating with other mods and optional host capabilities.
 >
 >  Use [`service`] for request/reply contracts, [`bus`] for notifications, and [`lane`] for
->  versioned high-throughput exchanges. The remaining modules expose host-backed persistence,
->  economy, and native interop.
+>  versioned high-throughput exchanges. [`script`] speaks to the scripts of behavior packs. The
+>  remaining modules expose host-backed persistence, economy, and native interop.
 
-用于和其他模组通信及访问可选宿主能力的 API。
+与其他模组通信，以及使用宿主可选能力的接口。
 
-请求/响应契约使用 [`service`]，单向通知使用 [`bus`]，同工具链高性能交换使用 [`lane`]。其余模块提供宿主持有的持久化、经济和原生互操作能力。
+请求与答复式的契约用 [`service`]，通知用 [`bus`]，带版本的高吞吐交换用 [`lane`]。[`script`] 向行为包的脚本说话。其余子模块提供由宿主支持的持久化、经济和原生互操作。
+
+## aa23d8220c
+
+> Locks or frees one group of the player's own inputs, as `/inputpermission` does.
+>
+>  The server keeps the lock and tells the client. An input that two locked groups share,
+>  such as jumping in [`InputGroup::Jump`] and [`InputGroup::Movement`], stays locked until
+>  both are free.
+
+锁住或放开玩家自己的一组输入，效果与 `/inputpermission` 相同。
+
+锁由服务器保管，并告知客户端。两组输入都包含的动作，例如 [`InputGroup::Jump`] 和 [`InputGroup::Movement`] 都包含跳跃，要等两组都放开才会放开。
+
+## c772e77a8a
+
+> Whether this group of inputs is locked for the player.
+
+这个玩家的这组输入是否被锁住。
+
+## 55be24437c
+
+> Keeps the chunks that cover the block columns `from` to `to`, both as `(x, z)` and
+>  inclusive, loaded and ticking whether or not a player is near.
+>
+>  They load over the next ticks; [`World::chunks_loaded`] says when they are there.
+>
+>  # Errors
+>  For a dimension that is not there and for a side longer than 255 chunks.
+
+让覆盖 `from` 到 `to`（都写作 `(x, z)`，两端都包含）这些方块列的区块保持加载并计算，不管附近有没有玩家。
+
+区块在之后几刻内陆续加载，[`World::chunks_loaded`] 可以查询是否已经加载完。
+
+# 错误
+维度不存在，或者某一边超过 255 个区块时返回错误。
+
+## 9bcaa3d233
+
+> Chunks that stay loaded and ticking while this value lives.
+>
+>  Dropping it lets them unload as they would have without it, and so does unloading the mod.
+>  Nothing is saved with the world. Server thread only, dropping it included.
+
+这个值存在期间，其中的区块一直保持加载并计算。
+
+丢弃它，区块就按没有它时那样卸载；模组卸载时也一样。这件事不会随世界存档。只能在服务器线程使用，丢弃也一样。
+
+## 7f5b50fa44
+
+> Script events: what the scripts of behavior packs hear from the server.
+>
+>  A pack reads them in `system.afterEvents.scriptEventReceive`. There is no slot for the way
+>  back: a script runs a command the mod registered ([`crate::plugin::command`]), and the mod
+>  looks at the origin before it believes what the command says.
+
+脚本事件：行为包的脚本从服务器听到的内容。
+
+行为包在 `system.afterEvents.scriptEventReceive` 里读取。反方向没有对应的槽位：脚本执行模组注册的命令（[`crate::plugin::command`]），模组先核对命令的来源，再决定是否相信它的内容。
+
+## c2e1143af7
+
+> Raises the script event `id`, such as `mypack:hello`, with the text `message`, as the
+>  server. The scripts of every behavior pack hear it, with the source type `Server`.
+>
+>  The message arrives as it was given. `/scriptevent` raises the same event and is not a
+>  substitute: it expands selectors in the message, and it is refused while cheats are off.
+>
+>  Returns how many of the engine's listeners for script events were given it. The script
+>  engine is one such listener for all scripts together, so a number above 0 does not say that
+>  any script subscribed. A mod that has to know has its pack answer.
+>
+>  # Errors
+>  Before the level is up, and for an `id` without a namespace. Server thread only.
+
+以服务器的身份触发脚本事件 `id`（例如 `mypack:hello`），附带文字 `message`。所有行为包的脚本都能听到，来源类型是 `Server`。
+
+文字原样送达。`/scriptevent` 触发的是同一个事件，但不能代替这里：它会展开文字里的选择器，而且没有开启作弊时会被拒绝。
+
+返回引擎里有多少个脚本事件监听者收到了它。脚本引擎整个只算一个监听者，所有脚本共用，所以大于 0 不代表有脚本订阅了。需要确认的 mod，让自己的行为包回一句。
+
+# 错误
+服务端存档还没起来，或者 `id` 没有命名空间。只能在服务器线程调用。
+
+## 81884d6d8d
+
+> A group of a player's own inputs, which the server can lock: see
+>  [`crate::game::player::Player::set_input_lock`]. The engine's `ClientInputLockCategory`.
+
+玩家自己的一组输入，服务器可以锁住它，见 [`crate::game::player::Player::set_input_lock`]。对应引擎的 `ClientInputLockCategory`。
 
 ## 068cc429d5
 
@@ -2318,11 +2407,64 @@
 
 读取一条游戏规则。规则名认不出来时返回 `Err`，不会给某个默认值。
 
-## 1241b8802d
+## da594440ce
 
->  Sets a game rule by its engine name and textual value. The value must match that rule's type.
+> Sets a game rule, named in any case, for the server and its clients.
+>
+>  The value is `true` or `false`, a number, or a word the rule has for one of its numbers,
+>  as `playerWaypoints` has `off` and `everyone`; which one is up to the rule.
 
-按引擎规则名和文本值设置游戏规则。值必须符合该规则的类型。
+设置一条游戏规则，对服务器和所有客户端生效，规则名不分大小写。
+
+值可以是 `true` 或 `false`、一个数字，或者规则给某个数字起的名字，例如 `playerWaypoints` 有 `off` 和 `everyone`；接受哪一种由规则决定。
+
+## f22cb1f1b3
+
+> use fill_region: it takes the region whole and returns the cells it wrote
+
+改用 fill_region：它一次处理整个区域，并返回写入了多少格
+
+## 71948cef82
+
+> Fills a region with one block, in slices of at most [`MAX_FILL_VOLUME`] cells, and
+>  returns how many slices there were.
+>
+>  `block` is a bare name or SNBT, as for [`World::fill_region`]. A failure partway stops
+>  there and returns `Err` rather than continuing.
+
+用一种方块填充区域，每一片最多 [`MAX_FILL_VOLUME`] 格，返回一共分了几片。
+
+`block` 是方块名或 SNBT，与 [`World::fill_region`] 相同。中途失败会停在那里并返回 `Err`，不会继续。
+
+## f6a5a74963
+
+> it runs /tickingarea; use hold_chunks, which ends with the mod and is not saved
+
+它会执行 /tickingarea；改用 hold_chunks，它随模组结束，也不会存档
+
+## de30bd9517
+
+> The volume cap of one `/fill` command, which [`split_box`] cuts by.
+>
+>  Exceeding it fails the whole command: not a few cells short, but not one cell filled.
+>  [`World::fill_region`] takes up to 2^24 cells at once.
+
+一条 `/fill` 命令的体积上限，[`split_box`] 按它切分。
+
+超出时整条命令失败：不是少填几格，而是一格都不填。[`World::fill_region`] 一次最多接受 2^24 格。
+
+## e931849817
+
+> The world facade.
+>
+>  This accessor forms no cycle with `Host`: `world` really does need
+>  `Host::execute_command` for its deprecated ticking areas, but the entry point on each side
+>  is only the `get()` of a zero-sized facade and no state is shared. The layering check
+>  declares this edge explicitly.
+
+世界接口的入口。
+
+这个访问器不会与 `Host` 形成循环依赖：`world` 里已弃用的常加载区域确实要用到 `Host::execute_command`，但两边的入口都只是零大小外观的 `get()`，不共享任何状态。分层检查里明确声明了这条边。
 
 ## e46a62f962
 
@@ -2500,18 +2642,6 @@
 
 返回指定维度中天空闪光的剩余时间。
 
-## 5753bde507
-
->  Fills a region with `/fill`, cut automatically into slices within the volume cap.
->
->  It returns how many commands ran. A failure partway stops there and returns `Err`
->  rather than continuing, since continuing gives a half-filled region and the return
->  value does not say how far it got.
-
-用 `/fill` 填充一片区域，自动切成不超过体积上限的若干片。
-
-返回运行了多少条命令。中途失败就在那里停下并返回 `Err`，不会继续：继续下去会得到一片填了一半的区域，返回值也说不出填到了哪里。
-
 ## 80a6be2721
 
 >  Creates a ticking area.
@@ -2614,14 +2744,16 @@
 
 粘贴一个 [`IndexedScan`] 就是 `set_blocks(dim, &scan.palette_specs(), &scan.cells, BlockUpdate::NONE)`。
 
-## d6e262f2f8
+## aaed0e8b4d
 
->  Spawns a mob of type `type_name` at the given world coordinates in `dim`.
+> Spawns a mob of type `type_name` at the given world coordinates in `dim`.
 >
->  Returns the new entity handle, or an error if the type is unknown or the dimension is
->  unavailable.
+>  Returns the new entity handle, or an error that says what stood in the way: the
+>  dimension, the chunk, a type no active behavior pack defines, or the spawner itself.
 
-在 `dim` 的指定世界坐标生成 `type_name` 类型的生物。成功时返回新实体的句柄，类型未知或维度不可用时返回错误。
+在 `dim` 的给定世界坐标生成一只类型为 `type_name` 的生物。
+
+成功时返回新实体的句柄；失败时返回的错误会说明卡在哪里：维度、区块、没有启用的行为包定义这个类型，还是刷怪器本身。
 
 ## 75f0085c39
 
@@ -3003,17 +3135,6 @@
 >  Conditions evaluated at a specific spawn floor.
 
 在指定刷怪地面上评估的条件。
-
-## c2379ed863
-
->  The volume cap of one `/fill` command.
->
->  The engine's own cap is 32768 cells and exceeding it fails the whole command: not a few
->  cells short, but not one cell filled.
-
-一条 `/fill` 命令的体积上限。
-
-引擎自己的上限是 32768 格，超过时整条命令都会失败，一格都不会填。
 
 ## 71e8209f95
 
@@ -7200,19 +7321,6 @@ BDS 的版本字符串，取自 `Common::getGameVersionString`。
 
 返回宿主本地的日期和时间。
 
-## f291b41eb3
-
->  The world facade.
->
->  This accessor forms no cycle with `Host`: `world` really does need
->  `Host::execute_command` to assemble a `/fill`, but the entry point on each side is only
->  the `get()` of a zero-sized facade and no state is shared. The layering check declares
->  this edge explicitly.
-
-世界门面。
-
-这个访问函数和 `Host` 之间不构成循环：`world` 确实需要用 `Host::execute_command` 拼出 `/fill`，但两边的入口都只是零大小门面的 `get()`，不共享任何状态。分层检查明确声明了这条边。
-
 ## 7dd34aa1d7
 
 >  Server runtime control: freezing ticks, warping them, and performance sampling.
@@ -10415,3 +10523,19 @@ assert_eq!(Ground::NAMES[Ground::Air as usize], "minecraft:air");
 
 实体的一个属性，即 `Entity::attribute_info` 读到的内容。
 
+## 0d3118ea56
+
+> Answers for each player whether the others are on their locator bar.
+>
+>  The rule `playerWaypoints` is one for the whole server. Returning `false` here takes the
+>  other players off this one bar, and `true` puts them on it. Waypoints a script added stay.
+
+逐个玩家决定其他玩家是否出现在他的定位栏上。
+
+规则 `playerWaypoints` 对整个服务器只有一个值。这里返回 `false`，就把其他玩家从这一个玩家的定位栏上去掉；返回 `true` 就放上去。脚本添加的路标不受影响。
+
+## 315dcf48bd
+
+> One player's locator bar, before the engine puts the other players on it.
+
+一个玩家的定位栏，在引擎把其他玩家放上去之前。

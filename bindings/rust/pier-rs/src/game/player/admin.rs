@@ -4,7 +4,7 @@
 //! What they share is changing the player's own state, and almost all of them need server
 //! permission.
 
-use crate::data::types::{Ability, AbilityValue, GameMode, PlayerPermission};
+use crate::data::types::{Ability, AbilityValue, GameMode, InputGroup, PlayerPermission};
 use crate::game::entity::Entity;
 use crate::game::item::ItemStack;
 use crate::game::player::Player;
@@ -76,6 +76,30 @@ impl Player {
             )));
         }
         Ok(out.text)
+    }
+
+    /// Locks or frees one group of the player's own inputs, as `/inputpermission` does.
+    ///
+    /// The server keeps the lock and tells the client. An input that two locked groups share,
+    /// such as jumping in [`InputGroup::Jump`] and [`InputGroup::Movement`], stays locked until
+    /// both are free.
+    pub fn set_input_lock(&self, input: InputGroup, locked: bool) -> Result<()> {
+        let f = crate::slot!(player_set_input_lock);
+        if unsafe { f(self.sel.raw(), input.as_i32(), locked) } {
+            Ok(())
+        } else {
+            Err(Error(format!(
+                "the {input:?} input of player {} could not be {}: they are offline",
+                self.sel,
+                if locked { "locked" } else { "freed" }
+            )))
+        }
+    }
+
+    /// Whether this group of inputs is locked for the player.
+    pub fn is_input_locked(&self, input: InputGroup) -> Result<bool> {
+        let locked = self.num(sys::PIER_PPROP_INPUT_LOCKS)? as u32;
+        Ok(locked & (1 << input.as_i32()) != 0)
     }
 
     /// Sets the player game mode.

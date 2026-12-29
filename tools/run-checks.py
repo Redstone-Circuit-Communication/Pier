@@ -42,7 +42,7 @@ CHECKS = os.path.join(HERE, "checks")
 # structure, then code discipline.
 SCRIPTS = [
     ("abi_c_parse.py", ["abi-c-parse"]),
-    ("abi_additive.py", ["abi-frozen"]),
+    ("abi_additive.py", ["abi-additive"]),
     ("abi_values.py", ["abi-values"]),
     ("abi_no_lang.py", ["abi-no-lang"]),
     ("i18n_keys.py", ["i18n-keys"]),
@@ -54,6 +54,7 @@ SCRIPTS = [
     ("sources_are_built.py", ["sources-are-built"]),
     ("sys_mirrors_abi.py", ["sys-mirrors-abi"]),
     ("rust_sys_generated.py", ["rust-sys-generated"]),
+    ("sys_crate_version.py", ["sys-crate-version"]),
     ("abi_stubs_generated.py", ["abi-stubs-generated"]),
     ("rust_layering.py", ["rust-layering"]),
     ("rust_comment_budget.py", ["rust-comment-budget"]),

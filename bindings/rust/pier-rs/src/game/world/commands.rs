@@ -1,21 +1,20 @@
-//! The command assembly layer: `/fill` and `/tickingarea`.
+//! What a native slot has replaced, kept until the next ABI version (contract §2.5).
 //!
-//! These are not ABI slots: they assemble a command and hand it to
-//! `Host::execute_command`. They live here rather than being assembled by a caller because
-//! the places one gets wrong, the dimension selector, the volume cap and the name character
-//! set, all have definite failure modes whose symptoms are far from their causes.
+//! The ticking areas here are the only place where this crate assembles a vanilla command.
+//! They are persistent, and the engine exports nothing that makes such an area;
+//! [`World::hold_chunks`] is what a mod wants instead.
 
-use crate::data::types::PositionI32;
+use crate::data::types::{BlockUpdate, Bounds, PositionI32};
 use crate::game::world::World;
 use crate::rt::error::{Error, Result};
 
 /// A cuboid in whole cells, as `(min, max)`.
 pub type Box3D = (PositionI32, PositionI32);
 
-/// The volume cap of one `/fill` command.
+/// The volume cap of one `/fill` command, which [`split_box`] cuts by.
 ///
-/// The engine's own cap is 32768 cells and exceeding it fails the whole command: not a few
-/// cells short, but not one cell filled.
+/// Exceeding it fails the whole command: not a few cells short, but not one cell filled.
+/// [`World::fill_region`] takes up to 2^24 cells at once.
 pub const MAX_FILL_VOLUME: i64 = 32_768;
 
 /// Cuts a cuboid along y into slices, each within [`MAX_FILL_VOLUME`].
@@ -54,11 +53,15 @@ pub fn is_valid_ticking_area_name(name: &str) -> bool {
 }
 
 impl World {
-    /// Fills a region with `/fill`, cut automatically into slices within the volume cap.
+    /// Fills a region with one block, in slices of at most [`MAX_FILL_VOLUME`] cells, and
+    /// returns how many slices there were.
     ///
-    /// It returns how many commands ran. A failure partway stops there and returns `Err`
-    /// rather than continuing, since continuing gives a half-filled region and the return
-    /// value does not say how far it got.
+    /// `block` is a bare name or SNBT, as for [`World::fill_region`]. A failure partway stops
+    /// there and returns `Err` rather than continuing.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use fill_region: it takes the region whole and returns the cells it wrote"
+    )]
     pub fn fill_blocks(
         &self,
         dim: i32,
@@ -66,23 +69,11 @@ impl World {
         to: PositionI32,
         block: &str,
     ) -> Result<usize> {
-        let sel = dim_sel(dim)?;
-        let host = crate::Host::get();
-        let mut n = 0;
-        for (a, b) in split_box(from, to) {
-            let out = host.execute_command(&format!(
-                "execute in {sel} run fill {} {} {} {} {} {} {block}",
-                a.0, a.1, a.2, b.0, b.1, b.2
-            ))?;
-            n += 1;
-            // An Ok from execute_command means the command ran and not that it succeeded.
-            if out.contains("Syntax error") || out.contains("Unknown command") {
-                return Err(Error(format!(
-                    "fill number {n} was refused by the engine; is the block name {block} unrecognized? {out}"
-                )));
-            }
+        let slices = split_box(from, to);
+        for (a, b) in &slices {
+            self.fill_region(dim, Bounds::new(*a, *b), block, BlockUpdate::DEFAULT)?;
         }
-        Ok(n)
+        Ok(slices.len())
     }
 
     /// Creates a ticking area.
@@ -90,6 +81,10 @@ impl World {
     /// A ticking area belongs to the save, survives a restart and belongs to no mod, so it is
     /// not removed automatically when a mod unloads and needs
     /// [`World::remove_ticking_area`].
+    #[deprecated(
+        since = "3.1.0",
+        note = "it runs /tickingarea; use hold_chunks, which ends with the mod and is not saved"
+    )]
     pub fn add_ticking_area(
         &self,
         dim: i32,
@@ -118,6 +113,10 @@ impl World {
     /// Removes the named ticking area from `dim`.
     ///
     /// Names must be non-empty ASCII letters, digits, or underscores.
+    #[deprecated(
+        since = "3.1.0",
+        note = "it runs /tickingarea; use hold_chunks, which ends with the mod and is not saved"
+    )]
     pub fn remove_ticking_area(&self, dim: i32, name: &str) -> Result<()> {
         if !is_valid_ticking_area_name(name) {
             return Err(Error(format!(
@@ -140,6 +139,10 @@ impl World {
     /// The engine output is prose meant for a human, split here on commas and whitespace. The
     /// format follows the version, so failing to split returns an empty table rather than an
     /// error, and the raw output is in the log.
+    #[deprecated(
+        since = "3.1.0",
+        note = "it runs /tickingarea; use hold_chunks, which ends with the mod and is not saved"
+    )]
     pub fn list_ticking_areas(&self, dim: i32) -> Result<Vec<String>> {
         let sel = dim_sel(dim)?;
         let out = crate::Host::get()

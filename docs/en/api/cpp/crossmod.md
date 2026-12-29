@@ -43,6 +43,10 @@
 
     World snapshots. Server thread. A successful call sinks one UTF-8 JSON value. False indicates an unavailable world or chunk, or invalid arguments. Chunk queries never load a chunk. The snapshot is independent of later world changes.
 
+    **Added since ABI v3 was released.**
+
+    A host whose table ends before one of these refuses a mod that was built against it.
+
 ## Slots {#slots}
 
 ### `bus_subscribe` {#bus_subscribe}
@@ -377,6 +381,24 @@ As `service_call`, but resolves name and checks the provider's manifest name and
 - Callers in each binding:
     - Go: [`Raw.ServiceCallBound`](../go/raw.md#Raw.ServiceCallBound)
 
+### `script_event_send` {#script_event_send}
+
+```c
+int32_t (*script_event_send)(PierStr id, PierStr message);
+```
+
+Raises the script event `id` with the text `message` as the server: the scripts of every behavior pack hear it in system.afterEvents.scriptEventReceive, with the source type Server. `id` carries a namespace, as in "mypack:hello". `message` arrives as it was given; /scriptevent, which raises the same event, expands selectors in it and is refused while cheats are off. Returns how many of the engine's listeners for script events were given it, and -1 without a server level or for an id without a namespace. The script engine is one such listener for all scripts together, so the number does not say that any script subscribed: a mod that has to know has its pack answer. Server thread only.
+
+- Call: `api->script_event_send(id, message)`
+- Parameters:
+    - id : `PierStr`
+    - message : `PierStr`
+- Return type: `int32_t`
+- Section of abi.h: Added since ABI v3 was released.
+- Position in the table: slot 399, counting from 0
+- Callers in each binding:
+    - Go: [`Raw.ScriptEventSend`](../go/raw.md#Raw.ScriptEventSend)
+
 ## Macros {#macros}
 
 ### `PIER_LANE_PROTOCOL` {#PIER_LANE_PROTOCOL}
@@ -505,6 +527,10 @@ typedef struct PierLaneRef
      *
      * The loader reads this counter first thing in unload and refuses to unload
      * with a reason when it is non-zero, rather than unloading and crashing.
+     *
+     * Raise it and then read `alive`, both sequentially consistent. The loader
+     * clears `alive` and then reads this one, and with a weaker order each side
+     * may miss what the other wrote.
      *
      * Appended field, guarded by struct_size: an older consumer's struct_size
      * does not reach here, the loader does not write it, and its behavior is

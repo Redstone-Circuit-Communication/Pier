@@ -164,7 +164,9 @@ pub fn game_rule(&self, name: &str) -> Result<GameRuleValue>
 pub fn set_game_rule(&self, name: &str, value: &str) -> Result<()>
 ```
 
-按引擎规则名和文本值设置游戏规则。值必须符合该规则的类型。
+设置一条游戏规则，对服务器和所有客户端生效，规则名不分大小写。
+
+值可以是 `true` 或 `false`、一个数字，或者规则给某个数字起的名字，例如 `playerWaypoints` 有 `off` 和 `everyone`；接受哪一种由规则决定。
 
 - 参数：
     - name : `&str`
@@ -491,6 +493,10 @@ pub fn sky_flash_time(&self, dim: i32) -> crate::Result<i32>
 
 ### `World::fill_blocks` {#World.fill_blocks}
 
+!!! warning "已弃用（自 3.1.0 起）"
+
+    改用 fill_region：它一次处理整个区域，并返回写入了多少格
+
 ```rust
 pub fn fill_blocks(
         &self,
@@ -501,9 +507,9 @@ pub fn fill_blocks(
     ) -> Result<usize>
 ```
 
-用 `/fill` 填充一片区域，自动切成不超过体积上限的若干片。
+用一种方块填充区域，每一片最多 [`MAX_FILL_VOLUME`](world.md#MAX_FILL_VOLUME) 格，返回一共分了几片。
 
-返回运行了多少条命令。中途失败就在那里停下并返回 `Err`，不会继续：继续下去会得到一片填了一半的区域，返回值也说不出填到了哪里。
+`block` 是方块名或 SNBT，与 [`World::fill_region`](world.md#World.fill_region) 相同。中途失败会停在那里并返回 `Err`，不会继续。
 
 - 参数：
     - dim : `i32`
@@ -513,6 +519,10 @@ pub fn fill_blocks(
 - 返回值类型：`Result<usize>`
 
 ### `World::add_ticking_area` {#World.add_ticking_area}
+
+!!! warning "已弃用（自 3.1.0 起）"
+
+    它会执行 /tickingarea；改用 hold_chunks，它随模组结束，也不会存档
 
 ```rust
 pub fn add_ticking_area(
@@ -537,6 +547,10 @@ pub fn add_ticking_area(
 
 ### `World::remove_ticking_area` {#World.remove_ticking_area}
 
+!!! warning "已弃用（自 3.1.0 起）"
+
+    它会执行 /tickingarea；改用 hold_chunks，它随模组结束，也不会存档
+
 ```rust
 pub fn remove_ticking_area(&self, dim: i32, name: &str) -> Result<()>
 ```
@@ -549,6 +563,10 @@ pub fn remove_ticking_area(&self, dim: i32, name: &str) -> Result<()>
 - 返回值类型：`Result<()>`
 
 ### `World::list_ticking_areas` {#World.list_ticking_areas}
+
+!!! warning "已弃用（自 3.1.0 起）"
+
+    它会执行 /tickingarea；改用 hold_chunks，它随模组结束，也不会存档
 
 ```rust
 pub fn list_ticking_areas(&self, dim: i32) -> Result<Vec<String>>
@@ -681,7 +699,9 @@ pub fn set_blocks(
 pub fn spawn_mob(&self, dim: i32, type_name: &str, x: f64, y: f64, z: f64) -> Result<Entity>
 ```
 
-在 `dim` 的指定世界坐标生成 `type_name` 类型的生物。成功时返回新实体的句柄，类型未知或维度不可用时返回错误。
+在 `dim` 的给定世界坐标生成一只类型为 `type_name` 的生物。
+
+成功时返回新实体的句柄；失败时返回的错误会说明卡在哪里：维度、区块、没有启用的行为包定义这个类型，还是刷怪器本身。
 
 - 参数：
     - dim : `i32`
@@ -775,6 +795,25 @@ pub fn find_path(&self, who: Entity, x: i32, y: i32, z: i32) -> Result<NbtValue>
     - y : `i32`
     - z : `i32`
 - 返回值类型：`Result<NbtValue>`
+
+### `World::hold_chunks` {#World.hold_chunks}
+
+```rust
+pub fn hold_chunks(&self, dim: i32, from: (i32, i32), to: (i32, i32)) -> Result<ChunkHold>
+```
+
+让覆盖 `from` 到 `to`（都写作 `(x, z)`，两端都包含）这些方块列的区块保持加载并计算，不管附近有没有玩家。
+
+区块在之后几刻内陆续加载，[`World::chunks_loaded`](world.md#World.chunks_loaded) 可以查询是否已经加载完。
+
+# 错误
+维度不存在，或者某一边超过 255 个区块时返回错误。
+
+- 参数：
+    - dim : `i32`
+    - from : `(i32, i32)`
+    - to : `(i32, i32)`
+- 返回值类型：`Result<ChunkHold>`
 
 ### `World::block_entities_in` {#World.block_entities_in}
 
@@ -1337,6 +1376,20 @@ pub struct Decoration {
 
 - 实现的 trait：`Debug`、`Clone`、`Deserialize`
 
+## `ChunkHold` {#ChunkHold}
+
+```rust
+pub struct ChunkHold {
+    // private fields
+}
+```
+
+这个值存在期间，其中的区块一直保持加载并计算。
+
+丢弃它，区块就按没有它时那样卸载；模组卸载时也一样。这件事不会随世界存档。只能在服务器线程使用，丢弃也一样。
+
+- 实现的 trait：`Debug`、`Drop`
+
 ## `TickQueue` {#TickQueue}
 
 ```rust
@@ -1623,4 +1676,4 @@ pub struct SpawnConditions {
 
 | 名称 | 值 | 说明 |
 |---|---|---|
-| <span id="MAX_FILL_VOLUME"></span>`MAX_FILL_VOLUME` | `32_768` | 一条 `/fill` 命令的体积上限。 引擎自己的上限是 32768 格，超过时整条命令都会失败，一格都不会填。 |
+| <span id="MAX_FILL_VOLUME"></span>`MAX_FILL_VOLUME` | `32_768` | 一条 `/fill` 命令的体积上限，[`split_box`](world.md#fn.split_box) 按它切分。 超出时整条命令失败：不是少填几格，而是一格都不填。[`World::fill_region`](world.md#World.fill_region) 一次最多接受 2^24 格。 |

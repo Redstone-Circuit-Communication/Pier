@@ -718,8 +718,8 @@ void fill(PierApi &api) {
 #endif
 }
 
-spi::SlotPackReg regSlots{{"commands", &fill}};
-spi::TeardownReg regDown{{50, "commands", &teardown}};
+[[maybe_unused]] spi::SlotPackReg regSlots{{"commands", &fill}};
+[[maybe_unused]] spi::TeardownReg regDown{{50, "commands", &teardown}};
 } // namespace
 bool commandRegistryReady(bool client, char const *what,
                           std::string_view name) {

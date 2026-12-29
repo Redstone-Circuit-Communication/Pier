@@ -402,6 +402,14 @@ pub const Player = struct {
         return out_value != 0;
     }
 
+    /// PIER_PPROP_INPUT_LOCKS: (G) the PIER_INPUT_* categories the server has locked, bit n for category n; write via player_set_input_lock
+    pub fn inputLocks(self: Player) core.Error!f64 {
+        const slot_fn = core.slot("player_get_num") orelse return error.NotProvided;
+        var out_value: f64 = 0;
+        if (!slot_fn(self.cSel(), core.c.PIER_PPROP_INPUT_LOCKS, &out_value)) return error.NoAnswer;
+        return out_value;
+    }
+
     /// PIER_PSTR_REAL_NAME: Player::getRealName
     pub fn realName(self: Player, allocator: std.mem.Allocator) core.Error![]u8 {
         const slot_fn = core.slot("player_get_str") orelse return error.NotProvided;

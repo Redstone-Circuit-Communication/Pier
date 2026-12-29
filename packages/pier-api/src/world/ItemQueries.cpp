@@ -114,6 +114,6 @@ void fill(PierApi &api) {
   api.item_get_user_data = &api_item_get_user_data;
 }
 
-spi::SlotPackReg reg{{"item-queries", &fill}};
+[[maybe_unused]] spi::SlotPackReg reg{{"item-queries", &fill}};
 } // namespace
 } // namespace pier::api_impl

@@ -163,7 +163,7 @@ void fill(PierApi &api) {
   api.remove_geometry = &api_remove_geometry;
 }
 void teardown(HostedMod *owner) { owners.erase(owner); }
-spi::SlotPackReg slots{{"geometry", &fill}};
-spi::TeardownReg cleanup{{35, "geometry", &teardown}};
+[[maybe_unused]] spi::SlotPackReg slots{{"geometry", &fill}};
+[[maybe_unused]] spi::TeardownReg cleanup{{35, "geometry", &teardown}};
 } // namespace
 } // namespace pier::api_impl

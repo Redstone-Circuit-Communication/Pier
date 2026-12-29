@@ -82,7 +82,7 @@ HookEventDef gDef{"DispenseItemEvent",
                   [] { return DispenserEjectHook::hook() == 0; }};
 HookEventDef &dispenseDef() { return gDef; }
 
-HookEventRegistrar gReg{gDef};
+[[maybe_unused]] HookEventRegistrar gReg{gDef};
 } // namespace
 } // namespace pier::hooks
 

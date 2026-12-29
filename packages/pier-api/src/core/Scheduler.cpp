@@ -156,8 +156,6 @@ uint64_t submit(PierModHandle modHandle, PierTaskCb cb, void *user,
   if (!cb || !modHandle)
     return 0;
   auto *raw = asMod(modHandle);
-  if (!raw)
-    return 0;
 
   // A mod not yet owned by a shared_ptr has an empty weak reference and is
   // refused.
@@ -327,7 +325,7 @@ void fill(PierApi &api) {
   api.schedule_pending_count = &api_schedule_pending_count;
 }
 
-spi::SlotPackReg regSlots{{"scheduler", &fill}};
-spi::TeardownReg regDown{{10, "scheduler", &teardown}};
+[[maybe_unused]] spi::SlotPackReg regSlots{{"scheduler", &fill}};
+[[maybe_unused]] spi::TeardownReg regDown{{10, "scheduler", &teardown}};
 } // namespace
 } // namespace pier::api_impl

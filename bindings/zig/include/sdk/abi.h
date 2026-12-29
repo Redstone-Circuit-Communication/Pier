@@ -13,16 +13,18 @@
  * that type's layout. CI compiles this file once as C11 and once as C++20.
  *
  * Rules for changing this file. These are the only versioning rules anywhere.
- *   1. While PIER_ABI_VERSION stays the same, PierApi does not change: no slot is
- *      added, removed, reordered or given another signature. Any change to it
- *      advances PIER_ABI_VERSION, and the sys crate of a binding changes with it.
+ *   1. While PIER_ABI_VERSION stays the same, PierApi only grows, and only at its
+ *      end. Adding a slot there does not advance the version. Removing a released
+ *      slot, moving it or giving it another signature does.
  *   2. The binding mirrors and their layout tests are generated from this file,
  *      and so is the table of stubs the host fills empty slots with
  *      (tools/gen-abi-stubs.py); CI fails when any of them is stale.
  *
- * A mod loads only on a host of its own ABI version, checked once at load: the
- * versions are equal, the table is at least as long as the mod's, and no slot is
- * NULL. After that no call tests a slot.
+ * A mod loads on every host of its own ABI version whose table begins with the one
+ * the mod was built against. That is checked once, at load, together with no slot
+ * being NULL, and after it no call tests a slot. So a mod keeps loading, unchanged,
+ * on every later Pier of its version, and one that was built against a longer table
+ * than the host's is refused.
  *
  * The layout is identical across all build targets. PierApi carries no
  * conditional compilation: slots for client-only and dimension capabilities are
@@ -67,12 +69,20 @@ extern "C" {
  *  exactly this version. */
 #define PIER_ABI_VERSION 3u
 
-/* The fingerprint of the two tables, PierApi and PierModVTable: a hash of every cell's name,
- * place and signature, written by tools/checks/abi_additive.py --bless. The host puts it in
- * PierApi.layout and a mod in PierModVTable.layout, and each side refuses the other when they
- * differ: a mod built against another table of the same version would call the wrong slot,
- * and the version alone cannot tell, since an unreleased version's table still changes. */
+/* Two fingerprints of the tables, PierApi and PierModVTable: a hash of every cell's name,
+ * place and signature, written by tools/checks/abi_additive.py --bless.
+ *
+ * PIER_ABI_LAYOUT covers both tables as this version was first released and never changes
+ * while the version stays. The host puts it in PierApi.layout and a mod compares it with its
+ * own, so a mod finds the value it was built with however many slots were added since.
+ *
+ * PIER_ABI_TABLE_LAYOUT covers the slots added to PierApi as well and changes with each. A
+ * mod puts it in PierModVTable.layout, and the host takes the mod when its own table has that
+ * fingerprint where the mod's ends (PierApi.table_layout). struct_size alone would not do:
+ * two builds can add different slots to one version, and a mod of one would call the wrong
+ * slot of the other. */
 #define PIER_ABI_LAYOUT 0x6EDEE61Bu
+#define PIER_ABI_TABLE_LAYOUT 0xAA6401FCu
 
 /** The only entry symbol a mod must export. The host looks for this name alone
  *  and refuses to load with an explicit error if it is missing; there is no
@@ -178,7 +188,8 @@ typedef struct PierChunkRequest
 
 /**
  * Fills one chunk. Non-zero means filled; zero means the mod could not, and the host
- * discards all output: a supplied chunk is left empty, an overlay keeps the native one.
+ * discards all output: a supplied chunk is empty for now and is not saved, so that it is
+ * asked for again when it is next loaded; an overlay keeps the native one.
  *
  * THREADING, and this one is the opposite of the rest of this file: the host calls this
  * on its CHUNK WORKER THREADS, several at once, for different chunks of the same
@@ -546,6 +557,10 @@ typedef struct PierLaneRef
      * The loader reads this counter first thing in unload and refuses to unload
      * with a reason when it is non-zero, rather than unloading and crashing.
      *
+     * Raise it and then read `alive`, both sequentially consistent. The loader
+     * clears `alive` and then reads this one, and with a weaker order each side
+     * may miss what the other wrote.
+     *
      * Appended field, guarded by struct_size: an older consumer's struct_size
      * does not reach here, the loader does not write it, and its behavior is
      * unchanged.
@@ -858,7 +873,21 @@ enum PierPlayerNumProp
     PIER_PPROP_ITEM_USE_DURATION = 39, /* (G) Player::getItemUseDuration, in ticks */
     PIER_PPROP_XP_EARNED_AT_LEVEL = 40, /* (G) Player::getXpEarnedAtCurrentLevel */
     PIER_PPROP_CAN_FLY = 41, /* (G) Actor::canFly */
+    PIER_PPROP_INPUT_LOCKS = 42, /* (G) the PIER_INPUT_* categories the server has locked, bit n for category n; write via player_set_input_lock */
 };
+
+/** player_set_input_lock: which of the player's own inputs, as the engine groups them. */
+#define PIER_INPUT_CAMERA 1
+#define PIER_INPUT_MOVEMENT 2 /* 4 to 8 together */
+#define PIER_INPUT_LATERAL_MOVEMENT 4
+#define PIER_INPUT_SNEAK 5 /* flying down as well */
+#define PIER_INPUT_JUMP 6  /* flying up as well */
+#define PIER_INPUT_MOUNT 7
+#define PIER_INPUT_DISMOUNT 8
+#define PIER_INPUT_MOVE_FORWARD 9
+#define PIER_INPUT_MOVE_BACKWARD 10
+#define PIER_INPUT_MOVE_LEFT 11
+#define PIER_INPUT_MOVE_RIGHT 12
 
 /** player_get_str keys. */
 enum PierPlayerStrProp
@@ -1211,6 +1240,7 @@ typedef bool (*PierMoneyCb)(PierMoneyEvent type, PierStr from, PierStr to, int64
 #define PIER_ENGINE_WAYPOINT_STYLE 11
 #define PIER_ENGINE_LOCATOR 12
 #define PIER_ENGINE_FRAME 13
+#define PIER_ENGINE_LOCATOR_BAR 14
 
 /** World-space coordinates carried by engine callbacks. */
 typedef struct PierEngineVec3
@@ -1306,6 +1336,12 @@ typedef struct PierWaypointGroup
     PierActorId viewer;
     bool unchanged, missing_player;
 } PierWaypointGroup;
+/** One player's locator bar, before the engine puts the other players on it. */
+typedef struct PierLocatorBar
+{
+    PierActorId viewer;
+    int32_t dimension;
+} PierLocatorBar;
 /** One distance band and its native icon size. A missing upper bound leaves the band open. */
 typedef struct PierWaypointTexture
 {
@@ -1369,9 +1405,9 @@ typedef void (*PierEngineCb)(void* user, const void* input, void* decision);
 
 typedef struct PierApi
 {
-    /** sizeof(PierApi), filled in by the host from the table it compiled. This is
-     *  the whole basis of forward compatibility: the SDK compares against it at
-     *  every non-core slot's call site. */
+    /** sizeof(PierApi), filled in by the host from the table it compiled. A mod
+     *  compares it at load with the length it was built against and refuses a
+     *  shorter table: the slots past its end are not there. */
     uint32_t struct_size;
     /** Equals the host's PIER_ABI_VERSION. */
     uint32_t abi_version;
@@ -1932,7 +1968,10 @@ typedef struct PierApi
     bool (*get_seed)(int64_t* out); /* Level::getLevelSeed64 */
     /** out sink receives SNBT {type:"bool"|"int"|"float", value:…}; false if unknown rule. */
     bool (*game_rule_get)(PierStr name, void* ctx, PierStrSink sink);
-    bool (*game_rule_set)(PierStr name, PierStr value); /* /gamerule */
+    /** Sets a game rule, named in any case, for the server and its clients. `value` is true or
+     *  false, a number, or a word the rule has for one of its numbers, as playerWaypoints has
+     *  off and everyone. False for an unknown rule and for a value the rule does not take. */
+    bool (*game_rule_set)(PierStr name, PierStr value);
     bool (*server_info_str)(int32_t prop, void* ctx, PierStrSink sink);
 
     /*
@@ -2523,11 +2562,9 @@ typedef struct PierApi
     void (*service_list)(void* ctx, PierStrSink sink);
 
     /*  Bulk world editing, appended and struct_size-gated.
-     * Native write paths that bypass the console-command route used by
-     * set_block (`execute in <dim> run setblock…`). With these, block
-     * states come from structured NBT instead of command-string splicing,
-     * block entities can be written back, and entities can be respawned from
-     * saved NBT — all via existing engine entry points.
+     * What set_block does for one block and its default state, for block
+     * states and block entities as NBT, for whole regions, and for entities
+     * respawned from saved NBT.
      *
      * update_flags is a bitmask: 1 = notify neighbours, 2 = sync client,
      * 3 = both (equivalent to /setblock), 0 = neither (fastest for bulk
@@ -3390,9 +3427,11 @@ typedef struct PierApi
      * validated snapshot), 7 chunk choice (PierChunkChoice, PierChunkSelection), 8 random
      * tick (PierRandomTickAccess, no decision), 9 publication (PierPublishedChunk, bool
      * park), 10 waypoint group (PierWaypointGroup, bool run), 11 waypoint style
-     * (PierWaypointView, PierWaypointStyle), 12 locator (PierLocatorPair, bool skip), and 13
-     * frame (PierFrameBoundary, no decision). Native engine threads may invoke callbacks
-     * concurrently. Use only the borrowed operations off the server thread. */
+     * (PierWaypointView, PierWaypointStyle), 12 locator (PierLocatorPair, bool skip), 13
+     * frame (PierFrameBoundary, no decision), and 14 locator bar (PierLocatorBar, bool shown:
+     * whether the other players are on this player's bar, which holds what the rule
+     * playerWaypoints says until the callback changes it). Native engine threads may invoke
+     * callbacks concurrently. Use only the borrowed operations off the server thread. */
     uint64_t (*engine_listen)(PierModHandle mod, int32_t point, PierEngineCb callback, void* user);
     /** Releases an owned engine registration. In-flight callbacks may complete. Returns false
      * for an unknown ID. */
@@ -3465,6 +3504,46 @@ typedef struct PierApi
      *  restores the old place. False for a player offline, an unknown id, or a packet this
      *  version builds differently. Server thread only. */
     bool (*player_show_block)(PierPlayerSel sel, int32_t x, int32_t y, int32_t z, PierStr block);
+
+    /*  Added since ABI v3 was released.
+     * A host whose table ends before one of these refuses a mod that was built
+     * against it. */
+
+    /** The fingerprint of this host's PierApi cut to its first `table_size` bytes, computed as
+     *  PIER_ABI_TABLE_LAYOUT is; 0 when that is not where the released table or a slot added
+     *  to it ends. A mod that was built against added slots asks for its own sizeof(PierApi)
+     *  at load, after struct_size and before it calls one of them, and refuses the host unless
+     *  the answer is its PIER_ABI_TABLE_LAYOUT. Thread-safe. */
+    uint32_t (*table_layout)(uint32_t table_size);
+
+    /** Raises the script event `id` with the text `message` as the server: the scripts of
+     *  every behavior pack hear it in system.afterEvents.scriptEventReceive, with the source
+     *  type Server. `id` carries a namespace, as in "mypack:hello". `message` arrives as it
+     *  was given; /scriptevent, which raises the same event, expands selectors in it and is
+     *  refused while cheats are off.
+     *  Returns how many of the engine's listeners for script events were given it, and -1
+     *  without a server level or for an id without a namespace. The script engine is one such
+     *  listener for all scripts together, so the number does not say that any script
+     *  subscribed: a mod that has to know has its pack answer. Server thread only. */
+    int32_t (*script_event_send)(PierStr id, PierStr message);
+
+    /** Locks or frees one group of the player's own inputs, a PIER_INPUT_* value, as
+     *  /inputpermission does. The server keeps the lock and tells the client. An input that
+     *  two locked groups share stays locked until both are free. PIER_PPROP_INPUT_LOCKS reads
+     *  what is locked. False for a player offline or an unknown group. Server thread only. */
+    bool (*player_set_input_lock)(PierPlayerSel sel, int32_t input, bool locked);
+
+    /** Keeps the chunks that cover the block columns min to max of a dimension loaded and
+     *  ticking, whether or not a player is near, until chunk_release or until the mod
+     *  unloads. Nothing of it is saved with the world, so a server that stops in between
+     *  leaves nothing behind, which an area of /tickingarea does. The chunks load over the
+     *  next ticks and level_chunks_loaded says when they are there. Returns the hold, or 0 for
+     *  a dimension that is not there, corners the wrong way round, or a side longer than 255
+     *  chunks. Server thread only. */
+    uint64_t (*chunk_hold)(PierModHandle mod, int32_t dim, int32_t min_x, int32_t min_z, int32_t max_x, int32_t max_z);
+    /** Ends a hold; the chunks unload as they would have without it. False for one that is not
+     *  the calling mod's or has ended. Server thread only. */
+    bool (*chunk_release)(PierModHandle mod, uint64_t hold);
 } PierApi;
 
 /**
@@ -3486,8 +3565,9 @@ typedef struct PierModVTable
     uint32_t abi_version;
     /** Bitwise OR of PIER_FLAG_*. Bit 0 means built for a client target. */
     uint32_t mod_flags;
-    /** PIER_ABI_LAYOUT the mod was compiled against. The host refuses a mod whose value is
-     *  not its own. */
+    /** PIER_ABI_TABLE_LAYOUT the mod was compiled against. The host refuses a mod whose
+     *  value is not the fingerprint of the host's own table where the mod's ends. A mod
+     *  built before slots were added has PIER_ABI_LAYOUT here, which is one. */
     uint32_t layout;
     void* instance;
     bool (*on_enable)(void* instance);

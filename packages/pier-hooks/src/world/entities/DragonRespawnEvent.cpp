@@ -48,7 +48,7 @@ HookEventDef gDef{"DragonRespawnEvent",
                   [] { return DragonRespawnHook::hook() == 0; }};
 HookEventDef &respawnDef() { return gDef; }
 
-HookEventRegistrar gReg{gDef};
+[[maybe_unused]] HookEventRegistrar gReg{gDef};
 } // namespace
 } // namespace pier::hooks
 

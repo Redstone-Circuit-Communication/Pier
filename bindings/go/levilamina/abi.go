@@ -101,6 +101,11 @@ func enter(a *C.PierApi, s C.PierModHandle, out *C.PierModVTable) (ok bool) {
 		uint32(a.host_flags)&clientFlag != modFlags&clientFlag || !bool(C.piergo_has_log(a)) {
 		return false
 	}
+	// As long is not yet the same: another build can have added other slots to this version.
+	if !bool(C.piergo_has_table_layout(a)) ||
+		C.piergo_call_table_layout(a, C.sizeof_PierApi) != C.PIER_ABI_TABLE_LAYOUT {
+		return false
+	}
 	api, self = a, s
 	if current == nil {
 		logAt(levelError, "no mod is registered; call levilamina.Register from an init function")

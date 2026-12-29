@@ -332,10 +332,9 @@ bool api_player_give_item(PierPlayerSel sel, PierStr item_snbt) {
     auto opt = bridge::itemFromSnbt(sv(item_snbt));
     if (!opt)
       return false;
-    ItemStack item = std::move(*opt);
-    if (item.isNull())
+    if (opt->isNull())
       return false;
-    return p->addAndRefresh(item);
+    return p->addAndRefresh(*opt);
   }
   PIER_API_GUARD_END
 }
@@ -468,7 +467,7 @@ bool api_player_drop(PierPlayerSel sel, PierStr item_snbt, bool randomly) {
     auto opt = bridge::itemFromSnbt(sv(item_snbt));
     if (!opt)
       return false;
-    return p->drop(std::move(*opt), randomly);
+    return p->drop(*opt, randomly);
   }
   PIER_API_GUARD_END
 }
@@ -501,7 +500,7 @@ bool api_player_start_using_item(PierPlayerSel sel, PierStr item_snbt,
     auto opt = bridge::itemFromSnbt(sv(item_snbt));
     if (!opt)
       return false;
-    p->startUsingItem(std::move(*opt), static_cast<int>(duration),
+    p->startUsingItem(*opt, static_cast<int>(duration),
                       ::HandSlot::Mainhand);
     return true;
   }
@@ -540,38 +539,14 @@ bool api_player_set_enchantment_seed(PierPlayerSel sel, int32_t seed) {
   PIER_API_GUARD_END
 }
 
-bool api_player_register_tracked_boss(PierPlayerSel sel, PierActorId boss) {
-  PIER_API_GUARD_BEGIN
-  Player *p = bridge::resolvePlayer(sel);
-  if (!p)
-    return false;
-  {
-    auto *bossActor = bridge::resolveActor(boss);
-    if (!bossActor)
-      return false;
-    // registerTrackedBoss is compiled only on the client platform in
-    // 26.32 and this TU is built for the server, so the boss bar cannot be
-    // registered from here.
-    (void)bossActor;
-    return false;
-  }
-  PIER_API_GUARD_END
+// registerTrackedBoss is compiled only on the client platform in 26.32 and
+// this TU is built for the server, so both are refused whoever is named.
+bool api_player_register_tracked_boss(PierPlayerSel, PierActorId) {
+  return false;
 }
 
-bool api_player_unregister_tracked_boss(PierPlayerSel sel, PierActorId boss) {
-  PIER_API_GUARD_BEGIN
-  Player *p = bridge::resolvePlayer(sel);
-  if (!p)
-    return false;
-  {
-    auto *bossActor = bridge::resolveActor(boss);
-    if (!bossActor)
-      return false;
-    // Client-platform only, the same as the register above.
-    (void)bossActor;
-    return false;
-  }
-  PIER_API_GUARD_END
+bool api_player_unregister_tracked_boss(PierPlayerSel, PierActorId) {
+  return false;
 }
 
 bool api_player_play_emote(PierPlayerSel sel, PierStr piece_id) {
@@ -711,6 +686,6 @@ void fill(PierApi &api) {
   api.player_set_permission_level = &api_player_set_permission_level;
 }
 
-spi::SlotPackReg reg{{"player-verbs", &fill}};
+[[maybe_unused]] spi::SlotPackReg reg{{"player-verbs", &fill}};
 } // namespace
 } // namespace pier::api_impl

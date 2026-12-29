@@ -77,7 +77,7 @@ std::filesystem::path confinedPath(std::filesystem::path const &root,
   // A prefix check as a backstop. After normalization it must still lie
   // inside the data directory.
   auto const base = root.lexically_normal();
-  auto const full = (base / p).lexically_normal();
+  auto full = (base / p).lexically_normal();
   auto const baseStr = base.generic_u8string();
   auto const fullStr = full.generic_u8string();
   if (fullStr.size() <= baseStr.size() ||
@@ -271,7 +271,7 @@ void fill(PierApi &api) {
   api.kvdb_iter = &api_kvdb_iter;
 }
 
-spi::SlotPackReg regSlots{{"kvdb", &fill}};
-spi::TeardownReg regDown{{70, "kvdb", &teardown}};
+[[maybe_unused]] spi::SlotPackReg regSlots{{"kvdb", &fill}};
+[[maybe_unused]] spi::TeardownReg regDown{{70, "kvdb", &teardown}};
 } // namespace
 } // namespace pier::api_impl

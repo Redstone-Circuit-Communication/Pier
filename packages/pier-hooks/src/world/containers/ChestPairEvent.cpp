@@ -74,7 +74,7 @@ HookEventDef gDef{"ChestPairEvent", [] {
                   }};
 HookEventDef &chestPairDef() { return gDef; }
 
-HookEventRegistrar gReg{gDef};
+[[maybe_unused]] HookEventRegistrar gReg{gDef};
 } // namespace
 } // namespace pier::hooks
 

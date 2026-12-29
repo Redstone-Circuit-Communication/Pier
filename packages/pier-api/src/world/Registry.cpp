@@ -6,6 +6,7 @@
  * Each entry goes out as one JSON object through the sink. A TypedStorage
  * member holding a scalar, an enum or a pointer is that value itself and is
  * read without `.get()`; the rule is in tools/typed-storage.py. */
+#include <cmath>
 #include <cstdint>
 #include <string>
 #include <unordered_map>
@@ -49,7 +50,7 @@ std::string flag(char const *key, bool on) {
 std::string num(char const *key, double v) {
   // A non-finite number is not JSON. The engine has none of these here, and a
   // corrupt one becomes 0 rather than ruining the entry.
-  if (!(v == v) || v > 1e300 || v < -1e300)
+  if (!std::isfinite(v) || std::abs(v) > 1e300)
     v = 0.0;
   return std::string{",\""} + key + "\":" + std::to_string(v);
 }
@@ -221,6 +222,6 @@ bool api_registry_list(int32_t kind, void *ctx, PierStrSink sink) {
 
 void fill(PierApi &api) { api.registry_list = &api_registry_list; }
 
-spi::SlotPackReg reg{{"registry", &fill}};
+[[maybe_unused]] spi::SlotPackReg reg{{"registry", &fill}};
 } // namespace
 } // namespace pier::api_impl

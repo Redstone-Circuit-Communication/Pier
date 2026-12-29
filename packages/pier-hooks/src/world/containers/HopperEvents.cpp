@@ -106,9 +106,9 @@ HookEventDef gDef{"HopperTransferEvent", installSlotWrite};
 HookEventDef write{"HopperSlotWriteEvent", [] {
                      return installSlotWrite() && HopperMoveHook::hook() == 0;
                    }};
-HookEventRegistrar regWrite{write};
+[[maybe_unused]] HookEventRegistrar regWrite{write};
 HookEventDef &hopperDef() { return gDef; }
 
-HookEventRegistrar gReg{gDef};
+[[maybe_unused]] HookEventRegistrar gReg{gDef};
 } // namespace
 } // namespace pier::hooks

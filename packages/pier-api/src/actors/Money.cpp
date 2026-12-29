@@ -244,7 +244,7 @@ void scheduleBackendCheck(std::weak_ptr<ll::mod::Mod> const &owner) {
       [](ll::event::ServerLevelTickEvent &) {
         std::shared_ptr<BackendCheckListener> current;
         {
-          std::lock_guard lock(gBackendCheckMutex);
+          std::lock_guard inTick(gBackendCheckMutex);
           current = gBackendCheckListener;
           gBackendCheckListener.reset();
         }
@@ -346,9 +346,10 @@ void fill(PierApi &api) {
   api.money_ranking = &api_money_ranking;
 }
 
-spi::SlotPackReg regSlots{{"money", &fill}};
-spi::TeardownReg regDown{{100, "money", &teardown}};
-spi::BootstrapReg regBoot{{100, "money-trampoline", &bootstrap}};
+[[maybe_unused]] spi::SlotPackReg regSlots{{"money", &fill}};
+[[maybe_unused]] spi::TeardownReg regDown{{100, "money", &teardown}};
+[[maybe_unused]] spi::BootstrapReg
+    regBoot{{100, "money-trampoline", &bootstrap}};
 } // namespace
 } // namespace pier::api_impl
 

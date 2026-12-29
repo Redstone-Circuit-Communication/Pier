@@ -63,7 +63,7 @@ void fill(PierApi &api) {
   api.map_entity_trackers = &api_map_entity_trackers;
   api.map_remove_entity_trackers = &api_map_remove_entity_trackers;
 }
-spi::SlotPackReg slots{{"map-trackers", &fill}};
+[[maybe_unused]] spi::SlotPackReg slots{{"map-trackers", &fill}};
 } // namespace
 } // namespace pier::api_impl
 #endif

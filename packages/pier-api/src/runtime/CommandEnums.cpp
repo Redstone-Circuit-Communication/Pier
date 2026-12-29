@@ -151,7 +151,7 @@ bool api_register_command_enum(PierStr name, PierStr valuesSnbt) {
     if (!p || p->getId() != Tag::Type::List)
       continue;
     auto const &pair = static_cast<ListTag const &>(*p);
-    if (pair.size() < 1)
+    if (pair.empty())
       continue;
     auto const &namePtr = pair[0];
     if (!namePtr || namePtr->getId() != Tag::Type::String)
@@ -235,6 +235,6 @@ void fill(PierApi &api) {
 #endif
 }
 
-spi::SlotPackReg reg{{"command-enums", &fill}};
+[[maybe_unused]] spi::SlotPackReg reg{{"command-enums", &fill}};
 } // namespace
 } // namespace pier::api_impl
