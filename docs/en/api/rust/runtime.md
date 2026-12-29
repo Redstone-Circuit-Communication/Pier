@@ -14,7 +14,7 @@ pub mod host;
 pub mod server;
 pub use crate::rt::error::{Error, Result};
 pub use crate::rt::logger::{LogLevel, Logger};
-pub use crate::rt::registration::{LeviMod, ModSlot, __init_runtime, __lifecycle, __load};
+pub use crate::rt::registration::{__init_runtime, __lifecycle, __load, LeviMod, ModSlot};
 pub use crate::rt::runtime::TaskId;
 pub use crate::rt::trace;
 ```
