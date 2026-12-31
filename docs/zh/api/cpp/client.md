@@ -22,6 +22,10 @@
     返回 false 表示世界或区块不可用，或参数无效。
     区块查询从不加载区块。快照与之后的世界变化无关。
 
+    **ABI v3 发布之后追加的槽位（`Added since ABI v3 was released.`）**
+
+    宿主的函数表如果在其中某个槽位之前就结束了，会拒绝照着它编译的 mod。
+
 ## 槽位 {#slots}
 
 ### `client_get_local_player` {#client_get_local_player}
@@ -187,7 +191,7 @@ bool (*client_get_str)(int32_t prop, void* ctx, PierStrSink sink);
 - 所在分节：客户端能力组（续）。和上面的 client_* 一样，在服务端宿主上为 NULL；（`Client capability group, continued. NULL on a server host, like client_* above;`）
 - 表内序号：第 300 个槽位（从 0 数起）
 - 各绑定里的调用方：
-    - Go：[`ClientScreenName`](../go/client.md#ClientScreenName)、[`ClientTopScreenName`](../go/client.md#ClientTopScreenName)、[`ClientPlatformId`](../go/client.md#ClientPlatformId)、[`ClientPlatformOnlineId`](../go/client.md#ClientPlatformOnlineId)、[`ClientLocalXuid`](../go/client.md#ClientLocalXuid)、[`ClientLocalUuid`](../go/client.md#ClientLocalUuid) 等，共 9 个
+    - Go：[`ClientScreenName`](../go/client.md#ClientScreenName)、[`ClientTopScreenName`](../go/client.md#ClientTopScreenName)、[`ClientPlatformId`](../go/client.md#ClientPlatformId)、[`ClientPlatformOnlineId`](../go/client.md#ClientPlatformOnlineId)、[`ClientLocalXuid`](../go/client.md#ClientLocalXuid)、[`ClientLocalUuid`](../go/client.md#ClientLocalUuid) 等，共 14 个
     - Zig：[`client.topScreenName`](../zig/client.md#client.topScreenName)、[`client.platformId`](../zig/client.md#client.platformId)、[`client.platformOnlineId`](../zig/client.md#client.platformOnlineId)、[`client.localXuid`](../zig/client.md#client.localXuid)、[`client.localUuid`](../zig/client.md#client.localUuid)、[`client.localNameTag`](../zig/client.md#client.localNameTag) 等，共 7 个
 
 ### `client_show_message` {#client_show_message}
@@ -743,6 +747,153 @@ bool (*client_update_command_soft_enum)(PierStr name, int32_t op, PierStr values
 - 各绑定里的调用方：
     - Go：[`Raw.ClientUpdateCommandSoftEnum`](../go/raw.md#Raw.ClientUpdateCommandSoftEnum)
 
+### `client_surface_create` {#client_surface_create}
+
+```c
+uint64_t (*client_surface_create)(PierModHandle mod, PierStr screen, PierSurfaceLayout const* layout);
+```
+
+在指定的客户端界面（如 start_screen 或 hud_screen）上创建归本模组所有的图片叠层，失败时返回 0。
+只有光标自由移动且落在可见、可交互的画面上时，叠层才会拦截鼠标按键和滚轮；游戏锁定鼠标时不会拦截。
+所有画面操作都可以跨线程调用，只有客户端线程会操作纹理。
+
+- 调用形式：`api->client_surface_create(mod, screen, layout)`
+- 参数：
+    - mod : `PierModHandle`
+    - screen : `PierStr`
+    - layout : `PierSurfaceLayout const*`
+- 返回值类型：`uint64_t`
+- 所在分节：ABI v3 发布之后追加的槽位（`Added since ABI v3 was released.`）
+- 表内序号：第 403 个槽位（从 0 数起）
+
+### `client_surface_set_layout` {#client_surface_set_layout}
+
+```c
+bool (*client_surface_set_layout)(PierModHandle mod, uint64_t surface, PierSurfaceLayout const* layout);
+```
+
+提交位置、尺寸、层级和标志，在下一次渲染时应用。线程安全。宽高必须是有限正数。隐藏画面会释放指针捕获，但保留图片。
+
+- 调用形式：`api->client_surface_set_layout(mod, surface, layout)`
+- 参数：
+    - mod : `PierModHandle`
+    - surface : `uint64_t`
+    - layout : `PierSurfaceLayout const*`
+- 返回值类型：`bool`
+- 所在分节：ABI v3 发布之后追加的槽位（`Added since ABI v3 was released.`）
+- 表内序号：第 404 个槽位（从 0 数起）
+
+### `client_surface_present` {#client_surface_present}
+
+```c
+bool (*client_surface_present)(PierModHandle mod, uint64_t surface, PierSurfaceImage const* image);
+```
+
+返回前复制完整的一帧图片。线程安全。新帧可以替换尚未绘制的帧。宽、高分别限于 1 到 4096。
+参数无效或画面不属于调用方时返回 false。成功仅表示已接收图片，不保证该帧一定会显示。
+
+- 调用形式：`api->client_surface_present(mod, surface, image)`
+- 参数：
+    - mod : `PierModHandle`
+    - surface : `uint64_t`
+    - image : `PierSurfaceImage const*`
+- 返回值类型：`bool`
+- 所在分节：ABI v3 发布之后追加的槽位（`Added since ABI v3 was released.`）
+- 表内序号：第 405 个槽位（从 0 数起）
+
+### `client_surface_poll_event` {#client_surface_poll_event}
+
+```c
+bool (*client_surface_poll_event)(PierModHandle mod, uint64_t surface, PierSurfaceEvent* out);
+```
+
+取出队首指针事件，连续的移动事件会合并。没有待处理事件或画面不属于调用方时返回 false。线程安全。
+
+- 调用形式：`api->client_surface_poll_event(mod, surface, out)`
+- 参数：
+    - mod : `PierModHandle`
+    - surface : `uint64_t`
+    - out : `PierSurfaceEvent*`
+- 返回值类型：`bool`
+- 所在分节：ABI v3 发布之后追加的槽位（`Added since ABI v3 was released.`）
+- 表内序号：第 406 个槽位（从 0 数起）
+
+### `client_surface_get_metrics` {#client_surface_get_metrics}
+
+```c
+bool (*client_surface_get_metrics)(PierModHandle mod, uint64_t surface, float* width, float* height, float* scale);
+```
+
+返回最近一次匹配的视图的逻辑宽高，以及每个界面单位对应的物理像素数。线程安全。
+尚未遇到匹配的视图或画面不属于调用方时返回 false。
+
+- 调用形式：`api->client_surface_get_metrics(mod, surface, width, height, scale)`
+- 参数：
+    - mod : `PierModHandle`
+    - surface : `uint64_t`
+    - width : `float*`
+    - height : `float*`
+    - scale : `float*`
+- 返回值类型：`bool`
+- 所在分节：ABI v3 发布之后追加的槽位（`Added since ABI v3 was released.`）
+- 表内序号：第 407 个槽位（从 0 数起）
+
+### `client_surface_destroy` {#client_surface_destroy}
+
+```c
+bool (*client_surface_destroy)(PierModHandle mod, uint64_t surface);
+```
+
+句柄立即失效，客户端在渲染时回收纹理。句柄已失效或不属于调用方时返回 false。卸载模组时也会移除它的所有画面。
+
+- 调用形式：`api->client_surface_destroy(mod, surface)`
+- 参数：
+    - mod : `PierModHandle`
+    - surface : `uint64_t`
+- 返回值类型：`bool`
+- 所在分节：ABI v3 发布之后追加的槽位（`Added since ABI v3 was released.`）
+- 表内序号：第 408 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Raw.ClientSurfaceDestroy`](../go/raw.md#Raw.ClientSurfaceDestroy)
+
+### `client_screen_open` {#client_screen_open}
+
+```c
+bool (*client_screen_open)(PierModHandle mod);
+```
+
+在当前界面上打开一个名为 "pier_screen" 的空白游戏界面，用来承载模组在这个名字上创建的浮层。游戏会像对待自己的界面那样放开鼠标、停止接收玩家的操作，并在后面画出世界。如果只是在 hud_screen 上放一个浮层再手动放开鼠标，游戏每一帧都会把鼠标抓回去。
+
+它位于最上层时，client_get_screen_name 读到的是 "pier_screen"。按 Esc 会关闭它，除非模组拦下了这个键；离开世界也会关闭它。
+
+别的模组已经打开了它，或者客户端还没有界面时返回 false。在客户端线程调用。
+
+- 调用形式：`api->client_screen_open(mod)`
+- 参数：
+    - mod : `PierModHandle`
+- 返回值类型：`bool`
+- 所在分节：ABI v3 发布之后追加的槽位（`Added since ABI v3 was released.`）
+- 表内序号：第 417 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Raw.ClientScreenOpen`](../go/raw.md#Raw.ClientScreenOpen)
+
+### `client_screen_close` {#client_screen_close}
+
+```c
+bool (*client_screen_close)(PierModHandle mod);
+```
+
+关闭它。调用的模组没有打开它时返回 false。在客户端线程调用。
+
+- 调用形式：`api->client_screen_close(mod)`
+- 参数：
+    - mod : `PierModHandle`
+- 返回值类型：`bool`
+- 所在分节：ABI v3 发布之后追加的槽位（`Added since ABI v3 was released.`）
+- 表内序号：第 418 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Raw.ClientScreenClose`](../go/raw.md#Raw.ClientScreenClose)
+
 ## 类型 {#types}
 
 ### `PierKeyHandle` {#PierKeyHandle}
@@ -780,6 +931,58 @@ typedef void (*PierKeyCb)(void* user, PierKeyAction action, PierFocusImpact impa
 - `user`：传给 `client_register_key` 的指针
 - `action`：0=松开，1=按下（见 `PierKeyAction`）
 - `impact`：当前的焦点影响（见 `PierFocusImpact`）
+
+### `PierSurfaceLayout` {#PierSurfaceLayout}
+
+```c
+typedef struct PierSurfaceLayout
+{
+    float x;
+    float y;
+    float width;
+    float height;
+    int32_t layer;
+    uint32_t flags;
+} PierSurfaceLayout;
+```
+
+位置从左上角算起，位置和尺寸都用界面逻辑单位。层级越高越晚绘制；同层中最后创建的画面在最上方。
+flags 是位掩码。整个矩形都参与命中测试，包括完全透明的像素。
+
+### `PierSurfaceImage` {#PierSurfaceImage}
+
+```c
+typedef struct PierSurfaceImage
+{
+    uint8_t const* pixels;
+    size_t length;
+    size_t stride;
+    uint32_t width;
+    uint32_t height;
+    uint32_t format;
+    uint64_t frame_id;
+} PierSurfaceImage;
+```
+
+从上到下排列的 sRGB 像素，除非格式标明预乘，否则使用非预乘透明度。stride 是相邻两行起点的字节间距，至少为 width * 4。
+length 必须覆盖最后一行的像素，不必包含该行尾部的填充。事件中的 frame_id 取自实际绘制的那一帧，由提交方指定。
+
+### `PierSurfaceEvent` {#PierSurfaceEvent}
+
+```c
+typedef struct PierSurfaceEvent
+{
+    uint64_t frame_id;
+    float x;
+    float y;
+    uint32_t kind;
+    int32_t button;
+    int32_t wheel;
+} PierSurfaceEvent;
+```
+
+坐标单位是图片像素，不是界面逻辑单位。捕获指针后拖动可超出图片边界。button 的 1 到 5 依次表示左键、右键、中键、后退键、前进键，其他情况为 0。
+wheel 带符号。收到 CANCEL 时应清除所有按下状态，例如切换界面或事件队列已满时。
 
 ## `PierClientNumProp` {#PierClientNumProp}
 
@@ -871,3 +1074,34 @@ client_get_str 的键。
 | <span id="PIER_CSTR_LOCAL_UUID"></span>`PIER_CSTR_LOCAL_UUID` | `5` | 本地玩家的 `Player::getUuid`，规范字符串形式 |
 | <span id="PIER_CSTR_LOCAL_NAME_TAG"></span>`PIER_CSTR_LOCAL_NAME_TAG` | `6` | 本地玩家的 `Actor::getNameTag` |
 | <span id="PIER_CSTR_CLIPBOARD"></span>`PIER_CSTR_CLIPBOARD` | `7` | `AppPlatform::getClipboardText`，系统剪贴板 |
+| <span id="PIER_CSTR_SELECTED_ITEM_ID"></span>`PIER_CSTR_SELECTED_ITEM_ID` | `8` | 本地玩家主手物品的序列化标识，空手时为空字符串。 |
+| <span id="PIER_CSTR_TARGET_BLOCK"></span>`PIER_CSTR_TARGET_BLOCK` | `9` | 客户端最近一次命中的方块坐标，以空格分隔的十进制 x y z 表示。未命中或命中实体时为空字符串。 |
+| <span id="PIER_CSTR_WORLD_CAMERA"></span>`PIER_CSTR_WORLD_CAMERA` | `10` | 以空格分隔的世界相机数据：视点、右、上、前方向各三个分量，以及水平和垂直投影倍率。 |
+| <span id="PIER_CSTR_PLACEMENT_TARGET"></span>`PIER_CSTR_PLACEMENT_TARGET` | `11` | 命中方块面相邻格的 x y z 坐标；未命中或命中实体时为空字符串。 |
+| <span id="PIER_CSTR_LANGUAGE"></span>`PIER_CSTR_LANGUAGE` | `12` | 游戏界面用的语言的代码，如 zh_CN；游戏还没选定语言时读不到 |
+
+## `PIER_SURFACE_*` {#PIER_SURFACE_VISIBLE-group}
+
+| 名称 | 值 | 说明 |
+|---|---|---|
+| <span id="PIER_SURFACE_VISIBLE"></span>`PIER_SURFACE_VISIBLE` | `1u` |  |
+| <span id="PIER_SURFACE_INTERACTIVE"></span>`PIER_SURFACE_INTERACTIVE` | `2u` |  |
+
+## `PIER_SURFACE_*` {#PIER_SURFACE_RGBA8-group}
+
+| 名称 | 值 | 说明 |
+|---|---|---|
+| <span id="PIER_SURFACE_RGBA8"></span>`PIER_SURFACE_RGBA8` | `0u` |  |
+| <span id="PIER_SURFACE_BGRA8"></span>`PIER_SURFACE_BGRA8` | `1u` |  |
+| <span id="PIER_SURFACE_BGRA8_PREMULTIPLIED"></span>`PIER_SURFACE_BGRA8_PREMULTIPLIED` | `2u` |  |
+
+## `PIER_SURFACE_*` {#PIER_SURFACE_MOVE-group}
+
+| 名称 | 值 | 说明 |
+|---|---|---|
+| <span id="PIER_SURFACE_MOVE"></span>`PIER_SURFACE_MOVE` | `1u` |  |
+| <span id="PIER_SURFACE_DOWN"></span>`PIER_SURFACE_DOWN` | `2u` |  |
+| <span id="PIER_SURFACE_UP"></span>`PIER_SURFACE_UP` | `3u` |  |
+| <span id="PIER_SURFACE_WHEEL"></span>`PIER_SURFACE_WHEEL` | `4u` |  |
+| <span id="PIER_SURFACE_LEAVE"></span>`PIER_SURFACE_LEAVE` | `5u` |  |
+| <span id="PIER_SURFACE_CANCEL"></span>`PIER_SURFACE_CANCEL` | `6u` |  |

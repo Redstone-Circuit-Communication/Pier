@@ -23,6 +23,21 @@ impl Block {
         DisplaySource::BlockEntity(self.dim, self.position()).display(path)
     }
 
+    /// Reads the main or extra block serialization as native little-endian NBT on the server thread.
+    pub fn state_nbt_le(&self, extra: bool) -> Result<Vec<u8>> {
+        crate::data::nbt::binary::snapshot_le(
+            if extra { 4 } else { 0 },
+            0,
+            self.dim,
+            self.position(),
+        )
+    }
+
+    /// Saves this block entity directly to little-endian NBT on the server thread. Missing entities return an error.
+    pub fn block_entity_nbt_le(&self) -> Result<Vec<u8>> {
+        crate::data::nbt::binary::snapshot_le(1, 0, self.dim, self.position())
+    }
+
     // Block states
 
     /// Reads the value of one block state.

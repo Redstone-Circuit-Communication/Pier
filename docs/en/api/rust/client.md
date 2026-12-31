@@ -57,6 +57,34 @@ The current screen name, such as `"hud_screen"` or `"pause_screen"`.
 
 - Return type: `Result<String>`
 
+### `plugin::client::open_screen` {#fn.open_screen}
+
+```rust
+pub fn open_screen() -> Result<()>
+```
+
+Opens an empty game screen over the current one, for the surfaces a mod creates on
+[`EMPTY_SCREEN`](client.md#EMPTY_SCREEN).
+
+The game frees the mouse, stops the player's input and draws the world behind, as it does for
+screens of its own. It is on top a frame or two later. Escape closes it unless the mod cancels
+the key, and so does leaving the world.
+
+**Errors**
+Another mod has it open, or the client has no screen yet. Client thread only.
+
+- Return type: `Result<()>`
+
+### `plugin::client::close_screen` {#fn.close_screen}
+
+```rust
+pub fn close_screen() -> bool
+```
+
+Closes the screen of [`open_screen`](client.md#fn.open_screen). Returns whether it was open. Client thread only.
+
+- Return type: `bool`
+
 ### `plugin::client::register_key` {#fn.register_key}
 
 ```rust
@@ -319,6 +347,37 @@ Whether a key binding of this name is registered.
 - Parameters:
     - name : `&str`
 - Return type: `Result<bool>`
+
+### `plugin::client::target_block` {#fn.target_block}
+
+```rust
+pub fn target_block() -> Result<Option<[i32; 3]>>
+```
+
+The block under the crosshair, or `None` on a miss or entity hit.
+Reads the client's last hit, not a server-side ray cast.
+
+- Return type: `Result<Option<[i32; 3]>>`
+
+### `plugin::client::placement_target` {#fn.placement_target}
+
+```rust
+pub fn placement_target() -> Result<Option<[i32; 3]>>
+```
+
+The cell next to the face under the crosshair, or `None` on a miss or entity hit.
+
+- Return type: `Result<Option<[i32; 3]>>`
+
+### `plugin::client::world_camera` {#fn.world_camera}
+
+```rust
+pub fn world_camera() -> Result<WorldCamera>
+```
+
+Reads the last perspective camera during world rendering. Returns an error outside a world view.
+
+- Return type: `Result<WorldCamera>`
 
 ### `plugin::client::set_suspend_input` {#fn.set_suspend_input}
 
@@ -1127,6 +1186,247 @@ pub fn clipboard(&self) -> Result<String>
 
 - Return type: `Result<String>`
 
+### `Client::selected_item_id` {#Client.selected_item_id}
+
+```rust
+pub fn selected_item_id(&self) -> Result<String>
+```
+
+- Return type: `Result<String>`
+
+### `Client::language` {#Client.language}
+
+```rust
+pub fn language(&self) -> Result<String>
+```
+
+The code of the language the game is shown in, such as `zh_CN`. It fails before the
+game has chosen one, so a mod reads it again when a screen opens.
+
+- Return type: `Result<String>`
+
+## `Surface` {#Surface}
+
+```rust
+pub struct Surface(/* private */);
+```
+
+A mod-owned overlay. Clones share one image and input queue. Dropping the last clone
+removes it. All surface operations are thread-safe. Stop and join worker threads before
+unloading the mod.
+
+- Implements: `Debug`, `Clone`
+
+### `Surface::new` {#Surface.new}
+
+```rust
+pub fn new(screen: &str, layout: SurfaceLayout) -> Result<Self>
+```
+
+Creates an overlay on a named screen such as `start_screen` or `hud_screen`.
+A server host or an invalid layout returns an error.
+
+- Parameters:
+    - screen : `&str`
+    - layout : `SurfaceLayout`
+- Return type: `Result<Self>`
+
+### `Surface::set_layout` {#Surface.set_layout}
+
+```rust
+pub fn set_layout(&self, layout: SurfaceLayout) -> Result<()>
+```
+
+Updates geometry, visibility and input flags without re-uploading pixels.
+
+- Parameters:
+    - layout : `SurfaceLayout`
+- Return type: `Result<()>`
+
+### `Surface::present` {#Surface.present}
+
+```rust
+pub fn present(&self, image: SurfaceImage<'_>) -> Result<()>
+```
+
+Submits one complete image. A newer frame can replace one not yet drawn.
+
+- Parameters:
+    - image : `SurfaceImage<'_>`
+- Return type: `Result<()>`
+
+### `Surface::poll_event` {#Surface.poll_event}
+
+```rust
+pub fn poll_event(&self) -> Option<SurfaceEvent>
+```
+
+Pops the oldest event without blocking. Returns `None` when the queue is empty.
+
+- Return type: `Option<SurfaceEvent>`
+
+### `Surface::metrics` {#Surface.metrics}
+
+```rust
+pub fn metrics(&self) -> Option<SurfaceMetrics>
+```
+
+Returns the logical view size and GUI scale, or `None` before the first matching view.
+
+- Return type: `Option<SurfaceMetrics>`
+
+## `SurfaceLayout` {#SurfaceLayout}
+
+```rust
+pub struct SurfaceLayout {
+    /// Left edge.
+    pub x: f32,
+    /// Top edge.
+    pub y: f32,
+    /// Display width, independent of the image resolution.
+    pub width: f32,
+    /// Display height, independent of the image resolution.
+    pub height: f32,
+    /// Higher layers draw later. At equal layers the newest surface is on top.
+    pub layer: i32,
+    /// Hidden surfaces keep their image but release pointer capture.
+    pub visible: bool,
+    /// Receive free-cursor input over the whole rectangle, even transparent pixels.
+    pub interactive: bool,
+}
+```
+
+A screen rectangle in logical GUI units, measured from the upper left.
+
+- Implements: `Debug`, `Clone`, `Copy`, `PartialEq`
+
+### `SurfaceLayout::new` {#SurfaceLayout.new}
+
+```rust
+pub const fn new(x: f32, y: f32, width: f32, height: f32) -> Self
+```
+
+Creates a visible, non-interactive rectangle at layer zero.
+
+- Parameters:
+    - x : `f32`
+    - y : `f32`
+    - width : `f32`
+    - height : `f32`
+- Return type: `Self`
+
+### `SurfaceLayout::layer` {#SurfaceLayout.layer}
+
+```rust
+pub const fn layer(mut self, layer: i32) -> Self
+```
+
+Sets the draw order. Higher values appear on top.
+
+- Parameters:
+    - layer : `i32`
+- Return type: `Self`
+
+### `SurfaceLayout::visible` {#SurfaceLayout.visible}
+
+```rust
+pub const fn visible(mut self, visible: bool) -> Self
+```
+
+Shows or hides the overlay without discarding its image.
+
+- Parameters:
+    - visible : `bool`
+- Return type: `Self`
+
+### `SurfaceLayout::interactive` {#SurfaceLayout.interactive}
+
+```rust
+pub const fn interactive(mut self, enabled: bool) -> Self
+```
+
+Chooses whether this rectangle consumes mouse buttons and scrolling.
+
+- Parameters:
+    - enabled : `bool`
+- Return type: `Self`
+
+## `SurfaceImage` {#SurfaceImage}
+
+```rust
+pub struct SurfaceImage<'a> {
+    /// Rows from top to bottom.
+    pub pixels: &'a [u8],
+    /// Image width in pixels, from 1 to 4096.
+    pub width: u32,
+    /// Image height in pixels, from 1 to 4096.
+    pub height: u32,
+    /// Distance between row starts in bytes, including optional padding.
+    pub stride: usize,
+    /// Channel order and alpha representation.
+    pub format: PixelFormat,
+    /// Application-defined ID echoed on input for the frame actually drawn.
+    pub frame_id: u64,
+}
+```
+
+A borrowed frame. The host copies its pixels before `present` returns.
+
+- Implements: `Debug`, `Clone`, `Copy`
+
+### `SurfaceImage::new` {#SurfaceImage.new}
+
+```rust
+pub fn new(width: u32, height: u32, format: PixelFormat, pixels: &'a [u8]) -> Self
+```
+
+Wraps a tightly packed frame in the given pixel format without copying it.
+
+- Parameters:
+    - width : `u32`
+    - height : `u32`
+    - format : `PixelFormat`
+    - pixels : `&'a [u8]`
+- Return type: `Self`
+
+### `SurfaceImage::rgba8` {#SurfaceImage.rgba8}
+
+```rust
+pub fn rgba8(width: u32, height: u32, pixels: &'a [u8]) -> Self
+```
+
+A tightly packed RGBA image with frame ID zero.
+
+- Parameters:
+    - width : `u32`
+    - height : `u32`
+    - pixels : `&'a [u8]`
+- Return type: `Self`
+
+### `SurfaceImage::with_stride` {#SurfaceImage.with_stride}
+
+```rust
+pub const fn with_stride(mut self, bytes: usize) -> Self
+```
+
+Sets the byte distance between row starts for a padded pixel buffer.
+
+- Parameters:
+    - bytes : `usize`
+- Return type: `Self`
+
+### `SurfaceImage::with_frame_id` {#SurfaceImage.with_frame_id}
+
+```rust
+pub const fn with_frame_id(mut self, id: u64) -> Self
+```
+
+Associates input with a particular frame of the mod's UI.
+
+- Parameters:
+    - id : `u64`
+- Return type: `Self`
+
 ## `KeyBinding` {#KeyBinding}
 
 ```rust
@@ -1206,3 +1506,127 @@ pub fn is_down(self) -> bool
 Returns `true` only for `KeyAction::Down`.
 
 - Return type: `bool`
+
+## `WorldCamera` {#WorldCamera}
+
+```rust
+pub struct WorldCamera {
+    /// Interpolated world camera origin.
+    pub eye: [f64; 3],
+    /// Camera axes in world coordinates, in right, up, forward order.
+    pub axes: [[f64; 3]; 3],
+    /// Horizontal and vertical perspective multipliers in normalized screen space.
+    pub scale: [f64; 2],
+}
+```
+
+The world camera for projecting block outlines onto client surfaces.
+
+- Implements: `Clone`, `Copy`, `Debug`, `PartialEq`
+
+## `PixelFormat` {#PixelFormat}
+
+```rust
+pub enum PixelFormat {
+        /// Red, green, blue, alpha.
+        Rgba8 = sys::PIER_SURFACE_RGBA8,
+        /// Blue, green, red, alpha.
+        Bgra8 = sys::PIER_SURFACE_BGRA8,
+        /// Blue, green and red multiplied by alpha, followed by alpha.
+        Bgra8Premultiplied = sys::PIER_SURFACE_BGRA8_PREMULTIPLIED,
+}
+```
+
+Byte order and alpha representation of a top-down sRGB image.
+
+- Implements: `Debug`, `Clone`, `Copy`, `PartialEq`, `Eq`
+
+## `MouseButton` {#MouseButton}
+
+```rust
+pub enum MouseButton {
+        /// Left button.
+        Left,
+        /// Right button.
+        Right,
+        /// Middle button.
+        Middle,
+        /// Back side button.
+        Back,
+        /// Forward side button.
+        Forward,
+        /// A button code from a newer host.
+        Other(i32),
+}
+```
+
+A mouse button reported by a surface.
+
+- Implements: `Debug`, `Clone`, `Copy`, `PartialEq`, `Eq`, `From`
+
+## `SurfaceEventKind` {#SurfaceEventKind}
+
+```rust
+pub enum SurfaceEventKind {
+        /// Pointer moved. Consecutive moves can coalesce.
+        Move,
+        /// A button was pressed and captured.
+        Down(MouseButton),
+        /// A captured button was released, possibly outside the image.
+        Up(MouseButton),
+        /// Signed wheel delta.
+        Wheel(i32),
+        /// The pointer left the rectangle.
+        Leave,
+        /// Clear all pressed state after losing capture or overflowing the queue.
+        Cancel,
+        /// An event code from a newer host.
+        Unknown(u32),
+}
+```
+
+An input transition on a surface.
+
+- Implements: `Debug`, `Clone`, `Copy`, `PartialEq`, `Eq`
+
+## `SurfaceEvent` {#SurfaceEvent}
+
+```rust
+pub struct SurfaceEvent {
+    /// The frame that was on screen when this event occurred.
+    pub frame_id: u64,
+    /// Horizontal pixel coordinate, possibly outside the image during a drag.
+    pub x: f32,
+    /// Vertical pixel coordinate, possibly outside the image during a drag.
+    pub y: f32,
+    /// What happened at this position.
+    pub kind: SurfaceEventKind,
+}
+```
+
+Input in the last drawn image's pixel coordinates, not screen coordinates.
+
+- Implements: `Debug`, `Clone`, `Copy`, `PartialEq`, `From`
+
+## `SurfaceMetrics` {#SurfaceMetrics}
+
+```rust
+pub struct SurfaceMetrics {
+    /// View width in logical GUI units.
+    pub width: f32,
+    /// View height in logical GUI units.
+    pub height: f32,
+    /// Physical pixels per logical GUI unit.
+    pub scale: f32,
+}
+```
+
+Size and scale of the last matching client view.
+
+- Implements: `Debug`, `Clone`, `Copy`, `PartialEq`
+
+## Constants {#constants}
+
+| Name | Value | Description |
+|---|---|---|
+| <span id="EMPTY_SCREEN"></span>`EMPTY_SCREEN` | `"pier_screen"` | What [`screen_name`](client.md#fn.screen_name) reads while the screen of [`open_screen`](client.md#fn.open_screen) is on top, and the name to create its surfaces on. |

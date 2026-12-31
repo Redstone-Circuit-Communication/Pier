@@ -1,0 +1,8 @@
+{
+    "name": "SurfaceRust",
+    "entry": "surface_rust.dll",
+    "type": "pier",
+    "version": "0.1.0",
+    "description": "A clickable Rust image on the client start screen.",
+    "dependencies": [{ "name": "Pier" }]
+}

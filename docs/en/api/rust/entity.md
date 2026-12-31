@@ -88,6 +88,16 @@ and one that does not makes `actor_get_str` return false.
 
 - Return type: `bool`
 
+### `Entity::snapshot_le` {#Entity.snapshot_le}
+
+```rust
+pub fn snapshot_le(&self) -> Result<Vec<u8>>
+```
+
+Saves the live actor directly to little-endian NBT on the server thread, without an SNBT conversion.
+
+- Return type: `Result<Vec<u8>>`
+
 ### `Entity::snapshot` {#Entity.snapshot}
 
 ```rust
@@ -310,6 +320,29 @@ submission. Re-resolve the actor and read its actual dimension and position to c
     - x : `f64`
     - y : `f64`
     - z : `f64`
+- Return type: `Result<()>`
+
+### `Entity::rest_in_block` {#Entity.rest_in_block}
+
+```rust
+pub fn rest_in_block(&self, pos: (f64, f64, f64), hit: (f64, f64, f64)) -> Result<()>
+```
+
+Puts a projectile to rest in the block its `StuckToBlockPos` names, the way an arrow or a
+trident rests that has hit it. `pos` is where it rests and `hit` the point it struck, both
+in world coordinates within that block.
+
+One spawned from a saved one is pushed out of its block and falls. Call this in the same
+tick as [`World::spawn_entity_nbt`](world.md#World.spawn_entity_nbt) and it stays. Nothing
+of the hit happens again.
+
+**Errors**
+The actor is not a projectile or is moving, a point lies outside the block, or the block
+is air or not loaded.
+
+- Parameters:
+    - pos : `(f64, f64, f64)`
+    - hit : `(f64, f64, f64)`
 - Return type: `Result<()>`
 
 ### `Entity::set_rotation` {#Entity.set_rotation}

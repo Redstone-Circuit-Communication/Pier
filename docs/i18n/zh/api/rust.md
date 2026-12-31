@@ -84,6 +84,17 @@
 
 返回 false 可跳过不必要的原版路标组更新。
 
+## 0d3118ea56
+
+>  Answers for each player whether the others are on their locator bar.
+>
+>  The rule `playerWaypoints` is one for the whole server. Returning `false` here takes the
+>  other players off this one bar, and `true` puts them on it. Waypoints a script added stay.
+
+逐个玩家决定其他玩家是否出现在他的定位栏上。
+
+规则 `playerWaypoints` 对整个服务器只有一个值。这里返回 `false`，就把其他玩家从这一个玩家的定位栏上去掉；返回 `true` 就放上去。脚本添加的路标不受影响。
+
 ## e3d8bb98f1
 
 >  Selects the texture and visibility of each updated waypoint.
@@ -442,7 +453,7 @@
 
 ## e8afb558a3
 
-> APIs for communicating with other mods and optional host capabilities.
+>  APIs for communicating with other mods and optional host capabilities.
 >
 >  Use [`service`] for request/reply contracts, [`bus`] for notifications, and [`lane`] for
 >  versioned high-throughput exchanges. [`script`] speaks to the scripts of behavior packs. The
@@ -451,95 +462,6 @@
 与其他模组通信，以及使用宿主可选能力的接口。
 
 请求与答复式的契约用 [`service`]，通知用 [`bus`]，带版本的高吞吐交换用 [`lane`]。[`script`] 向行为包的脚本说话。其余子模块提供由宿主支持的持久化、经济和原生互操作。
-
-## aa23d8220c
-
-> Locks or frees one group of the player's own inputs, as `/inputpermission` does.
->
->  The server keeps the lock and tells the client. An input that two locked groups share,
->  such as jumping in [`InputGroup::Jump`] and [`InputGroup::Movement`], stays locked until
->  both are free.
-
-锁住或放开玩家自己的一组输入，效果与 `/inputpermission` 相同。
-
-锁由服务器保管，并告知客户端。两组输入都包含的动作，例如 [`InputGroup::Jump`] 和 [`InputGroup::Movement`] 都包含跳跃，要等两组都放开才会放开。
-
-## c772e77a8a
-
-> Whether this group of inputs is locked for the player.
-
-这个玩家的这组输入是否被锁住。
-
-## 55be24437c
-
-> Keeps the chunks that cover the block columns `from` to `to`, both as `(x, z)` and
->  inclusive, loaded and ticking whether or not a player is near.
->
->  They load over the next ticks; [`World::chunks_loaded`] says when they are there.
->
->  # Errors
->  For a dimension that is not there and for a side longer than 255 chunks.
-
-让覆盖 `from` 到 `to`（都写作 `(x, z)`，两端都包含）这些方块列的区块保持加载并计算，不管附近有没有玩家。
-
-区块在之后几刻内陆续加载，[`World::chunks_loaded`] 可以查询是否已经加载完。
-
-# 错误
-维度不存在，或者某一边超过 255 个区块时返回错误。
-
-## 9bcaa3d233
-
-> Chunks that stay loaded and ticking while this value lives.
->
->  Dropping it lets them unload as they would have without it, and so does unloading the mod.
->  Nothing is saved with the world. Server thread only, dropping it included.
-
-这个值存在期间，其中的区块一直保持加载并计算。
-
-丢弃它，区块就按没有它时那样卸载；模组卸载时也一样。这件事不会随世界存档。只能在服务器线程使用，丢弃也一样。
-
-## 7f5b50fa44
-
-> Script events: what the scripts of behavior packs hear from the server.
->
->  A pack reads them in `system.afterEvents.scriptEventReceive`. There is no slot for the way
->  back: a script runs a command the mod registered ([`crate::plugin::command`]), and the mod
->  looks at the origin before it believes what the command says.
-
-脚本事件：行为包的脚本从服务器听到的内容。
-
-行为包在 `system.afterEvents.scriptEventReceive` 里读取。反方向没有对应的槽位：脚本执行模组注册的命令（[`crate::plugin::command`]），模组先核对命令的来源，再决定是否相信它的内容。
-
-## c2e1143af7
-
-> Raises the script event `id`, such as `mypack:hello`, with the text `message`, as the
->  server. The scripts of every behavior pack hear it, with the source type `Server`.
->
->  The message arrives as it was given. `/scriptevent` raises the same event and is not a
->  substitute: it expands selectors in the message, and it is refused while cheats are off.
->
->  Returns how many of the engine's listeners for script events were given it. The script
->  engine is one such listener for all scripts together, so a number above 0 does not say that
->  any script subscribed. A mod that has to know has its pack answer.
->
->  # Errors
->  Before the level is up, and for an `id` without a namespace. Server thread only.
-
-以服务器的身份触发脚本事件 `id`（例如 `mypack:hello`），附带文字 `message`。所有行为包的脚本都能听到，来源类型是 `Server`。
-
-文字原样送达。`/scriptevent` 触发的是同一个事件，但不能代替这里：它会展开文字里的选择器，而且没有开启作弊时会被拒绝。
-
-返回引擎里有多少个脚本事件监听者收到了它。脚本引擎整个只算一个监听者，所有脚本共用，所以大于 0 不代表有脚本订阅了。需要确认的 mod，让自己的行为包回一句。
-
-# 错误
-服务端存档还没起来，或者 `id` 没有命名空间。只能在服务器线程调用。
-
-## 81884d6d8d
-
-> A group of a player's own inputs, which the server can lock: see
->  [`crate::game::player::Player::set_input_lock`]. The engine's `ClientInputLockCategory`.
-
-玩家自己的一组输入，服务器可以锁住它，见 [`crate::game::player::Player::set_input_lock`]。对应引擎的 `ClientInputLockCategory`。
 
 ## 068cc429d5
 
@@ -1014,6 +936,24 @@
 
 宿主缺少此接口、找不到玩家或世界、命令执行失败时返回错误。执行失败的错误信息包含引擎返回的输出。
 
+## aa23d8220c
+
+>  Locks or frees one group of the player's own inputs, as `/inputpermission` does.
+>
+>  The server keeps the lock and tells the client. An input that two locked groups share,
+>  such as jumping in [`InputGroup::Jump`] and [`InputGroup::Movement`], stays locked until
+>  both are free.
+
+锁住或放开玩家自己的一组输入，效果与 `/inputpermission` 相同。
+
+锁由服务器保管，并告知客户端。两组输入都包含的动作，例如 [`InputGroup::Jump`] 和 [`InputGroup::Movement`] 都包含跳跃，要等两组都放开才会放开。
+
+## c772e77a8a
+
+>  Whether this group of inputs is locked for the player.
+
+这个玩家的这组输入是否被锁住。
+
 ## bcb331f8d6
 
 >  Sets the player game mode.
@@ -1357,6 +1297,12 @@
 >  Formats the selected inventory item's saved NBT for chat, preserving the original tag types.
 
 按聊天栏样式显示当前选中物品的存档 NBT，保留原始标签类型。
+
+## 6eb6ea0359
+
+>  Saves the selected inventory item as little-endian NBT on the server thread.
+
+在服务端线程上把选中的物品保存成小端 NBT。
 
 ## 3af217a10d
 
@@ -1771,6 +1717,12 @@
 
 判断依据是能不能读到类型名：每个能解析到的实体都有类型名，解析不到的会让 `actor_get_str` 返回 false。
 
+## fdc25525b4
+
+>  Saves the live actor directly to little-endian NBT on the server thread, without an SNBT conversion.
+
+在服务端线程上将实体直接保存为小端 NBT，不经 SNBT 转换。
+
 ## 9a80e8a832
 
 >  Reads the current actor save data as an NBT compound.
@@ -1894,6 +1846,27 @@
 
 传送到指定维度。自定义维度（id 为 3 及以上）也走这里。跨维度移动可能是异步的，
  `Ok` 只表示已提交。要确认到达，请重新解析实体并读取它实际所在的维度和位置。
+
+## 4d6827eb1a
+
+>  Puts a projectile to rest in the block its `StuckToBlockPos` names, the way an arrow or a
+>  trident rests that has hit it. `pos` is where it rests and `hit` the point it struck, both
+>  in world coordinates within that block.
+>
+>  One spawned from a saved one is pushed out of its block and falls. Call this in the same
+>  tick as [`World::spawn_entity_nbt`](crate::World::spawn_entity_nbt) and it stays. Nothing
+>  of the hit happens again.
+>
+>  # Errors
+>  The actor is not a projectile or is moving, a point lies outside the block, or the block
+>  is air or not loaded.
+
+让弹射物停在它的 `StuckToBlockPos` 所指的方块上，就像箭或三叉戟射中之后停在那里一样。`pos` 是它停的位置，`hit` 是它击中的点，都是世界坐标，都要在那个方块之内。
+
+由存档数据生成的弹射物会被挤出方块，然后掉落。在 [`World::spawn_entity_nbt`](crate::World::spawn_entity_nbt) 的同一刻调用它，弹射物就留在原位。击中时发生的事不会再发生一次。
+
+# Errors
+这个实体不是弹射物或者正在运动，有一个点在方块之外，或者那个方块是空气、没有加载。
 
 ## 6bf7149550
 
@@ -2409,7 +2382,7 @@
 
 ## da594440ce
 
-> Sets a game rule, named in any case, for the server and its clients.
+>  Sets a game rule, named in any case, for the server and its clients.
 >
 >  The value is `true` or `false`, a number, or a word the rule has for one of its numbers,
 >  as `playerWaypoints` has `off` and `everyone`; which one is up to the rule.
@@ -2417,54 +2390,6 @@
 设置一条游戏规则，对服务器和所有客户端生效，规则名不分大小写。
 
 值可以是 `true` 或 `false`、一个数字，或者规则给某个数字起的名字，例如 `playerWaypoints` 有 `off` 和 `everyone`；接受哪一种由规则决定。
-
-## f22cb1f1b3
-
-> use fill_region: it takes the region whole and returns the cells it wrote
-
-改用 fill_region：它一次处理整个区域，并返回写入了多少格
-
-## 71948cef82
-
-> Fills a region with one block, in slices of at most [`MAX_FILL_VOLUME`] cells, and
->  returns how many slices there were.
->
->  `block` is a bare name or SNBT, as for [`World::fill_region`]. A failure partway stops
->  there and returns `Err` rather than continuing.
-
-用一种方块填充区域，每一片最多 [`MAX_FILL_VOLUME`] 格，返回一共分了几片。
-
-`block` 是方块名或 SNBT，与 [`World::fill_region`] 相同。中途失败会停在那里并返回 `Err`，不会继续。
-
-## f6a5a74963
-
-> it runs /tickingarea; use hold_chunks, which ends with the mod and is not saved
-
-它会执行 /tickingarea；改用 hold_chunks，它随模组结束，也不会存档
-
-## de30bd9517
-
-> The volume cap of one `/fill` command, which [`split_box`] cuts by.
->
->  Exceeding it fails the whole command: not a few cells short, but not one cell filled.
->  [`World::fill_region`] takes up to 2^24 cells at once.
-
-一条 `/fill` 命令的体积上限，[`split_box`] 按它切分。
-
-超出时整条命令失败：不是少填几格，而是一格都不填。[`World::fill_region`] 一次最多接受 2^24 格。
-
-## e931849817
-
-> The world facade.
->
->  This accessor forms no cycle with `Host`: `world` really does need
->  `Host::execute_command` for its deprecated ticking areas, but the entry point on each side
->  is only the `get()` of a zero-sized facade and no state is shared. The layering check
->  declares this edge explicitly.
-
-世界接口的入口。
-
-这个访问器不会与 `Host` 形成循环依赖：`world` 里已弃用的常加载区域确实要用到 `Host::execute_command`，但两边的入口都只是零大小外观的 `get()`，不共享任何状态。分层检查里明确声明了这条边。
 
 ## e46a62f962
 
@@ -2642,6 +2567,30 @@
 
 返回指定维度中天空闪光的剩余时间。
 
+## f22cb1f1b3
+
+> use fill_region: it takes the region whole and returns the cells it wrote
+
+改用 fill_region：它一次处理整个区域，并返回写入了多少格
+
+## 71948cef82
+
+>  Fills a region with one block, in slices of at most [`MAX_FILL_VOLUME`] cells, and
+>  returns how many slices there were.
+>
+>  `block` is a bare name or SNBT, as for [`World::fill_region`]. A failure partway stops
+>  there and returns `Err` rather than continuing.
+
+用一种方块填充区域，每一片最多 [`MAX_FILL_VOLUME`] 格，返回一共分了几片。
+
+`block` 是方块名或 SNBT，与 [`World::fill_region`] 相同。中途失败会停在那里并返回 `Err`，不会继续。
+
+## f6a5a74963
+
+> it runs /tickingarea; use hold_chunks, which ends with the mod and is not saved
+
+它会执行 /tickingarea；改用 hold_chunks，它随模组结束，也不会存档
+
 ## 80a6be2721
 
 >  Creates a ticking area.
@@ -2717,6 +2666,13 @@
 
 宿主把每种不同的方块状态只序列化一次，每一格只报告一个索引，所以大区域只需要几个字符串，用不着每格两个；复制、保存和比较区域都用这种形式。不包括实体，实体请用 [`World::scan`] 的实体那一半。同样有 2^24 格的上限。
 
+## 4cc437da94
+
+>  Scans only non-air cells on layer 1 (e.g. waterlogging). Entries include
+>  complete states and version. Its palette is independent of the main layer.
+
+只扫描第二层（例如含水方块中的水）非空气的格子。每项包含完整状态和版本，调色板独立于主层。
+
 ## 7af49dc18e
 
 >  Fills a box with one block. `spec` is a bare name such as `minecraft:stone` or full
@@ -2744,9 +2700,29 @@
 
 粘贴一个 [`IndexedScan`] 就是 `set_blocks(dim, &scan.palette_specs(), &scan.cells, BlockUpdate::NONE)`。
 
+## ce556fc6df
+
+>  Keeps projectiles that rest in a block, such as arrows and tridents, where they were
+>  saved when their chunk loads.
+>
+>  The engine's first collision pass pushes an embedded one out of its block, and it falls.
+>  Only one whose block is still there is put back. Off by default, and on while any mod asks
+>  for it; `false` or unloading ends only this mod's request. May be called before a level
+>  exists.
+>
+>  # Errors
+>  A hook could not be installed, or the mod is unloading.
+
+让扎在方块里的弹射物（例如箭和三叉戟）在所在区块加载时留在存档时的位置。
+
+引擎的第一次碰撞会把嵌在方块里的弹射物推出来，它随后就掉下去了。只有扎着的那个方块还在时才会放回去。默认关闭，只要有一个模组要求就生效；传 `false` 或卸载只结束本模组的要求。没有世界时也可以调用。
+
+# 错误
+钩子装不上，或者模组正在卸载时返回错误。
+
 ## aaed0e8b4d
 
-> Spawns a mob of type `type_name` at the given world coordinates in `dim`.
+>  Spawns a mob of type `type_name` at the given world coordinates in `dim`.
 >
 >  Returns the new entity handle, or an error that says what stood in the way: the
 >  dimension, the chunk, a type no active behavior pack defines, or the spawner itself.
@@ -2786,6 +2762,44 @@
 >  Actors without navigation return an error.
 
 预览前往目标方块的路径。`nodes` 包含沿途的方块坐标，未到达目标方块时 `reached` 为假。实体没有导航能力时返回错误。
+
+## 55be24437c
+
+>  Keeps the chunks that cover the block columns `from` to `to`, both as `(x, z)` and
+>  inclusive, loaded and ticking whether or not a player is near.
+>
+>  They load over the next ticks; [`World::chunks_loaded`] says when they are there.
+>
+>  # Errors
+>  For a dimension that is not there and for a side longer than 255 chunks.
+
+让覆盖 `from` 到 `to`（都写作 `(x, z)`，两端都包含）这些方块列的区块保持加载并计算，不管附近有没有玩家。
+
+区块在之后几刻内陆续加载，[`World::chunks_loaded`] 可以查询是否已经加载完。
+
+# 错误
+维度不存在，或者某一边超过 255 个区块时返回错误。
+
+## c3833f2282
+
+>  Stops everything inside `bounds`: neighbor updates, scheduled and random ticks, block
+>  entities, redstone, entities, liquids, pistons and explosions from outside, and hoppers
+>  beside it. Pending ticks keep their distance and run out afterwards.
+>
+>  Players can still build and break inside, and commands, scripts and mods can write; no
+>  update follows from it. A lever can be turned and takes effect at the end. Players and
+>  what they ride move freely.
+>
+>  # Errors
+>  For a dimension that is not ready, a side longer than 1024 blocks, and hooks this
+>  version of the game does not allow. Server thread only.
+
+停住 `bounds` 里的一切：邻居更新、计划刻和随机刻、方块实体、红石、实体、从外面来的液体、活塞和爆炸，以及旁边的漏斗。还没执行的计划刻保持彼此的间隔，解除之后再依次执行。
+
+玩家仍然可以在里面建造和破坏，命令、脚本和模组也可以写入，但都不会引发更新。拉杆可以拨动，解除时才生效。玩家和玩家骑乘的东西照常移动。
+
+# 错误
+维度没准备好、某一边超过 1024 格，或者这个版本的游戏装不上所需的钩子时返回错误。只能在服务端线程调用。
 
 ## 5cebd725b0
 
@@ -2836,6 +2850,45 @@
 >  Lists the live portal manager records across all dimensions.
 
 列出传送门管理器中各维度的现有记录。
+
+## b5d5ca0c02
+
+>  Puts a saved box down as it was saved and keeps it that way while it settles.
+>
+>  Placing a block runs its own code, which can change what was written: a redstone wire
+>  comes out dark. The host corrects every cell afterwards, gives redstone its saved inner
+>  state and shows clients each block entity together with its block. For `hold_ticks` it
+>  refuses every change inside, a player's too, and entities there stand still.
+>
+>  # Errors
+>  The dimension is not ready, a chunk is not loaded, a block is unknown, or the box is too
+>  large or past the height limits. The reason is in the log, and nothing was written.
+
+把存下来的一块区域按保存时的样子放下，并在它稳定之前一直保持那个样子。
+
+放置方块时会执行方块自己的代码，它可能改掉刚写进去的内容，例如红石粉放下去是灭的。宿主随后逐格改正，把红石的内部状态恢复成保存时的，并让客户端同时收到方块和它的方块实体数据。在 `hold_ticks` 期间，区域内的任何改动都会被拒绝，玩家的也一样，里面的实体保持不动。
+
+# 错误
+维度没准备好、有区块没加载、有不认识的方块，或者区域太大、超出高度限制时返回错误。原因写在日志里，此时什么都没有写入。
+
+## 0c78fc07c3
+
+>  Reads what the redstone in a box remembers and no block state shows: delay lines,
+>  burnout counters, pulses, power levels and pending block ticks.
+>
+>  Take it in the same tick as the blocks, keep the bytes as they are and pass them to
+>  [`World::place`] with a copy of the same box, at any position.
+>
+>  # Errors
+>  The dimension is not ready, a chunk is not loaded, or the box has more than
+>  [`MAX_PLACE_CELLS`] cells.
+
+读取一块区域里红石记着、而方块状态看不出来的内容：延迟队列、烧毁计数、脉冲、信号强度，以及还没执行的计划刻。
+
+要和方块在同一刻读取。返回的字节原样保存，放置同一块区域的副本时交给 [`World::place`]，放在哪里都可以。
+
+# 错误
+维度没准备好、有区块没加载，或者区域超过 [`MAX_PLACE_CELLS`] 格时返回错误。
 
 ## fcb97d1c2c
 
@@ -3052,6 +3105,28 @@
 
 一次已完成的生成器调用。同一区块可能有多批记录。
 
+## 9bcaa3d233
+
+>  Chunks that stay loaded and ticking while this value lives.
+>
+>  Dropping it lets them unload as they would have without it, and so does unloading the mod.
+>  Nothing is saved with the world. Server thread only, dropping it included.
+
+这个值存在期间，其中的区块一直保持加载并计算。
+
+丢弃它，区块就按没有它时那样卸载；模组卸载时也一样。这件事不会随世界存档。只能在服务器线程使用，丢弃也一样。
+
+## 207a210ba2
+
+>  A box of blocks in which nothing updates while this value lives.
+>
+>  Dropping it lets everything run on from where it stood, and so does unloading the mod or
+>  closing the world. It may be dropped on any thread.
+
+这个值存在期间，其中的方块区域不会有任何更新。
+
+丢弃它之后，里面的一切从停住的地方继续；卸载模组或关闭世界也会解除。可以在任何线程上丢弃。
+
 ## 5c3b233bb4
 
 >  The two independent block queues maintained by each loaded chunk.
@@ -3112,6 +3187,23 @@
 
 传送门管理器维护的一条记录。
 
+## 48af8e984f
+
+>  A saved box of blocks for [`World::place`].
+>
+>  Cells count as in a Bedrock structure file: `(x * size.1 + y) * size.2 + z` from the lowest
+>  corner of the box as it was saved.
+
+交给 [`World::place`] 的一块存下来的区域。
+
+格子的顺序和基岩版结构文件相同：从保存时的最低角算起，下标是 `(x * size.1 + y) * size.2 + z`。
+
+## cd2613bc1f
+
+>  What [`World::place`] did.
+
+[`World::place`] 做了什么。
+
 ## 5c801a7fbe
 
 >  Counters for one side of the chunk spawning pool.
@@ -3135,6 +3227,29 @@
 >  Conditions evaluated at a specific spawn floor.
 
 在指定刷怪地面上评估的条件。
+
+## de30bd9517
+
+>  The volume cap of one `/fill` command, which [`split_box`] cuts by.
+>
+>  Exceeding it fails the whole command: not a few cells short, but not one cell filled.
+>  [`World::fill_region`] takes up to 2^24 cells at once.
+
+一条 `/fill` 命令的体积上限，[`split_box`] 按它切分。
+
+超出时整条命令失败：不是少填几格，而是一格都不填。[`World::fill_region`] 一次最多接受 2^24 格。
+
+## 3774b0338b
+
+>  The most cells one [`World::place`] or [`World::redstone_snapshot`] takes.
+
+一次 [`World::place`] 或 [`World::redstone_snapshot`] 最多处理的格数。
+
+## 77589f4614
+
+>  The longest a placement can be held afterwards, in game ticks.
+
+放置之后最多能保持多久，单位是游戏刻。
 
 ## 71e8209f95
 
@@ -3454,6 +3569,18 @@
 >  Formats the block entity's saved NBT for chat. A missing block entity or path returns an error.
 
 按聊天栏样式显示方块实体的存档 NBT。方块实体不存在或路径找不到时返回错误。
+
+## 27edad57d2
+
+>  Reads the main or extra block serialization as native little-endian NBT on the server thread.
+
+在服务端线程上读取方块主层或附加层原生的小端 NBT 序列化数据。
+
+## 3b10f0da65
+
+>  Saves this block entity directly to little-endian NBT on the server thread. Missing entities return an error.
+
+在服务端线程上将方块实体直接保存为小端 NBT。方块实体不存在时返回错误。
 
 ## dd55305b66
 
@@ -5379,6 +5506,14 @@ LeviLamina 在服务器子刻开始时发布此事件。
 
 可取消。不死图腾即将救下一名玩家。取消后不消耗图腾，死亡照常发生，适合一击必死的玩法。
 载荷：`x` `y` `z` `dim` `_player`。
+
+## b13ddb60fa
+
+>  After lethal damage with no equipped totem and no vanilla rescue, except void and self-destruct.
+>  If `cancelled` is already true another listener paid. Otherwise choose `protect` after payment
+>  to leave the player at one health point. Payload: `x` `y` `z` `dim` `_player` `cause`.
+
+未装备图腾的玩家受到最终致死伤害且未被原版救下时触发，虚空和自毁除外。若 `cancelled` 为真，说明其他监听者已接管；否则在支付代价后选择 `protect`，使玩家保留 1 点生命值。载荷：`x` `y` `z` `dim` `_player` `cause`。
 
 ## 8fdcdaec34
 
@@ -7321,6 +7456,19 @@ BDS 的版本字符串，取自 `Common::getGameVersionString`。
 
 返回宿主本地的日期和时间。
 
+## e931849817
+
+>  The world facade.
+>
+>  This accessor forms no cycle with `Host`: `world` really does need
+>  `Host::execute_command` for its deprecated ticking areas, but the entry point on each side
+>  is only the `get()` of a zero-sized facade and no state is shared. The layering check
+>  declares this edge explicitly.
+
+世界接口的入口。
+
+这个访问器不会与 `Host` 形成循环依赖：`world` 里已弃用的常加载区域确实要用到 `Host::execute_command`，但两边的入口都只是零大小外观的 `get()`，不共享任何状态。分层检查里明确声明了这条边。
+
 ## 7dd34aa1d7
 
 >  Server runtime control: freezing ticks, warping them, and performance sampling.
@@ -7988,6 +8136,42 @@ let _reg = service::register("plot:worlds", |_name, _req| {
 >  The callback shape where a producer sinks one entry and a receiver copies it out.
 
 生产方每输出一项、接收方就复制出来的回调形状。
+
+## 7f5b50fa44
+
+>  Script events: what the scripts of behavior packs hear from the server.
+>
+>  A pack reads them in `system.afterEvents.scriptEventReceive`. There is no slot for the way
+>  back: a script runs a command the mod registered ([`crate::plugin::command`]), and the mod
+>  looks at the origin before it believes what the command says.
+
+脚本事件：行为包的脚本从服务器听到的内容。
+
+行为包在 `system.afterEvents.scriptEventReceive` 里读取。反方向没有对应的槽位：脚本执行模组注册的命令（[`crate::plugin::command`]），模组先核对命令的来源，再决定是否相信它的内容。
+
+## c2e1143af7
+
+>  Raises the script event `id`, such as `mypack:hello`, with the text `message`, as the
+>  server. The scripts of every behavior pack hear it, with the source type `Server`.
+>
+>  The message arrives as it was given. `/scriptevent` raises the same event and is not a
+>  substitute: it expands selectors in the message, and it is refused while cheats are off.
+>
+>  Returns how many of the engine's listeners for script events were given it. The script
+>  engine is one such listener for all scripts together, so a number above 0 does not say that
+>  any script subscribed. A mod that has to know has its pack answer.
+>
+>  # Errors
+>  Before the level is up, and for an `id` without a namespace. Server thread only.
+
+以服务器的身份触发脚本事件 `id`（例如 `mypack:hello`），附带文字 `message`。所有行为包的脚本都能听到，来源类型是 `Server`。
+
+文字原样送达。`/scriptevent` 触发的是同一个事件，但不能代替这里：它会展开文字里的选择器，而且没有开启作弊时会被拒绝。
+
+返回引擎里有多少个脚本事件监听者收到了它。脚本引擎整个只算一个监听者，所有脚本共用，所以大于 0 不代表有脚本订阅了。需要确认的 mod，让自己的行为包回一句。
+
+# 错误
+服务端存档还没起来，或者 `id` 没有命名空间。只能在服务器线程调用。
 
 ## 137957f3e7
 
@@ -9625,10 +9809,10 @@ assert_eq!(Ground::NAMES[Ground::Air as usize], "minecraft:air");
 
 >  Client-only capabilities.
 >
-> # Check the host target at run time
+>  # Check the host target at run time
 >
-> The same table layout is used on both targets. Server builds fill client slots with
-> stubs. The host rejects a mod built for the wrong target during the handshake.
+>  The same table layout is used on both targets. Server builds fill client slots with
+>  stubs. The host rejects a mod built for the wrong target during the handshake.
 >
 >  Decide with [`is_available`] and not with a `cfg`.
 >
@@ -9673,6 +9857,31 @@ assert_eq!(Ground::NAMES[Ground::Air as usize], "minecraft:air");
 >  The current screen name, such as `"hud_screen"` or `"pause_screen"`.
 
 当前界面的名字，比如 `"hud_screen"` 或 `"pause_screen"`。
+
+## 08493a5432
+
+>  Opens an empty game screen over the current one, for the surfaces a mod creates on
+>  [`EMPTY_SCREEN`].
+>
+>  The game frees the mouse, stops the player's input and draws the world behind, as it does for
+>  screens of its own. It is on top a frame or two later. Escape closes it unless the mod cancels
+>  the key, and so does leaving the world.
+>
+>  # Errors
+>  Another mod has it open, or the client has no screen yet. Client thread only.
+
+在当前界面上打开一个空白的游戏界面，用来承载模组在 [`EMPTY_SCREEN`] 上创建的浮层。
+
+游戏会像对待自己的界面那样放开鼠标、停止接收玩家的操作，并在后面画出世界。过一两帧它就会成为最上层的界面。按 Esc 会关闭它，除非模组拦下了这个键；离开世界也会关闭它。
+
+# 错误
+别的模组已经打开了它，或者客户端还没有界面时返回错误。只能在客户端线程调用。
+
+## 3e2857caaf
+
+>  Closes the screen of [`open_screen`]. Returns whether it was open. Client thread only.
+
+关闭 [`open_screen`] 打开的界面，返回它之前是否开着。只能在客户端线程调用。
 
 ## fe8045728d
 
@@ -9823,6 +10032,25 @@ assert_eq!(Ground::NAMES[Ground::Air as usize], "minecraft:air");
 
 是否注册了这个名字的按键绑定。
 
+## d773215c4d
+
+>  The block under the crosshair, or `None` on a miss or entity hit.
+>  Reads the client's last hit, not a server-side ray cast.
+
+读取客户端准星上一次命中的方块坐标，不再向服务端发起射线检测。未命中或命中实体时返回 `None`。
+
+## 89f3bd9103
+
+>  The cell next to the face under the crosshair, or `None` on a miss or entity hit.
+
+准星命中方块表面相邻的格子；未命中或命中实体时返回 `None`。
+
+## fcd1872690
+
+>  Reads the last perspective camera during world rendering. Returns an error outside a world view.
+
+读取世界渲染的最近一次透视相机。当前没有世界视图时返回错误。
+
 ## 3844e989e4
 
 >  Suspends or resumes all input.
@@ -9927,6 +10155,112 @@ assert_eq!(Ground::NAMES[Ground::Air as usize], "minecraft:air");
 
 把客户端当作一个值，供下面的属性表使用：`Client.health()` 读取本地玩家的生命值，`Client.is_mouse_grabbed()` 向客户端实例询问。
 
+## a4a4e7bc7c
+
+>  The code of the language the game is shown in, such as `zh_CN`. It fails before the
+>  game has chosen one, so a mod reads it again when a screen opens.
+
+游戏界面用的语言的代码，如 `zh_CN`。游戏还没选定语言时读不到，所以模组在界面打开时再读一次。
+
+## 8826ad2d53
+
+>  A mod-owned overlay. Clones share one image and input queue. Dropping the last clone
+>  removes it. All surface operations are thread-safe. Stop and join worker threads before
+>  unloading the mod.
+
+归本模组所有的画面。克隆出的句柄共享同一张图片和同一个输入队列，最后一个句柄释放时移除画面。所有画面操作都可以跨线程调用。卸载模组前应停止并等待工作线程退出。
+
+## b521156051
+
+>  Creates an overlay on a named screen such as `start_screen` or `hud_screen`.
+>  A server host or an invalid layout returns an error.
+
+在指定界面（例如 `start_screen` 或 `hud_screen`）上创建画面。在服务端或布局无效时返回错误。
+
+## 2bdeb34899
+
+>  Updates geometry, visibility and input flags without re-uploading pixels.
+
+更新位置、尺寸、层级、可见性和交互设置，无需重新上传像素。
+
+## e115c58594
+
+>  Submits one complete image. A newer frame can replace one not yet drawn.
+
+提交一张完整图片。新帧可以替换尚未绘制的帧。
+
+## 38ad4e3812
+
+>  Pops the oldest event without blocking. Returns `None` when the queue is empty.
+
+非阻塞地取出队首事件。队列为空时返回 `None`。
+
+## e1c00bd8bb
+
+>  Returns the logical view size and GUI scale, or `None` before the first matching view.
+
+返回界面的逻辑宽高和缩放比例。首次匹配到指定界面之前返回 `None`。
+
+## 221d8e1cfc
+
+>  A screen rectangle in logical GUI units, measured from the upper left.
+
+以界面左上角为原点、用 GUI 逻辑单位表示的矩形。
+
+## cb152c3987
+
+>  Creates a visible, non-interactive rectangle at layer zero.
+
+在第 0 层创建可见、默认不接收输入的矩形。
+
+## 2e428bcf93
+
+>  Sets the draw order. Higher values appear on top.
+
+设置绘制层级。层级更高的画面显示在上方。
+
+## 19e9239fcf
+
+>  Shows or hides the overlay without discarding its image.
+
+显示或隐藏画面，保留已有图片。
+
+## 56ee8393c1
+
+>  Chooses whether this rectangle consumes mouse buttons and scrolling.
+
+设置该矩形是否接收并拦截鼠标按键和滚轮事件。
+
+## e69a1c5e93
+
+>  A borrowed frame. The host copies its pixels before `present` returns.
+
+借用像素缓冲区的一帧图片。宿主会在 `present` 返回前复制像素。
+
+## 30f8ddff09
+
+>  Wraps a tightly packed frame in the given pixel format without copying it.
+
+按指定像素格式借用行间没有填充的图片，不复制像素。
+
+## 44904ffe0c
+
+>  A tightly packed RGBA image with frame ID zero.
+
+创建行间没有填充的 RGBA 图片，帧编号默认为 0。
+
+## e81a3d6e63
+
+>  Sets the byte distance between row starts for a padded pixel buffer.
+
+为行间有填充的缓冲区设置相邻两行起点之间的字节数。
+
+## 44cffbfaf2
+
+>  Associates input with a particular frame of the mod's UI.
+
+设置帧编号，便于把输入事件与模组绘制的某一帧对应起来。
+
 ## f8f624762d
 
 >  One registered hotkey. Dropping it deregisters.
@@ -9969,6 +10303,49 @@ assert_eq!(Ground::NAMES[Ground::Air as usize], "minecraft:air");
 >  Returns `true` only for [`KeyAction::Down`].
 
 仅当动作为 [`KeyAction::Down`] 时返回 `true`。
+
+## b5644b2d63
+
+>  The world camera for projecting block outlines onto client surfaces.
+
+用于将方块轮廓投影到客户端画布上的世界相机。
+
+## 593d1a0233
+
+>  Byte order and alpha representation of a top-down sRGB image.
+
+从上到下排列的 sRGB 图片的通道顺序和透明度表示方式。
+
+## 7ccc378989
+
+>  A mouse button reported by a surface.
+
+画面事件中报告的鼠标按键。
+
+## d8c2b269ed
+
+>  An input transition on a surface.
+
+画面上的指针事件类型。
+
+## 2923544d9c
+
+>  Input in the last drawn image's pixel coordinates, not screen coordinates.
+
+输入位置使用上次实际绘制的图片的像素坐标，而不是屏幕坐标。
+
+## ba49c8160d
+
+>  Size and scale of the last matching client view.
+
+最近一次匹配到的界面大小和缩放比例。
+
+## e32f997dba
+
+>  What [`screen_name`] reads while the screen of [`open_screen`] is on top, and the name to
+>  create its surfaces on.
+
+[`open_screen`] 打开的界面位于最上层时 [`screen_name`] 读到的名字，也是在它上面创建浮层时要用的名字。
 
 ## d0e74b8d12
 
@@ -10486,6 +10863,13 @@ assert_eq!(Ground::NAMES[Ground::Air as usize], "minecraft:air");
 
 返回传给宿主的原始更新标志位。
 
+## 81884d6d8d
+
+>  A group of a player's own inputs, which the server can lock: see
+>  [`crate::game::player::Player::set_input_lock`]. The engine's `ClientInputLockCategory`.
+
+玩家自己的一组输入，服务器可以锁住它，见 [`crate::game::player::Player::set_input_lock`]。对应引擎的 `ClientInputLockCategory`。
+
 ## 448296e3ce
 
 >  The value an ability bit can take. There is a boolean family and a floating-point
@@ -10523,19 +10907,3 @@ assert_eq!(Ground::NAMES[Ground::Air as usize], "minecraft:air");
 
 实体的一个属性，即 `Entity::attribute_info` 读到的内容。
 
-## 0d3118ea56
-
-> Answers for each player whether the others are on their locator bar.
->
->  The rule `playerWaypoints` is one for the whole server. Returning `false` here takes the
->  other players off this one bar, and `true` puts them on it. Waypoints a script added stay.
-
-逐个玩家决定其他玩家是否出现在他的定位栏上。
-
-规则 `playerWaypoints` 对整个服务器只有一个值。这里返回 `false`，就把其他玩家从这一个玩家的定位栏上去掉；返回 `true` 就放上去。脚本添加的路标不受影响。
-
-## 315dcf48bd
-
-> One player's locator bar, before the engine puts the other players on it.
-
-一个玩家的定位栏，在引擎把其他玩家放上去之前。

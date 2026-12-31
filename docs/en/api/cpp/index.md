@@ -1,6 +1,6 @@
 # C++ API
 
-A C++ mod compiled with the Pier SDK includes `sdk/abi.h` directly, receives the function table `PierApi` in `pier_main_v3`, and calls `api->slot_name(...)` from then on. The 403 slots of the table are spread over the pages below by subject. Each slot names its section in abi.h and its position in the table, and lists the interfaces of Rust, Go and Zig that call it.
+A C++ mod compiled with the Pier SDK includes `sdk/abi.h` directly, receives the function table `PierApi` in `pier_main_v3`, and calls `api->slot_name(...)` from then on. The 419 slots of the table are spread over the pages below by subject. Each slot names its section in abi.h and its position in the table, and lists the interfaces of Rust, Go and Zig that call it.
 
 A mod checks once, at load, that the host's table begins with the one it was built against, and calls the slots without a test after that. The [C++ binding](../../cpp/index.md) page shows how, with a complete mod.
 
@@ -14,19 +14,19 @@ A mod checks once, at load, that the host's table begins with the one it was bui
 | [Events](events.md) | 4 | 2 | 0 |
 | [Commands](commands.md) | 6 | 2 | 0 |
 | [Server, ticks and system information](server.md) | 35 | 22 | 33 |
-| [World](world.md) | 55 | 0 | 7 |
-| [Bulk world editing](edit.md) | 8 | 0 | 0 |
+| [World](world.md) | 56 | 0 | 7 |
+| [Bulk world editing](edit.md) | 12 | 2 | 0 |
 | [Players](player.md) | 66 | 0 | 68 |
-| [Actors](entity.md) | 59 | 0 | 65 |
+| [Actors](entity.md) | 61 | 0 | 65 |
 | [Blocks](block.md) | 9 | 0 | 47 |
 | [Items and containers](item.md) | 28 | 0 | 52 |
 | [Scoreboard](scoreboard.md) | 10 | 0 | 0 |
 | [Forms](form.md) | 1 | 1 | 0 |
-| [NBT and the key-value database](data.md) | 12 | 3 | 0 |
+| [NBT and the key-value database](data.md) | 13 | 3 | 0 |
 | [Economy](money.md) | 10 | 1 | 4 |
 | [Packets](packet.md) | 6 | 5 | 7 |
 | [Simulated players](sim.md) | 4 | 0 | 0 |
-| [Client](client.md) | 38 | 4 | 77 |
+| [Client](client.md) | 46 | 7 | 93 |
 | [Native escape hatch](native.md) | 11 | 0 | 14 |
 | [Custom dimensions](dimensions.md) | 13 | 5 | 20 |
 | [Cross-mod](crossmod.md) | 18 | 5 | 8 |

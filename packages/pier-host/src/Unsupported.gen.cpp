@@ -414,6 +414,22 @@ int32_t stub_script_event_send(PierStr, PierStr) { return -1; }
 bool stub_player_set_input_lock(PierPlayerSel, int32_t, bool) { return {}; }
 uint64_t stub_chunk_hold(PierModHandle, int32_t, int32_t, int32_t, int32_t, int32_t) { return {}; }
 bool stub_chunk_release(PierModHandle, uint64_t) { return {}; }
+uint64_t stub_client_surface_create(PierModHandle, PierStr, PierSurfaceLayout const*) { return {}; }
+bool stub_client_surface_set_layout(PierModHandle, uint64_t, PierSurfaceLayout const*) { return {}; }
+bool stub_client_surface_present(PierModHandle, uint64_t, PierSurfaceImage const*) { return {}; }
+bool stub_client_surface_poll_event(PierModHandle, uint64_t, PierSurfaceEvent*) { return {}; }
+bool stub_client_surface_get_metrics(PierModHandle, uint64_t, float*, float*, float*) { return {}; }
+bool stub_client_surface_destroy(PierModHandle, uint64_t) { return {}; }
+bool stub_scan_extras_indexed(int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, void*, PierPaletteSink, PierCellSink) { return {}; }
+bool stub_nbt_snapshot_le(int32_t, PierActorId, int32_t, int32_t, int32_t, int32_t, void*, PierBytesSink) { return {}; }
+bool stub_actor_keep_contacts(PierModHandle, bool) { return {}; }
+bool stub_actor_rest_in_block(PierActorId, double, double, double, double, double, double) { return {}; }
+bool stub_redstone_snapshot(int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, void*, PierBytesSink) { return {}; }
+bool stub_edit_place(PierModHandle, PierPlacement const*, void*, PierStrSink) { return {}; }
+uint64_t stub_region_hold(PierModHandle, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t) { return {}; }
+bool stub_region_release(PierModHandle, uint64_t) { return {}; }
+bool stub_client_screen_open(PierModHandle) { return {}; }
+bool stub_client_screen_close(PierModHandle) { return {}; }
 
 } // namespace
 
@@ -1224,6 +1240,38 @@ void fillUnsupported(PierApi &api) {
     api.chunk_hold = &stub_chunk_hold;
   if (!api.chunk_release)
     api.chunk_release = &stub_chunk_release;
+  if (!api.client_surface_create)
+    api.client_surface_create = &stub_client_surface_create;
+  if (!api.client_surface_set_layout)
+    api.client_surface_set_layout = &stub_client_surface_set_layout;
+  if (!api.client_surface_present)
+    api.client_surface_present = &stub_client_surface_present;
+  if (!api.client_surface_poll_event)
+    api.client_surface_poll_event = &stub_client_surface_poll_event;
+  if (!api.client_surface_get_metrics)
+    api.client_surface_get_metrics = &stub_client_surface_get_metrics;
+  if (!api.client_surface_destroy)
+    api.client_surface_destroy = &stub_client_surface_destroy;
+  if (!api.scan_extras_indexed)
+    api.scan_extras_indexed = &stub_scan_extras_indexed;
+  if (!api.nbt_snapshot_le)
+    api.nbt_snapshot_le = &stub_nbt_snapshot_le;
+  if (!api.actor_keep_contacts)
+    api.actor_keep_contacts = &stub_actor_keep_contacts;
+  if (!api.actor_rest_in_block)
+    api.actor_rest_in_block = &stub_actor_rest_in_block;
+  if (!api.redstone_snapshot)
+    api.redstone_snapshot = &stub_redstone_snapshot;
+  if (!api.edit_place)
+    api.edit_place = &stub_edit_place;
+  if (!api.region_hold)
+    api.region_hold = &stub_region_hold;
+  if (!api.region_release)
+    api.region_release = &stub_region_release;
+  if (!api.client_screen_open)
+    api.client_screen_open = &stub_client_screen_open;
+  if (!api.client_screen_close)
+    api.client_screen_close = &stub_client_screen_close;
 }
 
 } // namespace pier::spi

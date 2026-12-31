@@ -375,8 +375,22 @@ one direction only: adding the `ledger-covers-tree` check caught 31 of them at o
 | `packages/pier-api/src/net/ScriptEvents.cpp` | ✔ added: it raises a script event as the server, without /scriptevent |
 | `packages/pier-api/src/actors/InputLocks.cpp` | ✔ added: the player's input locks, without /inputpermission |
 | `packages/pier-api/src/world/ChunkHolds.cpp` | ✔ added: chunks a mod keeps loaded, through the engine's transient ticking areas |
+| `packages/pier-api/src/world/ScanExtras.cpp` | ✔ added: scan_extras_indexed, the blocks that share a cell with another |
+| `packages/pier-api/src/actors/Contacts.cpp` | ✔ added: actor_keep_contacts and actor_rest_in_block, projectiles that stay in the block they rest in |
+| `packages/pier-api/src/runtime/data/NbtSnapshot.cpp` | ✔ added: nbt_snapshot_le, binary NBT without a round trip through text |
+| `packages/pier-hooks/src/player/DeathProtectionEvent.cpp` | ✔ added: `PlayerDeathProtectionEvent`, hooking `Mob::checkTotemDeathProtection` |
+| `packages/pier-api/src/world/RegionHold.h` | ✔ added: the boxes in which nothing may change, without a line of the engine in them |
+| `packages/pier-api/src/world/RegionHold.cpp` | ✔ added: region_hold and region_release, and the hooks for what reaches into a box from outside |
+| `packages/pier-api/src/world/UpdateGuard.h` | ✔ added: what the files that hold blocks still and those that place them share |
+| `packages/pier-api/src/world/UpdateGuard.cpp` | ✔ added: the hooks that keep a held box still, updates, ticks, redstone and actors |
+| `packages/pier-api/src/world/CircuitMemory.h` | ✔ added: what the redstone of a box remembers, read, turned and given back |
+| `packages/pier-api/src/world/CircuitMemory.cpp` | ✔ added: redstone_snapshot, and the redstone state edit_place restores |
+| `packages/pier-api/src/world/Place.h` | ✔ added: a placement from its request to its report |
+| `packages/pier-api/src/world/Place.cpp` | ✔ added: edit_place, a saved box put down as it was saved |
+| `packages/pier-client/src/Screen.cpp` | ✔ added: client_screen_open and client_screen_close, the empty game screen for surfaces |
+| `bindings/rust/pier-rs/src/game/world/place.rs` | ✔ added: placements and redstone snapshots, the Rust side |
 | `bindings/rust/pier-rs/src/integrations/script.rs` | ✔ added: script events, the Rust side |
-| `bindings/rust/pier-rs/src/game/world/holds.rs` | ✔ added: chunk holds, the Rust side |
+| `bindings/rust/pier-rs/src/game/world/holds.rs` | ✔ added: chunk holds and region holds, the Rust side |
 | `packages/pier-host/src/TableCuts.gen.h` | ✔ added: the fingerprint of the table at each place where it ended, written by tools/gen-abi-stubs.py |
 | `packages/pier-host/src/Spi.cpp` | ✔ done, added: the SPI registry itself |
 | `packages/pier-host/include/pier/host/watchdog.h` | ✔ added: the per-thread record of which mod holds a thread, read by the watchdog |
@@ -1114,6 +1128,19 @@ fixture is compared cell by cell with a line-for-line port of the 26.20.2 `PlotG
 
 | File | What it is |
 |---|---|
+| `packages/pier-client/src/Surface.cpp` | ✔ added: the main menu version label, texture upload, screen rendering and mod-owned pointer capture |
+| `packages/pier-client/src/surface_core.h` | ✔ added: pixel conversion, coordinate mapping and a bounded event queue |
+| `tools/tests/client_surface.cpp` | ✔ added: standalone image, geometry and input queue checks |
+| `tools/tests/region_hold.cpp` | ✔ added: standalone checks of the held boxes, their borders, kinds and ends |
+| `examples/client-surface-cpp/manifest.json` | ✔ added: client manifest for SurfaceProbe |
+| `examples/client-surface-cpp/src/Main.cpp` | ✔ added: an image with a clickable counter and a close button on the start screen |
+| `examples/client-surface-cpp/README.md` | ✔ added: build instructions and a coordinate check for SurfaceProbe |
+| `bindings/rust/pier-rs/src/plugin/client/surface.rs` | ✔ added: shared Rust surfaces, checked image buffers and typed pointer events |
+| `examples/client-surface-rs/Cargo.toml` | ✔ added: standalone client mod using the safe Rust binding |
+| `examples/client-surface-rs/Cargo.lock` | ✔ added: local dependency lock for the standalone client example |
+| `examples/client-surface-rs/manifest.json` | ✔ added: client manifest for SurfaceRust |
+| `examples/client-surface-rs/src/lib.rs` | ✔ added: a Rust pixel buffer, click handling and worker lifetime on the start screen |
+| `examples/client-surface-rs/README.md` | ✔ added: building and testing the Rust image example |
 | `examples/client-probe/Cargo.toml` | ✔ added: the crate of the client probe, a Rust mod built for the client target |
 | `examples/client-probe/Cargo.lock` | ✔ added: the lock file of the client probe, which is a workspace of its own |
 | `examples/client-probe/manifest.json` | ✔ added: the manifest of the client probe |

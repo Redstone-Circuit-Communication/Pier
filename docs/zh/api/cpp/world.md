@@ -1256,6 +1256,32 @@ bool (*chunk_release)(PierModHandle mod, uint64_t hold);
 - 各绑定里的调用方：
     - Go：[`Raw.ChunkRelease`](../go/raw.md#Raw.ChunkRelease)
 
+### `scan_extras_indexed` {#scan_extras_indexed}
+
+```c
+bool (*scan_extras_indexed)(int32_t dimension, int32_t x1, int32_t y1, int32_t z1,
+                            int32_t x2, int32_t y2, int32_t z2, void* ctx,
+                            PierPaletteSink palette, PierCellSink cells);
+```
+
+与 scan_region_indexed 类似，只扫描第二层并跳过空气。非空格子包含液体深度等完整序列化数据。调用方必须确认区域已加载。
+
+- 调用形式：`api->scan_extras_indexed(dimension, x1, y1, z1, x2, y2, z2, ctx, palette, cells)`
+- 参数：
+    - dimension : `int32_t`
+    - x1 : `int32_t`
+    - y1 : `int32_t`
+    - z1 : `int32_t`
+    - x2 : `int32_t`
+    - y2 : `int32_t`
+    - z2 : `int32_t`
+    - ctx : `void*`
+    - palette : `PierPaletteSink`
+    - cells : `PierCellSink`
+- 返回值类型：`bool`
+- 所在分节：ABI v3 发布之后追加的槽位（`Added since ABI v3 was released.`）
+- 表内序号：第 409 个槽位（从 0 数起）
+
 ## `PierWorldNumProp` {#PierWorldNumProp}
 
 world_get_num 的键，读自一个维度的 Weather 对象。只能追加。

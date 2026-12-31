@@ -102,6 +102,11 @@ impl Entity {
         self.text(sys::PIER_ASTR_TYPE_NAME).is_ok()
     }
 
+    /// Saves the live actor directly to little-endian NBT on the server thread, without an SNBT conversion.
+    pub fn snapshot_le(&self) -> Result<Vec<u8>> {
+        crate::data::nbt::binary::snapshot_le(2, self.id(), 0, (0, 0, 0))
+    }
+
     /// Reads the current actor save data as an NBT compound.
     pub fn snapshot(&self) -> Result<NbtValue> {
         let f = crate::slot!(actor_snapshot);

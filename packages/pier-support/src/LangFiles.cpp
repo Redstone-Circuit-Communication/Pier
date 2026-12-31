@@ -164,12 +164,27 @@ constexpr std::string_view kEnUS[] = {
     "the limit of {}; split the call\",",
     "  \"api.edit.1\": \"edit_fill_region refused, a box of {} cells exceeds "
     "the limit of {}; fill in slices\",",
+    "  \"api.place.1\": \"edit_place refused, nothing was written: {}\",",
+    "  \"api.place.2\": \"the request is malformed: a size, an index or a "
+    "count is out of range\",",
+    "  \"api.place.3\": \"the box reaches from y {} to y {}, past the height "
+    "limits of the dimension\",",
+    "  \"api.place.4\": \"a chunk the box reaches into is not loaded\",",
+    "  \"api.place.5\": \"this version of the game has no block {}\",",
+    "  \"api.place.6\": \"the block entity at {} {} {} is not valid SNBT\",",
+    "  \"api.place.7\": \"dimension {} is not ready\",",
+    "  \"api.place.8\": \"the call came from inside a redstone update or the "
+    "end of another placement; schedule it for the next tick\",",
+    "  \"api.place.9\": \"the update hooks could not be installed, see the "
+    "error above\",",
     "  \"api.gap_fill.1\": \"level_delete_key refused, key length {} does not "
     "match the chunk key layout of 9, 10, 13 or 14 bytes\",",
     "  \"api.world.1\": \"scan_region_indexed refused, a region of {} cells "
     "exceeds the limit of {}; scan in blocks\",",
     "  \"api.world.2\": \"scan_region refused, a region of {} cells exceeds "
     "the limit of {}; scan in blocks\",",
+    "  \"api.scan_extras.1\": \"scan_extras_indexed refused, the region exceeds "
+    "the limit of {} cells; scan in blocks\",",
     "  \"dim.utils.1\": \"{} has mHeightRange {}..{} ({} subchunks) while the "
     "definition sent to the client says {}..{} ({} subchunks); the two "
     "disagree, subchunk requests are judged out of range and no block data "

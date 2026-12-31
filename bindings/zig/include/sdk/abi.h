@@ -82,7 +82,7 @@ extern "C" {
  * two builds can add different slots to one version, and a mod of one would call the wrong
  * slot of the other. */
 #define PIER_ABI_LAYOUT 0x6EDEE61Bu
-#define PIER_ABI_TABLE_LAYOUT 0xAA6401FCu
+#define PIER_ABI_TABLE_LAYOUT 0x11FE195Du
 
 /** The only entry symbol a mod must export. The host looks for this name alone
  *  and refuses to load with an explicit error if it is missing; there is no
@@ -297,6 +297,57 @@ typedef struct PierBlockCell
     int32_t z;
     uint32_t index;
 } PierBlockCell;
+
+
+/** The block entity of one cell of a PierPlacement, as SNBT. */
+typedef struct PierCellData
+{
+    uint32_t cell;
+    PierStr snbt;
+} PierCellData;
+
+/**
+ * What edit_place puts down: a saved box of blocks whose lowest corner comes to x, y, z.
+ * Cells count as in a Bedrock structure file, (x * size_y + y) * size_z + z from the lowest
+ * corner of the box as it was saved.
+ *   struct_size    : sizeof(PierPlacement) in the caller's build. The host reads fields past
+ *                    it as zero, so later ones can be added at the end.
+ *   palette        : block specs, as edit_set_blocks takes them.
+ *   cells          : two palette indices per cell, the block and then the block sharing its
+ *                    cell, such as water. -1 leaves the block that is there; a cell with a
+ *                    block of its own and -1 beside it loses the water it had.
+ *   block_entities : coordinates inside the SNBT are replaced by those of the cell. Any
+ *                    other position in it has to be the one it has in the new place.
+ *   redstone       : bytes of redstone_snapshot for a box of this size, or empty.
+ *   hold_ticks     : how long nothing may change the box afterwards, 0 to 1200 game ticks.
+ *   notify         : tells the blocks on both sides of the box's faces about each other once
+ *                    that time is over. Without it nothing beside the box is updated.
+ *   rotation       : quarter turns, clockwise seen from above, 0 to 3. Sizes, cells and the
+ *                    rest are given as saved; the host turns them, blocks included, as the
+ *                    game does with a structure it loads. An odd turn swaps the box's x and z.
+ */
+typedef struct PierPlacement
+{
+    uint32_t struct_size;
+    int32_t dimension;
+    int32_t x;
+    int32_t y;
+    int32_t z;
+    int32_t size_x;
+    int32_t size_y;
+    int32_t size_z;
+    uint32_t palette_count;
+    uint32_t hold_ticks;
+    PierStr const* palette;
+    int32_t const* cells;
+    size_t cell_count;
+    PierCellData const* block_entities;
+    size_t block_entity_count;
+    uint8_t const* redstone;
+    size_t redstone_len;
+    bool notify;
+    uint8_t rotation;
+} PierPlacement;
 
 
 /*  Per-domain payload types  */
@@ -663,6 +714,60 @@ typedef int32_t PierFocusImpact;
  *  impact — current focus impact (see PierFocusImpact) */
 typedef void (*PierKeyCb)(void* user, PierKeyAction action, PierFocusImpact impact);
 
+/** Position and size in logical GUI units from the upper left. Higher layers draw later;
+ * at equal layers the most recently created surface is on top. Flags are a bit mask.
+ * Hit testing uses the whole rectangle, including transparent pixels. */
+typedef struct PierSurfaceLayout
+{
+    float x;
+    float y;
+    float width;
+    float height;
+    int32_t layer;
+    uint32_t flags;
+} PierSurfaceLayout;
+
+#define PIER_SURFACE_VISIBLE 1u
+#define PIER_SURFACE_INTERACTIVE 2u
+
+/** Top-down sRGB pixels with straight alpha unless marked premultiplied. Stride is the
+ * distance in bytes between rows, at least width * 4. Length must cover the last row,
+ * not its padding. The producer's frame_id is echoed on events for the drawn image. */
+typedef struct PierSurfaceImage
+{
+    uint8_t const* pixels;
+    size_t length;
+    size_t stride;
+    uint32_t width;
+    uint32_t height;
+    uint32_t format;
+    uint64_t frame_id;
+} PierSurfaceImage;
+
+#define PIER_SURFACE_RGBA8 0u
+#define PIER_SURFACE_BGRA8 1u
+#define PIER_SURFACE_BGRA8_PREMULTIPLIED 2u
+
+/** Image pixels, not GUI units. Captured drags can go outside the image. Button is
+ * 1 left, 2 right, 3 middle, 4 back, 5 forward, otherwise zero. Wheel is signed.
+ * CANCEL resets all held buttons, for example when the screen changes or the queue fills. */
+typedef struct PierSurfaceEvent
+{
+    uint64_t frame_id;
+    float x;
+    float y;
+    uint32_t kind;
+    int32_t button;
+    int32_t wheel;
+} PierSurfaceEvent;
+
+#define PIER_SURFACE_MOVE 1u
+#define PIER_SURFACE_DOWN 2u
+#define PIER_SURFACE_UP 3u
+#define PIER_SURFACE_WHEEL 4u
+#define PIER_SURFACE_LEAVE 5u
+#define PIER_SURFACE_CANCEL 6u
+
 /** client_get_num keys. Each value is read from this client's own state, so on a
  *  remote server it describes what this client sees. APPEND-ONLY, like every key
  *  enumeration in this file; an unknown key makes the call return false. Keys 0 to 5
@@ -756,6 +861,11 @@ enum PierClientStrProp
     PIER_CSTR_LOCAL_UUID = 5, /* Player::getUuid of the local player in its canonical form */
     PIER_CSTR_LOCAL_NAME_TAG = 6, /* Actor::getNameTag of the local player */
     PIER_CSTR_CLIPBOARD = 7, /* AppPlatform::getClipboardText, the system clipboard */
+    PIER_CSTR_SELECTED_ITEM_ID = 8, /* Serialized item id of the local player's main hand; empty for no item */
+    PIER_CSTR_TARGET_BLOCK = 9, /* Latest client block hit as decimal x y z separated by spaces; empty on a miss or entity */
+    PIER_CSTR_WORLD_CAMERA = 10, /* World camera as space-separated eye, right, up, forward triples and horizontal and vertical projection scales */
+    PIER_CSTR_PLACEMENT_TARGET = 11, /* Cell adjacent to the targeted block face as x y z; empty on a miss or entity */
+    PIER_CSTR_LANGUAGE = 12, /* Code of the language the game is shown in, such as zh_CN; fails before it has one */
 };
 
 /*  Native escape hatch
@@ -3544,6 +3654,123 @@ typedef struct PierApi
     /** Ends a hold; the chunks unload as they would have without it. False for one that is not
      *  the calling mod's or has ended. Server thread only. */
     bool (*chunk_release)(PierModHandle mod, uint64_t hold);
+
+    /** Creates a mod-owned image overlay on a named client screen, e.g. start_screen or
+     * hud_screen. Returns zero on failure. Only visible, interactive surfaces under the
+     * free cursor consume mouse buttons and wheel, never gameplay with the mouse grabbed.
+     * All surface operations are thread-safe. Only the client thread touches textures. */
+    uint64_t (*client_surface_create)(PierModHandle mod, PierStr screen, PierSurfaceLayout const* layout);
+
+    /** Queues placement, layer and flags for the next render. Thread-safe. Dimensions must
+     * be finite and positive. Hiding drops pointer capture without discarding the image. */
+    bool (*client_surface_set_layout)(PierModHandle mod, uint64_t surface, PierSurfaceLayout const* layout);
+
+    /** Copies one complete image before returning. Thread-safe. A newer submission may
+     * replace an undrawn one. Each dimension must be in 1..4096. Returns false on invalid
+     * input or wrong ownership. Success queues the image, not a guarantee of presentation. */
+    bool (*client_surface_present)(PierModHandle mod, uint64_t surface, PierSurfaceImage const* image);
+
+    /** Pops the oldest pointer event. Consecutive moves coalesce. False if none is pending
+     * or the caller does not own the surface. Thread-safe. */
+    bool (*client_surface_poll_event)(PierModHandle mod, uint64_t surface, PierSurfaceEvent* out);
+
+    /** The last matching view's logical size and physical pixels per GUI unit. Thread-safe.
+     * False before the first matching view or if the caller does not own the surface. */
+    bool (*client_surface_get_metrics)(PierModHandle mod, uint64_t surface, float* width, float* height, float* scale);
+
+    /** Invalidates the handle immediately. The client reclaims the texture on a render pass.
+     * False for a stale or foreign surface. Unloading a mod also removes all its surfaces. */
+    bool (*client_surface_destroy)(PierModHandle mod, uint64_t surface);
+
+    /** Like scan_region_indexed, but for layer 1, skipping empty (air) cells.
+     * Non-empty entries carry the full serialization tag including liquid depth.
+     * The caller must ensure the region is loaded. */
+    bool (*scan_extras_indexed)(int32_t dimension, int32_t x1, int32_t y1, int32_t z1,
+                                int32_t x2, int32_t y2, int32_t z2, void* ctx,
+                                PierPaletteSink palette, PierCellSink cells);
+    /** The saved form of something live as little-endian NBT, one root compound, straight from
+     *  the engine. Text loses what is not text, such as the raw bytes of a storage key.
+     *  `source` counts as in nbt_display: 0 the block at (dimension, x, y, z), 1 its block
+     *  entity, 2 the actor `id`, 3 the item that player has selected; and 4 the block that
+     *  shares the cell, such as water. Actor sources ignore the coordinates, block sources `id`.
+     *  False for a source that is not there or a chunk that is not loaded. Server thread only. */
+    bool (*nbt_snapshot_le)(int32_t source, PierActorId id, int32_t dimension,
+                            int32_t x, int32_t y, int32_t z, void* ctx, PierBytesSink sink);
+    /** Keeps projectiles that rest in a block, such as arrows and tridents, where they were
+     *  saved when their chunk loads. The engine's first collision pass pushes an embedded one
+     *  out of its block, and it falls. Only one whose block is still there is put back.
+     *  Off by default, and on while any mod asks for it. A mod's request ends with it or with
+     *  `enabled` false. False if a hook could not be installed. Thread-safe. */
+    bool (*actor_keep_contacts)(PierModHandle mod, bool enabled);
+    /** Puts a projectile to rest in the block its StuckToBlockPos names, as an arrow or a
+     *  trident rests that has hit it. One that edit_spawn_entity_nbt makes from a saved one is
+     *  pushed out of its block by the engine's collision pass and falls; this call, in the
+     *  same tick, puts it back. x, y, z is where it rests and hit_* the point it struck, both
+     *  world coordinates within that block. Nothing of the hit happens again.
+     *  False for an actor that is not a projectile or is moving, for points outside the block,
+     *  and for a block that is air or not loaded. Server thread only. */
+    bool (*actor_rest_in_block)(PierActorId id, double x, double y, double z,
+                                double hit_x, double hit_y, double hit_z);
+
+    /** What the redstone inside a box remembers and no block state shows: the delay lines of
+     *  repeaters, what comparators have measured, burnout counters, pulses, power levels and
+     *  the block ticks still pending. Little-endian NBT, one root compound. The caller keeps
+     *  it as it is and hands it to edit_place with a copy of the same box, at any position.
+     *  Take it in the same tick as the blocks. Corners are inclusive.
+     *  False for a dimension that is not ready, a chunk that is not loaded, or a box of more
+     *  than 2^20 cells. Server thread only. */
+    bool (*redstone_snapshot)(int32_t dimension, int32_t min_x, int32_t min_y, int32_t min_z,
+                              int32_t max_x, int32_t max_y, int32_t max_z,
+                              void* ctx, PierBytesSink sink);
+
+    /** Puts a saved box down as it was saved and keeps it that way while it settles.
+     *  Placing a block runs its own code, which can change what was written: a redstone wire
+     *  comes out dark. Every cell is read back and corrected, then the redstone gets the
+     *  state it was saved with, or without a snapshot the one its blocks show. Clients get
+     *  each block entity together with its block, so an extended piston is never drawn
+     *  retracted.
+     *  For hold_ticks the box refuses every change, a player's and a command's too, and
+     *  what a player tried is shown to them as it still is. Entities inside stand still. What
+     *  gets past that is put back, at the latest when the time is over. A placement that
+     *  reaches into one still held ends the older hold first.
+     *  Nothing is written unless the whole request can be read. A successful call sinks one
+     *  JSON object of counts: written (cells changed), corrected (cells the placing code had
+     *  altered), wrong (blocks that still differ), components (redstone given its saved
+     *  state), derived (redstone set from its blocks), unmatched (saved redstone with no
+     *  counterpart), ticks, block_entities and without_entity. Beside them stand altered, the
+     *  corrected cells by block name; restless, the derived redstone by block name that will
+     *  change at once, as it was running when saved or gets power from outside; and memory,
+     *  which is "saved", "none" or "unreadable" for the snapshot.
+     *  False with the reason in the log for a dimension that is not ready, a chunk that is
+     *  not loaded, an unknown block, a box of more than 2^20 cells or past the height limits,
+     *  or a call from inside a redstone update. Server thread only. */
+    bool (*edit_place)(PierModHandle mod, PierPlacement const* what, void* ctx, PierStrSink sink);
+
+    /** Stops everything inside a box until region_release, or until the mod unloads or the
+     *  world closes: neighbor updates, scheduled and random ticks, block entities, redstone,
+     *  entities, liquids, pistons and explosions from outside, hoppers beside it. Pending
+     *  ticks keep their distance and run out after the release.
+     *  Players can still build and break inside, and commands, scripts and mods can write; no
+     *  update follows from it. A lever can be turned and takes effect at the release. Players
+     *  and what they ride move freely. Corners are inclusive, up to 1024 blocks a side.
+     *  Returns the hold, or 0 for a dimension that is not ready, corners the wrong way round,
+     *  a longer side, or hooks this version does not allow. Server thread only. */
+    uint64_t (*region_hold)(PierModHandle mod, int32_t dimension, int32_t min_x, int32_t min_y, int32_t min_z,
+                            int32_t max_x, int32_t max_y, int32_t max_z);
+    /** Ends a hold with one of the next two ticks, the one on the beat redstone was stopped
+     *  on. False for one that is not the calling mod's or is ending already. Thread-safe. */
+    bool (*region_release)(PierModHandle mod, uint64_t hold);
+
+    /** Opens an empty game screen named "pier_screen" over the current one, for the surfaces
+     *  a mod creates on that name. The game frees the mouse, stops the player's input and
+     *  draws the world behind, as it does for screens of its own; a surface over hud_screen
+     *  with the mouse released by hand has the game take it back every frame.
+     *  While it is the top screen, client_get_screen_name reads "pier_screen". Escape closes
+     *  it unless the mod cancels the key, and so does leaving the world.
+     *  False if another mod has it open or the client has no screen yet. Client thread. */
+    bool (*client_screen_open)(PierModHandle mod);
+    /** Closes it. False if the calling mod does not have it open. Client thread. */
+    bool (*client_screen_close)(PierModHandle mod);
 } PierApi;
 
 /**

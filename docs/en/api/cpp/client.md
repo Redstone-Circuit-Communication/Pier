@@ -20,6 +20,10 @@
 
     World snapshots. Server thread. A successful call sinks one UTF-8 JSON value. False indicates an unavailable world or chunk, or invalid arguments. Chunk queries never load a chunk. The snapshot is independent of later world changes.
 
+    **Added since ABI v3 was released.**
+
+    A host whose table ends before one of these refuses a mod that was built against it.
+
 ## Slots {#slots}
 
 ### `client_get_local_player` {#client_get_local_player}
@@ -183,7 +187,7 @@ Reads one PIER\_CSTR\_\* value through `sink`, called once. Returns false, sinki
 - Section of abi.h: Client capability group, continued. NULL on a server host, like client\_\* above;
 - Position in the table: slot 300, counting from 0
 - Callers in each binding:
-    - Go: [`ClientScreenName`](../go/client.md#ClientScreenName), [`ClientTopScreenName`](../go/client.md#ClientTopScreenName), [`ClientPlatformId`](../go/client.md#ClientPlatformId), [`ClientPlatformOnlineId`](../go/client.md#ClientPlatformOnlineId), [`ClientLocalXuid`](../go/client.md#ClientLocalXuid), [`ClientLocalUuid`](../go/client.md#ClientLocalUuid) and more, 9 in all
+    - Go: [`ClientScreenName`](../go/client.md#ClientScreenName), [`ClientTopScreenName`](../go/client.md#ClientTopScreenName), [`ClientPlatformId`](../go/client.md#ClientPlatformId), [`ClientPlatformOnlineId`](../go/client.md#ClientPlatformOnlineId), [`ClientLocalXuid`](../go/client.md#ClientLocalXuid), [`ClientLocalUuid`](../go/client.md#ClientLocalUuid) and more, 14 in all
     - Zig: [`client.topScreenName`](../zig/client.md#client.topScreenName), [`client.platformId`](../zig/client.md#client.platformId), [`client.platformOnlineId`](../zig/client.md#client.platformOnlineId), [`client.localXuid`](../zig/client.md#client.localXuid), [`client.localUuid`](../zig/client.md#client.localUuid), [`client.localNameTag`](../zig/client.md#client.localNameTag) and more, 7 in all
 
 ### `client_show_message` {#client_show_message}
@@ -736,6 +740,145 @@ Uses the local client registry with the arguments and return value of `update_co
 - Callers in each binding:
     - Go: [`Raw.ClientUpdateCommandSoftEnum`](../go/raw.md#Raw.ClientUpdateCommandSoftEnum)
 
+### `client_surface_create` {#client_surface_create}
+
+```c
+uint64_t (*client_surface_create)(PierModHandle mod, PierStr screen, PierSurfaceLayout const* layout);
+```
+
+Creates a mod-owned image overlay on a named client screen, e.g. `start_screen` or `hud_screen`. Returns zero on failure. Only visible, interactive surfaces under the free cursor consume mouse buttons and wheel, never gameplay with the mouse grabbed. All surface operations are thread-safe. Only the client thread touches textures.
+
+- Call: `api->client_surface_create(mod, screen, layout)`
+- Parameters:
+    - mod : `PierModHandle`
+    - screen : `PierStr`
+    - layout : `PierSurfaceLayout const*`
+- Return type: `uint64_t`
+- Section of abi.h: Added since ABI v3 was released.
+- Position in the table: slot 403, counting from 0
+
+### `client_surface_set_layout` {#client_surface_set_layout}
+
+```c
+bool (*client_surface_set_layout)(PierModHandle mod, uint64_t surface, PierSurfaceLayout const* layout);
+```
+
+Queues placement, layer and flags for the next render. Thread-safe. Dimensions must be finite and positive. Hiding drops pointer capture without discarding the image.
+
+- Call: `api->client_surface_set_layout(mod, surface, layout)`
+- Parameters:
+    - mod : `PierModHandle`
+    - surface : `uint64_t`
+    - layout : `PierSurfaceLayout const*`
+- Return type: `bool`
+- Section of abi.h: Added since ABI v3 was released.
+- Position in the table: slot 404, counting from 0
+
+### `client_surface_present` {#client_surface_present}
+
+```c
+bool (*client_surface_present)(PierModHandle mod, uint64_t surface, PierSurfaceImage const* image);
+```
+
+Copies one complete image before returning. Thread-safe. A newer submission may replace an undrawn one. Each dimension must be in 1..4096. Returns false on invalid input or wrong ownership. Success queues the image, not a guarantee of presentation.
+
+- Call: `api->client_surface_present(mod, surface, image)`
+- Parameters:
+    - mod : `PierModHandle`
+    - surface : `uint64_t`
+    - image : `PierSurfaceImage const*`
+- Return type: `bool`
+- Section of abi.h: Added since ABI v3 was released.
+- Position in the table: slot 405, counting from 0
+
+### `client_surface_poll_event` {#client_surface_poll_event}
+
+```c
+bool (*client_surface_poll_event)(PierModHandle mod, uint64_t surface, PierSurfaceEvent* out);
+```
+
+Pops the oldest pointer event. Consecutive moves coalesce. False if none is pending or the caller does not own the surface. Thread-safe.
+
+- Call: `api->client_surface_poll_event(mod, surface, out)`
+- Parameters:
+    - mod : `PierModHandle`
+    - surface : `uint64_t`
+    - out : `PierSurfaceEvent*`
+- Return type: `bool`
+- Section of abi.h: Added since ABI v3 was released.
+- Position in the table: slot 406, counting from 0
+
+### `client_surface_get_metrics` {#client_surface_get_metrics}
+
+```c
+bool (*client_surface_get_metrics)(PierModHandle mod, uint64_t surface, float* width, float* height, float* scale);
+```
+
+The last matching view's logical size and physical pixels per GUI unit. Thread-safe. False before the first matching view or if the caller does not own the surface.
+
+- Call: `api->client_surface_get_metrics(mod, surface, width, height, scale)`
+- Parameters:
+    - mod : `PierModHandle`
+    - surface : `uint64_t`
+    - width : `float*`
+    - height : `float*`
+    - scale : `float*`
+- Return type: `bool`
+- Section of abi.h: Added since ABI v3 was released.
+- Position in the table: slot 407, counting from 0
+
+### `client_surface_destroy` {#client_surface_destroy}
+
+```c
+bool (*client_surface_destroy)(PierModHandle mod, uint64_t surface);
+```
+
+Invalidates the handle immediately. The client reclaims the texture on a render pass. False for a stale or foreign surface. Unloading a mod also removes all its surfaces.
+
+- Call: `api->client_surface_destroy(mod, surface)`
+- Parameters:
+    - mod : `PierModHandle`
+    - surface : `uint64_t`
+- Return type: `bool`
+- Section of abi.h: Added since ABI v3 was released.
+- Position in the table: slot 408, counting from 0
+- Callers in each binding:
+    - Go: [`Raw.ClientSurfaceDestroy`](../go/raw.md#Raw.ClientSurfaceDestroy)
+
+### `client_screen_open` {#client_screen_open}
+
+```c
+bool (*client_screen_open)(PierModHandle mod);
+```
+
+Opens an empty game screen named "`pier_screen`" over the current one, for the surfaces a mod creates on that name. The game frees the mouse, stops the player's input and draws the world behind, as it does for screens of its own; a surface over `hud_screen` with the mouse released by hand has the game take it back every frame. While it is the top screen, `client_get_screen_name` reads "`pier_screen`". Escape closes it unless the mod cancels the key, and so does leaving the world. False if another mod has it open or the client has no screen yet. Client thread.
+
+- Call: `api->client_screen_open(mod)`
+- Parameters:
+    - mod : `PierModHandle`
+- Return type: `bool`
+- Section of abi.h: Added since ABI v3 was released.
+- Position in the table: slot 417, counting from 0
+- Callers in each binding:
+    - Go: [`Raw.ClientScreenOpen`](../go/raw.md#Raw.ClientScreenOpen)
+
+### `client_screen_close` {#client_screen_close}
+
+```c
+bool (*client_screen_close)(PierModHandle mod);
+```
+
+Closes it. False if the calling mod does not have it open. Client thread.
+
+- Call: `api->client_screen_close(mod)`
+- Parameters:
+    - mod : `PierModHandle`
+- Return type: `bool`
+- Section of abi.h: Added since ABI v3 was released.
+- Position in the table: slot 418, counting from 0
+- Callers in each binding:
+    - Go: [`Raw.ClientScreenClose`](../go/raw.md#Raw.ClientScreenClose)
+
 ## Types {#types}
 
 ### `PierKeyHandle` {#PierKeyHandle}
@@ -769,6 +912,55 @@ typedef void (*PierKeyCb)(void* user, PierKeyAction action, PierFocusImpact impa
 ```
 
 Callback for key press/release events. Runs on the client thread. user   — pointer passed to `client_register_key` action — 0=released 1=pressed (see PierKeyAction) impact — current focus impact (see PierFocusImpact)
+
+### `PierSurfaceLayout` {#PierSurfaceLayout}
+
+```c
+typedef struct PierSurfaceLayout
+{
+    float x;
+    float y;
+    float width;
+    float height;
+    int32_t layer;
+    uint32_t flags;
+} PierSurfaceLayout;
+```
+
+Position and size in logical GUI units from the upper left. Higher layers draw later; at equal layers the most recently created surface is on top. Flags are a bit mask. Hit testing uses the whole rectangle, including transparent pixels.
+
+### `PierSurfaceImage` {#PierSurfaceImage}
+
+```c
+typedef struct PierSurfaceImage
+{
+    uint8_t const* pixels;
+    size_t length;
+    size_t stride;
+    uint32_t width;
+    uint32_t height;
+    uint32_t format;
+    uint64_t frame_id;
+} PierSurfaceImage;
+```
+
+Top-down sRGB pixels with straight alpha unless marked premultiplied. Stride is the distance in bytes between rows, at least width \* 4. Length must cover the last row, not its padding. The producer's `frame_id` is echoed on events for the drawn image.
+
+### `PierSurfaceEvent` {#PierSurfaceEvent}
+
+```c
+typedef struct PierSurfaceEvent
+{
+    uint64_t frame_id;
+    float x;
+    float y;
+    uint32_t kind;
+    int32_t button;
+    int32_t wheel;
+} PierSurfaceEvent;
+```
+
+Image pixels, not GUI units. Captured drags can go outside the image. Button is 1 left, 2 right, 3 middle, 4 back, 5 forward, otherwise zero. Wheel is signed. CANCEL resets all held buttons, for example when the screen changes or the queue fills.
 
 ## `PierClientNumProp` {#PierClientNumProp}
 
@@ -860,3 +1052,34 @@ Callback for key press/release events. Runs on the client thread. user   — poi
 | <span id="PIER_CSTR_LOCAL_UUID"></span>`PIER_CSTR_LOCAL_UUID` | `5` | `Player::getUuid` of the local player in its canonical form |
 | <span id="PIER_CSTR_LOCAL_NAME_TAG"></span>`PIER_CSTR_LOCAL_NAME_TAG` | `6` | `Actor::getNameTag` of the local player |
 | <span id="PIER_CSTR_CLIPBOARD"></span>`PIER_CSTR_CLIPBOARD` | `7` | `AppPlatform::getClipboardText`, the system clipboard |
+| <span id="PIER_CSTR_SELECTED_ITEM_ID"></span>`PIER_CSTR_SELECTED_ITEM_ID` | `8` | Serialized item id of the local player's main hand; empty for no item |
+| <span id="PIER_CSTR_TARGET_BLOCK"></span>`PIER_CSTR_TARGET_BLOCK` | `9` | Latest client block hit as decimal x y z separated by spaces; empty on a miss or entity |
+| <span id="PIER_CSTR_WORLD_CAMERA"></span>`PIER_CSTR_WORLD_CAMERA` | `10` | World camera as space-separated eye, right, up, forward triples and horizontal and vertical projection scales |
+| <span id="PIER_CSTR_PLACEMENT_TARGET"></span>`PIER_CSTR_PLACEMENT_TARGET` | `11` | Cell adjacent to the targeted block face as x y z; empty on a miss or entity |
+| <span id="PIER_CSTR_LANGUAGE"></span>`PIER_CSTR_LANGUAGE` | `12` | Code of the language the game is shown in, such as `zh_CN`; fails before it has one |
+
+## `PIER_SURFACE_*` {#PIER_SURFACE_VISIBLE-group}
+
+| Name | Value | Description |
+|---|---|---|
+| <span id="PIER_SURFACE_VISIBLE"></span>`PIER_SURFACE_VISIBLE` | `1u` |  |
+| <span id="PIER_SURFACE_INTERACTIVE"></span>`PIER_SURFACE_INTERACTIVE` | `2u` |  |
+
+## `PIER_SURFACE_*` {#PIER_SURFACE_RGBA8-group}
+
+| Name | Value | Description |
+|---|---|---|
+| <span id="PIER_SURFACE_RGBA8"></span>`PIER_SURFACE_RGBA8` | `0u` |  |
+| <span id="PIER_SURFACE_BGRA8"></span>`PIER_SURFACE_BGRA8` | `1u` |  |
+| <span id="PIER_SURFACE_BGRA8_PREMULTIPLIED"></span>`PIER_SURFACE_BGRA8_PREMULTIPLIED` | `2u` |  |
+
+## `PIER_SURFACE_*` {#PIER_SURFACE_MOVE-group}
+
+| Name | Value | Description |
+|---|---|---|
+| <span id="PIER_SURFACE_MOVE"></span>`PIER_SURFACE_MOVE` | `1u` |  |
+| <span id="PIER_SURFACE_DOWN"></span>`PIER_SURFACE_DOWN` | `2u` |  |
+| <span id="PIER_SURFACE_UP"></span>`PIER_SURFACE_UP` | `3u` |  |
+| <span id="PIER_SURFACE_WHEEL"></span>`PIER_SURFACE_WHEEL` | `4u` |  |
+| <span id="PIER_SURFACE_LEAVE"></span>`PIER_SURFACE_LEAVE` | `5u` |  |
+| <span id="PIER_SURFACE_CANCEL"></span>`PIER_SURFACE_CANCEL` | `6u` |  |

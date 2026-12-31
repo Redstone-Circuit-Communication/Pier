@@ -977,6 +977,61 @@ func ClientClipboard() (string, error)
 - 返回值类型：`(string, error)`
 - 对应槽位：[`client_get_str`](../cpp/client.md#client_get_str)
 
+### `ClientSelectedItemId` {#ClientSelectedItemId}
+
+```go
+func ClientSelectedItemId() (string, error)
+```
+
+读取 `PIER_CSTR_SELECTED_ITEM_ID`：本地玩家主手物品的序列化标识，空手时为空字符串。
+
+- 返回值类型：`(string, error)`
+- 对应槽位：[`client_get_str`](../cpp/client.md#client_get_str)
+
+### `ClientTargetBlock` {#ClientTargetBlock}
+
+```go
+func ClientTargetBlock() (string, error)
+```
+
+读取 `PIER_CSTR_TARGET_BLOCK`：客户端最近一次命中的方块坐标，以空格分隔的十进制 x y z 表示。未命中或命中实体时为空字符串。
+
+- 返回值类型：`(string, error)`
+- 对应槽位：[`client_get_str`](../cpp/client.md#client_get_str)
+
+### `ClientWorldCamera` {#ClientWorldCamera}
+
+```go
+func ClientWorldCamera() (string, error)
+```
+
+读取 `PIER_CSTR_WORLD_CAMERA`：以空格分隔的世界相机数据：视点、右、上、前方向各三个分量，以及水平和垂直投影倍率。
+
+- 返回值类型：`(string, error)`
+- 对应槽位：[`client_get_str`](../cpp/client.md#client_get_str)
+
+### `ClientPlacementTarget` {#ClientPlacementTarget}
+
+```go
+func ClientPlacementTarget() (string, error)
+```
+
+读取 `PIER_CSTR_PLACEMENT_TARGET`：命中方块面相邻格的 x y z 坐标；未命中或命中实体时为空字符串。
+
+- 返回值类型：`(string, error)`
+- 对应槽位：[`client_get_str`](../cpp/client.md#client_get_str)
+
+### `ClientLanguage` {#ClientLanguage}
+
+```go
+func ClientLanguage() (string, error)
+```
+
+读取 `PIER_CSTR_LANGUAGE`：游戏界面用的语言的代码，如 zh_CN；游戏还没选定语言时读不到
+
+- 返回值类型：`(string, error)`
+- 对应槽位：[`client_get_str`](../cpp/client.md#client_get_str)
+
 ### `ClientShowMessage` {#ClientShowMessage}
 
 ```go
@@ -1371,3 +1426,8 @@ func (h KeyHandle) IsZero() bool
 | <span id="CStrLocalUuid"></span>`CStrLocalUuid` | `5` | 即 `PIER_CSTR_LOCAL_UUID`：本地玩家的 `Player::getUuid`，规范字符串形式 |
 | <span id="CStrLocalNameTag"></span>`CStrLocalNameTag` | `6` | 即 `PIER_CSTR_LOCAL_NAME_TAG`：本地玩家的 `Actor::getNameTag` |
 | <span id="CStrClipboard"></span>`CStrClipboard` | `7` | 即 `PIER_CSTR_CLIPBOARD`：`AppPlatform::getClipboardText`，系统剪贴板 |
+| <span id="CStrSelectedItemId"></span>`CStrSelectedItemId` | `8` | 即 `PIER_CSTR_SELECTED_ITEM_ID`：本地玩家主手物品的序列化标识，空手时为空字符串。 |
+| <span id="CStrTargetBlock"></span>`CStrTargetBlock` | `9` | 即 `PIER_CSTR_TARGET_BLOCK`：客户端最近一次命中的方块坐标，以空格分隔的十进制 x y z 表示。未命中或命中实体时为空字符串。 |
+| <span id="CStrWorldCamera"></span>`CStrWorldCamera` | `10` | 即 `PIER_CSTR_WORLD_CAMERA`：以空格分隔的世界相机数据：视点、右、上、前方向各三个分量，以及水平和垂直投影倍率。 |
+| <span id="CStrPlacementTarget"></span>`CStrPlacementTarget` | `11` | 即 `PIER_CSTR_PLACEMENT_TARGET`：命中方块面相邻格的 x y z 坐标；未命中或命中实体时为空字符串。 |
+| <span id="CStrLanguage"></span>`CStrLanguage` | `12` | 即 `PIER_CSTR_LANGUAGE`：游戏界面用的语言的代码，如 zh_CN；游戏还没选定语言时读不到 |

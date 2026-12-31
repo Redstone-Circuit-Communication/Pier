@@ -6,6 +6,51 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Pie
 versioned as `<BDS major>.<BDS minor>.<release>`, so `26.20.1` is the first release for
 BDS 1.26.20. The ABI has its own version, currently v3.
 
+## [Unreleased]
+
+The ABI stays at v3. Sixteen slots are added at the end of the table. Nothing that was released
+changes, and a mod built against an earlier table loads as before.
+
+### Added
+
+- `client_surface_create` and five more slots (Rust `client::Surface`) draw a mod's own pixels on a
+  named game screen and hand back the pointer over them: moves, buttons and the wheel, in pixels of
+  the image. Only a surface under a free pointer takes them, never play with the mouse grabbed.
+- `client_screen_open` and `client_screen_close` (Rust `client::open_screen` and `close_screen`)
+  open an empty game screen named `pier_screen` for a mod's surfaces. The game frees the mouse for a
+  screen of its own. Over `hud_screen` it takes the mouse back every frame, and a mod that releases
+  it each time has a pointer that drifts to the upper left.
+- `client_get_str` reads the item in hand, the block under the crosshair, the cell in front of it,
+  the world camera and the language the game is shown in (Rust `Client.selected_item_id`,
+  `client::target_block`, `placement_target`, `world_camera` and `Client.language`).
+- `edit_place` (Rust `World::place`) puts a saved box of blocks down as it was saved. Placing a
+  block runs its own code, which can change what was written: a redstone wire comes out dark. Every
+  cell is read back and corrected, redstone gets its saved inner state and its pending ticks, and
+  clients receive each block entity together with its block. For a number of game ticks the box
+  refuses every change, and what a player tried there is sent back to them as it is. Without a
+  snapshot the state is worked out from the blocks. `rotation` turns the box by quarter turns as the
+  game turns a structure it loads. The report names the blocks that had to be corrected and the ones
+  that will not stay as they are.
+- `redstone_snapshot` (Rust `World::redstone_snapshot`) reads what the redstone of a box remembers
+  and no block state shows: delay lines, comparator measurements, burnout counters, pulses, power
+  levels and pending block ticks. It is what `edit_place` takes back.
+- `region_hold` and `region_release` (Rust `World::hold_region`) stop everything inside a box until
+  the hold ends, empty cells included: updates, ticks, block entities, redstone, entities, and
+  liquids, pistons, explosions and hoppers from outside. Players can still build there by hand. An
+  explosion that reaches into a held box breaks no blocks at all, beside the box either. A hold ends
+  on the beat of the circuit it began on, so redstone stays in step with the ticks around it.
+- `scan_extras_indexed` (Rust `World::scan_extras_indexed`) scans the blocks that share a cell with
+  another, such as water, by palette.
+- `nbt_snapshot_le` (Rust `Block::state_nbt_le`, `Block::block_entity_nbt_le`, `Entity::snapshot_le`
+  and `Player::selected_item_nbt_le`) saves a block, block entity, actor or held item as binary NBT
+  without a round trip through text.
+- `actor_keep_contacts` (Rust `World::keep_contacts`) keeps arrows and tridents in the block they
+  rest in when their chunk loads. The engine pushes them out, and they fall. `actor_rest_in_block`
+  (Rust `Entity::rest_in_block`) does the same for one a mod has just spawned from a saved one.
+- `PlayerDeathProtectionEvent` comes after a lethal hit that no totem and nothing else of the game
+  prevented, the void and self-destruction aside. Replying `protect` leaves the player at one health
+  point, so a mod can sell or grant a rescue of its own.
+
 ## [26.60.3]
 
 This release targets BDS 1.26.60 and LeviLamina 26.60.12 (server) or 26.60.7 (client).

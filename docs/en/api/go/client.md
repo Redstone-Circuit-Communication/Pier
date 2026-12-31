@@ -977,6 +977,61 @@ ClientClipboard reads `PIER_CSTR_CLIPBOARD`: `AppPlatform::getClipboardText`, th
 - Return type: `(string, error)`
 - Slots: [`client_get_str`](../cpp/client.md#client_get_str)
 
+### `ClientSelectedItemId` {#ClientSelectedItemId}
+
+```go
+func ClientSelectedItemId() (string, error)
+```
+
+ClientSelectedItemId reads `PIER_CSTR_SELECTED_ITEM_ID`: Serialized item id of the local player's main hand; empty for no item
+
+- Return type: `(string, error)`
+- Slots: [`client_get_str`](../cpp/client.md#client_get_str)
+
+### `ClientTargetBlock` {#ClientTargetBlock}
+
+```go
+func ClientTargetBlock() (string, error)
+```
+
+ClientTargetBlock reads `PIER_CSTR_TARGET_BLOCK`: Latest client block hit as decimal x y z separated by spaces; empty on a miss or entity
+
+- Return type: `(string, error)`
+- Slots: [`client_get_str`](../cpp/client.md#client_get_str)
+
+### `ClientWorldCamera` {#ClientWorldCamera}
+
+```go
+func ClientWorldCamera() (string, error)
+```
+
+ClientWorldCamera reads `PIER_CSTR_WORLD_CAMERA`: World camera as space-separated eye, right, up, forward triples and horizontal and vertical projection scales
+
+- Return type: `(string, error)`
+- Slots: [`client_get_str`](../cpp/client.md#client_get_str)
+
+### `ClientPlacementTarget` {#ClientPlacementTarget}
+
+```go
+func ClientPlacementTarget() (string, error)
+```
+
+ClientPlacementTarget reads `PIER_CSTR_PLACEMENT_TARGET`: Cell adjacent to the targeted block face as x y z; empty on a miss or entity
+
+- Return type: `(string, error)`
+- Slots: [`client_get_str`](../cpp/client.md#client_get_str)
+
+### `ClientLanguage` {#ClientLanguage}
+
+```go
+func ClientLanguage() (string, error)
+```
+
+ClientLanguage reads `PIER_CSTR_LANGUAGE`: Code of the language the game is shown in, such as `zh_CN`; fails before it has one
+
+- Return type: `(string, error)`
+- Slots: [`client_get_str`](../cpp/client.md#client_get_str)
+
 ### `ClientShowMessage` {#ClientShowMessage}
 
 ```go
@@ -1371,3 +1426,8 @@ IsZero reports whether the handle names nothing.
 | <span id="CStrLocalUuid"></span>`CStrLocalUuid` | `5` | CStrLocalUuid is `PIER_CSTR_LOCAL_UUID`: `Player::getUuid` of the local player in its canonical form |
 | <span id="CStrLocalNameTag"></span>`CStrLocalNameTag` | `6` | CStrLocalNameTag is `PIER_CSTR_LOCAL_NAME_TAG`: `Actor::getNameTag` of the local player |
 | <span id="CStrClipboard"></span>`CStrClipboard` | `7` | CStrClipboard is `PIER_CSTR_CLIPBOARD`: `AppPlatform::getClipboardText`, the system clipboard |
+| <span id="CStrSelectedItemId"></span>`CStrSelectedItemId` | `8` | CStrSelectedItemId is `PIER_CSTR_SELECTED_ITEM_ID`: Serialized item id of the local player's main hand; empty for no item |
+| <span id="CStrTargetBlock"></span>`CStrTargetBlock` | `9` | CStrTargetBlock is `PIER_CSTR_TARGET_BLOCK`: Latest client block hit as decimal x y z separated by spaces; empty on a miss or entity |
+| <span id="CStrWorldCamera"></span>`CStrWorldCamera` | `10` | CStrWorldCamera is `PIER_CSTR_WORLD_CAMERA`: World camera as space-separated eye, right, up, forward triples and horizontal and vertical projection scales |
+| <span id="CStrPlacementTarget"></span>`CStrPlacementTarget` | `11` | CStrPlacementTarget is `PIER_CSTR_PLACEMENT_TARGET`: Cell adjacent to the targeted block face as x y z; empty on a miss or entity |
+| <span id="CStrLanguage"></span>`CStrLanguage` | `12` | CStrLanguage is `PIER_CSTR_LANGUAGE`: Code of the language the game is shown in, such as `zh_CN`; fails before it has one |

@@ -54,6 +54,31 @@ pub fn screen_name() -> Result<String>
 
 - 返回值类型：`Result<String>`
 
+### `plugin::client::open_screen` {#fn.open_screen}
+
+```rust
+pub fn open_screen() -> Result<()>
+```
+
+在当前界面上打开一个空白的游戏界面，用来承载模组在 [`EMPTY_SCREEN`](client.md#EMPTY_SCREEN) 上创建的浮层。
+
+游戏会像对待自己的界面那样放开鼠标、停止接收玩家的操作，并在后面画出世界。过一两帧它就会成为最上层的界面。按 Esc 会关闭它，除非模组拦下了这个键；离开世界也会关闭它。
+
+# 错误
+别的模组已经打开了它，或者客户端还没有界面时返回错误。只能在客户端线程调用。
+
+- 返回值类型：`Result<()>`
+
+### `plugin::client::close_screen` {#fn.close_screen}
+
+```rust
+pub fn close_screen() -> bool
+```
+
+关闭 [`open_screen`](client.md#fn.open_screen) 打开的界面，返回它之前是否开着。只能在客户端线程调用。
+
+- 返回值类型：`bool`
+
 ### `plugin::client::register_key` {#fn.register_key}
 
 ```rust
@@ -313,6 +338,36 @@ pub fn has_key(name: &str) -> Result<bool>
 - 参数：
     - name : `&str`
 - 返回值类型：`Result<bool>`
+
+### `plugin::client::target_block` {#fn.target_block}
+
+```rust
+pub fn target_block() -> Result<Option<[i32; 3]>>
+```
+
+读取客户端准星上一次命中的方块坐标，不再向服务端发起射线检测。未命中或命中实体时返回 `None`。
+
+- 返回值类型：`Result<Option<[i32; 3]>>`
+
+### `plugin::client::placement_target` {#fn.placement_target}
+
+```rust
+pub fn placement_target() -> Result<Option<[i32; 3]>>
+```
+
+准星命中方块表面相邻的格子；未命中或命中实体时返回 `None`。
+
+- 返回值类型：`Result<Option<[i32; 3]>>`
+
+### `plugin::client::world_camera` {#fn.world_camera}
+
+```rust
+pub fn world_camera() -> Result<WorldCamera>
+```
+
+读取世界渲染的最近一次透视相机。当前没有世界视图时返回错误。
+
+- 返回值类型：`Result<WorldCamera>`
 
 ### `plugin::client::set_suspend_input` {#fn.set_suspend_input}
 
@@ -1119,6 +1174,243 @@ pub fn clipboard(&self) -> Result<String>
 
 - 返回值类型：`Result<String>`
 
+### `Client::selected_item_id` {#Client.selected_item_id}
+
+```rust
+pub fn selected_item_id(&self) -> Result<String>
+```
+
+- 返回值类型：`Result<String>`
+
+### `Client::language` {#Client.language}
+
+```rust
+pub fn language(&self) -> Result<String>
+```
+
+游戏界面用的语言的代码，如 `zh_CN`。游戏还没选定语言时读不到，所以模组在界面打开时再读一次。
+
+- 返回值类型：`Result<String>`
+
+## `Surface` {#Surface}
+
+```rust
+pub struct Surface(/* private */);
+```
+
+归本模组所有的画面。克隆出的句柄共享同一张图片和同一个输入队列，最后一个句柄释放时移除画面。所有画面操作都可以跨线程调用。卸载模组前应停止并等待工作线程退出。
+
+- 实现的 trait：`Debug`、`Clone`
+
+### `Surface::new` {#Surface.new}
+
+```rust
+pub fn new(screen: &str, layout: SurfaceLayout) -> Result<Self>
+```
+
+在指定界面（例如 `start_screen` 或 `hud_screen`）上创建画面。在服务端或布局无效时返回错误。
+
+- 参数：
+    - screen : `&str`
+    - layout : `SurfaceLayout`
+- 返回值类型：`Result<Self>`
+
+### `Surface::set_layout` {#Surface.set_layout}
+
+```rust
+pub fn set_layout(&self, layout: SurfaceLayout) -> Result<()>
+```
+
+更新位置、尺寸、层级、可见性和交互设置，无需重新上传像素。
+
+- 参数：
+    - layout : `SurfaceLayout`
+- 返回值类型：`Result<()>`
+
+### `Surface::present` {#Surface.present}
+
+```rust
+pub fn present(&self, image: SurfaceImage<'_>) -> Result<()>
+```
+
+提交一张完整图片。新帧可以替换尚未绘制的帧。
+
+- 参数：
+    - image : `SurfaceImage<'_>`
+- 返回值类型：`Result<()>`
+
+### `Surface::poll_event` {#Surface.poll_event}
+
+```rust
+pub fn poll_event(&self) -> Option<SurfaceEvent>
+```
+
+非阻塞地取出队首事件。队列为空时返回 `None`。
+
+- 返回值类型：`Option<SurfaceEvent>`
+
+### `Surface::metrics` {#Surface.metrics}
+
+```rust
+pub fn metrics(&self) -> Option<SurfaceMetrics>
+```
+
+返回界面的逻辑宽高和缩放比例。首次匹配到指定界面之前返回 `None`。
+
+- 返回值类型：`Option<SurfaceMetrics>`
+
+## `SurfaceLayout` {#SurfaceLayout}
+
+```rust
+pub struct SurfaceLayout {
+    /// Left edge.
+    pub x: f32,
+    /// Top edge.
+    pub y: f32,
+    /// Display width, independent of the image resolution.
+    pub width: f32,
+    /// Display height, independent of the image resolution.
+    pub height: f32,
+    /// Higher layers draw later. At equal layers the newest surface is on top.
+    pub layer: i32,
+    /// Hidden surfaces keep their image but release pointer capture.
+    pub visible: bool,
+    /// Receive free-cursor input over the whole rectangle, even transparent pixels.
+    pub interactive: bool,
+}
+```
+
+以界面左上角为原点、用 GUI 逻辑单位表示的矩形。
+
+- 实现的 trait：`Debug`、`Clone`、`Copy`、`PartialEq`
+
+### `SurfaceLayout::new` {#SurfaceLayout.new}
+
+```rust
+pub const fn new(x: f32, y: f32, width: f32, height: f32) -> Self
+```
+
+在第 0 层创建可见、默认不接收输入的矩形。
+
+- 参数：
+    - x : `f32`
+    - y : `f32`
+    - width : `f32`
+    - height : `f32`
+- 返回值类型：`Self`
+
+### `SurfaceLayout::layer` {#SurfaceLayout.layer}
+
+```rust
+pub const fn layer(mut self, layer: i32) -> Self
+```
+
+设置绘制层级。层级更高的画面显示在上方。
+
+- 参数：
+    - layer : `i32`
+- 返回值类型：`Self`
+
+### `SurfaceLayout::visible` {#SurfaceLayout.visible}
+
+```rust
+pub const fn visible(mut self, visible: bool) -> Self
+```
+
+显示或隐藏画面，保留已有图片。
+
+- 参数：
+    - visible : `bool`
+- 返回值类型：`Self`
+
+### `SurfaceLayout::interactive` {#SurfaceLayout.interactive}
+
+```rust
+pub const fn interactive(mut self, enabled: bool) -> Self
+```
+
+设置该矩形是否接收并拦截鼠标按键和滚轮事件。
+
+- 参数：
+    - enabled : `bool`
+- 返回值类型：`Self`
+
+## `SurfaceImage` {#SurfaceImage}
+
+```rust
+pub struct SurfaceImage<'a> {
+    /// Rows from top to bottom.
+    pub pixels: &'a [u8],
+    /// Image width in pixels, from 1 to 4096.
+    pub width: u32,
+    /// Image height in pixels, from 1 to 4096.
+    pub height: u32,
+    /// Distance between row starts in bytes, including optional padding.
+    pub stride: usize,
+    /// Channel order and alpha representation.
+    pub format: PixelFormat,
+    /// Application-defined ID echoed on input for the frame actually drawn.
+    pub frame_id: u64,
+}
+```
+
+借用像素缓冲区的一帧图片。宿主会在 `present` 返回前复制像素。
+
+- 实现的 trait：`Debug`、`Clone`、`Copy`
+
+### `SurfaceImage::new` {#SurfaceImage.new}
+
+```rust
+pub fn new(width: u32, height: u32, format: PixelFormat, pixels: &'a [u8]) -> Self
+```
+
+按指定像素格式借用行间没有填充的图片，不复制像素。
+
+- 参数：
+    - width : `u32`
+    - height : `u32`
+    - format : `PixelFormat`
+    - pixels : `&'a [u8]`
+- 返回值类型：`Self`
+
+### `SurfaceImage::rgba8` {#SurfaceImage.rgba8}
+
+```rust
+pub fn rgba8(width: u32, height: u32, pixels: &'a [u8]) -> Self
+```
+
+创建行间没有填充的 RGBA 图片，帧编号默认为 0。
+
+- 参数：
+    - width : `u32`
+    - height : `u32`
+    - pixels : `&'a [u8]`
+- 返回值类型：`Self`
+
+### `SurfaceImage::with_stride` {#SurfaceImage.with_stride}
+
+```rust
+pub const fn with_stride(mut self, bytes: usize) -> Self
+```
+
+为行间有填充的缓冲区设置相邻两行起点之间的字节数。
+
+- 参数：
+    - bytes : `usize`
+- 返回值类型：`Self`
+
+### `SurfaceImage::with_frame_id` {#SurfaceImage.with_frame_id}
+
+```rust
+pub const fn with_frame_id(mut self, id: u64) -> Self
+```
+
+设置帧编号，便于把输入事件与模组绘制的某一帧对应起来。
+
+- 参数：
+    - id : `u64`
+- 返回值类型：`Self`
+
 ## `KeyBinding` {#KeyBinding}
 
 ```rust
@@ -1197,3 +1489,127 @@ pub fn is_down(self) -> bool
 仅当动作为 `KeyAction::Down` 时返回 `true`。
 
 - 返回值类型：`bool`
+
+## `WorldCamera` {#WorldCamera}
+
+```rust
+pub struct WorldCamera {
+    /// Interpolated world camera origin.
+    pub eye: [f64; 3],
+    /// Camera axes in world coordinates, in right, up, forward order.
+    pub axes: [[f64; 3]; 3],
+    /// Horizontal and vertical perspective multipliers in normalized screen space.
+    pub scale: [f64; 2],
+}
+```
+
+用于将方块轮廓投影到客户端画布上的世界相机。
+
+- 实现的 trait：`Clone`、`Copy`、`Debug`、`PartialEq`
+
+## `PixelFormat` {#PixelFormat}
+
+```rust
+pub enum PixelFormat {
+        /// Red, green, blue, alpha.
+        Rgba8 = sys::PIER_SURFACE_RGBA8,
+        /// Blue, green, red, alpha.
+        Bgra8 = sys::PIER_SURFACE_BGRA8,
+        /// Blue, green and red multiplied by alpha, followed by alpha.
+        Bgra8Premultiplied = sys::PIER_SURFACE_BGRA8_PREMULTIPLIED,
+}
+```
+
+从上到下排列的 sRGB 图片的通道顺序和透明度表示方式。
+
+- 实现的 trait：`Debug`、`Clone`、`Copy`、`PartialEq`、`Eq`
+
+## `MouseButton` {#MouseButton}
+
+```rust
+pub enum MouseButton {
+        /// Left button.
+        Left,
+        /// Right button.
+        Right,
+        /// Middle button.
+        Middle,
+        /// Back side button.
+        Back,
+        /// Forward side button.
+        Forward,
+        /// A button code from a newer host.
+        Other(i32),
+}
+```
+
+画面事件中报告的鼠标按键。
+
+- 实现的 trait：`Debug`、`Clone`、`Copy`、`PartialEq`、`Eq`、`From`
+
+## `SurfaceEventKind` {#SurfaceEventKind}
+
+```rust
+pub enum SurfaceEventKind {
+        /// Pointer moved. Consecutive moves can coalesce.
+        Move,
+        /// A button was pressed and captured.
+        Down(MouseButton),
+        /// A captured button was released, possibly outside the image.
+        Up(MouseButton),
+        /// Signed wheel delta.
+        Wheel(i32),
+        /// The pointer left the rectangle.
+        Leave,
+        /// Clear all pressed state after losing capture or overflowing the queue.
+        Cancel,
+        /// An event code from a newer host.
+        Unknown(u32),
+}
+```
+
+画面上的指针事件类型。
+
+- 实现的 trait：`Debug`、`Clone`、`Copy`、`PartialEq`、`Eq`
+
+## `SurfaceEvent` {#SurfaceEvent}
+
+```rust
+pub struct SurfaceEvent {
+    /// The frame that was on screen when this event occurred.
+    pub frame_id: u64,
+    /// Horizontal pixel coordinate, possibly outside the image during a drag.
+    pub x: f32,
+    /// Vertical pixel coordinate, possibly outside the image during a drag.
+    pub y: f32,
+    /// What happened at this position.
+    pub kind: SurfaceEventKind,
+}
+```
+
+输入位置使用上次实际绘制的图片的像素坐标，而不是屏幕坐标。
+
+- 实现的 trait：`Debug`、`Clone`、`Copy`、`PartialEq`、`From`
+
+## `SurfaceMetrics` {#SurfaceMetrics}
+
+```rust
+pub struct SurfaceMetrics {
+    /// View width in logical GUI units.
+    pub width: f32,
+    /// View height in logical GUI units.
+    pub height: f32,
+    /// Physical pixels per logical GUI unit.
+    pub scale: f32,
+}
+```
+
+最近一次匹配到的界面大小和缩放比例。
+
+- 实现的 trait：`Debug`、`Clone`、`Copy`、`PartialEq`
+
+## 常量 {#constants}
+
+| 名称 | 值 | 说明 |
+|---|---|---|
+| <span id="EMPTY_SCREEN"></span>`EMPTY_SCREEN` | `"pier_screen"` | [`open_screen`](client.md#fn.open_screen) 打开的界面位于最上层时 [`screen_name`](client.md#fn.screen_name) 读到的名字，也是在它上面创建浮层时要用的名字。 |

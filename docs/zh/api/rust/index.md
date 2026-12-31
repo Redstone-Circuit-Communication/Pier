@@ -15,14 +15,14 @@
 | [模组集成](integrations.md) | 0 | 0 | 0 |
 | [插件功能](plugin.md) | 0 | 0 | 0 |
 | [生命周期与宿主](runtime.md) | 23 | 7 | 0 |
-| [game::player · 玩家](player.md) | 151 | 5 | 0 |
-| [game::entity · 实体](entity.md) | 118 | 4 | 0 |
-| [game::world · 世界](world.md) | 74 | 30 | 1 |
-| [game::block · 方块](block.md) | 72 | 2 | 0 |
+| [game::player · 玩家](player.md) | 152 | 5 | 0 |
+| [game::entity · 实体](entity.md) | 120 | 4 | 0 |
+| [game::world · 世界](world.md) | 79 | 33 | 3 |
+| [game::block · 方块](block.md) | 74 | 2 | 0 |
 | [game::item · 物品](item.md) | 76 | 2 | 0 |
 | [game::container · 容器](container.md) | 14 | 2 | 0 |
 | [plugin::event · 事件](event.md) | 46 | 9 | 0 |
-| [plugin::event::names · 事件名](event-names.md) | 3 | 0 | 139 |
+| [plugin::event::names · 事件名](event-names.md) | 3 | 0 | 140 |
 | [plugin::command · 命令](command.md) | 32 | 8 | 0 |
 | [plugin::gui · 表单](gui.md) | 31 | 5 | 0 |
 | [game::scoreboard · 计分板](scoreboard.md) | 12 | 3 | 0 |
@@ -40,7 +40,7 @@
 | [data::nbt · NBT](nbt.md) | 49 | 6 | 0 |
 | [game::simulation · 模拟玩家](sim.md) | 28 | 1 | 0 |
 | [game::dimensions · 自定义维度](dimensions.md) | 37 | 16 | 0 |
-| [plugin::client · 客户端](client.md) | 125 | 3 | 0 |
+| [plugin::client · 客户端](client.md) | 145 | 12 | 1 |
 | [integrations::native · 原生逃生口](native.md) | 11 | 2 | 5 |
 | [game::registry · 注册表](registry.md) | 8 | 4 | 7 |
 | [data::types · 通用类型](types.md) | 26 | 18 | 0 |

@@ -1609,6 +1609,42 @@ Replaces the block at a loaded position and retains its compatible block actor. 
 - Return type: `(bool, error)`
 - Slots: [`replace_block_preserving_entity`](../cpp/edit.md#replace_block_preserving_entity)
 
+### `Raw.RegionHold` {#Raw.RegionHold}
+
+```go
+func (RawAPI) RegionHold(dimension int32, minX int32, minY int32, minZ int32, maxX int32, maxY int32, maxZ int32) (uint64, error)
+```
+
+RegionHold calls the `region_hold` slot.
+
+Stops everything inside a box until `region_release`, or until the mod unloads or the world closes: neighbor updates, scheduled and random ticks, block entities, redstone, entities, liquids, pistons and explosions from outside, hoppers beside it. Pending ticks keep their distance and run out after the release. Players can still build and break inside, and commands, scripts and mods can write; no update follows from it. A lever can be turned and takes effect at the release. Players and what they ride move freely. Corners are inclusive, up to 1024 blocks a side. Returns the hold, or 0 for a dimension that is not ready, corners the wrong way round, a longer side, or hooks this version does not allow. Server thread only.
+
+- Parameters:
+    - dimension : `int32`
+    - minX : `int32`
+    - minY : `int32`
+    - minZ : `int32`
+    - maxX : `int32`
+    - maxY : `int32`
+    - maxZ : `int32`
+- Return type: `(uint64, error)`
+- Slots: [`region_hold`](../cpp/edit.md#region_hold)
+
+### `Raw.RegionRelease` {#Raw.RegionRelease}
+
+```go
+func (RawAPI) RegionRelease(hold uint64) (bool, error)
+```
+
+RegionRelease calls the `region_release` slot.
+
+Ends a hold with one of the next two ticks, the one on the beat redstone was stopped on. False for one that is not the calling mod's or is ending already. Thread-safe.
+
+- Parameters:
+    - hold : `uint64`
+- Return type: `(bool, error)`
+- Slots: [`region_release`](../cpp/edit.md#region_release)
+
 ## Players {#raw-player}
 
 ### `Raw.GetPlayerPosition` {#Raw.GetPlayerPosition}
@@ -3562,6 +3598,42 @@ Traces the actor's line of sight against blocks whose material is not liquid. Wh
 - Return type: `([]string, bool, error)`
 - Slots: [`actor_trace_without_liquids`](../cpp/entity.md#actor_trace_without_liquids)
 
+### `Raw.ActorKeepContacts` {#Raw.ActorKeepContacts}
+
+```go
+func (RawAPI) ActorKeepContacts(enabled bool) (bool, error)
+```
+
+ActorKeepContacts calls the `actor_keep_contacts` slot.
+
+Keeps projectiles that rest in a block, such as arrows and tridents, where they were saved when their chunk loads. The engine's first collision pass pushes an embedded one out of its block, and it falls. Only one whose block is still there is put back. Off by default, and on while any mod asks for it. A mod's request ends with it or with `enabled` false. False if a hook could not be installed. Thread-safe.
+
+- Parameters:
+    - enabled : `bool`
+- Return type: `(bool, error)`
+- Slots: [`actor_keep_contacts`](../cpp/entity.md#actor_keep_contacts)
+
+### `Raw.ActorRestInBlock` {#Raw.ActorRestInBlock}
+
+```go
+func (RawAPI) ActorRestInBlock(id ActorID, x float64, y float64, z float64, hitX float64, hitY float64, hitZ float64) (bool, error)
+```
+
+ActorRestInBlock calls the `actor_rest_in_block` slot.
+
+Puts a projectile to rest in the block its StuckToBlockPos names, as an arrow or a trident rests that has hit it. One that `edit_spawn_entity_nbt` makes from a saved one is pushed out of its block by the engine's collision pass and falls; this call, in the same tick, puts it back. x, y, z is where it rests and hit\_\* the point it struck, both world coordinates within that block. Nothing of the hit happens again. False for an actor that is not a projectile or is moving, for points outside the block, and for a block that is air or not loaded. Server thread only.
+
+- Parameters:
+    - id : `ActorID`
+    - x : `float64`
+    - y : `float64`
+    - z : `float64`
+    - hitX : `float64`
+    - hitY : `float64`
+    - hitZ : `float64`
+- Return type: `(bool, error)`
+- Slots: [`actor_rest_in_block`](../cpp/entity.md#actor_rest_in_block)
+
 ## Blocks {#raw-block}
 
 ### `Raw.BlockGetNum` {#Raw.BlockGetNum}
@@ -5161,6 +5233,47 @@ Uses the local client registry with the arguments and return value of `update_co
     - valuesSnbt : `string`
 - Return type: `(bool, error)`
 - Slots: [`client_update_command_soft_enum`](../cpp/client.md#client_update_command_soft_enum)
+
+### `Raw.ClientSurfaceDestroy` {#Raw.ClientSurfaceDestroy}
+
+```go
+func (RawAPI) ClientSurfaceDestroy(surface uint64) (bool, error)
+```
+
+ClientSurfaceDestroy calls the `client_surface_destroy` slot.
+
+Invalidates the handle immediately. The client reclaims the texture on a render pass. False for a stale or foreign surface. Unloading a mod also removes all its surfaces.
+
+- Parameters:
+    - surface : `uint64`
+- Return type: `(bool, error)`
+- Slots: [`client_surface_destroy`](../cpp/client.md#client_surface_destroy)
+
+### `Raw.ClientScreenOpen` {#Raw.ClientScreenOpen}
+
+```go
+func (RawAPI) ClientScreenOpen() (bool, error)
+```
+
+ClientScreenOpen calls the `client_screen_open` slot.
+
+Opens an empty game screen named "`pier_screen`" over the current one, for the surfaces a mod creates on that name. The game frees the mouse, stops the player's input and draws the world behind, as it does for screens of its own; a surface over `hud_screen` with the mouse released by hand has the game take it back every frame. While it is the top screen, `client_get_screen_name` reads "`pier_screen`". Escape closes it unless the mod cancels the key, and so does leaving the world. False if another mod has it open or the client has no screen yet. Client thread.
+
+- Return type: `(bool, error)`
+- Slots: [`client_screen_open`](../cpp/client.md#client_screen_open)
+
+### `Raw.ClientScreenClose` {#Raw.ClientScreenClose}
+
+```go
+func (RawAPI) ClientScreenClose() (bool, error)
+```
+
+ClientScreenClose calls the `client_screen_close` slot.
+
+Closes it. False if the calling mod does not have it open. Client thread.
+
+- Return type: `(bool, error)`
+- Slots: [`client_screen_close`](../cpp/client.md#client_screen_close)
 
 ## Native escape hatch {#raw-native}
 

@@ -647,6 +647,19 @@ pub fn scan_indexed(&self, dim: i32, bounds: Bounds) -> Result<IndexedScan>
     - bounds : `Bounds`
 - 返回值类型：`Result<IndexedScan>`
 
+### `World::scan_extras_indexed` {#World.scan_extras_indexed}
+
+```rust
+pub fn scan_extras_indexed(&self, dim: i32, bounds: Bounds) -> Result<IndexedScan>
+```
+
+只扫描第二层（例如含水方块中的水）非空气的格子。每项包含完整状态和版本，调色板独立于主层。
+
+- 参数：
+    - dim : `i32`
+    - bounds : `Bounds`
+- 返回值类型：`Result<IndexedScan>`
+
 ### `World::fill_region` {#World.fill_region}
 
 ```rust
@@ -692,6 +705,23 @@ pub fn set_blocks(
     - cells : `&[BlockCell]`
     - update : `BlockUpdate`
 - 返回值类型：`Result<u64>`
+
+### `World::keep_contacts` {#World.keep_contacts}
+
+```rust
+pub fn keep_contacts(&self, enabled: bool) -> Result<()>
+```
+
+让扎在方块里的弹射物（例如箭和三叉戟）在所在区块加载时留在存档时的位置。
+
+引擎的第一次碰撞会把嵌在方块里的弹射物推出来，它随后就掉下去了。只有扎着的那个方块还在时才会放回去。默认关闭，只要有一个模组要求就生效；传 `false` 或卸载只结束本模组的要求。没有世界时也可以调用。
+
+# 错误
+钩子装不上，或者模组正在卸载时返回错误。
+
+- 参数：
+    - enabled : `bool`
+- 返回值类型：`Result<()>`
 
 ### `World::spawn_mob` {#World.spawn_mob}
 
@@ -815,6 +845,24 @@ pub fn hold_chunks(&self, dim: i32, from: (i32, i32), to: (i32, i32)) -> Result<
     - to : `(i32, i32)`
 - 返回值类型：`Result<ChunkHold>`
 
+### `World::hold_region` {#World.hold_region}
+
+```rust
+pub fn hold_region(&self, dim: i32, bounds: Bounds) -> Result<RegionHold>
+```
+
+停住 `bounds` 里的一切：邻居更新、计划刻和随机刻、方块实体、红石、实体、从外面来的液体、活塞和爆炸，以及旁边的漏斗。还没执行的计划刻保持彼此的间隔，解除之后再依次执行。
+
+玩家仍然可以在里面建造和破坏，命令、脚本和模组也可以写入，但都不会引发更新。拉杆可以拨动，解除时才生效。玩家和玩家骑乘的东西照常移动。
+
+# 错误
+维度没准备好、某一边超过 1024 格，或者这个版本的游戏装不上所需的钩子时返回错误。只能在服务端线程调用。
+
+- 参数：
+    - dim : `i32`
+    - bounds : `Bounds`
+- 返回值类型：`Result<RegionHold>`
+
 ### `World::block_entities_in` {#World.block_entities_in}
 
 ```rust
@@ -928,6 +976,42 @@ pub fn portal_records(&self) -> Result<Vec<PortalRecord>>
 列出传送门管理器中各维度的现有记录。
 
 - 返回值类型：`Result<Vec<PortalRecord>>`
+
+### `World::place` {#World.place}
+
+```rust
+pub fn place(&self, dim: i32, what: &Placement<'_>) -> Result<Placed>
+```
+
+把存下来的一块区域按保存时的样子放下，并在它稳定之前一直保持那个样子。
+
+放置方块时会执行方块自己的代码，它可能改掉刚写进去的内容，例如红石粉放下去是灭的。宿主随后逐格改正，把红石的内部状态恢复成保存时的，并让客户端同时收到方块和它的方块实体数据。在 `hold_ticks` 期间，区域内的任何改动都会被拒绝，玩家的也一样，里面的实体保持不动。
+
+# 错误
+维度没准备好、有区块没加载、有不认识的方块，或者区域太大、超出高度限制时返回错误。原因写在日志里，此时什么都没有写入。
+
+- 参数：
+    - dim : `i32`
+    - what : `&Placement<'_>`
+- 返回值类型：`Result<Placed>`
+
+### `World::redstone_snapshot` {#World.redstone_snapshot}
+
+```rust
+pub fn redstone_snapshot(&self, dim: i32, bounds: Bounds) -> Result<Vec<u8>>
+```
+
+读取一块区域里红石记着、而方块状态看不出来的内容：延迟队列、烧毁计数、脉冲、信号强度，以及还没执行的计划刻。
+
+要和方块在同一刻读取。返回的字节原样保存，放置同一块区域的副本时交给 [`World::place`](world.md#World.place)，放在哪里都可以。
+
+# 错误
+维度没准备好、有区块没加载，或者区域超过 [`MAX_PLACE_CELLS`](world.md#MAX_PLACE_CELLS) 格时返回错误。
+
+- 参数：
+    - dim : `i32`
+    - bounds : `Bounds`
+- 返回值类型：`Result<Vec<u8>>`
 
 ### `World::set_global_spawn_cap` {#World.set_global_spawn_cap}
 
@@ -1390,6 +1474,20 @@ pub struct ChunkHold {
 
 - 实现的 trait：`Debug`、`Drop`
 
+## `RegionHold` {#RegionHold}
+
+```rust
+pub struct RegionHold {
+    // private fields
+}
+```
+
+这个值存在期间，其中的方块区域不会有任何更新。
+
+丢弃它之后，里面的一切从停住的地方继续；卸载模组或关闭世界也会解除。可以在任何线程上丢弃。
+
+- 实现的 trait：`Debug`、`Drop`
+
 ## `TickQueue` {#TickQueue}
 
 ```rust
@@ -1592,6 +1690,78 @@ pub struct PortalRecord {
 
 - 实现的 trait：`Debug`、`Clone`、`PartialEq`、`Eq`、`Deserialize`
 
+## `Placement` {#Placement}
+
+```rust
+pub struct Placement<'a> {
+    /// Where the lowest corner of the box comes to.
+    pub at: (i32, i32, i32),
+    /// Blocks along x, y and z, as saved.
+    pub size: (i32, i32, i32),
+    /// Block specs, as [`World::set_blocks`] takes them.
+    pub palette: &'a [&'a str],
+    /// Per cell the palette index of the block and of the one sharing its cell, such as water.
+    /// `-1` leaves the block that is there; a cell with a block of its own and `-1` beside it
+    /// loses the water it had.
+    pub cells: &'a [[i32; 2]],
+    /// SNBT of block entities by cell. Their own coordinates are filled in; any other position
+    /// inside has to be the one it has in the new place.
+    pub block_entities: &'a [(u32, String)],
+    /// What [`World::redstone_snapshot`] returned for the box this was saved from, or empty.
+    pub redstone: &'a [u8],
+    /// How long nothing may change the box afterwards, up to [`MAX_HOLD_TICKS`] game ticks.
+    pub hold_ticks: u32,
+    /// Tells the blocks on both sides of the box's faces about each other once that time is
+    /// over. Without it nothing beside the box is updated.
+    pub notify: bool,
+    /// Quarter turns, clockwise seen from above, 0 to 3. Everything else here is given as
+    /// saved; the host turns it, blocks included. An odd turn swaps the box's x and z.
+    pub rotation: u8,
+}
+```
+
+交给 [`World::place`](world.md#World.place) 的一块存下来的区域。
+
+格子的顺序和基岩版结构文件相同：从保存时的最低角算起，下标是 `(x * size.1 + y) * size.2 + z`。
+
+- 实现的 trait：`Clone`、`Copy`、`Debug`
+
+## `Placed` {#Placed}
+
+```rust
+pub struct Placed {
+    /// Cells that held something else before.
+    pub written: usize,
+    /// Cells the placing code had altered and that were put right.
+    pub corrected: usize,
+    /// The corrected cells by block name.
+    pub altered: BTreeMap<String, usize>,
+    /// Blocks that still differ from the saved ones.
+    pub wrong: usize,
+    /// Redstone components given their saved state.
+    pub components: usize,
+    /// Redstone components set from what their blocks show.
+    pub derived: usize,
+    /// Derived components, by block name, that will change at once: they were running when
+    /// saved, or get power from outside.
+    pub restless: BTreeMap<String, usize>,
+    /// Saved redstone components with no counterpart in the world.
+    pub unmatched: usize,
+    /// Pending block ticks queued again.
+    pub ticks: usize,
+    /// Block entities filled in.
+    pub block_entities: usize,
+    /// Saved block entities whose cell has none.
+    pub without_entity: usize,
+    /// `saved`, `none` or `unreadable`, for the redstone snapshot.
+    pub memory: String,
+}
+```
+
+[`World::place`](world.md#World.place) 做了什么。
+
+- 实现的 trait：`Clone`、`Debug`、`Default`、`PartialEq`、`Eq`、`Deserialize`
+
 ## `SpawnPool` {#SpawnPool}
 
 ```rust
@@ -1677,3 +1847,5 @@ pub struct SpawnConditions {
 | 名称 | 值 | 说明 |
 |---|---|---|
 | <span id="MAX_FILL_VOLUME"></span>`MAX_FILL_VOLUME` | `32_768` | 一条 `/fill` 命令的体积上限，[`split_box`](world.md#fn.split_box) 按它切分。 超出时整条命令失败：不是少填几格，而是一格都不填。[`World::fill_region`](world.md#World.fill_region) 一次最多接受 2^24 格。 |
+| <span id="MAX_PLACE_CELLS"></span>`MAX_PLACE_CELLS` | `1 << 20` | 一次 [`World::place`](world.md#World.place) 或 [`World::redstone_snapshot`](world.md#World.redstone_snapshot) 最多处理的格数。 |
+| <span id="MAX_HOLD_TICKS"></span>`MAX_HOLD_TICKS` | `1200` | 放置之后最多能保持多久，单位是游戏刻。 |

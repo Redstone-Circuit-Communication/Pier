@@ -39,7 +39,7 @@ PAGES = [
     ("plugin/event/names.rs", "event-names"), ("plugin/event/", "event"),
     ("plugin/command.rs", "command"),
     ("plugin/command/", "command"), ("plugin/gui.rs", "gui"),
-    ("plugin/client.rs", "client"), ("plugin/packet.rs", "packet"),
+    ("plugin/client.rs", "client"), ("plugin/client/", "client"), ("plugin/packet.rs", "packet"),
     ("runtime/mod.rs", "runtime"), ("runtime/context.rs", "runtime"),
     ("runtime/host.rs", "host"), ("runtime/server.rs", "server"),
     ("runtime/internal/", "runtime"),

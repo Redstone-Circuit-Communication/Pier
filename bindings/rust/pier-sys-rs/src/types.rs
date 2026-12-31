@@ -70,6 +70,43 @@ pub type PierKeyAction = i32;
 /// The focus impact of a hotkey.
 pub type PierFocusImpact = i32;
 
+/// Position, stacking order and input flags of a client image.
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct PierSurfaceLayout {
+    pub x: f32,
+    pub y: f32,
+    pub width: f32,
+    pub height: f32,
+    pub layer: i32,
+    pub flags: u32,
+}
+
+/// A top-down image borrowed for the duration of `client_surface_present`.
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct PierSurfaceImage {
+    pub pixels: *const u8,
+    pub length: usize,
+    pub stride: usize,
+    pub width: u32,
+    pub height: u32,
+    pub format: u32,
+    pub frame_id: u64,
+}
+
+/// Pointer input in the pixel coordinates of the last drawn image.
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct PierSurfaceEvent {
+    pub frame_id: u64,
+    pub x: f32,
+    pub y: f32,
+    pub kind: u32,
+    pub button: i32,
+    pub wheel: i32,
+}
+
 /// The return of `get_player_position`. With `found == false` the coordinates mean
 /// nothing.
 ///
@@ -83,6 +120,39 @@ pub struct PierBlockCell {
     pub y: i32,
     pub z: i32,
     pub index: u32,
+}
+
+/// The block entity of one cell of a [`PierPlacement`].
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct PierCellData {
+    pub cell: u32,
+    pub snbt: PierStr,
+}
+
+/// A saved box of blocks, borrowed for the duration of `edit_place`.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct PierPlacement {
+    pub struct_size: u32,
+    pub dimension: i32,
+    pub x: i32,
+    pub y: i32,
+    pub z: i32,
+    pub size_x: i32,
+    pub size_y: i32,
+    pub size_z: i32,
+    pub palette_count: u32,
+    pub hold_ticks: u32,
+    pub palette: *const PierStr,
+    pub cells: *const i32,
+    pub cell_count: usize,
+    pub block_entities: *const PierCellData,
+    pub block_entity_count: usize,
+    pub redstone: *const u8,
+    pub redstone_len: usize,
+    pub notify: bool,
+    pub rotation: u8,
 }
 
 #[repr(C)]

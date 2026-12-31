@@ -85,6 +85,34 @@ the details are in rustdoc.
 | `sim` | Simulated players. |
 | `nbt` | `NbtValue`, SNBT parsing and writing, the binary bridge. |
 
+## Client images and clicks
+
+Enable the `client` feature of `pier-rs`. This example displays a 256 × 112 image in a
+128 × 56 logical rectangle on the start screen. Keep the returned `Surface` alive.
+Dropping its last clone removes the image.
+
+```rust
+use levilamina::plugin::client::{Surface, SurfaceImage, SurfaceLayout};
+
+fn show_card(rgba: &[u8]) -> levilamina::Result<Surface> {
+    let layout = SurfaceLayout::new(12.0, 12.0, 128.0, 56.0).interactive(true);
+    let card = Surface::new("start_screen", layout)?;
+    card.present(SurfaceImage::rgba8(256, 112, rgba).with_frame_id(1))?;
+    Ok(card)
+}
+```
+
+Reuse the buffer as soon as `present` returns. For padded, premultiplied BGRA use
+`SurfaceImage::new(w, h, PixelFormat::Bgra8Premultiplied, pixels).with_stride(stride)`.
+Change placement, layer or input settings with `set_layout` without uploading pixels again.
+
+Drain input with `while let Some(event) = card.poll_event()` in your event loop. The host
+reports `event.x` and `event.y` in source pixels and `event.frame_id` for the frame it drew.
+The mod decides whether a press and release hit the same button. Clear pressed state on
+`Cancel`. The menu has no world ticks. See `examples/client-surface-rs` for polling and
+redrawing on a worker and joining it on disable. The [client API](../api/rust/client.md#Surface)
+lists the methods and event types.
+
 ## Server and level versions
 
 `Host` reports three version numbers and they answer different questions. Mixing them up

@@ -977,6 +977,16 @@ pub fn display_selected_item_nbt(&self, path: &[NbtPathPart<'_>]) -> Result<Stri
     - path : `&[NbtPathPart<'_>]`
 - 返回值类型：`Result<String>`
 
+### `Player::selected_item_nbt_le` {#Player.selected_item_nbt_le}
+
+```rust
+pub fn selected_item_nbt_le(&self) -> Result<Vec<u8>>
+```
+
+在服务端线程上把选中的物品保存成小端 NBT。
+
+- 返回值类型：`Result<Vec<u8>>`
+
 ### `Player::carried_item` {#Player.carried_item}
 
 ```rust

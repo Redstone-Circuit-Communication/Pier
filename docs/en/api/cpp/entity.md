@@ -10,6 +10,10 @@
 
     World snapshots. Server thread. A successful call sinks one UTF-8 JSON value. False indicates an unavailable world or chunk, or invalid arguments. Chunk queries never load a chunk. The snapshot is independent of later world changes.
 
+    **Added since ABI v3 was released.**
+
+    A host whose table ends before one of these refuses a mod that was built against it.
+
 ## Slots {#slots}
 
 ### `list_actors` {#list_actors}
@@ -1154,6 +1158,48 @@ Traces the actor's line of sight against blocks whose material is not liquid. Wh
 - Position in the table: slot 376, counting from 0
 - Callers in each binding:
     - Go: [`Raw.ActorTraceWithoutLiquids`](../go/raw.md#Raw.ActorTraceWithoutLiquids)
+
+### `actor_keep_contacts` {#actor_keep_contacts}
+
+```c
+bool (*actor_keep_contacts)(PierModHandle mod, bool enabled);
+```
+
+Keeps projectiles that rest in a block, such as arrows and tridents, where they were saved when their chunk loads. The engine's first collision pass pushes an embedded one out of its block, and it falls. Only one whose block is still there is put back. Off by default, and on while any mod asks for it. A mod's request ends with it or with `enabled` false. False if a hook could not be installed. Thread-safe.
+
+- Call: `api->actor_keep_contacts(mod, enabled)`
+- Parameters:
+    - mod : `PierModHandle`
+    - enabled : `bool`
+- Return type: `bool`
+- Section of abi.h: Added since ABI v3 was released.
+- Position in the table: slot 411, counting from 0
+- Callers in each binding:
+    - Go: [`Raw.ActorKeepContacts`](../go/raw.md#Raw.ActorKeepContacts)
+
+### `actor_rest_in_block` {#actor_rest_in_block}
+
+```c
+bool (*actor_rest_in_block)(PierActorId id, double x, double y, double z,
+                            double hit_x, double hit_y, double hit_z);
+```
+
+Puts a projectile to rest in the block its StuckToBlockPos names, as an arrow or a trident rests that has hit it. One that `edit_spawn_entity_nbt` makes from a saved one is pushed out of its block by the engine's collision pass and falls; this call, in the same tick, puts it back. x, y, z is where it rests and hit\_\* the point it struck, both world coordinates within that block. Nothing of the hit happens again. False for an actor that is not a projectile or is moving, for points outside the block, and for a block that is air or not loaded. Server thread only.
+
+- Call: `api->actor_rest_in_block(id, x, y, z, hit_x, hit_y, hit_z)`
+- Parameters:
+    - id : `PierActorId`
+    - x : `double`
+    - y : `double`
+    - z : `double`
+    - hit_x : `double`
+    - hit_y : `double`
+    - hit_z : `double`
+- Return type: `bool`
+- Section of abi.h: Added since ABI v3 was released.
+- Position in the table: slot 412, counting from 0
+- Callers in each binding:
+    - Go: [`Raw.ActorRestInBlock`](../go/raw.md#Raw.ActorRestInBlock)
 
 ## `PierActorNumProp` {#PierActorNumProp}
 

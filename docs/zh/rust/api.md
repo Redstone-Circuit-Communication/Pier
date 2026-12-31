@@ -82,6 +82,32 @@ cargo doc --open -p pier-rs
 | `sim` | 模拟玩家。 |
 | `nbt` | `NbtValue`、SNBT 解析与写出、二进制互转。 |
 
+## 客户端：显示图片和处理点击
+
+给 `pier-rs` 启用 `client` feature。下例把 256 × 112 像素的图片放在主菜单左上角，
+显示尺寸为 128 × 56 个 GUI 逻辑单位。保存返回的 `Surface`，最后一个句柄释放时画面消失。
+
+```rust
+use levilamina::plugin::client::{Surface, SurfaceImage, SurfaceLayout};
+
+fn show_card(rgba: &[u8]) -> levilamina::Result<Surface> {
+    let layout = SurfaceLayout::new(12.0, 12.0, 128.0, 56.0).interactive(true);
+    let card = Surface::new("start_screen", layout)?;
+    card.present(SurfaceImage::rgba8(256, 112, rgba).with_frame_id(1))?;
+    Ok(card)
+}
+```
+
+`present` 返回后就能复用缓冲区。需要带行间填充的预乘 BGRA 时，改用
+`SurfaceImage::new(w, h, PixelFormat::Bgra8Premultiplied, pixels).with_stride(stride)`。
+`set_layout` 只改变位置、尺寸、层级和交互设置，不需要重新上传图片。
+
+在事件循环中用 `while let Some(event) = card.poll_event()` 取出事件。
+`event.x`、`event.y` 是源图片的像素坐标，`event.frame_id` 对应实际显示的帧。
+由模组判断按下和松开是否落在同一个按钮上；收到 `Cancel` 时清除按下状态。
+主菜单没有世界 tick。`examples/client-surface-rs` 演示了如何在工作线程中轮询、重绘，并在禁用时等待线程退出。
+[客户端接口](../api/rust/client.md#Surface)列出了所有方法和事件类型。
+
 ## 服务端版本和存档版本
 
 `Host` 报三个版本号，它们回答的是不同的问题。把它们搞混这件事已经出过一次事故了。

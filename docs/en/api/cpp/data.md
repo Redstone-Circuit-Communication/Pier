@@ -8,6 +8,10 @@
 
     World snapshots. Server thread. A successful call sinks one UTF-8 JSON value. False indicates an unavailable world or chunk, or invalid arguments. Chunk queries never load a chunk. The snapshot is independent of later world changes.
 
+    **Added since ABI v3 was released.**
+
+    A host whose table ends before one of these refuses a mod that was built against it.
+
 ## Slots {#slots}
 
 ### `nbt_snbt_to_binary` {#nbt_snbt_to_binary}
@@ -262,6 +266,29 @@ Formats a live tag for display in chat, with engine colors and indentation. Serv
 - Position in the table: slot 375, counting from 0
 - Callers in each binding:
     - Go: [`Raw.NbtDisplay`](../go/raw.md#Raw.NbtDisplay)
+
+### `nbt_snapshot_le` {#nbt_snapshot_le}
+
+```c
+bool (*nbt_snapshot_le)(int32_t source, PierActorId id, int32_t dimension,
+                        int32_t x, int32_t y, int32_t z, void* ctx, PierBytesSink sink);
+```
+
+The saved form of something live as little-endian NBT, one root compound, straight from the engine. Text loses what is not text, such as the raw bytes of a storage key. `source` counts as in `nbt_display`: 0 the block at (dimension, x, y, z), 1 its block entity, 2 the actor `id`, 3 the item that player has selected; and 4 the block that shares the cell, such as water. Actor sources ignore the coordinates, block sources `id`. False for a source that is not there or a chunk that is not loaded. Server thread only.
+
+- Call: `api->nbt_snapshot_le(source, id, dimension, x, y, z, ctx, sink)`
+- Parameters:
+    - source : `int32_t`
+    - id : `PierActorId`
+    - dimension : `int32_t`
+    - x : `int32_t`
+    - y : `int32_t`
+    - z : `int32_t`
+    - ctx : `void*`
+    - sink : `PierBytesSink`
+- Return type: `bool`
+- Section of abi.h: Added since ABI v3 was released.
+- Position in the table: slot 410, counting from 0
 
 ## Types {#types}
 

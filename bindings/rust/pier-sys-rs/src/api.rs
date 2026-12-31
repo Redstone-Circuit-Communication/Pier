@@ -599,4 +599,48 @@ pub struct PierApi {
     pub player_set_input_lock: unsafe extern "C" fn(PierPlayerSel, i32, bool) -> bool,
     pub chunk_hold: unsafe extern "C" fn(PierModHandle, i32, i32, i32, i32, i32) -> u64,
     pub chunk_release: unsafe extern "C" fn(PierModHandle, u64) -> bool,
+    pub client_surface_create:
+        unsafe extern "C" fn(PierModHandle, PierStr, *const PierSurfaceLayout) -> u64,
+    pub client_surface_set_layout:
+        unsafe extern "C" fn(PierModHandle, u64, *const PierSurfaceLayout) -> bool,
+    pub client_surface_present:
+        unsafe extern "C" fn(PierModHandle, u64, *const PierSurfaceImage) -> bool,
+    pub client_surface_poll_event:
+        unsafe extern "C" fn(PierModHandle, u64, *mut PierSurfaceEvent) -> bool,
+    pub client_surface_get_metrics:
+        unsafe extern "C" fn(PierModHandle, u64, *mut f32, *mut f32, *mut f32) -> bool,
+    pub client_surface_destroy: unsafe extern "C" fn(PierModHandle, u64) -> bool,
+    pub scan_extras_indexed: unsafe extern "C" fn(
+        i32,
+        i32,
+        i32,
+        i32,
+        i32,
+        i32,
+        i32,
+        *mut c_void,
+        PierPaletteSink,
+        PierCellSink,
+    ) -> bool,
+    pub nbt_snapshot_le: unsafe extern "C" fn(
+        i32,
+        PierActorId,
+        i32,
+        i32,
+        i32,
+        i32,
+        *mut c_void,
+        PierBytesSink,
+    ) -> bool,
+    pub actor_keep_contacts: unsafe extern "C" fn(PierModHandle, bool) -> bool,
+    pub actor_rest_in_block:
+        unsafe extern "C" fn(PierActorId, f64, f64, f64, f64, f64, f64) -> bool,
+    pub redstone_snapshot:
+        unsafe extern "C" fn(i32, i32, i32, i32, i32, i32, i32, *mut c_void, PierBytesSink) -> bool,
+    pub edit_place:
+        unsafe extern "C" fn(PierModHandle, *const PierPlacement, *mut c_void, PierStrSink) -> bool,
+    pub region_hold: unsafe extern "C" fn(PierModHandle, i32, i32, i32, i32, i32, i32, i32) -> u64,
+    pub region_release: unsafe extern "C" fn(PierModHandle, u64) -> bool,
+    pub client_screen_open: unsafe extern "C" fn(PierModHandle) -> bool,
+    pub client_screen_close: unsafe extern "C" fn(PierModHandle) -> bool,
 }

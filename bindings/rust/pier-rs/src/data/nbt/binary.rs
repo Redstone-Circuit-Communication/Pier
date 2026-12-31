@@ -26,6 +26,18 @@ impl NbtFormat {
     }
 }
 
+// The server returns the original compound, not a round trip through text.
+pub(crate) fn snapshot_le(
+    source: i32,
+    id: i64,
+    dim: i32,
+    (x, y, z): (i32, i32, i32),
+) -> Result<Vec<u8>> {
+    let f = crate::slot!(nbt_snapshot_le);
+    call_out_bytes(|ctx, sink| unsafe { f(source, id, dim, x, y, z, ctx, sink) })
+        .ok_or_else(|| Error("native save tag unavailable on this server thread".to_owned()))
+}
+
 /// Converts SNBT text into binary.
 pub fn to_binary(snbt: &str, fmt: NbtFormat) -> Result<Vec<u8>> {
     let f = crate::slot!(nbt_snbt_to_binary);

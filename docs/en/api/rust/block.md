@@ -694,6 +694,28 @@ Formats the block entity's saved NBT for chat. A missing block entity or path re
     - path : `&[NbtPathPart<'_>]`
 - Return type: `Result<String>`
 
+### `Block::state_nbt_le` {#Block.state_nbt_le}
+
+```rust
+pub fn state_nbt_le(&self, extra: bool) -> Result<Vec<u8>>
+```
+
+Reads the main or extra block serialization as native little-endian NBT on the server thread.
+
+- Parameters:
+    - extra : `bool`
+- Return type: `Result<Vec<u8>>`
+
+### `Block::block_entity_nbt_le` {#Block.block_entity_nbt_le}
+
+```rust
+pub fn block_entity_nbt_le(&self) -> Result<Vec<u8>>
+```
+
+Saves this block entity directly to little-endian NBT on the server thread. Missing entities return an error.
+
+- Return type: `Result<Vec<u8>>`
+
 ### `Block::state` {#Block.state}
 
 ```rust

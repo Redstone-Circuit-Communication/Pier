@@ -1017,6 +1017,16 @@ Formats the selected inventory item's saved NBT for chat, preserving the origina
     - path : `&[NbtPathPart<'_>]`
 - Return type: `Result<String>`
 
+### `Player::selected_item_nbt_le` {#Player.selected_item_nbt_le}
+
+```rust
+pub fn selected_item_nbt_le(&self) -> Result<Vec<u8>>
+```
+
+Saves the selected inventory item as little-endian NBT on the server thread.
+
+- Return type: `Result<Vec<u8>>`
+
 ### `Player::carried_item` {#Player.carried_item}
 
 ```rust

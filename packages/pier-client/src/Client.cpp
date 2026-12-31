@@ -15,7 +15,9 @@
 #ifdef PIER_BUILD_CLIENT
 
 #include <algorithm>
+#include <charconv>
 #include <chrono>
+#include <cmath>
 #include <memory>
 #include <optional>
 #include <string>
@@ -33,14 +35,21 @@
 #include "mc/client/gui/GuiData.h"
 #include "mc/client/options/IOptionRegistry.h"
 #include "mc/client/player/LocalPlayer.h"
+#include "mc/client/renderer/game/LevelRenderer.h"
+#include "mc/client/renderer/game/LevelRendererPlayer.h"
 #include "mc/deps/application/AppPlatform.h"
 #include "mc/deps/input/enums/FocusImpact.h"
+#include "mc/deps/renderer/Camera.h"
+#include "mc/locale/I18n.h"
+#include "mc/locale/Localization.h"
 #include "mc/network/MinecraftPackets.h"
 #include "mc/network/packet/CommandRequestPacket.h"
 #include "mc/options/option_types/Option.h"
 #include "mc/options/option_types/OptionID.h"
 #include "mc/platform/UUID.h"
 #include "mc/world/actor/player/Player.h"
+#include "mc/world/item/ItemStack.h"
+#include "mc/world/phys/HitResult.h"
 
 #include "sdk/abi.h"
 
@@ -454,7 +463,7 @@ bool api_client_get_str(int32_t prop, void *ctx, PierStrSink sink) {
   std::string value;
   switch (prop) {
   case PIER_CSTR_SCREEN_NAME:
-    value = ci->getScreenName();
+    value = screenName(*ci);
     break;
   case PIER_CSTR_TOP_SCREEN_NAME:
     value = ci->getTopScreenName();
@@ -479,6 +488,81 @@ bool api_client_get_str(int32_t prop, void *ctx, PierStrSink sink) {
       value = player->getNameTag();
     break;
   }
+  case PIER_CSTR_SELECTED_ITEM_ID: {
+    auto *player = ci->getLocalPlayer();
+    if (!player)
+      return false;
+    value = player->getSelectedItem().getTypeName();
+    break;
+  }
+  case PIER_CSTR_WORLD_CAMERA: {
+    if (!ci->getLocalPlayer() || !ci->getLevel())
+      return false;
+    auto *renderer = ci->getLevelRenderer();
+    if (!renderer || !renderer->mLevelRendererPlayer.get())
+      return false;
+    auto const &player = *renderer->mLevelRendererPlayer.get();
+    auto const &eye = player.mCameraPos.get();
+    auto const &camera = player.mWorldSpaceCamera.get();
+    if (camera.viewMatrixStack->stack->empty() ||
+        camera.projectionMatrixStack->stack->empty())
+      return false;
+    auto const &v = *camera.viewMatrixStack->top()._m;
+    auto const p = camera.getProjectionMatrix();
+    if (std::abs(p[2][3]) < 0.5f)
+      return false;
+    // GLM matrices are column-major. Return camera-relative axes; never
+    // subtract the view translation a second time at large world coordinates.
+    const float sign = std::copysign(1.f, p[2][3]);
+    for (double n : {eye.x, eye.y, eye.z, v[0][0], v[1][0], v[2][0], v[0][1],
+                     v[1][1], v[2][1], sign * v[0][2], sign * v[1][2],
+                     sign * v[2][2], p[0][0], p[1][1]}) {
+      char buf[48];
+      auto [end, ec] = std::to_chars(buf, buf + sizeof(buf), n);
+      if (!std::isfinite(n) || ec != std::errc{})
+        return false;
+      if (!value.empty())
+        value += ' ';
+      value.append(buf, end);
+    }
+    break;
+  }
+  case PIER_CSTR_PLACEMENT_TARGET:
+  case PIER_CSTR_TARGET_BLOCK: {
+    if (!ci->getLocalPlayer() || !ci->getLevel())
+      return false;
+    auto const &hit = ci->getLatestHitResult();
+    if (hit.mType == HitResultType::Tile) {
+      auto pos = hit.mBlock;
+      if (prop == PIER_CSTR_PLACEMENT_TARGET) {
+        switch (hit.mFacing) {
+        case 0:
+          --pos.y;
+          break;
+        case 1:
+          ++pos.y;
+          break;
+        case 2:
+          --pos.z;
+          break;
+        case 3:
+          ++pos.z;
+          break;
+        case 4:
+          --pos.x;
+          break;
+        case 5:
+          ++pos.x;
+          break;
+        default:
+          return false;
+        }
+      }
+      value = std::to_string(pos.x) + " " + std::to_string(pos.y) + " " +
+              std::to_string(pos.z);
+    }
+    break;
+  }
   case PIER_CSTR_CLIPBOARD: {
     auto app = ll::service::getAppPlatform();
     if (!app)
@@ -486,6 +570,12 @@ bool api_client_get_str(int32_t prop, void *ctx, PierStrSink sink) {
     value = ll::string_utils::wstr2str(app->getClipboardText());
     break;
   }
+  case PIER_CSTR_LANGUAGE:
+    // Until the game has chosen one, a stand-in without a code answers.
+    value = getI18n().getCurrentLanguage()->mCode.get();
+    if (value.empty())
+      return false;
+    break;
   default:
     return false;
   }

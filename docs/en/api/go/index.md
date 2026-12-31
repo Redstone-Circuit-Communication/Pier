@@ -24,10 +24,10 @@ Module `github.com/Redstone-Circuit-Communication/pier/bindings/go`, package `le
 | [Economy](money.md) | 10 | 2 | 4 |
 | [Packets](packet.md) | 8 | 5 | 3 |
 | [Simulated players](sim.md) | 4 | 0 | 0 |
-| [Client](client.md) | 112 | 2 | 77 |
+| [Client](client.md) | 117 | 2 | 82 |
 | [Native escape hatch](native.md) | 13 | 3 | 14 |
 | [Custom dimensions](dimensions.md) | 13 | 3 | 0 |
 | [Cross-mod](crossmod.md) | 26 | 11 | 4 |
 | [Registries](registry.md) | 1 | 0 | 0 |
 | [SNBT](nbt.md) | 14 | 2 | 12 |
-| [Raw](raw.md) | 364 | 1 | 0 |
+| [Raw](raw.md) | 371 | 1 | 0 |

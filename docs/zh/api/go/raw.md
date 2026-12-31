@@ -1621,6 +1621,46 @@ func (RawAPI) ReplaceBlockPreservingEntity(dim int32, x int32, y int32, z int32,
 - 返回值类型：`(bool, error)`
 - 对应槽位：[`replace_block_preserving_entity`](../cpp/edit.md#replace_block_preserving_entity)
 
+### `Raw.RegionHold` {#Raw.RegionHold}
+
+```go
+func (RawAPI) RegionHold(dimension int32, minX int32, minY int32, minZ int32, maxX int32, maxY int32, maxZ int32) (uint64, error)
+```
+
+调用 `region_hold` 槽位。
+
+停住一块区域里的一切，直到调用 region_release、模组卸载或世界关闭：邻居更新、计划刻和随机刻、方块实体、红石、实体、从外面来的液体、活塞和爆炸，以及旁边的漏斗。还没执行的计划刻保持彼此的间隔，解除之后再依次执行。
+
+玩家仍然可以在里面建造和破坏，命令、脚本和模组也可以写入，但都不会引发更新。拉杆可以拨动，解除时才生效。玩家和玩家骑乘的东西照常移动。两个角都包含在内，每边最多 1024 格。
+
+返回这次冻结的编号。维度没准备好、两个角的大小颠倒、某一边太长，或者这个版本装不上所需的钩子时返回 0。只能在服务端线程调用。
+
+- 参数：
+    - dimension : `int32`
+    - minX : `int32`
+    - minY : `int32`
+    - minZ : `int32`
+    - maxX : `int32`
+    - maxY : `int32`
+    - maxZ : `int32`
+- 返回值类型：`(uint64, error)`
+- 对应槽位：[`region_hold`](../cpp/edit.md#region_hold)
+
+### `Raw.RegionRelease` {#Raw.RegionRelease}
+
+```go
+func (RawAPI) RegionRelease(hold uint64) (bool, error)
+```
+
+调用 `region_release` 槽位。
+
+解除一次冻结。会在接下来两刻中的某一刻生效，也就是和红石停住时同一拍的那一刻。编号不属于调用它的模组，或者正在解除时返回 false。线程安全。
+
+- 参数：
+    - hold : `uint64`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`region_release`](../cpp/edit.md#region_release)
+
 ## 玩家 {#raw-player}
 
 ### `Raw.GetPlayerPosition` {#Raw.GetPlayerPosition}
@@ -3588,6 +3628,44 @@ func (RawAPI) ActorTraceWithoutLiquids(actor ActorID, maxDist float32, includeAc
 - 返回值类型：`([]string, bool, error)`
 - 对应槽位：[`actor_trace_without_liquids`](../cpp/entity.md#actor_trace_without_liquids)
 
+### `Raw.ActorKeepContacts` {#Raw.ActorKeepContacts}
+
+```go
+func (RawAPI) ActorKeepContacts(enabled bool) (bool, error)
+```
+
+调用 `actor_keep_contacts` 槽位。
+
+让扎在方块里的弹射物（例如箭和三叉戟）在所在区块加载时留在存档时的位置。引擎的第一次碰撞会把嵌在方块里的弹射物推出来，它随后就掉下去了。只有扎着的那个方块还在时才会放回去。
+
+默认关闭，只要有一个模组要求就生效。模组卸载，或者把 `enabled` 设为 false，本模组的要求就结束。钩子装不上时返回 false。线程安全。
+
+- 参数：
+    - enabled : `bool`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`actor_keep_contacts`](../cpp/entity.md#actor_keep_contacts)
+
+### `Raw.ActorRestInBlock` {#Raw.ActorRestInBlock}
+
+```go
+func (RawAPI) ActorRestInBlock(id ActorID, x float64, y float64, z float64, hitX float64, hitY float64, hitZ float64) (bool, error)
+```
+
+调用 `actor_rest_in_block` 槽位。
+
+让弹射物停在它的 StuckToBlockPos 所指的方块上，就像箭或三叉戟射中之后停在那里一样。edit_spawn_entity_nbt 由存档数据生成的弹射物，会被引擎的碰撞处理挤出方块，然后掉落；在同一刻调用它，就能放回去。x、y、z 是它停的位置，hit_* 是它击中的点，都是世界坐标，都要在那个方块之内。击中时发生的事不会再发生一次。实体不是弹射物或者正在运动、有一个点在方块之外、方块是空气或没有加载时返回 false。只能在服务端线程调用。
+
+- 参数：
+    - id : `ActorID`
+    - x : `float64`
+    - y : `float64`
+    - z : `float64`
+    - hitX : `float64`
+    - hitY : `float64`
+    - hitZ : `float64`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`actor_rest_in_block`](../cpp/entity.md#actor_rest_in_block)
+
 ## 方块 {#raw-block}
 
 ### `Raw.BlockGetNum` {#Raw.BlockGetNum}
@@ -5200,6 +5278,51 @@ func (RawAPI) ClientUpdateCommandSoftEnum(name string, op int32, valuesSnbt stri
     - valuesSnbt : `string`
 - 返回值类型：`(bool, error)`
 - 对应槽位：[`client_update_command_soft_enum`](../cpp/client.md#client_update_command_soft_enum)
+
+### `Raw.ClientSurfaceDestroy` {#Raw.ClientSurfaceDestroy}
+
+```go
+func (RawAPI) ClientSurfaceDestroy(surface uint64) (bool, error)
+```
+
+调用 `client_surface_destroy` 槽位。
+
+句柄立即失效，客户端在渲染时回收纹理。句柄已失效或不属于调用方时返回 false。卸载模组时也会移除它的所有画面。
+
+- 参数：
+    - surface : `uint64`
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`client_surface_destroy`](../cpp/client.md#client_surface_destroy)
+
+### `Raw.ClientScreenOpen` {#Raw.ClientScreenOpen}
+
+```go
+func (RawAPI) ClientScreenOpen() (bool, error)
+```
+
+调用 `client_screen_open` 槽位。
+
+在当前界面上打开一个名为 "pier_screen" 的空白游戏界面，用来承载模组在这个名字上创建的浮层。游戏会像对待自己的界面那样放开鼠标、停止接收玩家的操作，并在后面画出世界。如果只是在 hud_screen 上放一个浮层再手动放开鼠标，游戏每一帧都会把鼠标抓回去。
+
+它位于最上层时，client_get_screen_name 读到的是 "pier_screen"。按 Esc 会关闭它，除非模组拦下了这个键；离开世界也会关闭它。
+
+别的模组已经打开了它，或者客户端还没有界面时返回 false。在客户端线程调用。
+
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`client_screen_open`](../cpp/client.md#client_screen_open)
+
+### `Raw.ClientScreenClose` {#Raw.ClientScreenClose}
+
+```go
+func (RawAPI) ClientScreenClose() (bool, error)
+```
+
+调用 `client_screen_close` 槽位。
+
+关闭它。调用的模组没有打开它时返回 false。在客户端线程调用。
+
+- 返回值类型：`(bool, error)`
+- 对应槽位：[`client_screen_close`](../cpp/client.md#client_screen_close)
 
 ## 原生逃生口 {#raw-native}
 

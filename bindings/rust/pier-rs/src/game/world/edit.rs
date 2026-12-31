@@ -116,6 +116,34 @@ impl World {
         }
     }
 
+    /// Scans only non-air cells on layer 1 (e.g. waterlogging). Entries include
+    /// complete states and version. Its palette is independent of the main layer.
+    pub fn scan_extras_indexed(&self, dim: i32, bounds: Bounds) -> Result<IndexedScan> {
+        let f = crate::slot!(scan_extras_indexed);
+        let mut out = IndexedScan::default();
+        let ok = unsafe {
+            f(
+                dim,
+                bounds.min.0,
+                bounds.min.1,
+                bounds.min.2,
+                bounds.max.0,
+                bounds.max.1,
+                bounds.max.2,
+                (&mut out as *mut IndexedScan).cast(),
+                palette_sink,
+                cell_sink,
+            )
+        };
+        if ok {
+            Ok(out)
+        } else {
+            Err(Error(format!(
+                "scanning dimension {dim} by palette failed: the level is not ready, the dimension is unavailable, or the region exceeds 2^24 cells"
+            )))
+        }
+    }
+
     // Bulk writes
 
     /// Fills a box with one block. `spec` is a bare name such as `minecraft:stone` or full
@@ -200,6 +228,25 @@ impl World {
             )));
         }
         Ok(n as u64)
+    }
+
+    /// Keeps projectiles that rest in a block, such as arrows and tridents, where they were
+    /// saved when their chunk loads.
+    ///
+    /// The engine's first collision pass pushes an embedded one out of its block, and it falls.
+    /// Only one whose block is still there is put back. Off by default, and on while any mod asks
+    /// for it; `false` or unloading ends only this mod's request. May be called before a level
+    /// exists.
+    ///
+    /// # Errors
+    /// A hook could not be installed, or the mod is unloading.
+    pub fn keep_contacts(&self, enabled: bool) -> Result<()> {
+        let f = crate::slot!(actor_keep_contacts);
+        if unsafe { f(crate::rt::runtime::rt().handle(), enabled) } {
+            Ok(())
+        } else {
+            Err(Error("resting projectiles cannot be kept in place".into()))
+        }
     }
 
     // Actors and effects

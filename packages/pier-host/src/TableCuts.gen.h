@@ -28,6 +28,22 @@ inline constexpr TableCut kTableCuts[] = {
     PIER_CUT(player_set_input_lock, 0xD93216EAu),
     PIER_CUT(chunk_hold, 0x0FF6602Cu),
     PIER_CUT(chunk_release, 0xAA6401FCu),
+    PIER_CUT(client_surface_create, 0xF6956DAEu),
+    PIER_CUT(client_surface_set_layout, 0xD3B95770u),
+    PIER_CUT(client_surface_present, 0x02D32B14u),
+    PIER_CUT(client_surface_poll_event, 0x8C4BD44Du),
+    PIER_CUT(client_surface_get_metrics, 0xE7E20106u),
+    PIER_CUT(client_surface_destroy, 0xC99C2896u),
+    PIER_CUT(scan_extras_indexed, 0x143C0F86u),
+    PIER_CUT(nbt_snapshot_le, 0xB7EE52AAu),
+    PIER_CUT(actor_keep_contacts, 0xAF25BBC9u),
+    PIER_CUT(actor_rest_in_block, 0xD58EFA00u),
+    PIER_CUT(redstone_snapshot, 0x76F280FBu),
+    PIER_CUT(edit_place, 0x93783D53u),
+    PIER_CUT(region_hold, 0x3DF7D28Du),
+    PIER_CUT(region_release, 0x258CA737u),
+    PIER_CUT(client_screen_open, 0x853FF393u),
+    PIER_CUT(client_screen_close, 0x11FE195Du),
 };
 #undef PIER_CUT
 

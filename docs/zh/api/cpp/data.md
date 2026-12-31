@@ -10,6 +10,10 @@
     返回 false 表示世界或区块不可用，或参数无效。
     区块查询从不加载区块。快照与之后的世界变化无关。
 
+    **ABI v3 发布之后追加的槽位（`Added since ABI v3 was released.`）**
+
+    宿主的函数表如果在其中某个槽位之前就结束了，会拒绝照着它编译的 mod。
+
 ## 槽位 {#slots}
 
 ### `nbt_snbt_to_binary` {#nbt_snbt_to_binary}
@@ -267,6 +271,33 @@ bool (*nbt_display)(int32_t source, PierActorId actor, int32_t dim, int32_t x, i
 - 表内序号：第 375 个槽位（从 0 数起）
 - 各绑定里的调用方：
     - Go：[`Raw.NbtDisplay`](../go/raw.md#Raw.NbtDisplay)
+
+### `nbt_snapshot_le` {#nbt_snapshot_le}
+
+```c
+bool (*nbt_snapshot_le)(int32_t source, PierActorId id, int32_t dimension,
+                        int32_t x, int32_t y, int32_t z, void* ctx, PierBytesSink sink);
+```
+
+把一个活着的对象按存档格式取出来，格式是小端 NBT，一个根 compound，直接来自引擎。转成文本会丢掉不是文本的内容，例如存储键里的原始字节。
+
+`source` 的编号和 nbt_display 相同：0 是 (dimension, x, y, z) 处的方块，1 是它的方块实体，2 是实体 `id`，3 是这名玩家选中的物品；另外 4 是和方块同处一格的那个方块，例如水。取实体时忽略坐标，取方块时忽略 `id`。
+
+对象不存在，或者区块没有加载时返回 false。只能在服务端线程调用。
+
+- 调用形式：`api->nbt_snapshot_le(source, id, dimension, x, y, z, ctx, sink)`
+- 参数：
+    - source : `int32_t`
+    - id : `PierActorId`
+    - dimension : `int32_t`
+    - x : `int32_t`
+    - y : `int32_t`
+    - z : `int32_t`
+    - ctx : `void*`
+    - sink : `PierBytesSink`
+- 返回值类型：`bool`
+- 所在分节：ABI v3 发布之后追加的槽位（`Added since ABI v3 was released.`）
+- 表内序号：第 410 个槽位（从 0 数起）
 
 ## 类型 {#types}
 

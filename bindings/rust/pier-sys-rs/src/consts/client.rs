@@ -2,6 +2,23 @@
 //! `client_action`. Append-only, mirrored from `abi.h`; an unknown key makes a call return
 //! false, which the safe layer reports as unsupported.
 
+/// Surface layout flags.
+pub const PIER_SURFACE_VISIBLE: u32 = 1;
+pub const PIER_SURFACE_INTERACTIVE: u32 = 2;
+
+/// Surface pixel formats.
+pub const PIER_SURFACE_RGBA8: u32 = 0;
+pub const PIER_SURFACE_BGRA8: u32 = 1;
+pub const PIER_SURFACE_BGRA8_PREMULTIPLIED: u32 = 2;
+
+/// Surface pointer events.
+pub const PIER_SURFACE_MOVE: u32 = 1;
+pub const PIER_SURFACE_DOWN: u32 = 2;
+pub const PIER_SURFACE_UP: u32 = 3;
+pub const PIER_SURFACE_WHEEL: u32 = 4;
+pub const PIER_SURFACE_LEAVE: u32 = 5;
+pub const PIER_SURFACE_CANCEL: u32 = 6;
+
 /// `client_get_num` keys. Keys 0 to 5 read the local player.
 pub const PIER_CPROP_POS_X: i32 = 0;
 pub const PIER_CPROP_POS_Y: i32 = 1;
@@ -82,3 +99,8 @@ pub const PIER_CSTR_LOCAL_XUID: i32 = 4;
 pub const PIER_CSTR_LOCAL_UUID: i32 = 5;
 pub const PIER_CSTR_LOCAL_NAME_TAG: i32 = 6;
 pub const PIER_CSTR_CLIPBOARD: i32 = 7;
+pub const PIER_CSTR_SELECTED_ITEM_ID: i32 = 8;
+pub const PIER_CSTR_TARGET_BLOCK: i32 = 9;
+pub const PIER_CSTR_WORLD_CAMERA: i32 = 10;
+pub const PIER_CSTR_PLACEMENT_TARGET: i32 = 11;
+pub const PIER_CSTR_LANGUAGE: i32 = 12;

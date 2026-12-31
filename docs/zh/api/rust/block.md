@@ -667,6 +667,28 @@ pub fn display_block_entity_nbt(&self, path: &[NbtPathPart<'_>]) -> Result<Strin
     - path : `&[NbtPathPart<'_>]`
 - 返回值类型：`Result<String>`
 
+### `Block::state_nbt_le` {#Block.state_nbt_le}
+
+```rust
+pub fn state_nbt_le(&self, extra: bool) -> Result<Vec<u8>>
+```
+
+在服务端线程上读取方块主层或附加层原生的小端 NBT 序列化数据。
+
+- 参数：
+    - extra : `bool`
+- 返回值类型：`Result<Vec<u8>>`
+
+### `Block::block_entity_nbt_le` {#Block.block_entity_nbt_le}
+
+```rust
+pub fn block_entity_nbt_le(&self) -> Result<Vec<u8>>
+```
+
+在服务端线程上将方块实体直接保存为小端 NBT。方块实体不存在时返回错误。
+
+- 返回值类型：`Result<Vec<u8>>`
+
 ### `Block::state` {#Block.state}
 
 ```rust

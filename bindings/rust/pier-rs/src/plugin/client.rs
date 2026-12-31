@@ -12,6 +12,12 @@
 //! Not the server thread. A hotkey callback must not touch server state. It implements
 //! `Fn + Send + Sync`; use interior mutability for captured state.
 
+mod surface;
+pub use surface::{
+    MouseButton, PixelFormat, Surface, SurfaceEvent, SurfaceEventKind, SurfaceImage, SurfaceLayout,
+    SurfaceMetrics,
+};
+
 use core::ffi::c_void;
 
 use crate::rt::accessors::accessors;
@@ -74,6 +80,35 @@ pub fn screen_name() -> Result<String> {
     let f = crate::slot!(client_get_screen_name);
     call_out_str(|ctx, sink| unsafe { f(ctx, sink) })
         .ok_or_else(|| Error("the current screen name could not be read".to_owned()))
+}
+
+/// What [`screen_name`] reads while the screen of [`open_screen`] is on top, and the name to
+/// create its surfaces on.
+pub const EMPTY_SCREEN: &str = "pier_screen";
+
+/// Opens an empty game screen over the current one, for the surfaces a mod creates on
+/// [`EMPTY_SCREEN`].
+///
+/// The game frees the mouse, stops the player's input and draws the world behind, as it does for
+/// screens of its own. It is on top a frame or two later. Escape closes it unless the mod cancels
+/// the key, and so does leaving the world.
+///
+/// # Errors
+/// Another mod has it open, or the client has no screen yet. Client thread only.
+pub fn open_screen() -> Result<()> {
+    if unsafe { crate::slot!(client_screen_open)(rt().handle()) } {
+        Ok(())
+    } else {
+        Err(Error(
+            "the empty screen could not be opened: another mod has it open, or it is just closing"
+                .to_owned(),
+        ))
+    }
+}
+
+/// Closes the screen of [`open_screen`]. Returns whether it was open. Client thread only.
+pub fn close_screen() -> bool {
+    unsafe { crate::slot!(client_screen_close)(rt().handle()) }
 }
 
 /// One registered hotkey. Dropping it deregisters.
@@ -492,6 +527,99 @@ accessors! { Client;
     str  local_uuid                         = PIER_CSTR_LOCAL_UUID;
     str  local_name_tag                     = PIER_CSTR_LOCAL_NAME_TAG;
     str  clipboard                          = PIER_CSTR_CLIPBOARD;
+    str  selected_item_id                   = PIER_CSTR_SELECTED_ITEM_ID;
+    /// The code of the language the game is shown in, such as `zh_CN`. It fails before the
+    /// game has chosen one, so a mod reads it again when a screen opens.
+    str  language                           = PIER_CSTR_LANGUAGE;
+}
+
+/// The block under the crosshair, or `None` on a miss or entity hit.
+/// Reads the client's last hit, not a server-side ray cast.
+pub fn target_block() -> Result<Option<[i32; 3]>> {
+    block_hit(sys::PIER_CSTR_TARGET_BLOCK)
+}
+
+/// The cell next to the face under the crosshair, or `None` on a miss or entity hit.
+pub fn placement_target() -> Result<Option<[i32; 3]>> {
+    block_hit(sys::PIER_CSTR_PLACEMENT_TARGET)
+}
+
+fn block_hit(property: i32) -> Result<Option<[i32; 3]>> {
+    let text = text_property(property)?;
+    if text.is_empty() {
+        return Ok(None);
+    }
+    let mut pos = [0; 3];
+    let mut parts = text.split_ascii_whitespace();
+    let malformed = || Error("invalid block hit from the client".to_owned());
+    for n in &mut pos {
+        *n = parts
+            .next()
+            .and_then(|s| s.parse().ok())
+            .ok_or_else(malformed)?;
+    }
+    if parts.next().is_some() {
+        return Err(malformed());
+    }
+    Ok(Some(pos))
+}
+
+/// The world camera for projecting block outlines onto client surfaces.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct WorldCamera {
+    /// Interpolated world camera origin.
+    pub eye: [f64; 3],
+    /// Camera axes in world coordinates, in right, up, forward order.
+    pub axes: [[f64; 3]; 3],
+    /// Horizontal and vertical perspective multipliers in normalized screen space.
+    pub scale: [f64; 2],
+}
+
+/// Reads the last perspective camera during world rendering. Returns an error outside a world view.
+pub fn world_camera() -> Result<WorldCamera> {
+    parse_camera(&text_property(sys::PIER_CSTR_WORLD_CAMERA)?)
+}
+
+fn parse_camera(text: &str) -> Result<WorldCamera> {
+    let bad = || Error("invalid world camera".to_owned());
+    let mut parts = text.split_ascii_whitespace();
+    let mut v = [0.; 14];
+    for n in &mut v {
+        *n = parts
+            .next()
+            .and_then(|p| p.parse::<f64>().ok())
+            .filter(|v| v.is_finite())
+            .ok_or_else(bad)?;
+    }
+    let axes: [[f64; 3]; 3] = std::array::from_fn(|i| std::array::from_fn(|j| v[3 + 3 * i + j]));
+    let dot = |a: [f64; 3], b: [f64; 3]| a.into_iter().zip(b).map(|(x, y)| x * y).sum::<f64>();
+    if parts.next().is_some()
+        || v[12..].iter().any(|n| !(0.001..=1000.).contains(&n.abs()))
+        || axes.iter().enumerate().any(|(i, &a)| {
+            (dot(a, a) - 1.).abs() > 0.1 || axes[..i].iter().any(|&b| dot(a, b).abs() > 0.1)
+        })
+    {
+        return Err(bad());
+    }
+    Ok(WorldCamera {
+        eye: [v[0], v[1], v[2]],
+        axes,
+        scale: [v[12], v[13]],
+    })
+}
+
+#[test]
+fn perspective_requires_a_finite_basis() {
+    let good = "1 2 3 1 0 0 0 1 0 0 0 1 1 1.5";
+    assert_eq!(parse_camera(good).unwrap().eye, [1., 2., 3.]);
+    for bad in [
+        "",
+        "0 0 0 1 0 0 1 0 0 0 0 1 1 1",
+        "NaN 0 0 1 0 0 0 1 0 0 0 1 1 1",
+        "0 0 0 1 0 0 0 1 0 0 0 1 1 0",
+    ] {
+        assert!(parse_camera(bad).is_err());
+    }
 }
 
 /// Suspends or resumes all input.

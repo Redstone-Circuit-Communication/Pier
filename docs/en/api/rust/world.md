@@ -686,6 +686,20 @@ form for copying, saving and diffing regions. Entities are not included; use
     - bounds : `Bounds`
 - Return type: `Result<IndexedScan>`
 
+### `World::scan_extras_indexed` {#World.scan_extras_indexed}
+
+```rust
+pub fn scan_extras_indexed(&self, dim: i32, bounds: Bounds) -> Result<IndexedScan>
+```
+
+Scans only non-air cells on layer 1 (e.g. waterlogging). Entries include
+complete states and version. Its palette is independent of the main layer.
+
+- Parameters:
+    - dim : `i32`
+    - bounds : `Bounds`
+- Return type: `Result<IndexedScan>`
+
 ### `World::fill_region` {#World.fill_region}
 
 ```rust
@@ -738,6 +752,27 @@ Pasting an [`IndexedScan`](world.md#IndexedScan) is `set_blocks(dim, &scan.palet
     - cells : `&[BlockCell]`
     - update : `BlockUpdate`
 - Return type: `Result<u64>`
+
+### `World::keep_contacts` {#World.keep_contacts}
+
+```rust
+pub fn keep_contacts(&self, enabled: bool) -> Result<()>
+```
+
+Keeps projectiles that rest in a block, such as arrows and tridents, where they were
+saved when their chunk loads.
+
+The engine's first collision pass pushes an embedded one out of its block, and it falls.
+Only one whose block is still there is put back. Off by default, and on while any mod asks
+for it; `false` or unloading ends only this mod's request. May be called before a level
+exists.
+
+**Errors**
+A hook could not be installed, or the mod is unloading.
+
+- Parameters:
+    - enabled : `bool`
+- Return type: `Result<()>`
 
 ### `World::spawn_mob` {#World.spawn_mob}
 
@@ -867,6 +902,29 @@ For a dimension that is not there and for a side longer than 255 chunks.
     - to : `(i32, i32)`
 - Return type: `Result<ChunkHold>`
 
+### `World::hold_region` {#World.hold_region}
+
+```rust
+pub fn hold_region(&self, dim: i32, bounds: Bounds) -> Result<RegionHold>
+```
+
+Stops everything inside `bounds`: neighbor updates, scheduled and random ticks, block
+entities, redstone, entities, liquids, pistons and explosions from outside, and hoppers
+beside it. Pending ticks keep their distance and run out afterwards.
+
+Players can still build and break inside, and commands, scripts and mods can write; no
+update follows from it. A lever can be turned and takes effect at the end. Players and
+what they ride move freely.
+
+**Errors**
+For a dimension that is not ready, a side longer than 1024 blocks, and hooks this
+version of the game does not allow. Server thread only.
+
+- Parameters:
+    - dim : `i32`
+    - bounds : `Bounds`
+- Return type: `Result<RegionHold>`
+
 ### `World::block_entities_in` {#World.block_entities_in}
 
 ```rust
@@ -982,6 +1040,49 @@ pub fn portal_records(&self) -> Result<Vec<PortalRecord>>
 Lists the live portal manager records across all dimensions.
 
 - Return type: `Result<Vec<PortalRecord>>`
+
+### `World::place` {#World.place}
+
+```rust
+pub fn place(&self, dim: i32, what: &Placement<'_>) -> Result<Placed>
+```
+
+Puts a saved box down as it was saved and keeps it that way while it settles.
+
+Placing a block runs its own code, which can change what was written: a redstone wire
+comes out dark. The host corrects every cell afterwards, gives redstone its saved inner
+state and shows clients each block entity together with its block. For `hold_ticks` it
+refuses every change inside, a player's too, and entities there stand still.
+
+**Errors**
+The dimension is not ready, a chunk is not loaded, a block is unknown, or the box is too
+large or past the height limits. The reason is in the log, and nothing was written.
+
+- Parameters:
+    - dim : `i32`
+    - what : `&Placement<'_>`
+- Return type: `Result<Placed>`
+
+### `World::redstone_snapshot` {#World.redstone_snapshot}
+
+```rust
+pub fn redstone_snapshot(&self, dim: i32, bounds: Bounds) -> Result<Vec<u8>>
+```
+
+Reads what the redstone in a box remembers and no block state shows: delay lines,
+burnout counters, pulses, power levels and pending block ticks.
+
+Take it in the same tick as the blocks, keep the bytes as they are and pass them to
+[`World::place`](world.md#World.place) with a copy of the same box, at any position.
+
+**Errors**
+The dimension is not ready, a chunk is not loaded, or the box has more than
+[`MAX_PLACE_CELLS`](world.md#MAX_PLACE_CELLS) cells.
+
+- Parameters:
+    - dim : `i32`
+    - bounds : `Bounds`
+- Return type: `Result<Vec<u8>>`
 
 ### `World::set_global_spawn_cap` {#World.set_global_spawn_cap}
 
@@ -1466,6 +1567,21 @@ Nothing is saved with the world. Server thread only, dropping it included.
 
 - Implements: `Debug`, `Drop`
 
+## `RegionHold` {#RegionHold}
+
+```rust
+pub struct RegionHold {
+    // private fields
+}
+```
+
+A box of blocks in which nothing updates while this value lives.
+
+Dropping it lets everything run on from where it stood, and so does unloading the mod or
+closing the world. It may be dropped on any thread.
+
+- Implements: `Debug`, `Drop`
+
 ## `TickQueue` {#TickQueue}
 
 ```rust
@@ -1668,6 +1784,79 @@ One record maintained by the portal manager.
 
 - Implements: `Debug`, `Clone`, `PartialEq`, `Eq`, `Deserialize`
 
+## `Placement` {#Placement}
+
+```rust
+pub struct Placement<'a> {
+    /// Where the lowest corner of the box comes to.
+    pub at: (i32, i32, i32),
+    /// Blocks along x, y and z, as saved.
+    pub size: (i32, i32, i32),
+    /// Block specs, as [`World::set_blocks`] takes them.
+    pub palette: &'a [&'a str],
+    /// Per cell the palette index of the block and of the one sharing its cell, such as water.
+    /// `-1` leaves the block that is there; a cell with a block of its own and `-1` beside it
+    /// loses the water it had.
+    pub cells: &'a [[i32; 2]],
+    /// SNBT of block entities by cell. Their own coordinates are filled in; any other position
+    /// inside has to be the one it has in the new place.
+    pub block_entities: &'a [(u32, String)],
+    /// What [`World::redstone_snapshot`] returned for the box this was saved from, or empty.
+    pub redstone: &'a [u8],
+    /// How long nothing may change the box afterwards, up to [`MAX_HOLD_TICKS`] game ticks.
+    pub hold_ticks: u32,
+    /// Tells the blocks on both sides of the box's faces about each other once that time is
+    /// over. Without it nothing beside the box is updated.
+    pub notify: bool,
+    /// Quarter turns, clockwise seen from above, 0 to 3. Everything else here is given as
+    /// saved; the host turns it, blocks included. An odd turn swaps the box's x and z.
+    pub rotation: u8,
+}
+```
+
+A saved box of blocks for [`World::place`](world.md#World.place).
+
+Cells count as in a Bedrock structure file: `(x * size.1 + y) * size.2 + z` from the lowest
+corner of the box as it was saved.
+
+- Implements: `Clone`, `Copy`, `Debug`
+
+## `Placed` {#Placed}
+
+```rust
+pub struct Placed {
+    /// Cells that held something else before.
+    pub written: usize,
+    /// Cells the placing code had altered and that were put right.
+    pub corrected: usize,
+    /// The corrected cells by block name.
+    pub altered: BTreeMap<String, usize>,
+    /// Blocks that still differ from the saved ones.
+    pub wrong: usize,
+    /// Redstone components given their saved state.
+    pub components: usize,
+    /// Redstone components set from what their blocks show.
+    pub derived: usize,
+    /// Derived components, by block name, that will change at once: they were running when
+    /// saved, or get power from outside.
+    pub restless: BTreeMap<String, usize>,
+    /// Saved redstone components with no counterpart in the world.
+    pub unmatched: usize,
+    /// Pending block ticks queued again.
+    pub ticks: usize,
+    /// Block entities filled in.
+    pub block_entities: usize,
+    /// Saved block entities whose cell has none.
+    pub without_entity: usize,
+    /// `saved`, `none` or `unreadable`, for the redstone snapshot.
+    pub memory: String,
+}
+```
+
+What [`World::place`](world.md#World.place) did.
+
+- Implements: `Clone`, `Debug`, `Default`, `PartialEq`, `Eq`, `Deserialize`
+
 ## `SpawnPool` {#SpawnPool}
 
 ```rust
@@ -1753,3 +1942,5 @@ Conditions evaluated at a specific spawn floor.
 | Name | Value | Description |
 |---|---|---|
 | <span id="MAX_FILL_VOLUME"></span>`MAX_FILL_VOLUME` | `32_768` | The volume cap of one `/fill` command, which [`split_box`](world.md#fn.split_box) cuts by. Exceeding it fails the whole command: not a few cells short, but not one cell filled. [`World::fill_region`](world.md#World.fill_region) takes up to 2^24 cells at once. |
+| <span id="MAX_PLACE_CELLS"></span>`MAX_PLACE_CELLS` | `1 << 20` | The most cells one [`World::place`](world.md#World.place) or [`World::redstone_snapshot`](world.md#World.redstone_snapshot) takes. |
+| <span id="MAX_HOLD_TICKS"></span>`MAX_HOLD_TICKS` | `1200` | The longest a placement can be held afterwards, in game ticks. |

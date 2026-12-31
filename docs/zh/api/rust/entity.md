@@ -80,6 +80,16 @@ pub fn exists(&self) -> bool
 
 - 返回值类型：`bool`
 
+### `Entity::snapshot_le` {#Entity.snapshot_le}
+
+```rust
+pub fn snapshot_le(&self) -> Result<Vec<u8>>
+```
+
+在服务端线程上将实体直接保存为小端 NBT，不经 SNBT 转换。
+
+- 返回值类型：`Result<Vec<u8>>`
+
 ### `Entity::snapshot` {#Entity.snapshot}
 
 ```rust
@@ -300,6 +310,24 @@ pub fn teleport_to(&self, dim: i32, x: f64, y: f64, z: f64) -> Result<()>
     - x : `f64`
     - y : `f64`
     - z : `f64`
+- 返回值类型：`Result<()>`
+
+### `Entity::rest_in_block` {#Entity.rest_in_block}
+
+```rust
+pub fn rest_in_block(&self, pos: (f64, f64, f64), hit: (f64, f64, f64)) -> Result<()>
+```
+
+让弹射物停在它的 `StuckToBlockPos` 所指的方块上，就像箭或三叉戟射中之后停在那里一样。`pos` 是它停的位置，`hit` 是它击中的点，都是世界坐标，都要在那个方块之内。
+
+由存档数据生成的弹射物会被挤出方块，然后掉落。在 [`World::spawn_entity_nbt`](world.md#World.spawn_entity_nbt) 的同一刻调用它，弹射物就留在原位。击中时发生的事不会再发生一次。
+
+# Errors
+这个实体不是弹射物或者正在运动，有一个点在方块之外，或者那个方块是空气、没有加载。
+
+- 参数：
+    - pos : `(f64, f64, f64)`
+    - hit : `(f64, f64, f64)`
 - 返回值类型：`Result<()>`
 
 ### `Entity::set_rotation` {#Entity.set_rotation}

@@ -16,6 +16,10 @@
     返回 false 表示世界或区块不可用，或参数无效。
     区块查询从不加载区块。快照与之后的世界变化无关。
 
+    **ABI v3 发布之后追加的槽位（`Added since ABI v3 was released.`）**
+
+    宿主的函数表如果在其中某个槽位之前就结束了，会拒绝照着它编译的 mod。
+
 ## 槽位 {#slots}
 
 ### `edit_set_block_nbt` {#edit_set_block_nbt}
@@ -214,3 +218,155 @@ bool (*replace_block_preserving_entity)(int32_t dim, int32_t x, int32_t y, int32
 - 表内序号：第 367 个槽位（从 0 数起）
 - 各绑定里的调用方：
     - Go：[`Raw.ReplaceBlockPreservingEntity`](../go/raw.md#Raw.ReplaceBlockPreservingEntity)
+
+### `redstone_snapshot` {#redstone_snapshot}
+
+```c
+bool (*redstone_snapshot)(int32_t dimension, int32_t min_x, int32_t min_y, int32_t min_z,
+                          int32_t max_x, int32_t max_y, int32_t max_z,
+                          void* ctx, PierBytesSink sink);
+```
+
+一块区域里红石记着、而方块状态看不出来的内容：中继器的延迟队列、比较器量到的数值、烧毁计数、脉冲、信号强度，以及还没执行的方块计划刻。格式是小端 NBT，一个根 compound。调用方原样保存，放置同一块区域的副本时交给 edit_place，放在哪里都可以。要和方块在同一刻读取。两个角都包含在内。
+
+维度没准备好、有区块没加载，或者区域超过 2^20 格时返回 false。只能在服务端线程调用。
+
+- 调用形式：`api->redstone_snapshot(dimension, min_x, min_y, min_z, max_x, max_y, max_z, ctx, sink)`
+- 参数：
+    - dimension : `int32_t`
+    - min_x : `int32_t`
+    - min_y : `int32_t`
+    - min_z : `int32_t`
+    - max_x : `int32_t`
+    - max_y : `int32_t`
+    - max_z : `int32_t`
+    - ctx : `void*`
+    - sink : `PierBytesSink`
+- 返回值类型：`bool`
+- 所在分节：ABI v3 发布之后追加的槽位（`Added since ABI v3 was released.`）
+- 表内序号：第 413 个槽位（从 0 数起）
+
+### `edit_place` {#edit_place}
+
+```c
+bool (*edit_place)(PierModHandle mod, PierPlacement const* what, void* ctx, PierStrSink sink);
+```
+
+把存下来的一块区域按保存时的样子放下，并在它稳定之前一直保持那个样子。
+
+放置方块时会执行方块自己的代码，它可能改掉刚写进去的内容，例如红石粉放下去是灭的。每一格都会读回来改正，然后把红石恢复成保存时的状态；没有快照时，恢复成方块所显示的状态。客户端会同时收到方块和它的方块实体数据，所以伸出的活塞不会先画成缩回的样子。
+
+在 hold_ticks 期间，区域会拒绝任何改动，包括玩家和命令的；玩家试图改动的地方，会重新发给他实际的样子。里面的实体保持不动。漏过去的改动会被改回来，最迟在时间结束时。新的放置如果和还在保持中的旧放置重叠，旧的那次会先结束。
+
+请求没有全部读懂之前不会写入任何内容。成功时向 sink 交出一个 JSON 对象，里面是各项计数：written（改动的格数）、corrected（被放置代码改掉又改回来的格数）、wrong（仍然不一致的方块数）、components（恢复了保存状态的红石元件）、derived（按方块状态推算的红石元件）、unmatched（存档里有、世界里找不到对应的红石元件）、ticks、block_entities 和 without_entity。另外还有 altered，即改回来的格子按方块名统计；restless，即推算的元件里马上就会变的那些，按方块名统计，它们保存时正在运行，或者由区域外供电；以及 memory，表示快照的情况，取值是 "saved"、"none" 或 "unreadable"。
+
+维度没准备好、有区块没加载、有不认识的方块、区域超过 2^20 格或超出高度限制，或者是在红石更新的过程中调用时，返回 false，原因写在日志里。只能在服务端线程调用。
+
+- 调用形式：`api->edit_place(mod, what, ctx, sink)`
+- 参数：
+    - mod : `PierModHandle`
+    - what : `PierPlacement const*`
+    - ctx : `void*`
+    - sink : `PierStrSink`
+- 返回值类型：`bool`
+- 所在分节：ABI v3 发布之后追加的槽位（`Added since ABI v3 was released.`）
+- 表内序号：第 414 个槽位（从 0 数起）
+
+### `region_hold` {#region_hold}
+
+```c
+uint64_t (*region_hold)(PierModHandle mod, int32_t dimension, int32_t min_x, int32_t min_y, int32_t min_z,
+                        int32_t max_x, int32_t max_y, int32_t max_z);
+```
+
+停住一块区域里的一切，直到调用 region_release、模组卸载或世界关闭：邻居更新、计划刻和随机刻、方块实体、红石、实体、从外面来的液体、活塞和爆炸，以及旁边的漏斗。还没执行的计划刻保持彼此的间隔，解除之后再依次执行。
+
+玩家仍然可以在里面建造和破坏，命令、脚本和模组也可以写入，但都不会引发更新。拉杆可以拨动，解除时才生效。玩家和玩家骑乘的东西照常移动。两个角都包含在内，每边最多 1024 格。
+
+返回这次冻结的编号。维度没准备好、两个角的大小颠倒、某一边太长，或者这个版本装不上所需的钩子时返回 0。只能在服务端线程调用。
+
+- 调用形式：`api->region_hold(mod, dimension, min_x, min_y, min_z, max_x, max_y, max_z)`
+- 参数：
+    - mod : `PierModHandle`
+    - dimension : `int32_t`
+    - min_x : `int32_t`
+    - min_y : `int32_t`
+    - min_z : `int32_t`
+    - max_x : `int32_t`
+    - max_y : `int32_t`
+    - max_z : `int32_t`
+- 返回值类型：`uint64_t`
+- 所在分节：ABI v3 发布之后追加的槽位（`Added since ABI v3 was released.`）
+- 表内序号：第 415 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Raw.RegionHold`](../go/raw.md#Raw.RegionHold)
+
+### `region_release` {#region_release}
+
+```c
+bool (*region_release)(PierModHandle mod, uint64_t hold);
+```
+
+解除一次冻结。会在接下来两刻中的某一刻生效，也就是和红石停住时同一拍的那一刻。编号不属于调用它的模组，或者正在解除时返回 false。线程安全。
+
+- 调用形式：`api->region_release(mod, hold)`
+- 参数：
+    - mod : `PierModHandle`
+    - hold : `uint64_t`
+- 返回值类型：`bool`
+- 所在分节：ABI v3 发布之后追加的槽位（`Added since ABI v3 was released.`）
+- 表内序号：第 416 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Raw.RegionRelease`](../go/raw.md#Raw.RegionRelease)
+
+## 类型 {#types}
+
+### `PierCellData` {#PierCellData}
+
+```c
+typedef struct PierCellData
+{
+    uint32_t cell;
+    PierStr snbt;
+} PierCellData;
+```
+
+PierPlacement 中某一格的方块实体，SNBT 格式。
+
+### `PierPlacement` {#PierPlacement}
+
+```c
+typedef struct PierPlacement
+{
+    uint32_t struct_size;
+    int32_t dimension;
+    int32_t x;
+    int32_t y;
+    int32_t z;
+    int32_t size_x;
+    int32_t size_y;
+    int32_t size_z;
+    uint32_t palette_count;
+    uint32_t hold_ticks;
+    PierStr const* palette;
+    int32_t const* cells;
+    size_t cell_count;
+    PierCellData const* block_entities;
+    size_t block_entity_count;
+    uint8_t const* redstone;
+    size_t redstone_len;
+    bool notify;
+    uint8_t rotation;
+} PierPlacement;
+```
+
+edit_place 要放下的内容：一块存下来的方块区域，放下后最低角在 x、y、z。格子的顺序和基岩版结构文件相同，从保存时的最低角算起，下标是 `(x * size_y + y) * size_z + z`。
+
+- `struct_size`：调用方编译时的 sizeof(PierPlacement)。宿主把超出它的字段当作零，以后可以在末尾加新字段。
+- `palette`：方块描述，写法和 edit_set_blocks 相同。
+- `cells`：每格两个调色板下标，先是方块，再是和它同处一格的方块，例如水。-1 表示保留原来的内容；一格有自己的方块而旁边是 -1 时，原有的水会被清掉。
+- `block_entities`：SNBT 里的坐标会换成这一格的坐标。里面若还有别的坐标，要填放下之后的位置。
+- `redstone`：redstone_snapshot 对同样大小的区域返回的字节，也可以为空。
+- `hold_ticks`：放下之后多久之内不允许任何改动，0 到 1200 游戏刻。
+- `notify`：这段时间结束后，让区域表面内外两侧的方块互相通知一次。不设置时，区域旁边不会有任何更新。
+- `rotation`：转几个 90 度，俯视顺时针，0 到 3。尺寸、格子和其余内容都按保存时的样子给，由宿主来转，方块的朝向也一起转，和游戏加载结构时一样。转奇数次时，区域的 x 和 z 互换。

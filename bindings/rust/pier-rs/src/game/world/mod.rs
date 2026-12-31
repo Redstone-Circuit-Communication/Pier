@@ -13,8 +13,10 @@ mod decoration;
 mod edit;
 pub use decoration::{Decoration, DecorationWatch, FeaturePlacement, OreSample};
 mod holds;
-pub use holds::ChunkHold;
+pub use holds::{ChunkHold, RegionHold};
 mod inspection;
+mod place;
+pub use place::{Placed, Placement, MAX_HOLD_TICKS, MAX_PLACE_CELLS};
 mod spawning;
 
 pub use spawning::{SpawnCandidate, SpawnConditions, SpawnDensity, SpawnPool};

@@ -46,6 +46,11 @@ impl Player {
         DisplaySource::SelectedItem(self.resolve()?).display(path)
     }
 
+    /// Saves the selected inventory item as little-endian NBT on the server thread.
+    pub fn selected_item_nbt_le(&self) -> Result<Vec<u8>> {
+        crate::data::nbt::binary::snapshot_le(3, self.resolve()?, 0, (0, 0, 0))
+    }
+
     /// The item in hand.
     pub fn carried_item(&self) -> Result<ItemStack> {
         let f = crate::slot!(player_get_carried_item);

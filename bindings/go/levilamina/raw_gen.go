@@ -4489,3 +4489,106 @@ func (RawAPI) ChunkRelease(hold uint64) (bool, error) {
 	r := C.piergo_call_chunk_release(api, self, C.uint64_t(hold))
 	return bool(r), nil
 }
+
+// ClientSurfaceDestroy calls the client_surface_destroy slot.
+//
+// Invalidates the handle immediately. The client reclaims the texture on a render pass.
+// False for a stale or foreign surface. Unloading a mod also removes all its surfaces.
+func (RawAPI) ClientSurfaceDestroy(surface uint64) (bool, error) {
+	if api == nil || !bool(C.piergo_has_client_surface_destroy(api)) {
+		return false, notProvided("client_surface_destroy")
+	}
+	r := C.piergo_call_client_surface_destroy(api, self, C.uint64_t(surface))
+	return bool(r), nil
+}
+
+// ActorKeepContacts calls the actor_keep_contacts slot.
+//
+// Keeps projectiles that rest in a block, such as arrows and tridents, where they were
+// saved when their chunk loads. The engine's first collision pass pushes an embedded one
+// out of its block, and it falls. Only one whose block is still there is put back.
+// Off by default, and on while any mod asks for it. A mod's request ends with it or with
+// `enabled` false. False if a hook could not be installed. Thread-safe.
+func (RawAPI) ActorKeepContacts(enabled bool) (bool, error) {
+	if api == nil || !bool(C.piergo_has_actor_keep_contacts(api)) {
+		return false, notProvided("actor_keep_contacts")
+	}
+	r := C.piergo_call_actor_keep_contacts(api, self, C.bool(enabled))
+	return bool(r), nil
+}
+
+// ActorRestInBlock calls the actor_rest_in_block slot.
+//
+// Puts a projectile to rest in the block its StuckToBlockPos names, as an arrow or a
+// trident rests that has hit it. One that edit_spawn_entity_nbt makes from a saved one is
+// pushed out of its block by the engine's collision pass and falls; this call, in the
+// same tick, puts it back. x, y, z is where it rests and hit_* the point it struck, both
+// world coordinates within that block. Nothing of the hit happens again.
+// False for an actor that is not a projectile or is moving, for points outside the block,
+// and for a block that is air or not loaded. Server thread only.
+func (RawAPI) ActorRestInBlock(id ActorID, x float64, y float64, z float64, hitX float64, hitY float64, hitZ float64) (bool, error) {
+	if api == nil || !bool(C.piergo_has_actor_rest_in_block(api)) {
+		return false, notProvided("actor_rest_in_block")
+	}
+	r := C.piergo_call_actor_rest_in_block(api, C.PierActorId(id), C.double(x), C.double(y), C.double(z), C.double(hitX), C.double(hitY), C.double(hitZ))
+	return bool(r), nil
+}
+
+// RegionHold calls the region_hold slot.
+//
+// Stops everything inside a box until region_release, or until the mod unloads or the
+// world closes: neighbor updates, scheduled and random ticks, block entities, redstone,
+// entities, liquids, pistons and explosions from outside, hoppers beside it. Pending
+// ticks keep their distance and run out after the release.
+// Players can still build and break inside, and commands, scripts and mods can write; no
+// update follows from it. A lever can be turned and takes effect at the release. Players
+// and what they ride move freely. Corners are inclusive, up to 1024 blocks a side.
+// Returns the hold, or 0 for a dimension that is not ready, corners the wrong way round,
+// a longer side, or hooks this version does not allow. Server thread only.
+func (RawAPI) RegionHold(dimension int32, minX int32, minY int32, minZ int32, maxX int32, maxY int32, maxZ int32) (uint64, error) {
+	if api == nil || !bool(C.piergo_has_region_hold(api)) {
+		return 0, notProvided("region_hold")
+	}
+	r := C.piergo_call_region_hold(api, self, C.int32_t(dimension), C.int32_t(minX), C.int32_t(minY), C.int32_t(minZ), C.int32_t(maxX), C.int32_t(maxY), C.int32_t(maxZ))
+	return uint64(r), nil
+}
+
+// RegionRelease calls the region_release slot.
+//
+// Ends a hold with one of the next two ticks, the one on the beat redstone was stopped
+// on. False for one that is not the calling mod's or is ending already. Thread-safe.
+func (RawAPI) RegionRelease(hold uint64) (bool, error) {
+	if api == nil || !bool(C.piergo_has_region_release(api)) {
+		return false, notProvided("region_release")
+	}
+	r := C.piergo_call_region_release(api, self, C.uint64_t(hold))
+	return bool(r), nil
+}
+
+// ClientScreenOpen calls the client_screen_open slot.
+//
+// Opens an empty game screen named "pier_screen" over the current one, for the surfaces
+// a mod creates on that name. The game frees the mouse, stops the player's input and
+// draws the world behind, as it does for screens of its own; a surface over hud_screen
+// with the mouse released by hand has the game take it back every frame.
+// While it is the top screen, client_get_screen_name reads "pier_screen". Escape closes
+// it unless the mod cancels the key, and so does leaving the world.
+// False if another mod has it open or the client has no screen yet. Client thread.
+func (RawAPI) ClientScreenOpen() (bool, error) {
+	if api == nil || !bool(C.piergo_has_client_screen_open(api)) {
+		return false, notProvided("client_screen_open")
+	}
+	r := C.piergo_call_client_screen_open(api, self)
+	return bool(r), nil
+}
+
+// ClientScreenClose calls the client_screen_close slot.
+//
+// Closes it. False if the calling mod does not have it open. Client thread.
+func (RawAPI) ClientScreenClose() (bool, error) {
+	if api == nil || !bool(C.piergo_has_client_screen_close(api)) {
+		return false, notProvided("client_screen_close")
+	}
+	r := C.piergo_call_client_screen_close(api, self)
+	return bool(r), nil
+}

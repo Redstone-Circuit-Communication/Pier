@@ -941,6 +941,21 @@ const CStrLocalNameTag int32 = 6
 // CStrClipboard is PIER_CSTR_CLIPBOARD: AppPlatform::getClipboardText, the system clipboard
 const CStrClipboard int32 = 7
 
+// CStrSelectedItemId is PIER_CSTR_SELECTED_ITEM_ID: Serialized item id of the local player's main hand; empty for no item
+const CStrSelectedItemId int32 = 8
+
+// CStrTargetBlock is PIER_CSTR_TARGET_BLOCK: Latest client block hit as decimal x y z separated by spaces; empty on a miss or entity
+const CStrTargetBlock int32 = 9
+
+// CStrWorldCamera is PIER_CSTR_WORLD_CAMERA: World camera as space-separated eye, right, up, forward triples and horizontal and vertical projection scales
+const CStrWorldCamera int32 = 10
+
+// CStrPlacementTarget is PIER_CSTR_PLACEMENT_TARGET: Cell adjacent to the targeted block face as x y z; empty on a miss or entity
+const CStrPlacementTarget int32 = 11
+
+// CStrLanguage is PIER_CSTR_LANGUAGE: Code of the language the game is shown in, such as zh_CN; fails before it has one
+const CStrLanguage int32 = 12
+
 // GameType reads PIER_PPROP_GAME_TYPE: (G) Player::getPlayerGameType; write via player_set_gamemode
 func (p Player) GameType() (float64, error) {
 	v, ok, err := Raw.PlayerGetNum(p.Sel, PPropGameType)
@@ -4753,6 +4768,66 @@ func ClientClipboard() (string, error) {
 	}
 	if !ok || len(out) == 0 {
 		return "", noAnswer("PIER_CSTR_CLIPBOARD")
+	}
+	return out[len(out)-1], nil
+}
+
+// ClientSelectedItemId reads PIER_CSTR_SELECTED_ITEM_ID: Serialized item id of the local player's main hand; empty for no item
+func ClientSelectedItemId() (string, error) {
+	out, ok, err := Raw.ClientGetStr(CStrSelectedItemId)
+	if err != nil {
+		return "", err
+	}
+	if !ok || len(out) == 0 {
+		return "", noAnswer("PIER_CSTR_SELECTED_ITEM_ID")
+	}
+	return out[len(out)-1], nil
+}
+
+// ClientTargetBlock reads PIER_CSTR_TARGET_BLOCK: Latest client block hit as decimal x y z separated by spaces; empty on a miss or entity
+func ClientTargetBlock() (string, error) {
+	out, ok, err := Raw.ClientGetStr(CStrTargetBlock)
+	if err != nil {
+		return "", err
+	}
+	if !ok || len(out) == 0 {
+		return "", noAnswer("PIER_CSTR_TARGET_BLOCK")
+	}
+	return out[len(out)-1], nil
+}
+
+// ClientWorldCamera reads PIER_CSTR_WORLD_CAMERA: World camera as space-separated eye, right, up, forward triples and horizontal and vertical projection scales
+func ClientWorldCamera() (string, error) {
+	out, ok, err := Raw.ClientGetStr(CStrWorldCamera)
+	if err != nil {
+		return "", err
+	}
+	if !ok || len(out) == 0 {
+		return "", noAnswer("PIER_CSTR_WORLD_CAMERA")
+	}
+	return out[len(out)-1], nil
+}
+
+// ClientPlacementTarget reads PIER_CSTR_PLACEMENT_TARGET: Cell adjacent to the targeted block face as x y z; empty on a miss or entity
+func ClientPlacementTarget() (string, error) {
+	out, ok, err := Raw.ClientGetStr(CStrPlacementTarget)
+	if err != nil {
+		return "", err
+	}
+	if !ok || len(out) == 0 {
+		return "", noAnswer("PIER_CSTR_PLACEMENT_TARGET")
+	}
+	return out[len(out)-1], nil
+}
+
+// ClientLanguage reads PIER_CSTR_LANGUAGE: Code of the language the game is shown in, such as zh_CN; fails before it has one
+func ClientLanguage() (string, error) {
+	out, ok, err := Raw.ClientGetStr(CStrLanguage)
+	if err != nil {
+		return "", err
+	}
+	if !ok || len(out) == 0 {
+		return "", noAnswer("PIER_CSTR_LANGUAGE")
 	}
 	return out[len(out)-1], nil
 }

@@ -24,10 +24,10 @@
 | [经济](money.md) | 10 | 2 | 4 |
 | [数据包](packet.md) | 8 | 5 | 3 |
 | [模拟玩家](sim.md) | 4 | 0 | 0 |
-| [客户端](client.md) | 112 | 2 | 77 |
+| [客户端](client.md) | 117 | 2 | 82 |
 | [原生逃生口](native.md) | 13 | 3 | 14 |
 | [自定义维度](dimensions.md) | 13 | 3 | 0 |
 | [跨模组](crossmod.md) | 26 | 11 | 4 |
 | [注册表](registry.md) | 1 | 0 | 0 |
 | [SNBT](nbt.md) | 14 | 2 | 12 |
-| [Raw](raw.md) | 364 | 1 | 0 |
+| [Raw](raw.md) | 371 | 1 | 0 |

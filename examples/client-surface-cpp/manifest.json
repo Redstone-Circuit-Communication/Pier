@@ -1,0 +1,9 @@
+{
+    "name": "SurfaceProbe",
+    "entry": "SurfaceProbe.dll",
+    "type": "pier",
+    "platform": "client",
+    "version": "0.1.0",
+    "description": "A clickable pixel image for the client start screen.",
+    "dependencies": [{ "name": "Pier" }]
+}

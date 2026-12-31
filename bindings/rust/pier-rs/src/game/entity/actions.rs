@@ -123,6 +123,24 @@ impl Entity {
         .map(|_| ())
     }
 
+    /// Puts a projectile to rest in the block its `StuckToBlockPos` names, the way an arrow or a
+    /// trident rests that has hit it. `pos` is where it rests and `hit` the point it struck, both
+    /// in world coordinates within that block.
+    ///
+    /// One spawned from a saved one is pushed out of its block and falls. Call this in the same
+    /// tick as [`World::spawn_entity_nbt`](crate::World::spawn_entity_nbt) and it stays. Nothing
+    /// of the hit happens again.
+    ///
+    /// # Errors
+    /// The actor is not a projectile or is moving, a point lies outside the block, or the block
+    /// is air or not loaded.
+    pub fn rest_in_block(&self, pos: (f64, f64, f64), hit: (f64, f64, f64)) -> Result<()> {
+        self.verb("actor_rest_in_block", |this, _, _| unsafe {
+            crate::slot!(actor_rest_in_block)(this, pos.0, pos.1, pos.2, hit.0, hit.1, hit.2)
+        })
+        .map(|_| ())
+    }
+
     /// Sets the entity rotation using pitch and yaw angles.
     pub fn set_rotation(&self, pitch: f64, yaw: f64) -> Result<()> {
         self.verb("actor_set_rotation", |this, _, _| unsafe {

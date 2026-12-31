@@ -3,17 +3,14 @@
 
 #include <algorithm>
 #include <cmath>
-#include <limits>
 #include <string>
 #include <string_view>
-#include <utility>
 #include <vector>
 
 #include "WorldSnapshot.h"
 #include "mc/dataloadhelper/DefaultDataLoadHelper.h"
 #include "mc/deps/core/math/Vec3.h"
 #include "mc/deps/core/string/HashedString.h"
-#include "mc/deps/ecs/gamerefs_entity/EntityContext.h"
 #include "mc/deps/nbt/CompoundTag.h"
 #include "mc/deps/nbt/CompoundTagVariant.h"
 #include "mc/deps/nbt/ListTag.h"
@@ -160,10 +157,11 @@ bool api_edit_spawn_entity_nbt(int32_t dim, PierStr snbt, bool usePos, double x,
   auto tag = CompoundTag::fromSnbt(sv(snbt));
   if (!tag || !tag->contains("identifier", Tag::String))
     return false;
+  Vec3 requested{};
   if (usePos) {
-    Vec3 pos{static_cast<float>(x), static_cast<float>(y),
-             static_cast<float>(z)};
-    (*tag)["Pos"] = ListTag{pos.x, pos.y, pos.z};
+    requested = Vec3{static_cast<float>(x), static_cast<float>(y),
+                     static_cast<float>(z)};
+    (*tag)["Pos"] = ListTag{requested.x, requested.y, requested.z};
   }
   if (!tag->contains("Pos", Tag::List))
     return false;

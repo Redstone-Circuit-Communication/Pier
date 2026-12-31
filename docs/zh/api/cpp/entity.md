@@ -12,6 +12,10 @@
     返回 false 表示世界或区块不可用，或参数无效。
     区块查询从不加载区块。快照与之后的世界变化无关。
 
+    **ABI v3 发布之后追加的槽位（`Added since ABI v3 was released.`）**
+
+    宿主的函数表如果在其中某个槽位之前就结束了，会拒绝照着它编译的 mod。
+
 ## 槽位 {#slots}
 
 ### `list_actors` {#list_actors}
@@ -1157,6 +1161,50 @@ bool (*actor_trace_without_liquids)(PierActorId actor, float max_dist, bool incl
 - 表内序号：第 376 个槽位（从 0 数起）
 - 各绑定里的调用方：
     - Go：[`Raw.ActorTraceWithoutLiquids`](../go/raw.md#Raw.ActorTraceWithoutLiquids)
+
+### `actor_keep_contacts` {#actor_keep_contacts}
+
+```c
+bool (*actor_keep_contacts)(PierModHandle mod, bool enabled);
+```
+
+让扎在方块里的弹射物（例如箭和三叉戟）在所在区块加载时留在存档时的位置。引擎的第一次碰撞会把嵌在方块里的弹射物推出来，它随后就掉下去了。只有扎着的那个方块还在时才会放回去。
+
+默认关闭，只要有一个模组要求就生效。模组卸载，或者把 `enabled` 设为 false，本模组的要求就结束。钩子装不上时返回 false。线程安全。
+
+- 调用形式：`api->actor_keep_contacts(mod, enabled)`
+- 参数：
+    - mod : `PierModHandle`
+    - enabled : `bool`
+- 返回值类型：`bool`
+- 所在分节：ABI v3 发布之后追加的槽位（`Added since ABI v3 was released.`）
+- 表内序号：第 411 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Raw.ActorKeepContacts`](../go/raw.md#Raw.ActorKeepContacts)
+
+### `actor_rest_in_block` {#actor_rest_in_block}
+
+```c
+bool (*actor_rest_in_block)(PierActorId id, double x, double y, double z,
+                            double hit_x, double hit_y, double hit_z);
+```
+
+让弹射物停在它的 StuckToBlockPos 所指的方块上，就像箭或三叉戟射中之后停在那里一样。edit_spawn_entity_nbt 由存档数据生成的弹射物，会被引擎的碰撞处理挤出方块，然后掉落；在同一刻调用它，就能放回去。x、y、z 是它停的位置，hit_* 是它击中的点，都是世界坐标，都要在那个方块之内。击中时发生的事不会再发生一次。实体不是弹射物或者正在运动、有一个点在方块之外、方块是空气或没有加载时返回 false。只能在服务端线程调用。
+
+- 调用形式：`api->actor_rest_in_block(id, x, y, z, hit_x, hit_y, hit_z)`
+- 参数：
+    - id : `PierActorId`
+    - x : `double`
+    - y : `double`
+    - z : `double`
+    - hit_x : `double`
+    - hit_y : `double`
+    - hit_z : `double`
+- 返回值类型：`bool`
+- 所在分节：ABI v3 发布之后追加的槽位（`Added since ABI v3 was released.`）
+- 表内序号：第 412 个槽位（从 0 数起）
+- 各绑定里的调用方：
+    - Go：[`Raw.ActorRestInBlock`](../go/raw.md#Raw.ActorRestInBlock)
 
 ## `PierActorNumProp` {#PierActorNumProp}
 

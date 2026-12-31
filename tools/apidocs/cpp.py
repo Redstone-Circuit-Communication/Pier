@@ -43,14 +43,14 @@ SLOT_RULES = [
     (r"engine_\w+|chunk_cache_\w+|worker_backlog(?:_override)?|map_(entity_trackers|remove_entity_trackers)", "server"),
     (r"chunk_\w+|block_entities_in_box|circuit_component|village_details|portal_records|decoration_\w+|spawn_density|spawn_conditions|spawn_set_\w+|spawn_cluster|spawn_natural_mob|spawn_override_caps|draw_geometry|remove_geometry", "world"),
     (r"simulation_\w+|set_block_tick_limit|last_server_tick_ns", "server"),
-    (r"replace_block_preserving_entity", "edit"),
+    (r"replace_block_preserving_entity|redstone_snapshot|region_\w+", "edit"),
     (r"log|gaming_status|schedule\w*|table_layout", "core"),
     (r"subscribe_event|unsubscribe_event|list_events\w*", "events"),
     (r"execute_command|register_command\w*|update_command_soft_enum", "commands"),
     (r"get_current_tick|get_tick_delta_time|get_player_count|get_sim_paused|get_tps|get_mspt"
      r"|tick_\w+|profile_\w+|server_info_str|sys_\w+|get_mods_root|list_loaded_mods|mod_dir", "server"),
     (r"get_block|set_block|get_extra_block|set_extra_block|get_time|set_time|set_weather"
-     r"|spawn_particle\w*|scan_region\w*|get_difficulty|set_difficulty|get_seed|game_rule_\w+"
+     r"|spawn_particle\w*|scan_region\w*|scan_extras_indexed|get_difficulty|set_difficulty|get_seed|game_rule_\w+"
      r"|level_\w+|villages|structures_near|explode", "world"),
     (r"edit_\w+", "edit"),
     (r"player_\w+|list_players|broadcast_message|get_player_position", "player"),
@@ -91,6 +91,7 @@ DEFINE_RULES = [
     (r"PIER_RETIRE_\w+", "dimensions"),
     (r"PIER_DIR_\w+", "server"),
     (r"PIER_INPUT_\w+", "player"),
+    (r"PIER_SURFACE_\w+", "client"),
 ]
 
 TYPE_RULES = [
@@ -100,10 +101,11 @@ TYPE_RULES = [
     (r"PierCommandCb|PierCmdOutputSink", "commands"),
     (r"PierPacket\w+|PierConnCb", "packet"),
     (r"PierLane\w+|PierBusCb|PierServiceCb", "crossmod"),
-    (r"PierKey\w+|PierFocusImpact", "client"),
+    (r"PierKey\w+|PierFocusImpact|PierSurface\w+", "client"),
     (r"PierMoney\w+", "money"),
     (r"PierFormResultCb", "form"),
     (r"PierKv\w+|PierBytesSink", "data"),
+    (r"PierCellData|PierPlacement", "edit"),
     (r"PierChunkRequest|PierGenerateChunkFn|PierPaletteSink|PierCellSink|PierBlockCell", "dimensions"),
     (r"PierStr|PierStrSink|PierPlayerSel|PierActorId|PierContainerRef|PierPlayerPos|PierBlockSink"
      r"|PierEntitySink|PierSlotSink|PierActorSink", "types"),

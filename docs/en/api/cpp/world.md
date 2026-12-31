@@ -1259,6 +1259,32 @@ Ends a hold; the chunks unload as they would have without it. False for one that
 - Callers in each binding:
     - Go: [`Raw.ChunkRelease`](../go/raw.md#Raw.ChunkRelease)
 
+### `scan_extras_indexed` {#scan_extras_indexed}
+
+```c
+bool (*scan_extras_indexed)(int32_t dimension, int32_t x1, int32_t y1, int32_t z1,
+                            int32_t x2, int32_t y2, int32_t z2, void* ctx,
+                            PierPaletteSink palette, PierCellSink cells);
+```
+
+Like `scan_region_indexed`, but for layer 1, skipping empty (air) cells. Non-empty entries carry the full serialization tag including liquid depth. The caller must ensure the region is loaded.
+
+- Call: `api->scan_extras_indexed(dimension, x1, y1, z1, x2, y2, z2, ctx, palette, cells)`
+- Parameters:
+    - dimension : `int32_t`
+    - x1 : `int32_t`
+    - y1 : `int32_t`
+    - z1 : `int32_t`
+    - x2 : `int32_t`
+    - y2 : `int32_t`
+    - z2 : `int32_t`
+    - ctx : `void*`
+    - palette : `PierPaletteSink`
+    - cells : `PierCellSink`
+- Return type: `bool`
+- Section of abi.h: Added since ABI v3 was released.
+- Position in the table: slot 409, counting from 0
+
 ## `PierWorldNumProp` {#PierWorldNumProp}
 
 `world_get_num` keys, read from the Weather object of one dimension. APPEND-ONLY.

@@ -4037,4 +4037,164 @@ static inline bool piergo_call_chunk_release(const PierApi* api, PierModHandle a
     return api->chunk_release(a0, a1);
 }
 
+static inline bool piergo_has_client_surface_create(const PierApi* api)
+{
+    return api != NULL && api->struct_size >= offsetof(PierApi, client_surface_create) + sizeof(api->client_surface_create)
+        && api->client_surface_create != NULL;
+}
+static inline uint64_t piergo_call_client_surface_create(const PierApi* api, PierModHandle a0, PierStr a1, PierSurfaceLayout const* a2)
+{
+    return api->client_surface_create(a0, a1, a2);
+}
+
+static inline bool piergo_has_client_surface_set_layout(const PierApi* api)
+{
+    return api != NULL && api->struct_size >= offsetof(PierApi, client_surface_set_layout) + sizeof(api->client_surface_set_layout)
+        && api->client_surface_set_layout != NULL;
+}
+static inline bool piergo_call_client_surface_set_layout(const PierApi* api, PierModHandle a0, uint64_t a1, PierSurfaceLayout const* a2)
+{
+    return api->client_surface_set_layout(a0, a1, a2);
+}
+
+static inline bool piergo_has_client_surface_present(const PierApi* api)
+{
+    return api != NULL && api->struct_size >= offsetof(PierApi, client_surface_present) + sizeof(api->client_surface_present)
+        && api->client_surface_present != NULL;
+}
+static inline bool piergo_call_client_surface_present(const PierApi* api, PierModHandle a0, uint64_t a1, PierSurfaceImage const* a2)
+{
+    return api->client_surface_present(a0, a1, a2);
+}
+
+static inline bool piergo_has_client_surface_poll_event(const PierApi* api)
+{
+    return api != NULL && api->struct_size >= offsetof(PierApi, client_surface_poll_event) + sizeof(api->client_surface_poll_event)
+        && api->client_surface_poll_event != NULL;
+}
+static inline bool piergo_call_client_surface_poll_event(const PierApi* api, PierModHandle a0, uint64_t a1, PierSurfaceEvent* a2)
+{
+    return api->client_surface_poll_event(a0, a1, a2);
+}
+
+static inline bool piergo_has_client_surface_get_metrics(const PierApi* api)
+{
+    return api != NULL && api->struct_size >= offsetof(PierApi, client_surface_get_metrics) + sizeof(api->client_surface_get_metrics)
+        && api->client_surface_get_metrics != NULL;
+}
+static inline bool piergo_call_client_surface_get_metrics(const PierApi* api, PierModHandle a0, uint64_t a1, float* a2, float* a3, float* a4)
+{
+    return api->client_surface_get_metrics(a0, a1, a2, a3, a4);
+}
+
+static inline bool piergo_has_client_surface_destroy(const PierApi* api)
+{
+    return api != NULL && api->struct_size >= offsetof(PierApi, client_surface_destroy) + sizeof(api->client_surface_destroy)
+        && api->client_surface_destroy != NULL;
+}
+static inline bool piergo_call_client_surface_destroy(const PierApi* api, PierModHandle a0, uint64_t a1)
+{
+    return api->client_surface_destroy(a0, a1);
+}
+
+static inline bool piergo_has_scan_extras_indexed(const PierApi* api)
+{
+    return api != NULL && api->struct_size >= offsetof(PierApi, scan_extras_indexed) + sizeof(api->scan_extras_indexed)
+        && api->scan_extras_indexed != NULL;
+}
+static inline bool piergo_call_scan_extras_indexed(const PierApi* api, int32_t a0, int32_t a1, int32_t a2, int32_t a3, int32_t a4, int32_t a5, int32_t a6, void* a7, PierPaletteSink a8, PierCellSink a9)
+{
+    return api->scan_extras_indexed(a0, a1, a2, a3, a4, a5, a6, a7, a8, a9);
+}
+
+static inline bool piergo_has_nbt_snapshot_le(const PierApi* api)
+{
+    return api != NULL && api->struct_size >= offsetof(PierApi, nbt_snapshot_le) + sizeof(api->nbt_snapshot_le)
+        && api->nbt_snapshot_le != NULL;
+}
+static inline bool piergo_call_nbt_snapshot_le(const PierApi* api, int32_t a0, PierActorId a1, int32_t a2, int32_t a3, int32_t a4, int32_t a5, void* a6, PierBytesSink a7)
+{
+    return api->nbt_snapshot_le(a0, a1, a2, a3, a4, a5, a6, a7);
+}
+
+static inline bool piergo_has_actor_keep_contacts(const PierApi* api)
+{
+    return api != NULL && api->struct_size >= offsetof(PierApi, actor_keep_contacts) + sizeof(api->actor_keep_contacts)
+        && api->actor_keep_contacts != NULL;
+}
+static inline bool piergo_call_actor_keep_contacts(const PierApi* api, PierModHandle a0, bool a1)
+{
+    return api->actor_keep_contacts(a0, a1);
+}
+
+static inline bool piergo_has_actor_rest_in_block(const PierApi* api)
+{
+    return api != NULL && api->struct_size >= offsetof(PierApi, actor_rest_in_block) + sizeof(api->actor_rest_in_block)
+        && api->actor_rest_in_block != NULL;
+}
+static inline bool piergo_call_actor_rest_in_block(const PierApi* api, PierActorId a0, double a1, double a2, double a3, double a4, double a5, double a6)
+{
+    return api->actor_rest_in_block(a0, a1, a2, a3, a4, a5, a6);
+}
+
+static inline bool piergo_has_redstone_snapshot(const PierApi* api)
+{
+    return api != NULL && api->struct_size >= offsetof(PierApi, redstone_snapshot) + sizeof(api->redstone_snapshot)
+        && api->redstone_snapshot != NULL;
+}
+static inline bool piergo_call_redstone_snapshot(const PierApi* api, int32_t a0, int32_t a1, int32_t a2, int32_t a3, int32_t a4, int32_t a5, int32_t a6, void* a7, PierBytesSink a8)
+{
+    return api->redstone_snapshot(a0, a1, a2, a3, a4, a5, a6, a7, a8);
+}
+
+static inline bool piergo_has_edit_place(const PierApi* api)
+{
+    return api != NULL && api->struct_size >= offsetof(PierApi, edit_place) + sizeof(api->edit_place)
+        && api->edit_place != NULL;
+}
+static inline bool piergo_call_edit_place(const PierApi* api, PierModHandle a0, PierPlacement const* a1, void* a2, PierStrSink a3)
+{
+    return api->edit_place(a0, a1, a2, a3);
+}
+
+static inline bool piergo_has_region_hold(const PierApi* api)
+{
+    return api != NULL && api->struct_size >= offsetof(PierApi, region_hold) + sizeof(api->region_hold)
+        && api->region_hold != NULL;
+}
+static inline uint64_t piergo_call_region_hold(const PierApi* api, PierModHandle a0, int32_t a1, int32_t a2, int32_t a3, int32_t a4, int32_t a5, int32_t a6, int32_t a7)
+{
+    return api->region_hold(a0, a1, a2, a3, a4, a5, a6, a7);
+}
+
+static inline bool piergo_has_region_release(const PierApi* api)
+{
+    return api != NULL && api->struct_size >= offsetof(PierApi, region_release) + sizeof(api->region_release)
+        && api->region_release != NULL;
+}
+static inline bool piergo_call_region_release(const PierApi* api, PierModHandle a0, uint64_t a1)
+{
+    return api->region_release(a0, a1);
+}
+
+static inline bool piergo_has_client_screen_open(const PierApi* api)
+{
+    return api != NULL && api->struct_size >= offsetof(PierApi, client_screen_open) + sizeof(api->client_screen_open)
+        && api->client_screen_open != NULL;
+}
+static inline bool piergo_call_client_screen_open(const PierApi* api, PierModHandle a0)
+{
+    return api->client_screen_open(a0);
+}
+
+static inline bool piergo_has_client_screen_close(const PierApi* api)
+{
+    return api != NULL && api->struct_size >= offsetof(PierApi, client_screen_close) + sizeof(api->client_screen_close)
+        && api->client_screen_close != NULL;
+}
+static inline bool piergo_call_client_screen_close(const PierApi* api, PierModHandle a0)
+{
+    return api->client_screen_close(a0);
+}
+
 #endif /* PIERGO_SLOTS_GEN_H */
