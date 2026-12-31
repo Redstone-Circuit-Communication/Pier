@@ -1,6 +1,6 @@
 # 事件速查表
 
-**149 个事件条目**，另列两个点击基类。Go、Zig 和 C++ 使用第一行的字符串；Rust 可用第二行的 `names::` 常量。点击常量看该事件的详细说明。表中 `ll::event::` 开头的是 LL 事件，裸名是 Pier 合成事件。合成事件标注编译目标，不代表已启用。
+**150 个事件条目**，另列两个点击基类。Go、Zig 和 C++ 使用第一行的字符串；Rust 可用第二行的 `names::` 常量。点击常量看该事件的详细说明。表中 `ll::event::` 开头的是 LL 事件，裸名是 Pier 合成事件。合成事件标注编译目标，不代表已启用。
 
 [四种语言订阅示例](#subscribe) · [取消与写回](#reply) · [载荷结构与缺失字段](../guide/event-payloads.md) · [仅客户端](#client)
 
@@ -72,6 +72,7 @@
 | <span id="PlayerHurtResultEvent" data-reply="observe" data-side="both"></span>`PlayerHurtResultEvent`<br><small>BDS + 客户端</small> [`PLAYER_HURT_RESULT`](rust/event-names.md#PLAYER_HURT_RESULT) | 伤害已处理，不保证扣血 | 只读 | `_player` `dim` `damage` |
 | <span id="PlayerTotemCheckEvent" data-reply="edit" data-side="both"></span>`PlayerTotemCheckEvent`<br><small>BDS + 客户端</small> [`PLAYER_TOTEM_CHECK`](rust/event-names.md#PLAYER_TOTEM_CHECK) | 图腾检查，自行处理物品后选择结果 | `action` → `consumed` `skip` | `_player` `dim` |
 | <span id="PlayerConsumeTotemEvent" data-reply="cancel" data-side="bds"></span>`PlayerConsumeTotemEvent`<br><small>BDS</small> [`PLAYER_CONSUME_TOTEM`](rust/event-names.md#PLAYER_CONSUME_TOTEM) | 消耗图腾前 | 可取消 | `_player` `x` `y` `z` `dim` |
+| <span id="PlayerDeathProtectionEvent" data-reply="edit" data-side="bds"></span>`PlayerDeathProtectionEvent`<br><small>BDS</small> [`PLAYER_DEATH_PROTECTION`](rust/event-names.md#PLAYER_DEATH_PROTECTION) | 最终致死且无手持图腾、未被原版救下；已有监听者接管时跳过 | `action` → `protect` | `_player` `x` `y` `z` `dim` `cause` `cancelled?` |
 | <span id="PlayerKeepInventoryEvent" data-reply="edit" data-side="bds"></span>`PlayerKeepInventoryEvent`<br><small>BDS</small> [`PLAYER_KEEP_INVENTORY`](rust/event-names.md#PLAYER_KEEP_INVENTORY) | 单次死亡结算，不修改世界规则 | `action` → `keep` | `_player` `dim` |
 | <span id="PlayerDieEvent" data-reply="observe" data-side="registry"></span>`ll::event::PlayerDieEvent`<br>[`PLAYER_DIE`](rust/event-names.md#PLAYER_DIE) | 玩家已死亡，要阻止请拦截伤害 | 只读 | `_player` `source` `_source` |
 | <span id="MobDieEvent" data-reply="observe" data-side="registry"></span>`ll::event::MobDieEvent`<br>[`MOB_DIE`](rust/event-names.md#MOB_DIE) | 生物已死亡 | 只读 | `self` `_self` `source` `_source` |

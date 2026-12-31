@@ -361,6 +361,11 @@ pub const PLAYER_USE_BUCKET_TAKE: &str = "PlayerUseBucketTakeEvent";
 /// Payload: `x` `y` `z` `dim` `_player`.
 pub const PLAYER_CONSUME_TOTEM: &str = "PlayerConsumeTotemEvent";
 
+/// After lethal damage with no equipped totem and no vanilla rescue, except void and self-destruct.
+/// If `cancelled` is already true another listener paid. Otherwise choose `protect` after payment
+/// to leave the player at one health point. Payload: `x` `y` `z` `dim` `_player` `cause`.
+pub const PLAYER_DEATH_PROTECTION: &str = "PlayerDeathProtectionEvent";
+
 /// Observation only, emitted before origin, so a callback still finds the player in bed. The
 /// other half of [`PLAYER_SLEEP`].
 /// Payload: `x` `y` `z` `dim` `forceful` `updateLevelList` `_player`.
@@ -761,6 +766,7 @@ const OBSERVE_ONLY: &[(&str, &str)] = &[
     ("HopperSlotWriteEvent", "use choose_action to consume the pending stack"),
     ("PlayerMineProgressEvent", "use choose_action to bind the target on initial progress"),
     ("PlayerItemUseFinishEvent", "use choose_action to refill an exhausted stack"),
+    ("PlayerDeathProtectionEvent", "use choose_action(protect) after providing death protection"),
     ("PlayerTotemCheckEvent", "use choose_action to accept a manually supplied totem"),
     ("PlayerKeepInventoryEvent", "use choose_action(keep) to retain inventory; this is not a death veto"),
     ("PlayerChangedDimensionEvent", "already transferred; use PlayerDimensionTransferEvent"),
@@ -993,6 +999,7 @@ pub const ALL_SYNTHETIC: &[&str] = &[
     PLAYER_USE_BUCKET_PLACE,
     PLAYER_USE_BUCKET_TAKE,
     PLAYER_CONSUME_TOTEM,
+    PLAYER_DEATH_PROTECTION,
     PLAYER_STOP_SLEEP,
     EXPLOSION_BLOCKS,
     BLOCK_INTERACTED,

@@ -1,6 +1,6 @@
 # Event reference
 
-**149 event entries**, plus two click base types. Go, Zig and C++ use the ID on the first line. Rust can also use the `names::` constant on the second line. Follow a constant for event-specific notes. IDs starting with `ll::event::` belong to LL; bare names are Pier hooks. Pier labels show which builds compile each hook, not whether it is enabled.
+**150 event entries**, plus two click base types. Go, Zig and C++ use the ID on the first line. Rust can also use the `names::` constant on the second line. Follow a constant for event-specific notes. IDs starting with `ll::event::` belong to LL; bare names are Pier hooks. Pier labels show which builds compile each hook, not whether it is enabled.
 
 [Examples in four languages](#subscribe) · [Cancellation and edits](#reply) · [Payloads and missing fields](../guide/event-payloads.md) · [Client only](#client)
 
@@ -72,6 +72,7 @@ Run `/pier events` to verify availability. A trailing `?` marks an optional key,
 | <span id="PlayerHurtResultEvent" data-reply="observe" data-side="both"></span>`PlayerHurtResultEvent`<br><small>BDS + client</small> [`PLAYER_HURT_RESULT`](rust/event-names.md#PLAYER_HURT_RESULT) | Damage processed, even if health did not change | Observe | `_player` `dim` `damage` |
 | <span id="PlayerTotemCheckEvent" data-reply="edit" data-side="both"></span>`PlayerTotemCheckEvent`<br><small>BDS + client</small> [`PLAYER_TOTEM_CHECK`](rust/event-names.md#PLAYER_TOTEM_CHECK) | Override the totem check after handling the stack | `action` → `consumed` `skip` | `_player` `dim` |
 | <span id="PlayerConsumeTotemEvent" data-reply="cancel" data-side="bds"></span>`PlayerConsumeTotemEvent`<br><small>BDS</small> [`PLAYER_CONSUME_TOTEM`](rust/event-names.md#PLAYER_CONSUME_TOTEM) | Before totem consumption | Cancel | `_player` `x` `y` `z` `dim` |
+| <span id="PlayerDeathProtectionEvent" data-reply="edit" data-side="bds"></span>`PlayerDeathProtectionEvent`<br><small>BDS</small> [`PLAYER_DEATH_PROTECTION`](rust/event-names.md#PLAYER_DEATH_PROTECTION) | Lethal hit without an equipped totem or vanilla rescue; skip if already claimed | `action` → `protect` | `_player` `x` `y` `z` `dim` `cause` `cancelled?` |
 | <span id="PlayerKeepInventoryEvent" data-reply="edit" data-side="bds"></span>`PlayerKeepInventoryEvent`<br><small>BDS</small> [`PLAYER_KEEP_INVENTORY`](rust/event-names.md#PLAYER_KEEP_INVENTORY) | Settle one death without changing the gamerule | `action` → `keep` | `_player` `dim` |
 | <span id="PlayerDieEvent" data-reply="observe" data-side="registry"></span>`ll::event::PlayerDieEvent`<br>[`PLAYER_DIE`](rust/event-names.md#PLAYER_DIE) | Player died; block damage instead | Observe | `_player` `source` `_source` |
 | <span id="MobDieEvent" data-reply="observe" data-side="registry"></span>`ll::event::MobDieEvent`<br>[`MOB_DIE`](rust/event-names.md#MOB_DIE) | Mob died | Observe | `self` `_self` `source` `_source` |

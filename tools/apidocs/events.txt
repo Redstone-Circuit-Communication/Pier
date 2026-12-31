@@ -43,6 +43,7 @@ ActorHurtEvent|Before applying damage|实体受到伤害前|self _player? source
 PlayerHurtResultEvent|Damage processed, even if health did not change|伤害已处理，不保证扣血|_player dim damage
 PlayerTotemCheckEvent|Override the totem check after handling the stack|图腾检查，自行处理物品后选择结果|_player dim|action:consumed skip
 PlayerConsumeTotemEvent|Before totem consumption|消耗图腾前|_player @
+PlayerDeathProtectionEvent|Lethal hit without an equipped totem or vanilla rescue; skip if already claimed|最终致死且无手持图腾、未被原版救下；已有监听者接管时跳过|_player @ cause cancelled?|action:protect
 PlayerKeepInventoryEvent|Settle one death without changing the gamerule|单次死亡结算，不修改世界规则|_player dim|action:keep
 PlayerDieEvent|Player died; block damage instead|玩家已死亡，要阻止请拦截伤害|_player source _source
 MobDieEvent|Mob died|生物已死亡|self _self source _source
