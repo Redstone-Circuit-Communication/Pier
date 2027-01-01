@@ -101,7 +101,7 @@ TYPE_RULES = [
     (r"PierCommandCb|PierCmdOutputSink", "commands"),
     (r"PierPacket\w+|PierConnCb", "packet"),
     (r"PierLane\w+|PierBusCb|PierServiceCb", "crossmod"),
-    (r"PierKey\w+|PierFocusImpact|PierSurface\w+", "client"),
+    (r"PierKey\w+|PierFocusImpact|PierSurface\w+|PierWorldLine", "client"),
     (r"PierMoney\w+", "money"),
     (r"PierFormResultCb", "form"),
     (r"PierKv\w+|PierBytesSink", "data"),

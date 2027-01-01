@@ -388,6 +388,9 @@ one direction only: adding the `ledger-covers-tree` check caught 31 of them at o
 | `packages/pier-api/src/world/Place.h` | ✔ added: a placement from its request to its report |
 | `packages/pier-api/src/world/Place.cpp` | ✔ added: edit_place, a saved box put down as it was saved |
 | `packages/pier-client/src/Screen.cpp` | ✔ added: client_screen_open and client_screen_close, the empty game screen for surfaces |
+| `packages/pier-client/src/WorldLines.cpp` | ✔ added: client_world_lines, drawn after the effects of entities |
+| `packages/pier-client/src/world_lines_core.h` | ✔ added: where those lines go, without a line of the engine in it |
+| `bindings/rust/pier-rs/src/plugin/client/lines.rs` | ✔ added: lines in the world, the Rust side |
 | `bindings/rust/pier-rs/src/game/world/place.rs` | ✔ added: placements and redstone snapshots, the Rust side |
 | `bindings/rust/pier-rs/src/integrations/script.rs` | ✔ added: script events, the Rust side |
 | `bindings/rust/pier-rs/src/game/world/holds.rs` | ✔ added: chunk holds and region holds, the Rust side |

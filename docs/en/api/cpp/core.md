@@ -365,4 +365,4 @@ Neither this nor any callback a mod hands the host may unwind back into it: an e
 | Name | Value | Description |
 |---|---|---|
 | <span id="PIER_ABI_LAYOUT"></span>`PIER_ABI_LAYOUT` | `0x6EDEE61Bu` |  |
-| <span id="PIER_ABI_TABLE_LAYOUT"></span>`PIER_ABI_TABLE_LAYOUT` | `0x11FE195Du` |  |
+| <span id="PIER_ABI_TABLE_LAYOUT"></span>`PIER_ABI_TABLE_LAYOUT` | `0xCD144F5Bu` |  |

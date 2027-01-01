@@ -351,4 +351,4 @@ typedef bool (*PierMainFn)(const PierApi* api, PierModHandle self, PierModVTable
 | 名称 | 值 | 说明 |
 |---|---|---|
 | <span id="PIER_ABI_LAYOUT"></span>`PIER_ABI_LAYOUT` | `0x6EDEE61Bu` |  |
-| <span id="PIER_ABI_TABLE_LAYOUT"></span>`PIER_ABI_TABLE_LAYOUT` | `0x11FE195Du` |  |
+| <span id="PIER_ABI_TABLE_LAYOUT"></span>`PIER_ABI_TABLE_LAYOUT` | `0xCD144F5Bu` |  |

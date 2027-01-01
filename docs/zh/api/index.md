@@ -6,12 +6,12 @@ Pier 的接口按四个绑定分别列出。
 
 | 绑定 | 引用方式 | 函数和方法 | 类型 | 常量 |
 |---|---|---|---|---|
-| [Rust](rust/index.md) | `use levilamina::...` | 1159 | 205 | 156 |
+| [Rust](rust/index.md) | `use levilamina::...` | 1160 | 206 | 156 |
 | [Go](go/index.md) | `import "github.com/Redstone-Circuit-Communication/pier/bindings/go/levilamina"` | 1096 | 82 | 409 |
 | [Zig](zig/index.md) | `@import("levilamina")` | 849 | 109 | 24 |
-| [C++](cpp/index.md) | `#include "sdk/abi.h"` | 424 | 70 | 424 |
+| [C++](cpp/index.md) | `#include "sdk/abi.h"` | 425 | 71 | 424 |
 
-C++ 一行的函数数是 abi.h 的 419 个槽位加上 5 个宏。
+C++ 一行的函数数是 abi.h 的 420 个槽位加上 5 个宏。
 
 ## 一个条目怎么读
 

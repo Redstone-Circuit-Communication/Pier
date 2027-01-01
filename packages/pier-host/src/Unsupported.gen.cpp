@@ -430,6 +430,7 @@ uint64_t stub_region_hold(PierModHandle, int32_t, int32_t, int32_t, int32_t, int
 bool stub_region_release(PierModHandle, uint64_t) { return {}; }
 bool stub_client_screen_open(PierModHandle) { return {}; }
 bool stub_client_screen_close(PierModHandle) { return {}; }
+bool stub_client_world_lines(PierModHandle, uint32_t, int32_t, PierWorldLine const*, uint32_t) { return {}; }
 
 } // namespace
 
@@ -1272,6 +1273,8 @@ void fillUnsupported(PierApi &api) {
     api.client_screen_open = &stub_client_screen_open;
   if (!api.client_screen_close)
     api.client_screen_close = &stub_client_screen_close;
+  if (!api.client_world_lines)
+    api.client_world_lines = &stub_client_world_lines;
 }
 
 } // namespace pier::spi

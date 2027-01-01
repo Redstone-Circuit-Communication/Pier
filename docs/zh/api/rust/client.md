@@ -548,6 +548,27 @@ pub fn set_option(key: &str, value: &str) -> Result<()>
     - value : `&str`
 - 返回值类型：`Result<()>`
 
+### `plugin::client::set_world_lines` {#fn.set_world_lines}
+
+```rust
+pub fn set_world_lines(set: u32, dimension: i32, lines: &[WorldLine]) -> Result<()>
+```
+
+在世界里画线，和世界里的其他东西一起画。
+
+贴在屏幕上的图片比镜头慢一帧以上，也总在所有方块前面。这些线不管镜头转多快都待在原处，会被方块挡住。本地玩家在 `dimension` 这个维度时才显示，在所有菜单和 HUD 的下面。
+
+每次调用替换本模组编号为 `set` 的那一组线，编号由模组自己定；给空切片就是去掉这一组。线会一直留着，直到被替换或者模组卸载，所以只在有变化时才需要调用。一组最多 16384 条。
+
+# Errors
+线太多、坐标或粗细超出范围，或者游戏里没有画线要用的那一步。只能在客户端线程调用。
+
+- 参数：
+    - set : `u32`
+    - dimension : `i32`
+    - lines : `&[WorldLine]`
+- 返回值类型：`Result<()>`
+
 ## `Client` {#Client}
 
 ```rust
@@ -1506,6 +1527,29 @@ pub struct WorldCamera {
 用于将方块轮廓投影到客户端画布上的世界相机。
 
 - 实现的 trait：`Clone`、`Copy`、`Debug`、`PartialEq`
+
+## `WorldLine` {#WorldLine}
+
+```rust
+pub struct WorldLine {
+    /// One end, in world coordinates.
+    pub from: [f64; 3],
+    /// The other end.
+    pub to: [f64; 3],
+    /// `0xRRGGBB`. Lines have no transparency.
+    pub color: u32,
+    /// Thickness of what is in sight, up to 16. It counts pixels of a screen 1080 pixels high
+    /// and grows with taller ones.
+    pub width: f32,
+    /// Thickness of what blocks hide. 0 leaves it hidden, as with any other thing in the world;
+    /// a thin one lets a box be followed through a wall.
+    pub hidden_width: f32,
+}
+```
+
+世界里的一条直线，给 [`set_world_lines`](client.md#fn.set_world_lines) 用。
+
+- 实现的 trait：`Debug`、`Clone`、`Copy`、`PartialEq`
 
 ## `PixelFormat` {#PixelFormat}
 

@@ -84,6 +84,7 @@
   "api.world.1": "scan_region_indexed 被拒绝：{} 格的区域超过上限 {}；请分块扫描",
   "api.world.2": "scan_region 被拒绝：{} 格的区域超过上限 {}；请分块扫描",
   "api.scan_extras.1": "scan_extras_indexed 被拒绝：区域超过上限 {} 格；请分块扫描",
+  "client.world_lines.1": "在世界里画模组的线条时出错，重启游戏前不再画：{}",
   "dim.utils.1": "{} 的 mHeightRange 是 {}..{}（{} 个子区块），而发给客户端的定义是 {}..{}（{} 个子区块）；两边不一致，子区块请求会被判为越界，客户端收不到方块数据。已就地改为 {}..{}",
   "dim.custom_dimension_manager.1": "玩家存档里的维度 {} 不可用，重置出生点",
   "dim.custom_dimension_manager.2": "「{}」本来要用键 {} 注册，而它的维度是 {}；改用 {}，因为给它的那个键属于另一个维度，存进去会毁掉那一个",

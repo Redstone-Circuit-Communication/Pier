@@ -559,6 +559,32 @@ parse and reports nothing, so a caller that needs to know reads the key back.
     - value : `&str`
 - Return type: `Result<()>`
 
+### `plugin::client::set_world_lines` {#fn.set_world_lines}
+
+```rust
+pub fn set_world_lines(set: u32, dimension: i32, lines: &[WorldLine]) -> Result<()>
+```
+
+Draws lines in the world, along with everything else in it.
+
+An image over the screen is a frame or more behind the camera and in front of every block.
+These lines stay where they are however fast the view turns, and blocks hide them. They show
+while the local player is in `dimension`, below every menu and the HUD.
+
+Each call replaces the set `set` of this mod, a number the mod picks, and an empty slice
+removes it. The lines stay until then or until the mod unloads, so a call is needed only when
+they change. At most 16384 lines in a set.
+
+**Errors**
+Too many lines, a coordinate or width out of range, or a game without the step they are drawn
+in. Client thread only.
+
+- Parameters:
+    - set : `u32`
+    - dimension : `i32`
+    - lines : `&[WorldLine]`
+- Return type: `Result<()>`
+
 ## `Client` {#Client}
 
 ```rust
@@ -1523,6 +1549,29 @@ pub struct WorldCamera {
 The world camera for projecting block outlines onto client surfaces.
 
 - Implements: `Clone`, `Copy`, `Debug`, `PartialEq`
+
+## `WorldLine` {#WorldLine}
+
+```rust
+pub struct WorldLine {
+    /// One end, in world coordinates.
+    pub from: [f64; 3],
+    /// The other end.
+    pub to: [f64; 3],
+    /// `0xRRGGBB`. Lines have no transparency.
+    pub color: u32,
+    /// Thickness of what is in sight, up to 16. It counts pixels of a screen 1080 pixels high
+    /// and grows with taller ones.
+    pub width: f32,
+    /// Thickness of what blocks hide. 0 leaves it hidden, as with any other thing in the world;
+    /// a thin one lets a box be followed through a wall.
+    pub hidden_width: f32,
+}
+```
+
+One straight line in the world, for [`set_world_lines`](client.md#fn.set_world_lines).
+
+- Implements: `Debug`, `Clone`, `Copy`, `PartialEq`
 
 ## `PixelFormat` {#PixelFormat}
 

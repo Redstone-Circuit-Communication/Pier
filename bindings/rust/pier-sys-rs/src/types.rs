@@ -107,6 +107,22 @@ pub struct PierSurfaceEvent {
     pub wheel: i32,
 }
 
+/// One line of `client_world_lines`, in world coordinates.
+#[repr(C)]
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct PierWorldLine {
+    pub x1: f64,
+    pub y1: f64,
+    pub z1: f64,
+    pub x2: f64,
+    pub y2: f64,
+    pub z2: f64,
+    pub color: u32,
+    pub width: f32,
+    pub hidden_width: f32,
+    pub reserved: u32,
+}
+
 /// The return of `get_player_position`. With `found == false` the coordinates mean
 /// nothing.
 ///

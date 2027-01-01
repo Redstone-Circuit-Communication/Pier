@@ -10148,6 +10148,31 @@ assert_eq!(Ground::NAMES[Ground::Air as usize], "minecraft:air");
 
 用 `options.txt` 的文本形式写入一个客户端选项。引擎保留它能解析的部分，不报告任何结果，所以需要确认的调用方要把这个键读回来。
 
+## 2b03e5c706
+
+>  Draws lines in the world, along with everything else in it.
+>
+>  An image over the screen is a frame or more behind the camera and in front of every block.
+>  These lines stay where they are however fast the view turns, and blocks hide them. They show
+>  while the local player is in `dimension`, below every menu and the HUD.
+>
+>  Each call replaces the set `set` of this mod, a number the mod picks, and an empty slice
+>  removes it. The lines stay until then or until the mod unloads, so a call is needed only when
+>  they change. At most 16384 lines in a set.
+>
+>  # Errors
+>  Too many lines, a coordinate or width out of range, or a game without the step they are drawn
+>  in. Client thread only.
+
+在世界里画线，和世界里的其他东西一起画。
+
+贴在屏幕上的图片比镜头慢一帧以上，也总在所有方块前面。这些线不管镜头转多快都待在原处，会被方块挡住。本地玩家在 `dimension` 这个维度时才显示，在所有菜单和 HUD 的下面。
+
+每次调用替换本模组编号为 `set` 的那一组线，编号由模组自己定；给空切片就是去掉这一组。线会一直留着，直到被替换或者模组卸载，所以只在有变化时才需要调用。一组最多 16384 条。
+
+# Errors
+线太多、坐标或粗细超出范围，或者游戏里没有画线要用的那一步。只能在客户端线程调用。
+
 ## 44ab359221
 
 >  The client as a value, for the property table below: `Client.health()` reads the local
@@ -10309,6 +10334,12 @@ assert_eq!(Ground::NAMES[Ground::Air as usize], "minecraft:air");
 >  The world camera for projecting block outlines onto client surfaces.
 
 用于将方块轮廓投影到客户端画布上的世界相机。
+
+## a653d932b7
+
+>  One straight line in the world, for [`set_world_lines`].
+
+世界里的一条直线，给 [`set_world_lines`] 用。
 
 ## 593d1a0233
 
@@ -10906,4 +10937,3 @@ assert_eq!(Ground::NAMES[Ground::Air as usize], "minecraft:air");
 >  One attribute of an entity as `Entity::attribute_info` reads it.
 
 实体的一个属性，即 `Entity::attribute_info` 读到的内容。
-

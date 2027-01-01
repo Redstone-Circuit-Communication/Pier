@@ -425,3 +425,4 @@ region_hold: uint64_t (*region_hold)(PierModHandle mod, int32_t dimension, int32
 region_release: bool (*region_release)(PierModHandle mod, uint64_t hold)
 client_screen_open: bool (*client_screen_open)(PierModHandle mod)
 client_screen_close: bool (*client_screen_close)(PierModHandle mod)
+client_world_lines: bool (*client_world_lines)(PierModHandle mod, uint32_t set, int32_t dimension, PierWorldLine const* lines, uint32_t count)

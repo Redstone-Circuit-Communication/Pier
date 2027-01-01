@@ -437,17 +437,19 @@ fn every_slot_sits_where_c_puts_it() {
     assert_eq!(offset_of!(PierApi, region_release), 3344);
     assert_eq!(offset_of!(PierApi, client_screen_open), 3352);
     assert_eq!(offset_of!(PierApi, client_screen_close), 3360);
+    assert_eq!(offset_of!(PierApi, client_world_lines), 3368);
 }
 
 #[test]
 fn every_struct_has_the_size_and_fields_c_gives_it() {
-    assert_eq!(size_of::<PierApi>(), 3368);
+    assert_eq!(size_of::<PierApi>(), 3376);
     assert_eq!(size_of::<PierStr>(), 16);
     assert_eq!(size_of::<PierChunkRequest>(), 88);
     assert_eq!(size_of::<PierPlayerPos>(), 32);
     assert_eq!(size_of::<PierBlockCell>(), 16);
     assert_eq!(size_of::<PierCellData>(), 24);
     assert_eq!(size_of::<PierPlacement>(), 104);
+    assert_eq!(size_of::<PierWorldLine>(), 64);
     assert_eq!(size_of::<PierPlayerSel>(), 24);
     assert_eq!(size_of::<PierContainerRef>(), 48);
     assert_eq!(size_of::<PierLaneDesc>(), 48);
@@ -524,6 +526,16 @@ fn every_struct_has_the_size_and_fields_c_gives_it() {
     assert_eq!(offset_of!(PierPlacement, redstone_len), 88);
     assert_eq!(offset_of!(PierPlacement, notify), 96);
     assert_eq!(offset_of!(PierPlacement, rotation), 97);
+    assert_eq!(offset_of!(PierWorldLine, x1), 0);
+    assert_eq!(offset_of!(PierWorldLine, y1), 8);
+    assert_eq!(offset_of!(PierWorldLine, z1), 16);
+    assert_eq!(offset_of!(PierWorldLine, x2), 24);
+    assert_eq!(offset_of!(PierWorldLine, y2), 32);
+    assert_eq!(offset_of!(PierWorldLine, z2), 40);
+    assert_eq!(offset_of!(PierWorldLine, color), 48);
+    assert_eq!(offset_of!(PierWorldLine, width), 52);
+    assert_eq!(offset_of!(PierWorldLine, hidden_width), 56);
+    assert_eq!(offset_of!(PierWorldLine, reserved), 60);
     assert_eq!(offset_of!(PierPlayerSel, kind), 0);
     assert_eq!(offset_of!(PierPlayerSel, value), 8);
     assert_eq!(offset_of!(PierContainerRef, which), 0);

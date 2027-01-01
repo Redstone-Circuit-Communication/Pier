@@ -8,7 +8,7 @@ BDS 1.26.20. The ABI has its own version, currently v3.
 
 ## [Unreleased]
 
-The ABI stays at v3. Sixteen slots are added at the end of the table. Nothing that was released
+The ABI stays at v3. Seventeen slots are added at the end of the table. Nothing that was released
 changes, and a mod built against an earlier table loads as before.
 
 ### Added
@@ -20,6 +20,10 @@ changes, and a mod built against an earlier table loads as before.
   open an empty game screen named `pier_screen` for a mod's surfaces. The game frees the mouse for a
   screen of its own. Over `hud_screen` it takes the mouse back every frame, and a mod that releases
   it each time has a pointer that drifts to the upper left.
+- `client_world_lines` (Rust `client::set_world_lines`) draws a mod's lines in the world, in the game's
+  own picture of it. An image over the screen is a frame or more behind the camera and covers every
+  block. These lines stay in place however fast the view turns, blocks hide them, and a line can
+  say how thick the part behind blocks still shows.
 - `client_get_str` reads the item in hand, the block under the crosshair, the cell in front of it,
   the world camera and the language the game is shown in (Rust `Client.selected_item_id`,
   `client::target_block`, `placement_target`, `world_camera` and `Client.language`).

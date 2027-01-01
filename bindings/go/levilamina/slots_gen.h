@@ -4197,4 +4197,14 @@ static inline bool piergo_call_client_screen_close(const PierApi* api, PierModHa
     return api->client_screen_close(a0);
 }
 
+static inline bool piergo_has_client_world_lines(const PierApi* api)
+{
+    return api != NULL && api->struct_size >= offsetof(PierApi, client_world_lines) + sizeof(api->client_world_lines)
+        && api->client_world_lines != NULL;
+}
+static inline bool piergo_call_client_world_lines(const PierApi* api, PierModHandle a0, uint32_t a1, int32_t a2, PierWorldLine const* a3, uint32_t a4)
+{
+    return api->client_world_lines(a0, a1, a2, a3, a4);
+}
+
 #endif /* PIERGO_SLOTS_GEN_H */

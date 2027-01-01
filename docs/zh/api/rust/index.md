@@ -40,7 +40,7 @@
 | [data::nbt · NBT](nbt.md) | 49 | 6 | 0 |
 | [game::simulation · 模拟玩家](sim.md) | 28 | 1 | 0 |
 | [game::dimensions · 自定义维度](dimensions.md) | 37 | 16 | 0 |
-| [plugin::client · 客户端](client.md) | 145 | 12 | 1 |
+| [plugin::client · 客户端](client.md) | 146 | 13 | 1 |
 | [integrations::native · 原生逃生口](native.md) | 11 | 2 | 5 |
 | [game::registry · 注册表](registry.md) | 8 | 4 | 7 |
 | [data::types · 通用类型](types.md) | 26 | 18 | 0 |

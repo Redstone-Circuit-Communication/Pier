@@ -6041,6 +6041,36 @@ bridge 负责解码包头：`packet_id` 是它的低 10 位，`sender_sub_id` / 
 返回最近一次匹配的视图的逻辑宽高，以及每个界面单位对应的物理像素数。线程安全。
 尚未遇到匹配的视图或画面不属于调用方时返回 false。
 
+## 1de92b82f8
+
+> Lines in the world, drawn by the game along with everything else in it. An image over the
+>  screen is a frame or more behind the camera and in front of every block; these lines stay
+>  where they are however fast the view turns, and blocks hide them.
+>  Each call replaces the set `set` of the calling mod, a number the mod picks, and a count
+>  of 0 removes it. The lines are copied and stay until then or until the mod unloads. They
+>  show while the local player is in `dimension`, below every menu and the HUD.
+>  At most 16384 lines in a set. False for more, for a coordinate or width out of range, and
+>  where the game does not have the step they are drawn in. Client thread only.
+
+世界里的线，由游戏和世界里的其他东西一起画。贴在屏幕上的图片比镜头慢一帧以上，也总在所有方块前面；这些线不管镜头转多快都待在原处，会被方块挡住。每次调用替换调用者编号为 `set` 的那一组线，编号由模组自己定，数量给 0 就是去掉这一组。线会被复制下来，一直留到被替换或者模组卸载。本地玩家在 `dimension` 这个维度时才显示，在所有菜单和 HUD 的下面。一组最多 16384 条。超过上限、坐标或粗细超出范围，或者游戏里没有画线要用的那一步时，返回 false。只能在客户端线程调用。
+
+## 629e832883
+
+>
+> One straight line of client_world_lines, in world coordinates.
+>   color        : 0xRRGGBB. Lines have no transparency.
+>   width        : thickness of what is in sight, up to 16. It counts pixels of a screen 1080
+>                  pixels high and grows with taller ones.
+>   hidden_width : thickness of what blocks hide. 0 leaves it hidden, as with any other thing
+>                  in the world; a thin one lets a box be followed through a wall.
+>   reserved     : 0.
+
+client_world_lines 的一条直线，用世界坐标。
+  color        : 0xRRGGBB，线没有透明度。
+  width        : 看得见的部分有多粗，最大 16。按 1080 像素高的屏幕算，屏幕更高就跟着变粗。
+  hidden_width : 被方块挡住的部分有多粗。0 就是挡住了就看不见，和世界里的其他东西一样；给一个细的，隔着墙也能看出一个框的位置。
+  reserved     : 0。
+
 ## 6281a3d563
 
 > Opaque handle to a registered key binding owned by the loader's
@@ -7288,3 +7318,4 @@ UTF-8 字符串视图。它是一个显式的 {指针, 长度} 结构体，没�
 > Actor sink (list_actors).
 
 实体回调（`list_actors`）。
+

@@ -12,7 +12,9 @@
 //! Not the server thread. A hotkey callback must not touch server state. It implements
 //! `Fn + Send + Sync`; use interior mutability for captured state.
 
+mod lines;
 mod surface;
+pub use lines::{set_world_lines, WorldLine};
 pub use surface::{
     MouseButton, PixelFormat, Surface, SurfaceEvent, SurfaceEventKind, SurfaceImage, SurfaceLayout,
     SurfaceMetrics,

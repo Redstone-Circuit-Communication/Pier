@@ -185,6 +185,8 @@ constexpr std::string_view kEnUS[] = {
     "the limit of {}; scan in blocks\",",
     "  \"api.scan_extras.1\": \"scan_extras_indexed refused, the region exceeds "
     "the limit of {} cells; scan in blocks\",",
+    "  \"client.world_lines.1\": \"drawing the lines of mods in the world failed "
+    "and is off until the game restarts: {}\",",
     "  \"dim.utils.1\": \"{} has mHeightRange {}..{} ({} subchunks) while the "
     "definition sent to the client says {}..{} ({} subchunks); the two "
     "disagree, subchunk requests are judged out of range and no block data "

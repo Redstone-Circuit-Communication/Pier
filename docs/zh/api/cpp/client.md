@@ -894,7 +894,51 @@ bool (*client_screen_close)(PierModHandle mod);
 - 各绑定里的调用方：
     - Go：[`Raw.ClientScreenClose`](../go/raw.md#Raw.ClientScreenClose)
 
+### `client_world_lines` {#client_world_lines}
+
+```c
+bool (*client_world_lines)(PierModHandle mod, uint32_t set, int32_t dimension,
+                           PierWorldLine const* lines, uint32_t count);
+```
+
+世界里的线，由游戏和世界里的其他东西一起画。贴在屏幕上的图片比镜头慢一帧以上，也总在所有方块前面；这些线不管镜头转多快都待在原处，会被方块挡住。每次调用替换调用者编号为 `set` 的那一组线，编号由模组自己定，数量给 0 就是去掉这一组。线会被复制下来，一直留到被替换或者模组卸载。本地玩家在 `dimension` 这个维度时才显示，在所有菜单和 HUD 的下面。一组最多 16384 条。超过上限、坐标或粗细超出范围，或者游戏里没有画线要用的那一步时，返回 false。只能在客户端线程调用。
+
+- 调用形式：`api->client_world_lines(mod, set, dimension, lines, count)`
+- 参数：
+    - mod : `PierModHandle`
+    - set : `uint32_t`
+    - dimension : `int32_t`
+    - lines : `PierWorldLine const*`
+    - count : `uint32_t`
+- 返回值类型：`bool`
+- 所在分节：ABI v3 发布之后追加的槽位（`Added since ABI v3 was released.`）
+- 表内序号：第 419 个槽位（从 0 数起）
+
 ## 类型 {#types}
+
+### `PierWorldLine` {#PierWorldLine}
+
+```c
+typedef struct PierWorldLine
+{
+    double x1;
+    double y1;
+    double z1;
+    double x2;
+    double y2;
+    double z2;
+    uint32_t color;
+    float width;
+    float hidden_width;
+    uint32_t reserved;
+} PierWorldLine;
+```
+
+client_world_lines 的一条直线，用世界坐标。
+  color        : 0xRRGGBB，线没有透明度。
+  width        : 看得见的部分有多粗，最大 16。按 1080 像素高的屏幕算，屏幕更高就跟着变粗。
+  hidden_width : 被方块挡住的部分有多粗。0 就是挡住了就看不见，和世界里的其他东西一样；给一个细的，隔着墙也能看出一个框的位置。
+  reserved     : 0。
 
 ### `PierKeyHandle` {#PierKeyHandle}
 

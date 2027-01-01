@@ -879,7 +879,56 @@ Closes it. False if the calling mod does not have it open. Client thread.
 - Callers in each binding:
     - Go: [`Raw.ClientScreenClose`](../go/raw.md#Raw.ClientScreenClose)
 
+### `client_world_lines` {#client_world_lines}
+
+```c
+bool (*client_world_lines)(PierModHandle mod, uint32_t set, int32_t dimension,
+                           PierWorldLine const* lines, uint32_t count);
+```
+
+Lines in the world, drawn by the game along with everything else in it. An image over the screen is a frame or more behind the camera and in front of every block; these lines stay where they are however fast the view turns, and blocks hide them. Each call replaces the set `set` of the calling mod, a number the mod picks, and a count of 0 removes it. The lines are copied and stay until then or until the mod unloads. They show while the local player is in `dimension`, below every menu and the HUD. At most 16384 lines in a set. False for more, for a coordinate or width out of range, and where the game does not have the step they are drawn in. Client thread only.
+
+- Call: `api->client_world_lines(mod, set, dimension, lines, count)`
+- Parameters:
+    - mod : `PierModHandle`
+    - set : `uint32_t`
+    - dimension : `int32_t`
+    - lines : `PierWorldLine const*`
+    - count : `uint32_t`
+- Return type: `bool`
+- Section of abi.h: Added since ABI v3 was released.
+- Position in the table: slot 419, counting from 0
+
 ## Types {#types}
+
+### `PierWorldLine` {#PierWorldLine}
+
+```c
+typedef struct PierWorldLine
+{
+    double x1;
+    double y1;
+    double z1;
+    double x2;
+    double y2;
+    double z2;
+    uint32_t color;
+    float width;
+    float hidden_width;
+    uint32_t reserved;
+} PierWorldLine;
+```
+
+One straight line of `client_world_lines`, in world coordinates.
+
+```text
+color        : 0xRRGGBB. Lines have no transparency.
+width        : thickness of what is in sight, up to 16. It counts pixels of a screen 1080
+               pixels high and grows with taller ones.
+hidden_width : thickness of what blocks hide. 0 leaves it hidden, as with any other thing
+               in the world; a thin one lets a box be followed through a wall.
+reserved     : 0.
+```
 
 ### `PierKeyHandle` {#PierKeyHandle}
 

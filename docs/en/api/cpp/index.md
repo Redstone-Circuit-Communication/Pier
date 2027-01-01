@@ -1,6 +1,6 @@
 # C++ API
 
-A C++ mod compiled with the Pier SDK includes `sdk/abi.h` directly, receives the function table `PierApi` in `pier_main_v3`, and calls `api->slot_name(...)` from then on. The 419 slots of the table are spread over the pages below by subject. Each slot names its section in abi.h and its position in the table, and lists the interfaces of Rust, Go and Zig that call it.
+A C++ mod compiled with the Pier SDK includes `sdk/abi.h` directly, receives the function table `PierApi` in `pier_main_v3`, and calls `api->slot_name(...)` from then on. The 420 slots of the table are spread over the pages below by subject. Each slot names its section in abi.h and its position in the table, and lists the interfaces of Rust, Go and Zig that call it.
 
 A mod checks once, at load, that the host's table begins with the one it was built against, and calls the slots without a test after that. The [C++ binding](../../cpp/index.md) page shows how, with a complete mod.
 
@@ -26,7 +26,7 @@ A mod checks once, at load, that the host's table begins with the one it was bui
 | [Economy](money.md) | 10 | 1 | 4 |
 | [Packets](packet.md) | 6 | 5 | 7 |
 | [Simulated players](sim.md) | 4 | 0 | 0 |
-| [Client](client.md) | 46 | 7 | 93 |
+| [Client](client.md) | 47 | 8 | 93 |
 | [Native escape hatch](native.md) | 11 | 0 | 14 |
 | [Custom dimensions](dimensions.md) | 13 | 5 | 20 |
 | [Cross-mod](crossmod.md) | 18 | 5 | 8 |

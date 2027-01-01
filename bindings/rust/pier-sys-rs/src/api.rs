@@ -643,4 +643,6 @@ pub struct PierApi {
     pub region_release: unsafe extern "C" fn(PierModHandle, u64) -> bool,
     pub client_screen_open: unsafe extern "C" fn(PierModHandle) -> bool,
     pub client_screen_close: unsafe extern "C" fn(PierModHandle) -> bool,
+    pub client_world_lines:
+        unsafe extern "C" fn(PierModHandle, u32, i32, *const PierWorldLine, u32) -> bool,
 }

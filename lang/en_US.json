@@ -84,6 +84,7 @@
   "api.world.1": "scan_region_indexed refused, a region of {} cells exceeds the limit of {}; scan in blocks",
   "api.world.2": "scan_region refused, a region of {} cells exceeds the limit of {}; scan in blocks",
   "api.scan_extras.1": "scan_extras_indexed refused, the region exceeds the limit of {} cells; scan in blocks",
+  "client.world_lines.1": "drawing the lines of mods in the world failed and is off until the game restarts: {}",
   "dim.utils.1": "{} has mHeightRange {}..{} ({} subchunks) while the definition sent to the client says {}..{} ({} subchunks); the two disagree, subchunk requests are judged out of range and no block data reaches the client. Corrected in place to {}..{}",
   "dim.custom_dimension_manager.1": "dimension {} in a player save is unavailable, resetting the spawn point",
   "dim.custom_dimension_manager.2": "'{}' was about to be registered under key {} while it is dimension {}; using {}, because the key it was given belongs to another dimension and storing it there would destroy that one",

@@ -40,7 +40,7 @@ The `pier-rs` package exports the `levilamina` crate. Its public API is grouped 
 | [data::nbt](nbt.md) | 49 | 6 | 0 |
 | [game::simulation](sim.md) | 28 | 1 | 0 |
 | [game::dimensions](dimensions.md) | 37 | 16 | 0 |
-| [plugin::client](client.md) | 145 | 12 | 1 |
+| [plugin::client](client.md) | 146 | 13 | 1 |
 | [integrations::native](native.md) | 11 | 2 | 5 |
 | [game::registry](registry.md) | 8 | 4 | 7 |
 | [data::types](types.md) | 26 | 18 | 0 |

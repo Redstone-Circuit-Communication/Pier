@@ -44,6 +44,7 @@ inline constexpr TableCut kTableCuts[] = {
     PIER_CUT(region_release, 0x258CA737u),
     PIER_CUT(client_screen_open, 0x853FF393u),
     PIER_CUT(client_screen_close, 0x11FE195Du),
+    PIER_CUT(client_world_lines, 0xCD144F5Bu),
 };
 #undef PIER_CUT
 

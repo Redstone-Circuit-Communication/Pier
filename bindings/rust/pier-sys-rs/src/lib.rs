@@ -36,7 +36,7 @@ pub const PIER_ABI_VERSION: u32 = 3;
 pub const PIER_ABI_LAYOUT: u32 = 0x6EDEE61B;
 /// The fingerprint of the table this crate mirrors, the slots added since included. Goes into
 /// `PierModVTable::layout`.
-pub const PIER_ABI_TABLE_LAYOUT: u32 = 0x11FE195D;
+pub const PIER_ABI_TABLE_LAYOUT: u32 = 0xCD144F5B;
 
 /// The entry symbol name a mod must export.
 pub const PIER_MAIN_SYMBOL: &str = "pier_main_v3";
