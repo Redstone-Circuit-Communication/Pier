@@ -49,8 +49,6 @@ enum Kind : std::int32_t {
   Pulse = 9,
   Rail = 10,
 };
-/** Version 1 had no pending strength for torches, repeaters, comparators and
- * observers. */
 constexpr std::int32_t kVersion = 2;
 constexpr std::size_t kRowInts = 8;
 constexpr std::size_t kWaitInts = 4;
@@ -417,8 +415,8 @@ void setGiver(Member const &m) {
 
 /** The rest, which follows from the givers. True for a component that the next
  * pass would change: it was running when it was saved, or gets power from
- * outside the box. `count` is the burnout counter of a torch if known. */
-bool setTaker(Member const &m, std::int32_t const *count) {
+ * outside the box. */
+bool setTaker(Member const &m) {
   auto &base = *m.component;
   auto const input = taken(*base.mSources, false);
   switch (m.kind) {
@@ -429,10 +427,7 @@ bool setTaker(Member const &m, std::int32_t const *count) {
     // Dark without a signal that put it out: it has burnt out. Bedrock 26.60
     // leaves the count at 33 then, with the switch for a later input set.
     bool const dark = !m.shown && !input;
-    c.mSelfPowerCount = m.shown ? 0
-                        : count ? *count
-                        : dark && feedsItself(c) ? 33
-                                                 : 0;
+    c.mSelfPowerCount = dark && feedsItself(c) ? 33 : 0;
     c.mCanReigniteFromBurnout = c.mSelfPowerCount == 33;
     return m.shown ? input > 0 : dark && !c.mSelfPowerCount;
   }
@@ -493,9 +488,7 @@ void derive(BlockSource &region, Box const &box, Memory const &memory,
     if (m.shown >= 0)
       setGiver(m);
   for (auto const &m : members) {
-    auto const count =
-        memory.torches.find(cellOf(box, m.pos.x, m.pos.y, m.pos.z));
-    if (setTaker(m, count == memory.torches.end() ? nullptr : &count->second))
+    if (setTaker(m))
       ++done.restless[region.getBlock(m.pos).getTypeName()];
     // Nothing is news to its block. The engine itself never marks a plain
     // source as told, and some blocks skip their first update for a reason.
@@ -613,10 +606,8 @@ std::string encode(Memory const &memory) {
 
 std::optional<Memory> decode(std::string_view bytes, std::int64_t cells) {
   auto root = CompoundTag::fromBinaryNbt(bytes, /*isLittleEndian*/ true);
-  if (!root || !root->contains("version", Tag::Int))
-    return {};
-  auto const version = root->at("version").get<IntTag>().data;
-  if (version < 1 || version > kVersion)
+  if (!root || !root->contains("version", Tag::Int) ||
+      root->at("version").get<IntTag>().data != kVersion)
     return {};
   Memory out;
   if (root->contains("phase", Tag::Int))
@@ -626,23 +617,6 @@ std::optional<Memory> decode(std::string_view bytes, std::int64_t cells) {
       std::cmp_greater(out.rows.size(), cells) ||
       std::cmp_greater(out.waits.size(), cells * 4))
     return {};
-  if (version == 1)
-    for (auto &row : out.rows)
-      if (row.kind == Pulse)
-        row.a = row.strength;
-      else if (row.kind == Torch || row.kind == Repeater ||
-               row.kind == Comparator)
-        row.c = row.strength;
-  if (root->contains("torches", Tag::IntArray))
-    for (auto packed : root->at("torches").get<IntArrayTag>()) {
-      auto const cell = static_cast<std::int32_t>(
-          static_cast<std::uint32_t>(packed) >> 6);
-      auto const count = static_cast<std::uint32_t>(packed) & 63;
-      // 0 is an ordinary unlit torch, 17 to 33 one that burnt out.
-      if (cell >= cells || (count && (count < 17 || count > 33)))
-        return {};
-      out.torches.emplace(cell, static_cast<std::int32_t>(count));
-    }
   return out;
 }
 

@@ -9,7 +9,6 @@
 #include <optional>
 #include <string>
 #include <string_view>
-#include <unordered_map>
 #include <vector>
 
 class BlockSource;
@@ -30,8 +29,6 @@ struct Memory {
   std::int32_t phase = -1;
   std::vector<Row> rows;
   std::vector<Wait> waits; // In the order they run
-  /** Burnout counters by cell, for a save that has nothing but those. */
-  std::unordered_map<std::int32_t, std::int32_t> torches;
 };
 
 /** Cells count as in a Bedrock structure: z runs fastest, then y, then x. */

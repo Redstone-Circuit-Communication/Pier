@@ -428,10 +428,6 @@ struct Turn {
       row.cell = to(row.cell);
     for (auto &wait : memory.waits)
       wait.cell = to(wait.cell);
-    decltype(memory.torches) torches;
-    for (auto const &[saved, count] : memory.torches)
-      torches.emplace(to(saved), count);
-    memory.torches = std::move(torches);
   }
 };
 
