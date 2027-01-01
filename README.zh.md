@@ -230,6 +230,7 @@ cargo build --release                                        # Rust 绑定与示
 Windows 下可以运行 `scripts/build.bat`：它会初始化 Visual Studio 2022 和 LLVM 编译环境，默认对服务端增量构建。
 传入 `client` 可构建客户端，传入 `--rebuild` 可强制完整重编。更新 xmake 仓库和重新生成
 `compile_commands.json` 分别通过 `--update-repo`、`--project` 显式启用，不会在每次构建时重复执行。
+内存不够时用 `--jobs N` 限制同时编译的文件数。
 
 `scripts/format-cpp.bat` 使用仓库内的 `.clang-format` 格式化 C/C++ 代码：
 

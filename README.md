@@ -228,7 +228,7 @@ On Windows, `scripts/build.bat` initializes Visual Studio 2022 and LLVM and buil
 the server incrementally by default. Pass `client` to build the client, or `--rebuild` to force
 a full rebuild. Updating package repositories and regenerating `compile_commands.json` are
 available explicitly through `--update-repo` and `--project` rather than being repeated on
-every build.
+every build. `--jobs N` compiles at most N files at once, for a machine that runs out of memory.
 
 `scripts/format-cpp.bat` formats C/C++ files using the checked-in `.clang-format`:
 

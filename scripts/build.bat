@@ -4,13 +4,14 @@ chcp 65001 >nul
 
 rem Build the repository from a clean checkout or from its scripts directory.
 rem Default: incremental Windows x64 release build for the server target.
-rem Usage: build.bat [server^|client] [--rebuild] [--update-repo] [--project] [--no-pause]
+rem Usage: build.bat [server^|client] [--rebuild] [--jobs N] [--update-repo] [--project] [--no-pause]
 
 set "TARGET_TYPE=server"
 set "REBUILD=0"
 set "UPDATE_REPO=0"
 set "GENERATE_PROJECT=0"
 set "PAUSE_AT_END=1"
+set "JOBS="
 set "PUSHED=0"
 set "SCRIPT_DIR=%~dp0"
 
@@ -33,6 +34,13 @@ if /i "%~1"=="--rebuild" (
     shift
     goto parse_args
 )
+if /i "%~1"=="--jobs" (
+    if "%~2"=="" goto usage_error
+    set "JOBS=--jobs=%~2"
+    shift
+    shift
+    goto parse_args
+)
 if /i "%~1"=="--update-repo" (
     set "UPDATE_REPO=1"
     shift
@@ -52,10 +60,11 @@ echo [error] Unknown argument: %~1
 goto usage_error
 
 :usage
-echo Usage: %~nx0 [server^|client] [--rebuild] [--update-repo] [--project] [--no-pause]
+echo Usage: %~nx0 [server^|client] [--rebuild] [--jobs N] [--update-repo] [--project] [--no-pause]
 echo.
 echo Default is an incremental Windows x64 release build of the server target.
 echo   --rebuild      Force xmake to rebuild all targets.
+echo   --jobs N       Compile at most N files at once. Fewer need less memory.
 echo   --update-repo  Update xmake package repositories before configuring.
 echo   --project      Regenerate compile_commands.json before configuring.
 echo   --no-pause     Do not wait for a keypress after the build.
@@ -129,10 +138,10 @@ xmake f -p windows -a x64 -m release --vs=2022 --toolchain=clang-cl --target_typ
 
 if "%REBUILD%"=="1" (
     echo [Pier] Rebuilding all targets...
-    xmake -r -y || goto xmake_failed
+    xmake -r -y %JOBS% || goto xmake_failed
 ) else (
     echo [Pier] Building incrementally...
-    xmake -y || goto xmake_failed
+    xmake -y %JOBS% || goto xmake_failed
 )
 
 echo.
