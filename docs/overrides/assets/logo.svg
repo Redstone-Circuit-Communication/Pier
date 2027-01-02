@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<title>Pier</title>
+<polygon points="256,165 469,288 256,411 43,288" fill="#2f74bb"/>
+<polygon points="43,361.8 256,484.8 256,411 43,288" fill="#1d5190"/>
+<polygon points="469,361.8 256,484.8 256,411 469,288" fill="#143a6b"/>
+<polyline points="251.7,192.1 294.3,216.7" fill="none" stroke="#7db8ec" stroke-width="8" stroke-linecap="round"/>
+<polyline points="138.8,326.1 185.7,353.2" fill="none" stroke="#7db8ec" stroke-width="8" stroke-linecap="round"/>
+<polyline points="400.9,288 424.3,301.5" fill="none" stroke="#7db8ec" stroke-width="8" stroke-linecap="round"/>
+<polyline points="230.4,285.5 256,300.3" fill="none" stroke="#7db8ec" stroke-width="8" stroke-linecap="round"/>
+<polyline points="43,288 256,411 469,288" fill="none" stroke="#a9d4f7" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="227.2,209.9 293.3,248 168.7,320 102.6,281.9" fill="#a9d4f7"/>
+<polygon points="270.9,247.4 168.7,306.4 168.7,178.5 270.9,119.5" fill="#9a3412"/>
+<polygon points="325.2,266.5 391.3,304.6 266.7,376.6 200.6,338.4" fill="#a9d4f7"/>
+<polygon points="368.9,304 266.7,363 266.7,235.1 368.9,176.1" fill="#9a3412"/>
+<polygon points="270.9,119.5 326.3,151.5 224,210.5 168.7,178.5" fill="#7c2d12"/>
+<polygon points="200.6,29.7 396.6,142.9 294.3,201.9 98.3,88.7" fill="#fdba74"/>
+<polygon points="396.6,192.1 294.3,251.1 294.3,201.9 396.6,142.9" fill="#b4410e"/>
+<polyline points="233.3,48.6 131,107.6" fill="none" stroke="#f0883e" stroke-width="5.6"/>
+<polyline points="265.9,67.4 163.7,126.5" fill="none" stroke="#f0883e" stroke-width="5.6"/>
+<polyline points="298.6,86.3 196.3,145.3" fill="none" stroke="#f0883e" stroke-width="5.6"/>
+<polyline points="331.3,105.1 229,164.2" fill="none" stroke="#f0883e" stroke-width="5.6"/>
+<polyline points="363.9,124 261.7,183" fill="none" stroke="#f0883e" stroke-width="5.6"/>
+<polygon points="98.3,88.7 294.3,201.9 294.3,251.1 266.7,235.1 266.7,363 224,338.4 224,210.5 168.7,178.5 168.7,306.4 126,281.9 126,153.9 98.3,137.9" fill="#f97316" stroke="#ffd9b0" stroke-width="7" stroke-linejoin="round"/>
+</svg>

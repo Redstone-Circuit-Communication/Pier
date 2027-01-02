@@ -1,1 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="#ea580c" d="M12 2a3 3 0 0 0-1 5.83V9H8v2h3v8.93A7 7 0 0 1 5.07 14H7l-3-3-3 3h2.07A9 9 0 0 0 12 22a9 9 0 0 0 8.93-8H23l-3-3-3 3h1.93A7 7 0 0 1 13 19.93V11h3V9h-3V7.83A3 3 0 0 0 12 2m0 2a1 1 0 1 1 0 2 1 1 0 0 1 0-2"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<title>Pier</title>
+<polygon points="256,166 469,289 256,412 43,289" fill="#2f74bb"/>
+<polygon points="43,362.8 256,485.8 256,412 43,289" fill="#1d5190"/>
+<polygon points="469,362.8 256,485.8 256,412 469,289" fill="#143a6b"/>
+<polyline points="43,289 256,412 469,289" fill="none" stroke="#a9d4f7" stroke-width="9.6" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="225.1,209.7 297.5,251.5 168.7,325.9 96.2,284.1" fill="#a9d4f7"/>
+<polygon points="275.2,250.9 168.7,312.4 168.7,191.8 275.2,130.3" fill="#9a3412"/>
+<polygon points="321,265 393.4,306.8 264.5,381.2 192.1,339.4" fill="#a9d4f7"/>
+<polygon points="371,306.2 264.5,367.7 264.5,247.2 371,185.7" fill="#9a3412"/>
+<polygon points="275.2,130.3 322,157.4 215.5,218.9 168.7,191.8" fill="#7c2d12"/>
+<polygon points="200.6,30.7 396.6,143.9 290.1,205.4 94.1,92.2" fill="#fdba74"/>
+<polygon points="396.6,200.4 290.1,261.9 290.1,205.4 396.6,143.9" fill="#b4410e"/>
+<polyline points="265.9,68.4 159.4,129.9" fill="none" stroke="#f0883e" stroke-width="10.4"/>
+<polyline points="331.3,106.1 224.8,167.6" fill="none" stroke="#f0883e" stroke-width="10.4"/>
+<polygon points="94.1,92.2 290.1,205.4 290.1,261.9 264.5,247.2 264.5,367.7 215.5,339.4 215.5,218.9 168.7,191.8 168.7,312.4 119.7,284.1 119.7,163.5 94.1,148.8" fill="#f97316" stroke="#ffd9b0" stroke-width="13" stroke-linejoin="round"/>
+</svg>

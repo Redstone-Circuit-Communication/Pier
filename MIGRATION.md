@@ -517,7 +517,9 @@ one direction only: adding the `ledger-covers-tree` check caught 31 of them at o
 | `docs/requirements.txt` | ✔ added: what the site builds with, MkDocs held below 2 |
 | `docs/overrides/assets/stylesheets/pier.css` | ✔ added: the LeviMC palette and the home page's hero for both sites |
 | `docs/overrides/assets/events.js` | ✔ added: filter the event reference by provider, target and write-back support, and copy event IDs |
-| `docs/overrides/assets/favicon.svg` | ✔ added: the site icon |
+| `docs/overrides/assets/favicon.svg` | ✔ added: the site icon, the logo with fewer lines for small sizes |
+| `docs/overrides/assets/logo.png` | ✔ added: the logo for package listings, which take no SVG |
+| `docs/overrides/assets/logo.svg` | ✔ added: the logo, the letter Pi standing in the water like a pier |
 | `docs/en/guide/abi.md` | ✔ added: the shape of the ABI, the two gates, ownership and evolution |
 | `docs/en/guide/adding-a-language.md` | ✔ added: the four steps of contract §10, for a binding in any language |
 | `docs/en/guide/compatibility.md` | ✔ added: version numbering, and what the ABI does and does not promise |

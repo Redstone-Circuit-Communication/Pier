@@ -1,16 +1,21 @@
 format = 4
 id = "github.com/Redstone-Circuit-Communication/Pier"
-version = "26.60.3"
+version = "26.60.4"
 
 [info]
 name = "Pier"
-description = "Loads LeviLamina mods written in other languages through one C ABI (manifest type: Pier)."
-tags = ["levilamina", "library", "plugin-engine", "golang", "rust", "zig"]
-logo = "https://raw.githubusercontent.com/Redstone-Circuit-Communication/Pier/main/docs/overrides/assets/favicon.svg"
+description = "Loads LeviLamina mods written in other languages through one C ABI (manifest type: pier)."
+tags = ["library", "plugin-engine", "golang", "rust", "zig"]
+# lip and LeviLauncher take PNG, WebP and JPEG, so this is not the favicon.
+logo = "https://raw.githubusercontent.com/Redstone-Circuit-Communication/Pier/main/docs/overrides/assets/logo.png"
 
 # The default variant holds both builds: the server build for Bedrock Dedicated Server and the
 # client build for Minecraft for Windows. There is no "client" variant: lip and LeviLauncher pick
 # the entry by side. LeviLamina 26.60.x loads mods from mods/ on both sides.
+#
+# Each range starts at the LeviLamina that side is built against (xmake.lua). An earlier server
+# lacks functions Pier imports, and before 26.60.7 the default variant of LeviLamina was the server
+# build on a client as well.
 
 # --- Server ---------------------------------------------------------------------------------------
 
@@ -19,7 +24,7 @@ side = "server"
 platform = "win-x64"
 
 [variants."".deps]
-"github.com/LiteLDev/LeviLamina" = "26.60.*"
+"github.com/LiteLDev/LeviLamina" = ">=26.60.12 <26.61.0"
 
 [[variants."".assets]]
 type = "zip"
@@ -33,7 +38,7 @@ side = "client"
 platform = "win-x64"
 
 [variants."".deps]
-"github.com/LiteLDev/LeviLamina" = "26.60.*"
+"github.com/LiteLDev/LeviLamina" = ">=26.60.7 <26.61.0"
 
 [[variants."".assets]]
 type = "zip"

@@ -17,8 +17,8 @@ theme:
   name: material
   custom_dir: overrides
   language: en
+  logo: assets/favicon.svg
   icon:
-    logo: material/anchor
     repo: fontawesome/brands/github
   favicon: assets/favicon.svg
   font:

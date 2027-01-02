@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/overrides/assets/logo.svg" width="160" alt=""></p>
+
 <h1 align="center">Pier</h1>
 
 <p align="center">
